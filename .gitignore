@@ -19,3 +19,9 @@ scripts-actu/
 >>>>>>> Stashed changes
 .agents/rules/caveman.md
 .agents/rules/caveman.md
+/.agents
+/.vscode
+deploy/js/tests/riven_logic.test.js
+deploy/js/utils/RIVEN_VALUATION.md
+deploy/temp_inspect.html
+specs.md
