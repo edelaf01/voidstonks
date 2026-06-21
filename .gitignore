@@ -12,4 +12,18 @@ worker-code-proposed.js
 worker-code.js
 /antiguo
 deploy/assets/json/metastats.json.bak
+<<<<<<< Updated upstream
+/scripts-actu
+=======
+.gitignore
+>>>>>>> Stashed changes
+specs.md
+.vscode/settings.json
+/deploy/js/tests
+deploy/js/utils/RIVEN_VALUATION.md
+deploy/temp_inspect.html
+/scripts-actu
+scripts-actu/actualizarjsonimg.py
+>>>>>>> Stashed changes
+*.py
 /scripts-actu
