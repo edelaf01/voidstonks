@@ -74,7 +74,7 @@ export const CANT_BE_NEGATIVE = { test: (s) => !canBeNegative(s) };
 // not every stat is a percentage: punch through in meters, combo duration in seconds
 export function statUnit(statName) {
   const norm = String(statName || "").trim().toLowerCase();
-  if (norm === "punch through") return "m";
+  if (norm === "punch through" || norm === "range") return "m";
   if (norm === "combo duration") return "s";
   if (norm === "initial combo" || norm === "channeling damage" || norm === "parry angle") return "";
   return "%";

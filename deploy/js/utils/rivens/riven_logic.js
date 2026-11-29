@@ -1,7 +1,8 @@
-import { RIVEN_BASE_STATS, WEAPON_TYPE_IDX, RIVEN_WEIGHTS, RIVEN_DISPOSITION, resolveBaseStatKey, RIVEN_SPLICED_BASE_STATS } from "../../config.js";
+import { RIVEN_BASE_STATS, WEAPON_TYPE_IDX, RIVEN_WEIGHTS, RIVEN_DISPOSITION, resolveBaseStatKey } from "../../config.js";
 import { state } from "../../state.js";
 import { statUnit } from "./riven_stat_display.js";
-import { tipoDeArma, esFusionado, pesoFusionado } from "./riven_cycling.js";
+import { tipoDeArma, esFusionado, claveStat } from "./riven_cycling.js";
+import { pesoDeFusionado, fusionadosDeArma, pesosFinosDeArma } from "../../services/rivens/riven_weights.service.js";
 
 export function calculateRivenGrade(weaponData, statName, statValue, isNeg, buffCount, hasNeg) {
   if (!weaponData) return null;
@@ -174,9 +175,13 @@ export function calculateRivenPotential(val) {
 
 function resolveStatWeight(nameLower, weapon, weaponData, statBaseline) {
   const dw = (weapon && weapon.dynamic_weights) || (weaponData && weaponData.dynamic_weights);
-  const tipo = tipoDeArma((weaponData && weaponData.t) || (weapon && weapon.t));
+  const tipoTxt = (weaponData && weaponData.t) || (weapon && weapon.t);
+  const tipo = tipoDeArma(tipoTxt);
+  if (esFusionado(nameLower, tipo)) {
+    const tabla = dw && !areWeightsDegenerate(dw) ? dw : statBaseline;
+    return pesoDeFusionado(nameLower, (weapon && weapon.name) || (weaponData && weaponData.name), tipoTxt, tabla);
+  }
   const pesoDe = (tabla) => {
-    if (esFusionado(nameLower, tipo)) return pesoFusionado(nameLower, tabla, tipo);
     if (!tabla || typeof tabla !== "object") return null;
     const key = Object.keys(tabla).find(k => {
       const kl = k.toLowerCase();
@@ -205,21 +210,29 @@ export function areWeightsDegenerate(dynWeightsRaw) {
 
 export const STAT_TIER_TOP = 0.7;
 export const STAT_TIER_MID = 0.4;
+const DESEMPATE_FINO = 0.05;
 
-export function gradeWeaponStats(weapon, statBaseline = null, typeIdx = null) {
+export function gradeWeaponStats(weapon, statBaseline = null, weaponType = weapon && weapon.t, weaponName = weapon && weapon.name) {
   const raw = (weapon && weapon.dynamic_weights) || null;
   const propios = raw && !areWeightsDegenerate(raw) ? raw : null;
   const tabla = propios || (statBaseline && typeof statBaseline === "object" ? statBaseline : null);
   if (!tabla) return null;
 
-  let orden = Object.entries(tabla)
+  const tipo = tipoDeArma(weaponType);
+  const orden = Object.entries(tabla)
+    .filter(([k]) => !esFusionado(k, tipo))
+    .concat(Object.entries(fusionadosDeArma(weaponName, weaponType, tabla)))
     .map(([k, v]) => [k, parseFloat(v)])
     .filter(([, v]) => Number.isFinite(v));
-  if (typeIdx !== null) {
-    orden = orden.filter(([k]) => !esFusionado(k, typeIdx));
-    for (const k of Object.keys(RIVEN_SPLICED_BASE_STATS)) {
-      const p = RIVEN_SPLICED_BASE_STATS[k][typeIdx] > 0 ? pesoFusionado(k, tabla, typeIdx) : null;
-      if (Number.isFinite(p)) orden.push([k, p]);
+  const finos = new Map();
+  for (const [k, v] of Object.entries(pesosFinosDeArma(weaponName, "pos") || {})) {
+    const c = claveStat(k, tipo), n = parseFloat(v);
+    if (c && Number.isFinite(n) && !finos.has(c)) finos.set(c, n);
+  }
+  if (finos.size) {
+    for (const par of orden) {
+      const f = finos.get(claveStat(par[0], tipo));
+      if (f !== undefined) par[1] -= DESEMPATE_FINO * (1 - f);
     }
   }
   orden.sort((a, b) => b[1] - a[1]);
