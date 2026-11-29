@@ -19,10 +19,10 @@ async function fetchWithTimeout(url, options = {}) {
 
 // worker ttl does not reach the browser, so the client declares data lifetimes
 
-async function fetchRotating(query, { force = false, timeout = 15000 } = {}) {
+async function fetchRotating(query, { force = false, timeout = 15000, cache = "no-cache" } = {}) {
     let url = `${WORKER_URL}?${query}`;
     if (force) url += `&_cb=${Date.now()}`;
-    return fetchWithTimeout(url, { cache: "no-cache", timeout });
+    return fetchWithTimeout(url, { cache: force ? "no-cache" : cache, timeout });
 }
 
 async function fetchLive(query, { timeout = 10000 } = {}) {
@@ -108,11 +108,24 @@ export async function fetchPrimeManifest() {
     }
 }
 
+let primeItemsListP;
+
+function fetchPrimeItemsList() {
+    primeItemsListP ??= fetchWithTimeout(`${WORKER_URL}?type=prime_items_list`)
+        .then((res) => {
+            if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+            return res.json();
+        })
+        .catch((e) => {
+            primeItemsListP = null;
+            throw e;
+        });
+    return primeItemsListP;
+}
+
 export async function fetchSetsCatalogo() {
     try {
-        const res = await fetchWithTimeout(`${WORKER_URL}?type=prime_items_list`);
-        if (!res.ok) return;
-        const { sets } = await res.json();
+        const { sets } = await fetchPrimeItemsList();
         if (!sets || typeof sets !== "object") return;
         const setDePieza = {};
         for (const [set, piezas] of Object.entries(sets)) piezas.forEach((p) => { setDePieza[p] = set; });
@@ -124,9 +137,7 @@ export async function fetchSetsCatalogo() {
 
 export async function initializeOCRDatabase() {
     try {
-        const res = await fetchWithTimeout(`${WORKER_URL}?type=prime_items_list`);
-        if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
-        const data = await res.json();
+        const data = await fetchPrimeItemsList();
         state.ocrReferenceList = data.items;
     } catch (e) {
         console.error("Error detallado al cargar referencia OCR:", e);
@@ -191,7 +202,7 @@ export async function getArcaneBatch(chunk) {
 }
 
 export async function getArcaneUpdated() {
-    return fetchRotating(`type=arcane_updated&b=${Math.floor(Date.now() / 3600000)}`);
+    return fetchRotating(`type=arcane_updated&b=${Math.floor(Date.now() / 3600000)}`, { cache: "default" });
 }
 
 export async function getActiveBounties(force = false) {
@@ -218,7 +229,14 @@ export async function getServerTime() {
     return fetchLive("type=time");
 }
 
-export async function fetchTendencias() {
+let tendenciasP;
+
+export function fetchTendencias() {
+    tendenciasP ??= cargaTendencias().finally(() => { tendenciasP = null; });
+    return tendenciasP;
+}
+
+async function cargaTendencias() {
     const CACHE_KEY = "voidstonks_tendencias_v1";
     const SEIS_HORAS = 6 * 60 * 60 * 1000;
     let cached = null;
@@ -226,7 +244,7 @@ export async function fetchTendencias() {
         cached = await dbHelper.get(CACHE_KEY);
         if (cached?.data && cached?.timestamp && (Date.now() - cached.timestamp < SEIS_HORAS)) return cached.data;
 
-        const res = await fetchRotating(`type=tendencias&b=${Math.floor(Date.now() / SEIS_HORAS)}`);
+        const res = await fetchRotating(`type=tendencias&b=${Math.floor(Date.now() / SEIS_HORAS)}`, { cache: "default" });
         if (!res.ok) return cached?.data || null;
         const data = await res.json();
         if (!data?.t || !Object.keys(data.t).length) return cached?.data || null;
