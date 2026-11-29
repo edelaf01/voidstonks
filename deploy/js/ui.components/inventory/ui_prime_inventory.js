@@ -16,7 +16,7 @@ import {
 import { generateDotsHtml } from "../ui_tooltips.js";
 import { renderFarmRoutes } from "../farms/ui_farm_routes.js";
 import { getPartDucats, formatDucatRatio } from "./ui_ducanator.js";
-import { calculateGroupSubtotal } from "../../services/inventory/inventory_value.service.js";
+import { calculateGroupSubtotal, arbitrajeSet } from "../../services/inventory/inventory_value.service.js";
 import { initLivePrices, repaintLivePrices } from "./ui_inventory_live.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 
@@ -662,9 +662,16 @@ export async function updatePrimeTotalValue() {
     if (el) {
       const formatted = new Intl.NumberFormat().format(subtotal);
       const valTip = (invT.setTipValor || "").replace("{p}", formatted);
+      const posibles = state.setsDatabase?.[setName] || [];
+      const arb = posibles.length && setName !== "Otros" ? arbitrajeSet(setName, invGroups[setName], posibles) : null;
+      const tip = arb
+        ? `${valTip}. ${(arb.mejor === "set" ? invT.setTipArbitrajeSet : invT.setTipArbitrajePiezas).replace("{d}", arb.diff)}`
+        : valTip;
       el.innerHTML = `${formatted} <span class="plat-icon-inline"></span>`;
-      el.dataset.tooltip = valTip;
-      el.setAttribute("aria-label", valTip);
+      el.dataset.tooltip = tip;
+      el.setAttribute("aria-label", tip);
+      if (arb) el.dataset.arbitraje = arb.mejor;
+      else delete el.dataset.arbitraje;
     }
     totalGlobal += subtotal;
   });

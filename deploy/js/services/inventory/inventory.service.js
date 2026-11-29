@@ -6,6 +6,13 @@ import { veredictoVenta } from "../../utils/inventory/vender_ya.js";
 import { apuntaPrecios, diaDe, tendencias } from "../../utils/inventory/set_trend.js";
 import { senalMomento, cargaVaultEstimado } from "../../utils/inventory/momento.js";
 import { calculateTotalFullSets } from "../../utils/ui_utils.js";
+import { edadMs } from "../../utils/edad_datos.js";
+
+let tendenciasActualizadas = null;
+
+export function getTendenciasAge() {
+    return edadMs(tendenciasActualizadas);
+}
 
 function collectInventorySlugs() {
     const itemsToCheck = new Set();
@@ -92,7 +99,7 @@ export async function ventaUrgente() {
         const vivo = Number.parseInt(MEMORY_CACHE.get(slug), 10);
         const precio = vivo > 0 ? vivo : tendencia.p;
         const v = veredictoVenta({ precio, tendencia, hoy });
-        if (v.urgente) fuera.push({ name, qty, precio, motivo: v.motivo, score: v.score, p7: tendencia.p7 });
+        if (v.urgente) fuera.push({ name, qty, precio, motivo: v.motivo, score: v.score, p7: tendencia.p7, v: tendencia.v });
     }
     return fuera.sort((a, b) => b.score - a.score);
 }
@@ -149,6 +156,7 @@ export async function finVarzia(ahora = Date.now()) {
 export async function momentoSets(ahora = Date.now()) {
     const [doc, { historial, eventos }] = await Promise.all([fetchTendencias(), cargaMomentoDatos(), cargaVaultEstimado()]);
     const mapa = doc?.t;
+    if (doc?.updated) tendenciasActualizadas = doc.updated;
     if (!mapa || !eventos) return [];
     const filas = [];
     for (const [nombre, parts] of Object.entries(state.setsDatabase || {})) {
@@ -159,7 +167,7 @@ export async function momentoSets(ahora = Date.now()) {
         const piezas = parts.reduce((s, p) => s + (Number(state.primeInventory?.[p]) || 0), 0);
         const propio = piezas > 0;
         const senal = senalMomento({ nombre, historial, eventos, tendencia, precio: vivo > 0 ? vivo : tendencia.p, propio, hoy: ahora });
-        if (senal.estado) filas.push({ slug, nombre, propio, piezas, sets: calculateTotalFullSets(nombre), precio: vivo > 0 ? vivo : tendencia.p, p7: tendencia.p7 > 0 ? tendencia.p7 : null, ...senal });
+        if (senal.estado) filas.push({ slug, nombre, propio, piezas, sets: calculateTotalFullSets(nombre), precio: vivo > 0 ? vivo : tendencia.p, p7: tendencia.p7 > 0 ? tendencia.p7 : null, v: Number.isFinite(tendencia.v) && tendencia.v > 0 ? tendencia.v : null, ...senal });
     }
     const orden = { vender: 0, comprar: 1, esperar: 2 };
     return filas.sort((a, b) => orden[a.estado] - orden[b.estado] || b.propio - a.propio || a.nombre.localeCompare(b.nombre));
