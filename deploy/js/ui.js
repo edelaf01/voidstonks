@@ -276,7 +276,6 @@ function updateDucatFilterLabels(t) {
   setTooltip("ducat-owned-chip", d.ownedOnlyTitle);
   setText("ducat-sets-label", d.keepSets);
   setTooltip("ducat-sets-chip", d.keepSetsTitle);
-  setText("ducat-rule-label", d.rule);
 }
 
 function updateStaticTexts(t) {
