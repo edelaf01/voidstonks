@@ -1,8 +1,11 @@
 import { EELogLive } from "../scanner/eelog_live.service.js";
+import { state } from "../../state.js";
 import { escucha } from "../../utils/ganchos.js";
 import { dbHelper, getPriceValue } from "../../repositories/storage.repository.js";
 import { getSlug } from "../../utils/slugs.utils.js";
+import { getPlayerOdds } from "../../utils/inventory/relic_drop_odds.utils.js";
 import { ESTADO_SESION_INICIAL, siguienteSesion } from "../../utils/inventory/sesiones_farmeo.js";
+import { esperadoReliquia } from "../../utils/inventory/suerte_reliquias.js";
 
 const CLAVE = "vs_sesiones_farmeo";
 const MAX = 500;
@@ -33,7 +36,7 @@ const traduce = (ev) => {
   const ahora = Date.now();
   if (ev.tipo === "nivel" && ev.empieza) return { tipo: "inicio", ahora, t: ev.t };
   if (ev.tipo === "mision" && ev.fase === "empieza") return { tipo: "mision", nombre: ev.nombre };
-  if (ev.tipo === "reliquia") return { tipo: "reliquia", nombre: ev.nombre };
+  if (ev.tipo === "reliquia") return { tipo: "reliquia", nombre: ev.nombre, refinamiento: ev.refinamiento };
   if (ev.tipo === "recompensas" && ev.fase === "llenas") return { tipo: "recompensas", ahora, t: ev.t };
   if (ev.tipo === "recompensas" && ev.fase === "cerradas") return { tipo: "cierre", ahora, t: ev.t };
   return null;
@@ -52,16 +55,40 @@ const alLog = (log) => {
   }
 };
 
+const esperadoDe = async (nombre, refinamiento) => {
+  if (!nombre || !refinamiento) return null;
+  const drops = state.relicsDatabase?.[nombre] || state.relicsDatabase?.[`${nombre} Relic`];
+  if (!Array.isArray(drops) || !drops.length) return null;
+  const mapaPlat = {};
+  await Promise.all(drops.map(async (d) => {
+    const raw = await getPriceValue(d.name, getSlug(d.name)).catch(() => null);
+    const plat = Number.parseInt(raw, 10);
+    mapaPlat[d.name] = Number.isFinite(plat) ? plat : 0;
+  }));
+  return esperadoReliquia(drops, refinamiento, getPlayerOdds().squadSize, (d) => mapaPlat[d.name]);
+};
+
 const alConfirmar = async ({ items, gastada } = {}) => {
   const lista = Array.isArray(items) ? items.filter((i) => i?.name && !i.reliquia) : [];
-  if (gastada) despacha({ tipo: "reliquia", nombre: typeof gastada === "string" ? gastada : gastada.name });
+  const nombreGastada = gastada ? (typeof gastada === "string" ? gastada : gastada.name) : null;
+  if (gastada) despacha({ tipo: "reliquia", nombre: nombreGastada });
   if (!lista.length) return;
-  const valorados = await Promise.all(lista.map(async (i) => {
-    const raw = await getPriceValue(i.name, getSlug(i.name)).catch(() => null);
-    const plat = Number.parseInt(raw, 10);
-    return { name: i.name, qty: i.qty, plat: Number.isFinite(plat) ? plat : 0 };
-  }));
-  despacha({ tipo: "confirmadas", items: valorados, ahora: Date.now() });
+  const nombre = nombreGastada || estado.actual?.reliquia || estado.reliquia;
+  const refinamiento = estado.actual?.refinamiento ?? estado.refinamiento;
+  const [valorados, esperado] = await Promise.all([
+    Promise.all(lista.map(async (i) => {
+      const raw = await getPriceValue(i.name, getSlug(i.name)).catch(() => null);
+      const plat = Number.parseInt(raw, 10);
+      return { name: i.name, qty: i.qty, plat: Number.isFinite(plat) ? plat : 0 };
+    })),
+    esperadoDe(nombre, refinamiento).catch(() => null),
+  ]);
+  despacha({
+    tipo: "confirmadas",
+    items: valorados,
+    ahora: Date.now(),
+    ...(esperado !== null ? { esperado } : {}),
+  });
 };
 
 export async function initSesionesFarmeo() {

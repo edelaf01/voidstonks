@@ -61,3 +61,43 @@ test("evento sin sesion activa no modifica el estado", () => {
   const estado = siguienteSesion(ESTADO_SESION_INICIAL, { tipo: "cierre" });
   assert.equal(estado.actual, null);
 });
+
+test("el refinamiento queda en la sesion", () => {
+  const inicio = siguienteSesion(ESTADO_SESION_INICIAL, { tipo: "inicio", ahora: 0, t: 0 });
+  const conReliquia = siguienteSesion(inicio, { tipo: "reliquia", nombre: "Lith B4", refinamiento: "FLAWLESS" });
+  assert.equal(conReliquia.actual?.refinamiento, "flawless");
+
+  const conConfirmadas = siguienteSesion(conReliquia, {
+    tipo: "confirmadas",
+    items: [{ name: "Forma", qty: 1, plat: 0 }],
+    ahora: 1000,
+  });
+  assert.equal(conConfirmadas.actual?.refinamiento, "flawless");
+
+  const conCierre = siguienteSesion(conConfirmadas, { tipo: "cierre", ahora: 2000, t: 2 });
+  assert.equal(conCierre.actual?.refinamiento, "flawless");
+  assert.equal(conCierre.cambio?.refinamiento, "flawless");
+
+  const inicioInvalido = siguienteSesion(ESTADO_SESION_INICIAL, { tipo: "inicio", ahora: 0, t: 0 });
+  const conInvalido = siguienteSesion(inicioInvalido, { tipo: "reliquia", nombre: "Lith B4", refinamiento: "?" });
+  assert.equal(conInvalido.actual?.refinamiento ?? null, null);
+});
+
+test("confirmadas acumula el esperado de la sesion", () => {
+  const inicio = siguienteSesion(ESTADO_SESION_INICIAL, { tipo: "inicio", ahora: 0, t: 0 });
+  const paso1 = siguienteSesion(inicio, {
+    tipo: "confirmadas",
+    items: [{ name: "Braton Prime", qty: 1, plat: 10 }],
+    esperado: 40,
+    ahora: 1000,
+  });
+  assert.equal(paso1.actual?.esperado, 40);
+
+  const paso2 = siguienteSesion(paso1, {
+    tipo: "confirmadas",
+    items: [{ name: "Lex Prime", qty: 1, plat: 15 }],
+    esperado: 10,
+    ahora: 2000,
+  });
+  assert.equal(paso2.actual?.esperado, 50);
+});
