@@ -325,14 +325,28 @@ export function filaConNivelModelo(modelo, nombre, fila) {
     return [nivel, ...fila.slice(1)];
 }
 
-export function poblacionTirada(modelo, nombre, tipo) {
-    if (!modelo) return null;
+function _resolverPoblacionTirada(modelo, nombre, tipo) {
+    if (!modelo) return { poblacion: null, fuente: null };
     for (const tabla of [modelo.pob, modelo.pool]) {
         const familia = claveFamilia(nombre, tabla);
-        if (familia) return tabla[familia];
+        if (familia && tabla[familia]) return { poblacion: tabla[familia], fuente: "tabla" };
     }
     const clase = claseArma(tipo);
-    return clase && modelo.pool_clase && Object.hasOwn(modelo.pool_clase, clase) ? modelo.pool_clase[clase] : null;
+    const poblacion = clase && modelo.pool_clase && Object.hasOwn(modelo.pool_clase, clase) ? modelo.pool_clase[clase] : null;
+    return { poblacion, fuente: poblacion ? "reserva" : null };
+}
+
+export function poblacionTirada(modelo, nombre, tipo) {
+    return _resolverPoblacionTirada(modelo, nombre, tipo).poblacion;
+}
+
+export function fuentePoblacionTirada(modelo, nombre, tipo) {
+    return _resolverPoblacionTirada(modelo, nombre, tipo).fuente;
+}
+
+export function tiradaDe(modelo, nombre, tipo, r) {
+    const { poblacion, fuente } = _resolverPoblacionTirada(modelo, nombre, tipo);
+    return poblacion ? { u: percentilTirada(poblacion, r), fuente } : { u: null, fuente: null };
 }
 
 export function percentilTirada(poblacion, r) {
@@ -394,4 +408,9 @@ export function precisionNivel(modelo, arma) {
     const nombre = nombreArma(modelo, arma);
     const rec = nombre && modelo.precision && Object.hasOwn(modelo.precision, nombre) ? modelo.precision[nombre] : null;
     return rec ? { mape: rec.mape, n: rec.n } : null;
+}
+
+export function nivelPorMape(mape) {
+    if (!Number.isFinite(mape)) return null;
+    return mape < 35 ? "alta" : mape < 70 ? "media" : "baja";
 }

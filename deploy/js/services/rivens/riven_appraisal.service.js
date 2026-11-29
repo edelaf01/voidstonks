@@ -9,12 +9,13 @@ import {
   STAT_TIER_MID,
 } from "../../utils/rivens/riven_logic.js";
 import { getMetaStats } from "./riven_market.service.js?v=1.9";
-import { metaConPesosDeFamilia } from "./riven_weights.service.js";
-import { tipoDeArma, esFusionado, pesoFusionado } from "../../utils/rivens/riven_cycling.js";
+import { metaConPesosDeFamilia, pesosFinosDeArma } from "./riven_weights.service.js";
+import { tipoDeArma, esFusionado } from "../../utils/rivens/riven_cycling.js";
 
 export function statsBuscadosDelArma(meta, weaponName) {
   const grado = gradeWeaponStats(metaConPesosDeFamilia(meta || {}, weaponName || meta?.name),
-    state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null);
+    state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null,
+    meta?.t ?? state.weaponMap?.[weaponName || meta?.name]?.t, weaponName || meta?.name);
   if (grado && grado.best.length) return { best: grado.best, mid: grado.mid, pesos: grado.pesos };
   return { best: meta?.pos || [], mid: meta?.midPos || [], pesos: null };
 }
@@ -25,9 +26,11 @@ export function computeDesirabilityMultiplier(stats, meta, weaponData) {
   const isMelee = wType === "melee" || wType === "zaw" || wType === "glaive";
 
   const _grado = gradeWeaponStats(metaConPesosDeFamilia(meta || {}, meta?.name || weaponData?.name),
-    state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null);
+    state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null,
+    weaponData?.t ?? meta?.t, meta?.name || weaponData?.name);
   const _gBest = _grado && _grado.best.length ? _grado.best : null;
   const _gMid = _grado && _grado.best.length ? _grado.mid : null;
+  const _finosNeg = pesosFinosDeArma(meta?.name || weaponData?.name, "neg");
 
   // plain "Damage" matches 13 stats: matchMeta special-cases it
   const universalGodPos = isMelee
@@ -47,18 +50,12 @@ export function computeDesirabilityMultiplier(stats, meta, weaponData) {
   let hasBrickNegative = false;
 
   stats.forEach(s => {
-    if (esFusionado(s.name, tipo)) {
-      positiveCount++;
-      const pf = pesoFusionado(s.name, _grado && _grado.pesos, tipo);
-      if (pf != null && pf >= STAT_TIER_TOP) metaMatches++;
-      else if (pf != null && pf >= STAT_TIER_MID) metaMatches += 0.8;
-      else trashCount += 0.35;
-      return;
-    }
+    const exacto = esFusionado(s.name, tipo);
     const normalized = normalizeStatName(s.name, weaponData?.t);
     const normLower = normalized.toLowerCase();
     const matchMeta = (m) => {
       const ml = m.toLowerCase();
+      if (exacto) return ml === normLower;
       if (ml === "damage") return normLower === "damage" || normLower === "base damage" || normLower === "melee damage";
       return normLower.includes(ml) || ml.includes(normLower);
     };
@@ -71,7 +68,9 @@ export function computeDesirabilityMultiplier(stats, meta, weaponData) {
         (Array.isArray(meta?.midNeg) && meta.midNeg.some(matchMeta)) ||
         ["zoom", "recoil", "ammo maximum", "status duration", "magazine capacity"].some(t => normLower.includes(t));
 
-      const _pesoNeg = _grado && _grado.pesos
+      const _finoNeg = Object.entries(_finosNeg || {});
+      const _fn = _finoNeg.find(([k]) => k.toLowerCase() === normLower) || _finoNeg.find(([k]) => matchMeta(k));
+      const _pesoNeg = _fn ? 1 - _fn[1] : _grado && _grado.pesos
         ? (Object.entries(_grado.pesos).find(([k]) => matchMeta(k)) || [null, 0])[1] : null;
       const isBrick = !isFactionDmgNeg && (_pesoNeg != null
         ? _pesoNeg >= STAT_TIER_TOP : brickNegs.includes(normalized));
@@ -151,4 +150,13 @@ export function appraiseParsedRiven(weaponName, stats, meta = null) {
   const prediction = calculateAdvancedPredictivePrice(m, itemAttributes, tiers, desirabilityMultiplier, weaponData, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null);
 
   return { meta: m, tiers, prediction, itemAttributes };
+}
+
+export function plusPorCiclar(wfmArma, minN = 20) {
+  const s = wfmArma?.sin_tirar, t = wfmArma?.tirado;
+  const ok = (a) => Array.isArray(a) && a.length === 4 && a.every(Number.isFinite) && a[0] >= minN;
+  if (!ok(s) || !ok(t)) return null;
+  const base = s[2], min = Math.round(t[1] - base), max = Math.round(t[3] - base);
+  if (min <= 0 || max < min) return null;
+  return { min, max, nSin: s[0], nTirado: t[0] };
 }

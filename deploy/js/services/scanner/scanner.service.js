@@ -118,6 +118,7 @@ export const ScannerService = {
         this.lastHeaderText = null;
         this.lastHeaderOcrTime = 0;
         this.lastRivenContextType = null;
+        this._cancelarGraciaStreak = 0;
         this.lastTwoCardHash = null;
         this.oneCardStreak = 0;
         this.weaponSwitchCandidate = null;
@@ -193,6 +194,7 @@ export const ScannerService = {
     ctxLatch: INITIAL_LATCH,
     lastRivenContextTime: 0,
     _cartaRivenVista: 0,
+    _cancelarGraciaStreak: 0,
 
     async processFrame(video, virtualCanvas) {
         if (this.pausado) return;
@@ -263,7 +265,14 @@ export const ScannerService = {
         const gracia = this.lastRivenContextTime && (now - this.lastRivenContextTime < 8000);
         const { contexto: routedContext, cancelar } = enrutaGraciaRiven(
             rawContext, gracia, this.lastRivenContextType);
-        if (cancelar) this.lastRivenContextTime = 0;
+        if (cancelar) {
+            if (++this._cancelarGraciaStreak >= 2) {
+                this.lastRivenContextTime = 0;
+                this._cancelarGraciaStreak = 0;
+            }
+        } else {
+            this._cancelarGraciaStreak = 0;
+        }
 
         this.ctxLatch = firma ? { ...INITIAL_LATCH, latched: routedContext } : nextLatchedContext(this.ctxLatch, routedContext === "UNKNOWN" && DucatKioskService.conDialogo ? "INVENTORY" : routedContext);
         if (this.ctxLatch.latched !== this.latchedContext) olvidaColorTexto();
@@ -495,12 +504,12 @@ export const ScannerService = {
             if (this.detectionLocked) return;
             await this.processRivenCard(video, dims, contextType);
         } else if (contextType === "RELICS") {
-            if (globalThis.RivenScannerHUD) globalThis.RivenScannerHUD.dismiss();
+            this._cierraSinCarta();
             if (this.detectionLocked) return;
             this.currentRate = 600;
             await RelicScreenService.process(video, dims, { menu: /REFI|NEME/.test((this.lastHeaderText || "").toUpperCase()) });
         } else if (contextType === "MISSION_COMPLETE") {
-            if (globalThis.RivenScannerHUD) globalThis.RivenScannerHUD.dismiss();
+            this._cierraSinCarta();
             if (globalThis.state?.squadRun) SquadService.clear();
             this.currentRate = 400;
             await this.processMissionComplete(video, dims);
@@ -508,7 +517,7 @@ export const ScannerService = {
             this.currentRate = 600;
             await TradeService.process(video);
         } else if (contextType === "REWARD") {
-            if (globalThis.RivenScannerHUD) globalThis.RivenScannerHUD.dismiss();
+            this._cierraSinCarta();
             if (this.detectionLocked) return;
             this.currentRate = this.RIVEN_RATE_ACTIVE;
             await this.processRewards(video, dims);
@@ -519,7 +528,7 @@ export const ScannerService = {
                 await this.processRivenCard(video, dims, "ITEM_DETAILS");
                 return;
             }
-            if (globalThis.RivenScannerHUD) globalThis.RivenScannerHUD.dismiss();
+            this._cierraSinCarta();
             this.currentRate = 1000;
         }
     },
@@ -528,7 +537,8 @@ export const ScannerService = {
     lastParsedR: null,
 
     _cierraSinCarta() {
-        if ((this.lastParsedL || this.lastParsedR) && Date.now() - this._cartaRivenVista > this.RIVEN_SIN_CARTA_MS && globalThis.RivenScannerHUD) globalThis.RivenScannerHUD.dismiss();
+        const hud = globalThis.RivenScannerHUD;
+        if (hud && hud.container?.style.display !== "none" && (this.lastParsedL || this.lastParsedR) && Date.now() - this._cartaRivenVista > this.RIVEN_SIN_CARTA_MS) hud.dismiss();
     },
 
     _isSameRiven(a, b) {
@@ -593,6 +603,7 @@ export const ScannerService = {
             this.lastRivenContextType = tipoRiven(contextType);
             this.currentRate = this.RIVEN_RATE_IDLE;
             this._cartaVigilada = zonas;
+            if (globalThis.RivenScannerHUD?.estaOculto?.()) globalThis.RivenScannerHUD.show(this.lastParsedL, this.lastParsedR, null);
             return;
         }
 
@@ -739,7 +750,7 @@ export const ScannerService = {
             return;
         }
 
-        const changed = !this._isSameRiven(finalL, this.lastParsedL) || !this._isSameRiven(finalR, this.lastParsedR);
+        const changed = !this._isSameRivenIdentity(finalL, this.lastParsedL) || !this._isSameRivenIdentity(finalR, this.lastParsedR);
 
         if (globalThis._scannerDebug) this._renderRivenDebug(entries, changed);
 
@@ -749,7 +760,17 @@ export const ScannerService = {
             this.lastTwoCardHash = finalL && finalR ? this.lastHashL : null;
         } else this.currentRate = this.RIVEN_RATE_CONFIRM;
 
-        if (!changed) return;
+        if (!changed) {
+            const mismoNum = (a, b) => a === b || (!!a && !!b && a.rolls === b.rolls && a.stats.length === b.stats.length
+                && a.stats.every((s, i) => s.name === b.stats[i].name && s.isPositive === b.stats[i].isPositive && s.value === b.stats[i].value));
+            const oculto = !!globalThis.RivenScannerHUD?.estaOculto?.();
+            if (!oculto && mismoNum(finalL, this.lastParsedL) && mismoNum(finalR, this.lastParsedR)) return;
+            this.lastParsedL = finalL;
+            this.lastParsedR = finalR;
+            if (oculto) globalThis.RivenScannerHUD.show(this.lastParsedL, this.lastParsedR, null);
+            else if (this.lastParsedL || this.lastParsedR) globalThis.RivenScannerHUD?.repinta?.(this.lastParsedL, this.lastParsedR);
+            return;
+        }
 
         this.lastParsedL = finalL;
         this.lastParsedR = finalR;

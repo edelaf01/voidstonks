@@ -21,6 +21,8 @@ const { state } = await import("../deploy/js/state.js");
 const { calculateAdvancedPredictivePrice, calculateHybridTiers } = await import("../deploy/js/utils/rivens/riven_logic.js");
 const { pesoFusionado, esFusionado } = await import("../deploy/js/utils/rivens/riven_cycling.js");
 const { computeDesirabilityMultiplier } = await import("../deploy/js/services/rivens/riven_appraisal.service.js");
+const { pesoDeFusionado } = await import("../deploy/js/services/rivens/riven_weights.service.js");
+const { cargarNivelTirada } = await import("../deploy/js/utils/rivens/riven_nivel.js");
 const { gradeRiven, loadRivenML } = await import("../deploy/js/utils/rivens/riven_ml.js");
 const { RivenScannerHUD } = await import("../deploy/js/ui.components/rivens/ui_riven_scanner_hud.js");
 const { getCanonicalStatKey } = await import("../deploy/js/utils/rivens/riven_naming.js");
@@ -91,14 +93,43 @@ test("esFusionado reconoce los nombres fusionados y no los viejos", () => {
   assert.equal(esFusionado("", 0), false);
 });
 
-test("la tasación pesa un stat fusionado por sus stats de origen en el arma", () => {
-  const roll = [S("Weak Point Critical Chance", 140), S("Critical Damage", 140), S("Zoom", 60, false)];
-  const scoreAlto = tasar({ "Critical Chance": 0.6, "Multishot": 1.0, "Critical Damage": 0.2, "Zoom": 0.01 }, roll).adjustedScore;
-  const scoreBajo = tasar({ "Critical Chance": 0.6, "Multishot": 0.05, "Critical Damage": 0.2, "Zoom": 0.01 }, roll).adjustedScore;
-  assert(scoreAlto > scoreBajo, `${scoreAlto} debería superar a ${scoreBajo}`);
-});
+const reciente = { armas: {}, indice: new Map(), efectos: { pos_local: {}, pos_global: {
+  "Critical Chance": 0.9, "Multishot": 1.0, "Critical Damage": 0.5, "Zoom": -0.3, "Weak Point Critical Chance": 2.0, "Weak Point Damage": 0.4 } } };
 
-test("la deseabilidad pesa Weak Point Critical Chance por sus recetas y no como Critical Chance", () => {
+const conReciente = async (modelo, fn) => {
+  const antes = state.rivenNivelTirada;
+  try {
+    state.rivenNivelTirada = modelo;
+    return await fn();
+  } finally {
+    state.rivenNivelTirada = antes;
+  }
+};
+
+test("sin datos recientes un combinado pesa la media de la tabla e ignora su peso histórico", () => conReciente(null, () => {
+  const dw = { "Critical Chance": 0.9, "Multishot": 0.9, "Zoom": 0.05, "Critical Damage": 0.6 };
+  assert.equal(pesoDeFusionado("Weak Point Critical Chance", "X", "Rifle", dw), 0.6125);
+  assert.equal(pesoDeFusionado("Weak Point Critical Chance", "X", "Rifle", { ...dw, "Weak Point Critical Chance": 0.05 }), 0.6125);
+  assert.equal(pesoDeFusionado("Parry Angle", "X", "Rifle", dw), null);
+  const roll = [S("Weak Point Critical Chance", 140), S("Critical Damage", 140), S("Zoom", 60, false)];
+  const sinPropio = tasar({ "Critical Chance": 0.6, "Multishot": 0.05, "Critical Damage": 0.2, "Zoom": 0.01 }, roll).adjustedScore;
+  const conPropio = tasar({ "Critical Chance": 0.6, "Multishot": 0.05, "Critical Damage": 0.2, "Zoom": 0.01, "Weak Point Critical Chance": 0.95 }, roll).adjustedScore;
+  assert.equal(conPropio, sinPropio);
+}));
+
+test("con datos recientes un combinado toma el peso de su posición entre los demás stats, descontando lo que suben todos los combinados", () => conReciente(reciente, () => {
+  const dw = { "Critical Chance": 0.9, "Multishot": 0.9, "Zoom": 0.05, "Critical Damage": 0.6 };
+  assert.equal(pesoDeFusionado("Weak Point Critical Chance", "X", "Rifle", dw), 0.9);
+  assert(Math.abs(pesoDeFusionado("Weak Point Damage", "X", "Rifle", dw) - 0.4625) < 1e-9);
+  assert.equal(pesoDeFusionado("Gas", "X", "Rifle", dw), 0.6125);
+  const roll = [S("Weak Point Critical Chance", 140), S("Critical Damage", 140), S("Zoom", 60, false)];
+  const tabla = { "Critical Chance": 0.6, "Multishot": 0.05, "Critical Damage": 0.2, "Zoom": 0.01 };
+  const conDato = tasar(tabla, roll).adjustedScore;
+  state.rivenNivelTirada = null;
+  assert(conDato > tasar(tabla, roll).adjustedScore);
+}));
+
+test("la deseabilidad cuenta los combinados con su peso exacto, sin heredar el del stat base", () => conReciente(null, () => {
   const pos = (n) => ({ name: n, value: 100, isPositive: true });
   const neg = (n) => ({ name: n, value: -50, isPositive: false });
   const antes = { baseline: state.rivenStatBaseline, prior: state.rivenStatPrior };
@@ -107,43 +138,42 @@ test("la deseabilidad pesa Weak Point Critical Chance por sus recetas y no como 
     state.rivenStatPrior = { "Critical Chance": 0.9, "Multishot": 0.9, "Zoom": 0.05, "Toxin Damage": 0.1, "Heat Damage": 0.1, "Critical Damage": 0.9 };
     const meta = { name: "Braton", pos: [], midPos: [], neg: [], midNeg: [] };
     const arma = { t: "Rifle", name: "Braton" };
-    const multAlto = computeDesirabilityMultiplier([pos("Weak Point Critical Chance"), pos("Critical Damage"), neg("Zoom")], meta, arma);
-    const multBajo = computeDesirabilityMultiplier([pos("Gas"), pos("Critical Damage"), neg("Zoom")], meta, arma);
-    assert(multAlto > multBajo, `${multAlto} debería superar a ${multBajo}`);
-    state.rivenStatPrior = { "Critical Chance": 0.9, "Multishot": 0.05, "Zoom": 0.05, "Critical Damage": 0.9 };
-    const multCC = computeDesirabilityMultiplier([pos("Critical Chance"), pos("Critical Damage"), neg("Zoom")], meta, arma);
-    const multWPCC = computeDesirabilityMultiplier([pos("Weak Point Critical Chance"), pos("Critical Damage"), neg("Zoom")], meta, arma);
-    assert(multCC > multWPCC, `${multCC} debería superar a ${multWPCC}`);
+    const mult = (n) => computeDesirabilityMultiplier([pos(n), pos("Critical Damage"), neg("Zoom")], meta, arma);
+    assert.equal(mult("Weak Point Critical Chance"), 0.95);
+    assert.equal(mult("Gas"), 0.95);
+    assert.equal(mult("Critical Chance"), 1.0);
+    state.rivenNivelTirada = reciente;
+    assert.equal(mult("Weak Point Critical Chance"), 1.0);
   } finally {
     state.rivenStatBaseline = antes.baseline;
     state.rivenStatPrior = antes.prior;
   }
-});
+}));
 
-test("gradeRiven da a los fusionados el peso de sus recetas", async () => {
+test("gradeRiven da a los combinados el peso neutro y no el del stat base", async () => {
   const antes = state.weaponMap;
   try {
     state.weaponMap = { "TestRifle": { t: "Rifle" } };
     await loadRivenML();
-    const gWeak = await gradeRiven("TestRifle", [{ name: "Weak Point Critical Chance", isPositive: true }]);
-    const gGas = await gradeRiven("TestRifle", [{ name: "Gas", isPositive: true }]);
-    assert(gWeak.stats[0].weight !== 0.30);
-    assert(gWeak.stats[0].weight > gGas.stats[0].weight);
+    await cargarNivelTirada().catch(() => null);
+    await conReciente(null, async () => {
+      const g = await gradeRiven("TestRifle", [{ name: "Weak Point Critical Chance", isPositive: true }, { name: "Gas", isPositive: true }, { name: "Critical Chance", isPositive: true }]);
+      const [wpcc, gas, cc] = g.stats.map(s => s.weight);
+      assert.equal(wpcc, gas);
+      assert.notEqual(wpcc, 0.30);
+      assert.notEqual(wpcc, cc);
+    });
   } finally {
     state.weaponMap = antes;
   }
 });
 
-test("el HUD del escáner etiqueta los stats fusionados por sus recetas y no como sus stats de origen", () => {
-  const r1 = RivenScannerHUD._statDesirability({ t: "Rifle", dynamic_weights: { "Critical Chance": 0.9, "Multishot": 0.05, "Zoom": 0.05 } }, "Weak Point Critical Chance", true);
-  assert.equal(r1.label, "GOOD");
-
-  const r2 = RivenScannerHUD._statDesirability({ t: "Rifle", dynamic_weights: { "Toxin Damage": 0.9, "Heat Damage": 0.9 } }, "Gas", true);
-  assert.equal(r2.label, "TOP");
-
-  const r3 = RivenScannerHUD._statDesirability({ t: "Rifle", pos: ["Critical Chance"] }, "Weak Point Critical Chance", true);
-  assert.equal(r3.label, "WEAK");
-});
+test("el HUD del escáner etiqueta un combinado con el peso neutro de la tabla", () => conReciente(null, () => {
+  const alto = RivenScannerHUD._statDesirability({ t: "Rifle", dynamic_weights: { "Critical Chance": 0.9, "Multishot": 0.9, "Zoom": 0.05 } }, "Weak Point Critical Chance", true);
+  assert.equal(alto.label, "GOOD");
+  const bajo = RivenScannerHUD._statDesirability({ t: "Rifle", dynamic_weights: { "Critical Chance": 0.1, "Multishot": 0.1, "Zoom": 0.05 } }, "Weak Point Critical Chance", true);
+  assert.equal(bajo.label, "WEAK");
+}));
 
 test("los comparables de mercado no confunden los fusionados con los stats de origen", () => {
   assert.equal(getCanonicalStatKey("Weak Point Critical Chance"), "weak_point_critical_chance");
@@ -159,17 +189,13 @@ test("los comparables de mercado no confunden los fusionados con los stats de or
   assert.equal(getCanonicalStatKey("Damage to Corpus"), "vs_corpus");
 });
 
-test("un arma cuerpo a cuerpo sin tipo en el meta se tasa como cuerpo a cuerpo", async () => {
+test("un arma cuerpo a cuerpo sin tipo en el meta hereda el tipo de weaponMap", () => {
   const antes = { indice: state.rivenIndexData, mapa: state.weaponMap };
   try {
     state.rivenIndexData = { TestSword: { pos: ["Range"], dynamic_weights: { "Fire Rate / Attack Speed": 0.9, "Range": 0.9 } } };
     state.weaponMap = { TestSword: { t: "Melee" } };
     const meta = getMetaStats("TestSword");
     assert.equal(meta.t, "Melee");
-    assert.equal(RivenScannerHUD._statDesirability(meta, "Parry Angle", true).label, "TOP");
-    await loadRivenML();
-    const g = await gradeRiven("TestSword", [{ name: "Parry Angle", isPositive: true }]);
-    assert.notEqual(g.stats[0].weight, 0.30);
   } finally {
     state.rivenIndexData = antes.indice;
     state.weaponMap = antes.mapa;

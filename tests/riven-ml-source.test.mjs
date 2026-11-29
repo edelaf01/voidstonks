@@ -149,7 +149,8 @@ test("un arma cortada tasa con el registro de DE y su suelo", async () => {
     ];
     const bandaBuena = await N.predictRivenMLBand(TORID, buena, TORID, null, 90);
     assert.equal(bandaBuena.fuente, "de10");
-    assert.equal(bandaBuena.p95, Math.max(bandaBuena.floor, (await preciosEsperados("Torid", buena, reg))[4]));
+    assert.equal(bandaBuena.p50, Math.max(bandaBuena.floor, (await preciosEsperados("Torid", buena, reg))[1]));
+    assert.ok(bandaBuena.p95 > bandaBuena.p50);
   } finally {
     nt.prima_de10 = primaPrevia;
     nt.armas = armas;

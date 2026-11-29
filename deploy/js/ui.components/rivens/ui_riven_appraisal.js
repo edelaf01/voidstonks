@@ -1,5 +1,5 @@
 import { state } from "../../state.js";
-import { RIVEN_STATS } from "../../config.js";
+import { RIVEN_STATS, TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { getRivenSlug } from "../../utils/slugs.utils.js";
 import { onTap } from "../../utils/tap.js";
@@ -24,7 +24,7 @@ import {
 } from "../../utils/rivens/riven_tasacion_visual.js";
 import { fechaWfmRivens, rotuloBanda } from "../../utils/rivens/riven_tooltips.js";
 import { getMetaStats, fetchSimilarRivens } from "../../services/rivens/riven_market.service.js?v=1.9";
-import { computeDesirabilityMultiplier, statsBuscadosDelArma } from "../../services/rivens/riven_appraisal.service.js";
+import { computeDesirabilityMultiplier, statsBuscadosDelArma, plusPorCiclar } from "../../services/rivens/riven_appraisal.service.js";
 import { metaConPesosDeFamilia, statsSinDatoPropio } from "../../services/rivens/riven_weights.service.js";
 import { nivelesDeStats } from "./ui_riven_meta_stats.js";
 import { cicloRivenHtml } from "./ui_riven_cycling.js";
@@ -91,7 +91,7 @@ export function nivelesDelArma(meta, weaponName, tipo, typeIdx) {
   if (!meta) return { niveles: null, pesos: null, generico: false };
   const copia = { ...metaConPesosDeFamilia(meta, weaponName) };
   const niveles = nivelesDeStats(copia, weaponName, tipo);
-  const grado = gradeWeaponStats(copia, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null, typeIdx);
+  const grado = gradeWeaponStats(copia, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null, tipo ?? copia.t, weaponName || copia.name);
   return { niveles, pesos: grado?.pesos ?? null, generico: !!copia._genericRecs };
 }
 
@@ -200,6 +200,8 @@ export function buildAppraisalCardHTML({ tier, tierColor, priceCalculated, minPr
       <span class="gsc-chip" data-market-line style="display:none;"></span>
       <span class="gsc-chip" data-comp-line style="display:none;"></span>
       <span class="gsc-chip" data-wfm-line style="display:none;"></span>
+      <span class="gsc-chip" data-tirada-line style="display:none;"></span>
+      <span class="gsc-chip" data-ciclar-line style="display:none;"></span>
     </div>
 
     <div class="gsc-flags">${warningHtml}</div>
@@ -394,9 +396,27 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
           wEl.title = isEs ? "Mediana de los precios pedidos en warframe.market en los últimos 14 días" : "Median asking price on warframe.market over the last 14 days";
           wEl.style.display = "inline-flex";
         }
+        const plus = rolls === 0 ? plusPorCiclar(w) : null;
+        const cEl = estCard.querySelector("[data-ciclar-line]");
+        if (plus && cEl) {
+          const t = TEXTS[isEs ? "es" : state.currentLang] || TEXTS.en;
+          cEl.textContent = t.rivenCiclarPlus.replace("{min}", plus.min).replace("{max}", plus.max);
+          cEl.title = t.rivenCiclarTitulo.replace("{nSin}", plus.nSin).replace("{nTirado}", plus.nTirado);
+          cEl.style.display = "inline-flex";
+        }
       } catch (e) {
         console.warn("[ML] wfm:", e);
       }
+      try {
+        const tirada = await M.tiradaRiven(weaponName, itemAttributes);
+        const tEl = estCard.querySelector("[data-tirada-line]");
+        if (tirada && tEl) {
+          const t = TEXTS[state.currentLang] || TEXTS.en;
+          tEl.textContent = t.rivenTiradaTop.replace("{top}", tirada.top);
+          if (tirada.fuente === "reserva") tEl.title = t.rivenTiradaReserva;
+          tEl.style.display = "inline-flex";
+        }
+      } catch (_e) {}
 
       if (conComparables) {
         // p30 of exact asks is close to the closing price, WFM buyouts are asks

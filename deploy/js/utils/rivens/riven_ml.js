@@ -1,8 +1,9 @@
 import { classifyWeaponMarket } from "./riven_logic.js";
 import { state } from "../../state.js";
 import { RIVEN_DISPOSITION } from "../../config.js";
-import { tipoDeArma, esFusionado, pesoFusionado, claveStat } from "./riven_cycling.js";
-import { cargarNivelTirada, cargarDe10, atributosAWfm, residuosTirada, precisionNivel, registroSinWfm, nombreArma, filaDe10, nivelSinWfm, poblacionTirada, percentilTirada, preciosDe10, primaDe10, filaConNivelModelo, POP_FIABLE } from "./riven_nivel.js";
+import { tipoDeArma, claveStat, esFusionado } from "./riven_cycling.js";
+import { pesoDeFusionado, pesosFinosDeArma } from "../../services/rivens/riven_weights.service.js";
+import { cargarNivelTirada, cargarDe10, atributosAWfm, residuosTirada, precisionNivel, nivelPorMape, registroSinWfm, nombreArma, filaDe10, nivelSinWfm, poblacionTirada, percentilTirada, tiradaDe, preciosDe10, primaDe10, filaConNivelModelo, POP_FIABLE } from "./riven_nivel.js";
 
 let _ml = null;
 let _loading = null;
@@ -27,6 +28,16 @@ export async function loadRivenML() {
     if (_prior && typeof _prior === "object" && !state.rivenStatPrior) {
       state.rivenStatPrior = _prior;
     }
+    if (cal && cal.nsamp && typeof cal.nsamp === "object" && !state.rivenStatNsamp) {
+      state.rivenStatNsamp = cal.nsamp;
+    }
+    cargarNivelTirada().then(m => {
+      if (!m || state.rivenNivelTirada === m) return;
+      state.rivenNivelTirada = m;
+      if (typeof globalThis.refreshCurrentRivenMetaStats === "function") {
+        try { globalThis.refreshCurrentRivenMetaStats(); } catch {}
+      }
+    }).catch(() => {});
     if (statWeights && typeof statWeights === "object" && !state.rivenStatWeights) {
       state.rivenStatWeights = statWeights;
       // through globalThis to avoid the ui_rivens -> riven_ml -> ui_rivens cycle
@@ -62,7 +73,50 @@ export async function getWeaponMarket(weaponName, meta) {
   return classifyWeaponMarket(meta || (band ? { official_median: band.typical } : null), band);
 }
 
+const CORTES_PERCENTIL = [0.95, 0.81, 0.68, 0.35];
+
+async function _tiradaModelo(weaponName, stats) {
+  const [nt, de10] = await Promise.all([cargarNivelTirada(), cargarDe10()]);
+  if (!nt) return null;
+  const t = state.weaponMap?.[weaponName]?.t;
+  const { positivos, negativo } = atributosAWfm(stats, tipoDeArma(t));
+  if (!positivos.length) return null;
+  const tipoCrudo = state.weaponDetailsDB?.find?.(w => w.name === weaponName)?.type ?? null;
+  const conocida = nombreArma(nt, weaponName);
+  const fila = filaConNivelModelo(nt, weaponName, filaDe10(de10, weaponName, null));
+  const registro = fila && !conocida ? registroSinWfm(nt, nivelSinWfm(nt, weaponName, fila), RIVEN_DISPOSITION, tipoCrudo) : null;
+  const residuos = fila ? residuosTirada(nt, weaponName, positivos, negativo, registro) : null;
+  if (!residuos || !Number.isFinite(residuos[1])) return null;
+  return tiradaDe(nt, weaponName, tipoCrudo ?? nt.armas?.[conocida]?.tipo ?? t, residuos[1]);
+}
+
+async function _percentilModelo(weaponName, stats) {
+  const tirada = await _tiradaModelo(weaponName, stats);
+  if (!tirada) return null;
+  const u = tirada.u ?? 0.5;
+  return Number.isFinite(u) ? u : null;
+}
+
+export async function tiradaRiven(weaponName, stats) {
+  const tirada = await _tiradaModelo(weaponName, stats);
+  if (!tirada || tirada.u == null || !Number.isFinite(tirada.u) || !tirada.fuente) return null;
+  return {
+    u: tirada.u,
+    fuente: tirada.fuente,
+    top: Math.max(1, Math.round((1 - tirada.u) * 100)),
+  };
+}
+
 export async function gradeRiven(weaponName, stats) {
+  const g = await _gradoCrudo(weaponName, stats);
+  const u = await _percentilModelo(weaponName, stats);
+  if (u == null) return g;
+  const [cs, ca, cb, cc] = CORTES_PERCENTIL;
+  const grade = u >= cs ? "S" : u >= ca ? "A" : u >= cb ? "B" : u >= cc ? "C" : "F";
+  return { weapon: weaponName, score: Math.round(u * 100), grade, stats: g.stats };
+}
+
+async function _gradoCrudo(weaponName, stats) {
   const ml = await loadRivenML();
   const sw = ml.statWeights || {};
   const findWeapon = (name) => {
@@ -98,9 +152,6 @@ export async function gradeRiven(weaponName, stats) {
     ? (b >= 0.70 ? "RUINOSA" : b >= 0.40 ? "MEDIA" : "INOFENSIVA")
     : (b >= 0.70 ? "RUINOUS" : b >= 0.40 ? "AVERAGE" : "HARMLESS");
 
-  const plano = (t) => t && Object.values(t).some((v) => v && typeof v === "object")
-    ? Object.assign({}, ...Object.values(t).filter((v) => v && typeof v === "object"))
-    : t;
   const tipo = tipoDeArma(state.weaponMap?.[weaponName]?.t);
 
   const out = [];
@@ -109,12 +160,13 @@ export async function gradeRiven(weaponName, stats) {
   for (const s of stats) {
     if (s.isPositive) {
       const w = (esFusionado(s.name, tipo)
-        ? pesoFusionado(s.name, plano(W.pos), tipo) ?? pesoFusionado(s.name, plano(base.pos), tipo)
-        : lookup(W.pos, s.name) ?? lookup(base.pos, s.name)) ?? 0.30;
+        ? pesoDeFusionado(s.name, weaponName, state.weaponMap?.[weaponName]?.t, W.pos || base.pos)
+        : (lookup(W.pos, s.name) ?? lookup(base.pos, s.name))) ?? 0.30;
       posW.push(w);
       out.push({ name: s.name, isPositive: true, weight: +w.toFixed(2), tier: posTier(w), popular: w >= 0.45 });
     } else {
-      let b = lookup(W.pos, s.name) ?? lookup(base.pos, s.name) ?? 0.30;
+      const wn = lookup(pesosFinosDeArma(weaponName, "neg"), s.name);
+      let b = wn != null ? 1 - wn : (lookup(W.pos, s.name) ?? lookup(base.pos, s.name) ?? 0.30);
       b = Math.max(0.05, Math.min(1, b));
       negFactor *= (1 - 0.6 * b);
       out.push({ name: s.name, isPositive: false, badness: +b.toFixed(2), label: negLabel(b) });
@@ -131,9 +183,8 @@ export async function weaponPrecision(weaponName) {
   const rec = precisionNivel(await cargarNivelTirada(), weaponName);
   if (!rec) return null;
   const mape = Math.round(rec.mape);
-  const grade = mape < 40 ? (state.currentLang === "es" ? "alta" : "high")
-    : mape < 80 ? (state.currentLang === "es" ? "media" : "medium")
-      : (state.currentLang === "es" ? "baja" : "low");
+  const nivel = nivelPorMape(mape) || "baja";
+  const grade = state.currentLang === "es" ? nivel : { alta: "high", media: "medium", baja: "low" }[nivel];
   return { mape, grade, n: rec.n || null };
 }
 
@@ -166,8 +217,8 @@ export async function mlBandEstimate(weaponName, itemAttributes, scoreOverride =
     const k = Object.keys(bands).find(x => x.toLowerCase() === nl);
     b = k ? bands[k] : null;
   }
-  const g = await gradeRiven(weaponName, itemAttributes);
-  const score = (scoreOverride != null && Number.isFinite(scoreOverride)) ? scoreOverride : g.score;
+  const [g, crudo] = await Promise.all([gradeRiven(weaponName, itemAttributes), _gradoCrudo(weaponName, itemAttributes)]);
+  const score = (scoreOverride != null && Number.isFinite(scoreOverride)) ? scoreOverride : crudo.score;
   const s = Math.max(0, Math.min(1, (score || 0) / 100));
 
   const med = (de && de.median > 0) ? de.median : (b ? b.typical : 50);
@@ -263,18 +314,37 @@ function _synergy(weapon, itemAttributes, weaponData) {
     const nl = name.toLowerCase();
     return Object.keys(dw).find(k => k.toLowerCase() === nl);
   };
-  const tipo = tipoDeArma((weaponData && weaponData.t) || weapon.t);
   let synergy = 0;
   for (const a of itemAttributes) {
     if (!a.isPositive) continue;
-    if (esFusionado(a.name, tipo)) {
-      synergy += pesoFusionado(a.name, dw, tipo) ?? 0.05;
-    } else {
-      const k = dwKey(a.name);
-      synergy += k ? (parseFloat(dw[k]) || 0.05) : 0.05;
+    if (esFusionado(a.name, tipoDeArma((weaponData && weaponData.t) || weapon.t))) {
+      synergy += pesoDeFusionado(a.name, weapon.name || (weaponData && weaponData.name), (weaponData && weaponData.t) || weapon.t, dw) ?? 0.05;
+      continue;
     }
+    const k = dwKey(a.name);
+    synergy += k ? (parseFloat(dw[k]) || 0.05) : 0.05;
   }
   return synergy;
+}
+
+const BANDA_LOG = [
+  [3.2581, { 0.25: -0.3716, 0.8: 0.9416, 0.9: 1.5141, 0.95: 2.1147 }],
+  [4.4067, { 0.25: -0.47, 0.8: 1.5512, 0.9: 2.139, 0.95: 2.551 }],
+  [5.5835, { 0.25: -0.1989, 0.8: 1.2022, 0.9: 1.7545, 0.95: 2.1531 }],
+  [6.7075, { 0.25: -0.3159, 0.8: 0.4565, 0.9: 0.8751, 0.95: 1.2579 }],
+];
+
+function offsetBanda(p50, q) {
+  const lp = Math.log(p50);
+  if (lp <= BANDA_LOG[0][0]) return BANDA_LOG[0][1][q];
+  for (let i = 1; i < BANDA_LOG.length; i++) {
+    const [x1, y1] = BANDA_LOG[i];
+    if (lp <= x1) {
+      const [x0, y0] = BANDA_LOG[i - 1];
+      return y0[q] + (y1[q] - y0[q]) * (lp - x0) / (x1 - x0);
+    }
+  }
+  return BANDA_LOG[BANDA_LOG.length - 1][1][q];
 }
 
 export async function predictRivenMLBand(weapon, itemAttributes, weaponData = null, rerolls = 0, scoreOverride = null) {
@@ -285,7 +355,7 @@ export async function predictRivenMLBand(weapon, itemAttributes, weaponData = nu
   const drift = _byWeapon(ml.drift, wname) || 1.0;
 
   let scoreVal = scoreOverride;
-  if (!Number.isFinite(scoreVal)) { const g = await gradeRiven(wname, itemAttributes); scoreVal = g.score; }
+  if (!Number.isFinite(scoreVal)) { const g = await _gradoCrudo(wname, itemAttributes); scoreVal = g.score; }
   const s = Math.max(0, Math.min(1, (scoreVal || 0) / 100));
 
   const b = _byWeapon(ml.bands, wname);
@@ -316,7 +386,12 @@ export async function predictRivenMLBand(weapon, itemAttributes, weaponData = nu
   if (neg) {
     const nm = MODEL_STAT_MAP[neg.name] || neg.name;
     const dwKeyNeg = Object.keys(dw).find(k => k.toLowerCase() === nm.toLowerCase());
-    let wneg = dwKeyNeg ? parseFloat(dw[dwKeyNeg]) : NaN;
+    const tn = tipoDeArma((weaponData && weaponData.t) || weapon.t);
+    const fn = pesosFinosDeArma(wname, "neg") || {};
+    const cn = claveStat(neg.name, tn);
+    const fk = Object.keys(fn).find(k => k.toLowerCase() === nm.toLowerCase() || (cn && claveStat(k, tn) === cn));
+    let wneg = fk ? 1 - parseFloat(fn[fk]) : NaN;
+    if (!Number.isFinite(wneg)) wneg = dwKeyNeg ? parseFloat(dw[dwKeyNeg]) : NaN;
     if (!Number.isFinite(wneg)) {
       const gpos = (ml.statWeights && ml.statWeights._global && ml.statWeights._global.pos) || {};
       const gk = Object.keys(gpos).find(k => k.toLowerCase() === nm.toLowerCase());
@@ -340,6 +415,9 @@ export async function predictRivenMLBand(weapon, itemAttributes, weaponData = nu
     const poblacion = poblacionTirada(nt, wname, tipoCrudo ?? nt.armas[conocida]?.tipo ?? ((weaponData && weaponData.t) || weapon.t));
     const suelo = fila === filaDe && usaDE && (Number(popSuelo) || 0) >= POP_FIABLE ? floor : 1;
     preciosDe10(fila, percentilTirada(poblacion, residuos[1]), qs, nt.rho, fila === filaDe ? primaDe10(nt, fila[3]) : 0).forEach((v, i) => { out[qs[i]] = Math.max(suelo, Math.round(v)); });
+    const techo = fila[2] > 0 ? fila[2] : Infinity;
+    for (const a of qs) if (a !== 0.5) out[a] = Math.max(suelo, Math.round(Math.min(techo, out[0.5] * Math.exp(offsetBanda(out[0.5], a)))));
+    out[0.25] = Math.min(out[0.25], out[0.5]);
   } else {
     for (const a of qs) {
       const f = Math.max(0, Math.min(1, s + (OFF[a] != null ? OFF[a] : 0)));
