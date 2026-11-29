@@ -1,0 +1,40 @@
+name: Traders
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/traders.yml'
+      - 'scripts/wfm/traders_subir.mjs'
+  workflow_dispatch: {}
+
+concurrency:
+  group: traders
+  cancel-in-progress: false
+
+env:
+  API: https://shrill-brook-d8aa.edelamf0.workers.dev
+
+jobs:
+  traders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: |
+            scripts/wfm/traders_subir.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.23.4'
+
+      - name: Subir traders al worker
+        env:
+          PRECIOS_SECRET: ${{ secrets.PRECIOS_SECRET }}
+        run: node scripts/wfm/traders_subir.mjs
