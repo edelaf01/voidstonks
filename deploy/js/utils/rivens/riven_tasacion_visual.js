@@ -1,5 +1,6 @@
 import { claveStat, esFusionado } from "./riven_cycling.js";
 import { STAT_TIER_TOP, STAT_TIER_MID } from "./riven_logic.js";
+import { nivelPorMape } from "./riven_nivel.js";
 
 export function posicionTirada({ valor, min, max, isNeg, fusionado, escala = 1 }) {
   if (!Number.isFinite(valor) || !Number.isFinite(min) || !Number.isFinite(max) || max <= min) {
@@ -55,10 +56,7 @@ export function posicionEnBanda({ low, fair, high }) {
 }
 
 export function nivelConfianza({ mape, confianza }) {
-  if (!Number.isFinite(mape)) return confianza === "baja" ? "baja" : null;
-  if (mape < 35) return "alta";
-  if (mape < 70) return "media";
-  return "baja";
+  return nivelPorMape(mape) ?? (confianza === "baja" ? "baja" : null);
 }
 
 export function tierDeScore(score) {

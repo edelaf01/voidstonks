@@ -21,6 +21,8 @@ import { escapeHTML } from "../ui_components.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { farmLinkHtml } from "../../utils/farm_links.js";
 import { initSesionesFarmeo, leeSesiones, minutosDeReliquia } from "../../services/farms/sesiones_farmeo.service.js";
+import { resumenMisiones } from "../../utils/inventory/rendimiento_mision.js";
+import { resumenSuerte } from "../../utils/inventory/suerte_reliquias.js";
 
 const texts = () => FARM_ROUTES_TEXTS[state.currentLang === "es" ? "es" : "en"];
 
@@ -329,11 +331,39 @@ async function applyFiltersAndRender(raiz, t) {
 }
 
 function sesionesHtml(t) {
-    const todas = leeSesiones().filter((s) => Number.isFinite(s.minutos) && s.minutos > 0);
+    const sesiones = leeSesiones();
+    const todas = sesiones.filter((s) => Number.isFinite(s.minutos) && s.minutos > 0);
     const recientes = todas.slice(-8).reverse();
     const minutos = todas.reduce((a, s) => a + s.minutos, 0);
     const plat = todas.reduce((a, s) => a + (Number(s.plat) || 0), 0);
     const media = minutos > 0 ? Math.round((plat / minutos) * 60) : null;
+    const misiones = resumenMisiones(sesiones).slice(0, 5);
+    const misionesHtml = misiones.length
+        ? `<div class="fr-parts"><div class="fr-part"><span class="fr-dim">${escapeHTML(t.sessionsByMission)}</span></div>`
+            + misiones.map((m) => {
+                const hint = escapeHTML((t.sessionsRoundsHint || "").replace("{n}", String(m.n)));
+                const recHtml = m.recomendada !== null
+                    ? `<span class="fr-value" title="${hint}">${escapeHTML(`${t.sessionsBestRounds}: ${m.recomendada}`)}</span>`
+                    : `<span class="fr-dim">${escapeHTML(t.sessionsNoData)}</span>`;
+                return `<div class="fr-part"><span>${escapeHTML(m.mision)}</span>`
+                    + ` <span class="fr-value">${m.platH} ${t.perHour}</span>`
+                    + ` <span class="fr-dim">${m.n} ${escapeHTML(t.sessionsRuns)}</span>`
+                    + ` ${recHtml}</div>`;
+            }).join("")
+            + `</div>`
+        : "";
+    const suerte = Object.entries(resumenSuerte(sesiones));
+    const suerteHtml = suerte.length
+        ? `<div class="fr-parts"><div class="fr-part" title="${escapeHTML(t.sessionsLuckHint)}">`
+            + `<span class="fr-dim">${escapeHTML(t.sessionsLuck)}</span> `
+            + suerte.map(([ref, d]) => {
+                const refNombre = t.sessionsRefNames?.[ref] || ref;
+                const pct = `${refNombre} ${Math.round(d.media * 100)} %`
+                    + (d.p25 !== null && d.p75 !== null ? ` (${Math.round(d.p25 * 100)}-${Math.round(d.p75 * 100)} %)` : "");
+                return `<span class="fr-value">${escapeHTML(pct)}</span>`;
+            }).join(" · ")
+            + `</div></div>`
+        : "";
     const filas = recientes.map((s) => {
         const hora = Number.isFinite(s.inicio) ? new Date(s.inicio).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
         const partes = [];
@@ -345,7 +375,7 @@ function sesionesHtml(t) {
     }).join("");
     return `<div class="fr-set"><div class="fr-set-head"><span class="fr-set-name">${escapeHTML(t.sessionsTitle)}</span>`
         + (media !== null ? ` <span class="fr-value">${escapeHTML(t.sessionsAvg)} ${media} ${t.perHour}</span>` : "")
-        + `</div><div class="fr-parts">${filas || `<span class="fr-dim">${escapeHTML(t.sessionsEmpty)}</span>`}</div></div>`;
+        + `</div>${misionesHtml}${suerteHtml}<div class="fr-parts">${filas || `<span class="fr-dim">${escapeHTML(t.sessionsEmpty)}</span>`}</div></div>`;
 }
 
 export async function renderFarmRoutes() {

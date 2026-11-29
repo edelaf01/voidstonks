@@ -1737,7 +1737,7 @@ select.vosfor-select {
 
 .vos-sind-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
     gap: 10px;
 }
 
@@ -1884,6 +1884,10 @@ select.vosfor-select {
     font-weight: 800;
 }
 
+.vos-sind-marca {
+    white-space: nowrap;
+}
+
 .vos-sind-scroll {
     overflow-x: auto;
 }
@@ -1970,6 +1974,24 @@ select.vosfor-select {
 
     .vos-sind-lineas {
         text-align: left;
+    }
+
+    .vos-sind-linea {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 6px;
+    }
+
+    .vos-sind-item {
+        flex: 1 1 140px;
+    }
+
+    .vos-sind-val {
+        text-align: left;
+    }
+
+    .vos-sind-linea > span:empty {
+        display: none;
     }
 }
 

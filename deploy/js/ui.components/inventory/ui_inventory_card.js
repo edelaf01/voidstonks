@@ -2,6 +2,7 @@ import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { getSlug } from "../../utils/slugs.utils.js";
+import { diasParaVender, DIAS_PARA_VENDER } from "../../utils/inventory/dias_para_vender.js";
 import { tendenciaDeSets, cicloVault, finVarzia, momentoSets } from "../../services/inventory/inventory.service.js";
 import { momentoPildoraHtml, momentoSparkHtml, textoMotivo, textoFase, tipSetsDe } from "./ui_momento.js";
 
@@ -241,7 +242,9 @@ function sellBodyHtml(t, lista, ahora) {
         const pAttrs = pTip ? ` tabindex="0" data-tooltip="${escapeHTML(pTip)}" aria-label="${escapeHTML(pTip)}"` : "";
         const price = pNum > 0 ? `<b>${pNum}</b><span class="plat-icon-inline" aria-hidden="true"></span>` : `<span class="inv-flat">–</span>`;
         const acts = setActsHtml(t, f.nombre, marketUrlDe(f, f.nombre));
-        return `<div class="inv-card-row is-sell sig-vender"><div class="inv-card-nm"><span class="inv-card-nm-top">${setNameBtnHtml(t, f.nombre, f.propio)}${own}${acts}</span><small>${escapeHTML(motivoSet(t, f))}</small></div><div class="inv-card-sp">${momentoSparkHtml(f)}</div><div class="inv-card-pr"${pAttrs}>${price}</div><div class="inv-card-cdw">${sellBadgeHtml(t, f, ahora)}</div></div>`;
+        const dv = diasParaVender({ volumen: f.v, qty: Math.max(f.sets || 0, 1) });
+        const dvTxt = dv ? (dv.dias > DIAS_PARA_VENDER.TOPE ? fmt(t.cardDiasVenderMucho, { d: DIAS_PARA_VENDER.TOPE }) : fmt(t.cardDiasVender, { d: dv.dias })) : "";
+        return `<div class="inv-card-row is-sell sig-vender"><div class="inv-card-nm"><span class="inv-card-nm-top">${setNameBtnHtml(t, f.nombre, f.propio)}${own}${acts}</span><small>${escapeHTML(motivoSet(t, f))}${dvTxt ? ` · ${escapeHTML(dvTxt)}` : ""}</small></div><div class="inv-card-sp">${momentoSparkHtml(f)}</div><div class="inv-card-pr"${pAttrs}>${price}</div><div class="inv-card-cdw">${sellBadgeHtml(t, f, ahora)}</div></div>`;
     }).join("");
     return `<div class="inv-card-ctl is-flush"><div class="inv-card-note"><i aria-hidden="true"></i>${escapeHTML(t.cardNotaVender)}</div><span class="inv-card-ctrl"><span class="inv-card-lab">${escapeHTML(t.cardMostrar)}</span>${nSegHtml(t)}</span></div>
       ${rows || `<div class="inv-card-empty">${escapeHTML(t.cardVacioVender)}</div>`}${moreBtnHtml(t, visibles.length, lista.length, false)}`;
@@ -260,8 +263,9 @@ function agrupaVault(vault, finActual, ahora, t) {
     const grupos = [...porClave.values()].map((g) => {
         const d = diffDias(g.raw, ahora);
         const corta = fechaCorta(g.raw);
+        const tuyos = g.filas.filter((f) => f.propio).length;
         let hint = "";
-        if (g.tipo === "resurgence_proxima") hint = corta ? fmt(t.cicloProxima, { d: corta }) : t.venderYaResurgenciaProxima;
+        if (g.tipo === "resurgence_proxima") hint = tuyos > 0 ? (corta ? fmt(t.cicloProximaTienes, { d: corta, n: tuyos }) : fmt(t.venderYaResurgenciaProximaTienes, { n: tuyos })) : (corta ? fmt(t.cicloProxima, { d: corta }) : t.venderYaResurgenciaProxima);
         else if (g.tipo === "resurgence_actual") hint = corta ? fmt(t.cicloActual, { d: corta }) : t.cicloActualSinFecha;
         else hint = corta ? fmt(t.cicloVault, { d: corta }) : t.cicloVaultSinFecha;
         let cuando = "";

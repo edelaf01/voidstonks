@@ -1,3 +1,5 @@
+import { applyDucatSale } from "./ducat_kiosk.js";
+
 export function piezasDeConstruccion(nombre, setsDatabase, requeridas = () => 1) {
   const norm = (s) => (s || "").trim().toLowerCase().replace(/\s+/g, " ");
   const nombreBuscado = norm(nombre);
@@ -28,4 +30,11 @@ export function piezasDeConstruccion(nombre, setsDatabase, requeridas = () => 1)
   }
 
   return [];
+}
+
+export function aplicaConstruccion(inv, nombre, setsDb, requeridas) {
+  const piezas = piezasDeConstruccion(nombre, setsDb, requeridas);
+  const previo = { ...inv };
+  const { inventario, restadas, ausentes } = applyDucatSale(inv, piezas);
+  return { inventario, restadas, ausentes, previo, piezas };
 }

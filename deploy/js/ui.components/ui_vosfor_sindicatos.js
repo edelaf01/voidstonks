@@ -42,9 +42,9 @@ function celdaVosfor(f, { t, plat, vos }) {
 function lineaPlatino(s, { t, nombreDe }) {
     const m = s.mejorPl;
     const celdas = m
-        ? `<span class="vos-sind-item">${escapeHTML(nombreDe(m.slug))}</span><span class="vos-sind-val">· <b>${uno(m.renta)}</b></span><span></span>`
+        ? `<span class="vos-sind-item">${escapeHTML(nombreDe(m.slug))}</span><span class="vos-sind-val"><b>${uno(m.renta)}</b> ${escapeHTML(t.syndPlPer1k || "pl por 1000 rep.")}</span><span></span>`
         : `<span class="vos-sind-vacio">${escapeHTML(t.syndLoading || "Cargando precios…")}</span>`;
-    return `<div class="vos-sind-linea"><span class="vos-sind-etiqueta">${escapeHTML(t.syndSortPl || "Platino")}</span>${celdas}</div>`;
+    return `<div class="vos-sind-linea"><span class="vos-sind-etiqueta" title="${escapeHTML(t.syndSellTip || "Mejor arcano para comprar con la reputación y venderlo por platino")}">${escapeHTML(t.syndLabelSell || "Vender")}</span>${celdas}</div>`;
 }
 
 function lineaVosfor(s, { t, nombreDe }) {
@@ -52,10 +52,10 @@ function lineaVosfor(s, { t, nombreDe }) {
     let celdas = `<span class="vos-sind-vacio">${escapeHTML(t.syndNoData || "sin dato")}</span>`;
     if (m) {
         const empates = s.empatesVos > 1 ? ` (+${s.empatesVos - 1})` : "";
-        const marca = s.disolverRindeMas ? `<span class="vos-sind-marca" title="${escapeHTML(t.syndDissolveBetter || "disolver rinde más")}">▲</span>` : "";
-        celdas = `<span class="vos-sind-item">${escapeHTML(nombreDe(m.slug))}${empates}</span><span class="vos-sind-val">· <b>${uno(m.vosPorMil)}</b></span><span>${marca}</span>`;
+        const marca = s.disolverRindeMas ? `<span class="vos-sind-marca" title="${escapeHTML(t.syndDissolveBetter || "disolver rinde más")}">▲ ${escapeHTML(t.syndDissolveBetterShort || "rinde más")}</span>` : "";
+        celdas = `<span class="vos-sind-item">${escapeHTML(nombreDe(m.slug))}${empates}</span><span class="vos-sind-val"><b>${uno(m.vosPorMil)}</b> ${escapeHTML(t.syndVosPer1k || "Vosfor por 1000 rep.")}</span><span>${marca}</span>`;
     }
-    return `<div class="vos-sind-linea"><span class="vos-sind-etiqueta">${escapeHTML(t.syndSortVos || "Vosfor")}</span>${celdas}</div>`;
+    return `<div class="vos-sind-linea"><span class="vos-sind-etiqueta" title="${escapeHTML(t.syndDissolveTip || "Mejor arcano para comprar con la reputación y disolverlo en Vosfor")}">${escapeHTML(t.syndLabelDissolve || "Disolver")}</span>${celdas}</div>`;
 }
 
 const LIMITE_FILAS = 10;

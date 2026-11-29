@@ -8,8 +8,8 @@ import { farmLinkHtml } from "../../utils/farm_links.js";
 import { applyIcon } from "../../utils/wfm_assets.js";
 import { getPriceValue } from "../../services/market/prices.service.js";
 import { getSlug } from "../../utils/slugs.utils.js";
+import { getTraders } from "../../repositories/api.repository.js";
 
-const API = "https://api.warframestat.us/pc";
 const CACHE_MS = 5 * 60 * 1000;
 
 let cache = null;
@@ -21,23 +21,18 @@ let expiredRetries = 0;
 let lastSig = null;
 const MAX_EXPIRED_RETRIES = 6;
 
-async function fetchJson(path) {
-  const res = await fetch(`${API}/${path}?language=en`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-}
-
 let inflight = null;
 
 async function loadTraders(force) {
   if (!force && cache && Date.now() - cacheAt < CACHE_MS) return cache;
   if (inflight) return inflight;
   inflight = (async () => {
-    const [vault, baro, names] = await Promise.all([
-      fetchJson("vaultTrader").catch(() => null),
-      fetchJson("voidTrader").catch(() => null),
+    const [data, names] = await Promise.all([
+      getTraders(force).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       loadNames(),
     ]);
+    const vault = data?.vault || null;
+    const baro = data?.baro || null;
     if (!vault && !baro) throw new Error("traders unavailable");
     resolvedNames = names;
     cache = { vault, baro };

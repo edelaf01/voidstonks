@@ -275,7 +275,7 @@ describe("integración en el flujo del escáner", () => {
       "_headerEstable", "_headerCtxPrevio", "_cabeceraVigente",
       "_cambioLogVisto", "currentRate", "lastRivenContextTime",
       "lastRivenContextType", "detectionLocked", "scanCounter",
-      "_ctxGrabado", "_cartaRivenVista",
+      "_ctxGrabado", "_cartaRivenVista", "_cancelarGraciaStreak",
     ];
     const snapshot = Object.fromEntries(campos.map((k) => [k, S[k]]));
     try {
@@ -300,13 +300,17 @@ describe("integración en el flujo del escáner", () => {
       S.lastRivenContextTime = 0;
 
       await llega("INVENTORY/MODS", CARTA_TEXTO);
+      simulatedTime += 100;
+      await llega("INVENTORY/MODS", CARTA_TEXTO);
+      assert.ok(S.lastParsedL);
       assert.equal(S.latchedContext, "INVENTORY_MODS");
       assert.ok(S.lastRivenContextTime > 0);
       assert.equal(dismissedCount, 0);
 
       await llega("UPGRADE");
-      assert.equal(S.lastRivenContextTime, 0);
+      assert.ok(S.lastRivenContextTime > 0);
 
+      simulatedTime += S.RIVEN_SIN_CARTA_MS + 1;
       await llega("UPGRADE");
       assert.equal(S.latchedContext, "UPGRADES");
       assert.equal(S.lastRivenContextTime, 0);

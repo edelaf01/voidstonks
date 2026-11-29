@@ -95,6 +95,12 @@ export const RivenOCRService = {
         return !!m && !!this._statSinPorcentaje(m[1].trim());
     },
 
+    _sigueStat(linea) {
+        if (linea === undefined) return true;
+        const norm = this._normalize(linea);
+        return /[+\-–—]?\s*\d{1,4}(?:[.,]\d{1,2})?\s*%|MR\s*\d+|(\d+)\s*(?:roll|ciclo|○)/i.test(norm) || this._anclaSinPorcentaje(norm);
+    },
+
     _matchStatAnchored(rawName) {
         let words = rawName.split(/\s+/).filter(Boolean);
         const splitIdx = words.findIndex(w => /^\d+$/.test(w));
@@ -308,7 +314,7 @@ export const RivenOCRService = {
             }
             const rollMatch = norm.match(ROLL_LINE);
             if (rollMatch) { rolls = parseInt(rollMatch[1]); continue; }
-            if (firstStatIdx === -1 && (STAT_ANCHOR.test(norm) || this._anclaSinPorcentaje(norm))) firstStatIdx = contentLines.length;
+            if (firstStatIdx === -1 && (STAT_ANCHOR.test(norm) || (this._anclaSinPorcentaje(norm) && this._sigueStat(lines[i + 1])))) firstStatIdx = contentLines.length;
             contentLines.push(norm);
         }
 
