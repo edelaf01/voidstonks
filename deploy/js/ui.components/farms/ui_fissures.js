@@ -33,6 +33,7 @@ import {
   ARBY_TIER_ORDER,
 } from "../../services/farms/alerts.service.js";
 import { escapeHTML, showToast } from "../ui_components.js";
+import { setIntervalVisible } from "../../utils/intervalo_visible.js";
 export async function updateRecommendedMissions(tier) {
   const listArea = document.getElementById("fissures-list-area");
 
@@ -486,7 +487,7 @@ function buildFissurePanelShell(missionDiv) {
   }
 
   if (!globalThis._fissureRefreshInterval) {
-    globalThis._fissureRefreshInterval = setInterval(() => {
+    globalThis._fissureRefreshInterval = setIntervalVisible(() => {
       const panel = document.getElementById("best-missions-container");
       const hasMissions = document.querySelectorAll(".mission-item").length > 0;
       if (panel?.classList.contains("open") || !hasMissions) {

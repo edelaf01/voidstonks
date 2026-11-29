@@ -4,6 +4,7 @@ import { escapeHTML } from "./ui_components.js";
 import { momentoSets, ventaUrgente } from "../services/inventory/inventory.service.js";
 import { serverNow } from "../services/server_clock.service.js";
 import { getFreshnessInfo } from "./ui_data_freshness.js";
+import { setIntervalVisible } from "../utils/intervalo_visible.js";
 
 const STORAGE_KEY = "voidstonks_hoy_collapsed";
 const MAX_LINES = 5;
@@ -160,5 +161,5 @@ export function initHoy() {
   state.subscribe("setsDatabase", () => queueMicrotask(refreshHoy));
   state.subscribe("primeInventory", () => queueMicrotask(refreshHoy));
   refreshHoy();
-  setInterval(refreshHoy, REFRESH_MS);
+  setIntervalVisible(refreshHoy, REFRESH_MS);
 }
