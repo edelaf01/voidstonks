@@ -40,7 +40,8 @@ export function nivelesDeStats(meta, weaponName, weaponType) {
     return res;
   };
   const _grado = gradeWeaponStats(meta,
-    state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null, _tipoIdx);
+    state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null, weaponType || meta.t, weaponName || meta.name);
+  const _fusionados = Object.fromEntries(Object.entries(_grado?.pesos || {}).filter(([k]) => esFusionado(k, _tipoIdx)));
   if (_grado && _grado.best.length) {
     meta.pos = _grado.best;
     meta.midPos = _grado.mid;
@@ -63,11 +64,11 @@ export function nivelesDeStats(meta, weaponName, weaponType) {
   }
 
   const _sinDato = statsSinDatoPropio(weaponName);
-  const _tipoOk = (s) => isStatAllowedForWeaponType(s, weaponType);
+  const _tipoOk = (s) => isStatAllowedForWeaponType(s, weaponType || meta.t);
   const _bestConDato = (meta.pos || []).filter(s => _tipoOk(s) && !_sinDato.has(String(s).toLowerCase()));
   const _ocultarSinDato = _bestConDato.length > 0;
   const allow = (s) => _tipoOk(s)
-    && !(_ocultarSinDato && _sinDato.has(String(s).toLowerCase()));
+    && !(_ocultarSinDato && _sinDato.has(String(s).toLowerCase()) && !esFusionado(s, _tipoIdx));
   const _sinDatoNeg = statsSinDatoPropio(weaponName, "neg");
   const _ocultarSinDatoNeg = _sinDatoNeg.size > 0
     && (meta.neg || []).some(s => _tipoOk(s) && !_sinDatoNeg.has(String(s).toLowerCase()));
@@ -78,16 +79,16 @@ export function nivelesDeStats(meta, weaponName, weaponType) {
   const mid = _unicos((meta.midPos || []).filter(allow));
 
   const _yaArriba = new Set([...(meta.pos || []), ...(meta.midPos || [])].map(_vistaClave));
-  const _trash = meta.pos_tier?.trash || meta.pos?.worst || meta.rawPos?.worst || [];
-  const worstPos = _unicos([...(_grado ? _trash.filter(s => !esFusionado(s, _tipoIdx)) : _trash),
-    ...(_grado?.meh || []).filter(s => esFusionado(s, _tipoIdx))]
+  const _trash = [...(meta.pos_tier?.trash || meta.pos?.worst || meta.rawPos?.worst || []),
+    ...(_grado?.meh || []).filter(s => esFusionado(s, _tipoIdx))];
+  const worstPos = _unicos(_trash
     .filter(allow)
     .filter(s => !_yaArriba.has(_vistaClave(s))));
 
   const HARMLESS_NEG_CANDIDATES = ["Zoom", "Recoil", "Impact Damage", "Puncture Damage",
     "Ammo Maximum", "Magazine Capacity", "Reload Speed", "Projectile Speed", "Slash Damage",
     "Finisher Damage", "Heavy Attack Efficiency"];
-  const _dw = meta.dynamic_weights || {};
+  const _dw = { ...Object.fromEntries(Object.entries(meta.dynamic_weights || {}).filter(([k]) => !esFusionado(k, _tipoIdx))), ..._fusionados };
   const _dataWantedNames = Object.keys(_dw).filter(k => parseFloat(_dw[k]) >= 0.5);
   const _dataWorst = Object.keys(_dw).filter(k => parseFloat(_dw[k]) >= STAT_TIER_TOP);
   const _dataMid = Object.keys(_dw).filter(k => {
@@ -114,7 +115,7 @@ export function nivelesDeStats(meta, weaponName, weaponType) {
     .filter(allow)
     .filter(s => !goodNegSet.has(_vistaClave(s)) && !harmlessSet.has(_vistaClave(s)) && !CANT_BE_NEGATIVE.test(s));
 
-  return { best, mid, meh: worstPos, bestNeg: harmlessAll, midNeg, worstNeg, allow, allowNeg };
+  return { best, mid, meh: worstPos, bestNeg: harmlessAll, midNeg, worstNeg, allow, allowNeg, fusionados: _fusionados };
 }
 
 export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-container") {
@@ -134,7 +135,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
 
   const _finos = state.rivenStatWeights ? "f" : "nf";
   const _fam = extractFamilyName(String(weaponName || "")) || weaponName;
-  const cacheKey = `${_fam}_${weaponType}_${state.currentLang}_${meta._genericRecs ? "gen" : "real"}_${_finos}`;
+  const cacheKey = `${_fam}_${weaponType}_${state.currentLang}_${meta._genericRecs ? "gen" : "real"}_${_finos}_${state.rivenNivelTirada ? "r" : "nr"}`;
   if (container.dataset.lastRenderedKey === cacheKey) return;
 
   const isEs = state.currentLang === "es";
@@ -146,7 +147,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
     return fallbackVal !== undefined ? ` (${fallbackVal.toFixed(2)})` : "";
   };
 
-  const _pesosPos = pesosFinosDeArma(weaponName, "pos") || meta.dynamic_weights || {};
+  const _pesosPos = { ...(pesosFinosDeArma(weaponName, "pos") || meta.dynamic_weights || {}), ...niveles.fusionados };
   const _pesosNeg = pesosFinosDeArma(weaponName, "neg") || {};
   const _destacar = (lista, pesos, filtro = niveles.allow) => {
     const conPeso = (lista || []).filter(filtro)

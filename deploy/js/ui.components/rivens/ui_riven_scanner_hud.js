@@ -3,10 +3,12 @@ import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../ui_components.js";
 import { consejoCicloHtml, combinarOverlay, combinarCartaHtml, objetivoDelArma, objetivoFusionHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
 import { objetivoFusion, fijaObjetivoFusion } from "../../utils/rivens/riven_objetivo_fusion.js";
-import { claveStat, tipoDeArma, esFusionado, pesoFusionado } from "../../utils/rivens/riven_cycling.js";
+import { claveStat, tipoDeArma, esFusionado } from "../../utils/rivens/riven_cycling.js";
+import { pesoDeFusionado } from "../../services/rivens/riven_weights.service.js";
 import { rotuloBanda } from "../../utils/rivens/riven_tooltips.js";
 import { statsBuscadosDelArma } from "../../services/rivens/riven_appraisal.service.js";
 import { avisa, escucha } from "../../utils/ganchos.js";
+import { rivenFingerprint } from "../../utils/rivens/riven_naming.js";
 
 const PLAT = '<span class="plat-icon-inline" aria-hidden="true"></span>';
 
@@ -26,6 +28,10 @@ export const RivenScannerHUD = {
     lastL: null,
     lastR: null,
     lastCapture: null,
+    lastTasadoHuella: null,
+    lastTasadoEn: 0,
+    _tasacionCache: null,
+    _ultimaCaptura: null,
 
     init() {
         if (this.container) return;
@@ -130,14 +136,47 @@ export const RivenScannerHUD = {
         document.addEventListener("touchend", end);
     },
 
+    estaOculto() {
+        return !!this.container && this.container.style.display === "none";
+    },
+
+    _huella(parsedL, parsedR) {
+        if (!parsedL && !parsedR) return null;
+        return parsedL && parsedR
+            ? `${rivenFingerprint(parsedL)}||${rivenFingerprint(parsedR)}`
+            : rivenFingerprint(parsedL || parsedR);
+    },
+
+    _puedeReutilizarTasacion(parsedL, parsedR, huella) {
+        const c = this._tasacionCache;
+        if (!c || !huella || huella !== this.lastTasadoHuella || c.huella !== huella) return false;
+        if (Date.now() - this.lastTasadoEn >= 10000) return false;
+        const mismoSlot = (a, b) => (!a && !b) || (!!a && !!b
+            && (a.rolls === null || b.rolls === null || a.rolls === b.rolls)
+            && a.stats.every((x) => b.stats.some((y) => x.name === y.name && x.isPositive === y.isPositive
+                && Math.abs(Math.abs(x.value) - Math.abs(y.value)) <= Math.max(0.6, 0.01 * Math.abs(x.value)))));
+        if (parsedL && parsedR) return !!c.comparison && mismoSlot(parsedL, c.l) && mismoSlot(parsedR, c.r);
+        return c.appraisal !== undefined && mismoSlot(parsedL || parsedR, c.card);
+    },
+
     dismiss() {
         if (this.container) {
             this.container.style.display = "none";
         }
         avisa("riven", null);
+        if (this.lastL || this.lastR) {
+            this.lastTasadoHuella = this._huella(this.lastL, this.lastR);
+            this.lastTasadoEn = Date.now();
+        }
         this.lastL = null;
         this.lastR = null;
         this.lastCapture = null;
+    },
+
+    cierraManual() {
+        this.dismiss();
+        this.lastTasadoHuella = null;
+        this._tasacionCache = null;
         if (globalThis.ScannerService) {
             globalThis.ScannerService.lastParsedL = null;
             globalThis.ScannerService.lastParsedR = null;
@@ -145,21 +184,44 @@ export const RivenScannerHUD = {
         }
     },
 
-    async show(parsedL, parsedR, captura) {
+    async repinta(parsedL, parsedR) {
         this.init();
         this.lastL = parsedL;
         this.lastR = parsedR;
-        this.lastCapture = captura;
+        if (this._tasacionCache) {
+            this._tasacionCache.huella = this._huella(parsedL, parsedR);
+            this.lastTasadoHuella = this._tasacionCache.huella;
+            if (parsedL && parsedR) { this._tasacionCache.l = parsedL; this._tasacionCache.r = parsedR; }
+            else this._tasacionCache.card = parsedL || parsedR;
+        }
+        if (parsedL && parsedR) {
+            await this._renderComparison(parsedL, parsedR, this._tasacionCache?.comparison || null);
+        } else {
+            const activeCard = parsedL || parsedR;
+            if (!activeCard) return;
+            await this._renderSingle(activeCard, this._tasacionCache?.appraisal !== undefined ? this._tasacionCache : null);
+        }
+        this.container.style.display = "block";
+    },
+
+    async show(parsedL, parsedR, captura) {
+        this.init();
+        const huella = this._huella(parsedL, parsedR);
+        const reutiliza = this._puedeReutilizarTasacion(parsedL, parsedR, huella);
+        this.lastL = parsedL;
+        this.lastR = parsedR;
+        this.lastCapture = captura || (reutiliza ? this._ultimaCaptura : null);
+        if (captura) this._ultimaCaptura = captura;
 
         this._ensureHistory((parsedL || parsedR)?.weaponName);
 
         if (parsedL && parsedR) {
-            await this._renderComparison(parsedL, parsedR);
+            await this._renderComparison(parsedL, parsedR, reutiliza ? this._tasacionCache.comparison : null);
         } else {
             // OCR failed this frame: keep what is shown and wait for the next frame
             const activeCard = parsedL || parsedR;
             if (!activeCard) return;
-            await this._renderSingle(activeCard);
+            await this._renderSingle(activeCard, reutiliza ? this._tasacionCache : null);
         }
 
         this.container.style.display = "block";
@@ -228,14 +290,9 @@ export const RivenScannerHUD = {
             if (harmless) return { label: "NEG OK", color: "#00d18f" };
             return { label: "NEG", color: "#ff8c00" };
         }
-        let w = esFusionado(name, typeIdx)
-            ? pesoFusionado(name, meta.dynamic_weights, typeIdx)
-                ?? pesoFusionado(name, Object.fromEntries([
-                    ...(Array.isArray(meta.midPos) ? meta.midPos : []).map((m) => [m, 0.5]),
-                    ...(Array.isArray(meta.pos) ? meta.pos : []).map((m) => [m, 0.9]),
-                ]), typeIdx)
-                ?? 0.1
-            : null;
+        const fusionado = esFusionado(name, typeIdx);
+        let w = fusionado ? pesoDeFusionado(name, meta.name, meta.t, meta.dynamic_weights) : null;
+        if (fusionado && w === null) w = 0.1;
         if (w === null && meta.dynamic_weights) {
             const k = Object.keys(meta.dynamic_weights).find(match);
             if (k) w = parseFloat(meta.dynamic_weights[k]);
@@ -275,19 +332,24 @@ export const RivenScannerHUD = {
         return combinarOverlay({ ...datos, isEs, objetivo: objetivoFusion(riven.weaponName) });
     },
 
-    async _renderSingle(riven) {
+    async _renderSingle(riven, tasacion = null) {
         if (this.container) this.container.style.width = "min(330px, calc(100vw - 16px))";
         const isEs = state.currentLang === "es";
         const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
         const { calculateRivenGrade } = await import("../../utils/rivens/riven_logic.js");
-        const { appraiseParsedRiven } = await import("../../services/rivens/riven_appraisal.service.js");
         const F = await import("./ui_riven_hud_filas.js");
 
-        const appraisal = appraiseParsedRiven(riven.weaponName, riven.stats);
+        let appraisal = tasacion ? tasacion.appraisal : null;
+        if (!tasacion) {
+            const { appraiseParsedRiven } = await import("../../services/rivens/riven_appraisal.service.js");
+            appraisal = appraiseParsedRiven(riven.weaponName, riven.stats);
+        }
         const meta = appraisal?.meta;
         let heroHtml = "";
         let metricsHtml = "";
         const espejo = { arma: riven.weaponName };
+        let _bq = tasacion ? tasacion.mlBand : null;
+        let _g = tasacion ? tasacion.grade : null;
 
         if (appraisal) {
             const tiers = appraisal.tiers;
@@ -297,13 +359,19 @@ export const RivenScannerHUD = {
             let mlChip = "";
             let gradeHero = "";
 
-            try {
-                const ML = await import("../../utils/rivens/riven_ml.js");
-                const itemAttributes = appraisal?.itemAttributes || [];
-                const _w = meta || { name: riven.weaponName };
-                const _bq = await ML.predictRivenMLBand(_w, itemAttributes, meta, riven.rolls || 0, appraisal?.prediction?.adjustedScore);
-                prediction.mlEstimate = _bq.p50;
-                prediction.mlBand = _bq;
+            if (!tasacion) {
+                try {
+                    const ML = await import("../../utils/rivens/riven_ml.js");
+                    const itemAttributes = appraisal?.itemAttributes || [];
+                    const _w = meta || { name: riven.weaponName };
+                    _bq = await ML.predictRivenMLBand(_w, itemAttributes, meta, riven.rolls || 0, appraisal?.prediction?.adjustedScore);
+                    prediction.mlEstimate = _bq.p50;
+                    prediction.mlBand = _bq;
+                    _g = await ML.gradeRiven(riven.weaponName, riven.stats);
+                } catch (e) { console.warn("[ML hud] error:", e); }
+            }
+
+            if (_bq) {
                 const _warn = _bq.confianza === "baja" ? " !" : "";
                 const _mlTitle = (isEs
                     ? `${rotuloBanda(_bq.fuente, true).largo}: venta rápida ~${_bq.p25}p · precio justo ~${_bq.p50}p · godroll ~${_bq.p95}p`
@@ -316,11 +384,12 @@ export const RivenScannerHUD = {
                         <em>(${_bq.p25}–${_bq.p95})</em>
                     </div>
                 `;
-                const _g = await ML.gradeRiven(riven.weaponName, riven.stats);
+            }
+            if (_g) {
                 Object.assign(espejo, { grado: _g.grade, score: _g.score });
                 const _gc = _g.grade === "S" ? "#ffd700" : _g.grade === "A" ? "#ff8c00" : _g.grade === "B" ? "#00e5ff" : _g.grade === "C" ? "#a879ec" : "#ff4d4d";
                 gradeHero = `<span class="hud-cab-grado" style="--gc:${_gc};" title="${isEs ? "Grado (arma)" : "Grade (weapon)"}"><b>${_g.grade}</b>${_g.score}/100</span>`;
-            } catch (e) { console.warn("[ML hud] error:", e); }
+            }
 
             const histLoading = state.currentWeaponHistory?.weaponName === riven.weaponName && state.currentWeaponHistory.loading;
             const histHint = histLoading
@@ -344,6 +413,13 @@ export const RivenScannerHUD = {
                     <div class="hud-chip score" title="${isEs ? "Nota global de ESTE roll de 0 a 100: combina qué stats tiene y cómo de altos salieron." : "Overall score of THIS roll from 0 to 100: combines which stats it has and how high they rolled."}"><span>ROLL</span><strong>${prediction.adjustedScore}/100</strong></div>
                 </div>
             `;
+        }
+
+        if (!tasacion) {
+            const huella = this._huella(riven, null);
+            this._tasacionCache = { huella, card: riven, appraisal, mlBand: _bq, grade: _g };
+            this.lastTasadoHuella = huella;
+            this.lastTasadoEn = Date.now();
         }
 
         const combinar = this._combinarOverlay(riven, meta, calculateRivenGrade, isEs);
@@ -381,7 +457,7 @@ export const RivenScannerHUD = {
                     <span class="title">${isEs ? "RIVEN DETECTADO" : "RIVEN DETECTED"}</span>
                     <div style="margin-left: auto; display: flex; gap: 4px;">
                         <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.dismiss()">✕</button>
+                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
                     </div>
                 </div>
                 <div class="riven-hud-body">
@@ -417,13 +493,23 @@ export const RivenScannerHUD = {
         } });
     },
 
-    async _renderComparison(rollA, rollB) {
-        const { RivenOCRService } = await import("../../services/rivens/riven_ocr.service.js?v=3");
-        const comparison = await RivenOCRService.compareRolls(rollA, rollB);
+    async _renderComparison(rollA, rollB, comparisonGuardada = null) {
+        let comparison = comparisonGuardada;
+        if (!comparison) {
+            const { RivenOCRService } = await import("../../services/rivens/riven_ocr.service.js?v=3");
+            comparison = await RivenOCRService.compareRolls(rollA, rollB);
+        }
 
         if (!comparison) {
             await this._renderSingle(rollA);
             return;
+        }
+
+        if (!comparisonGuardada) {
+            const huella = this._huella(rollA, rollB);
+            this._tasacionCache = { huella, l: rollA, r: rollB, comparison };
+            this.lastTasadoHuella = huella;
+            this.lastTasadoEn = Date.now();
         }
 
         const { getMetaStats } = await import("../../services/rivens/riven_market.service.js");
@@ -471,7 +557,7 @@ export const RivenScannerHUD = {
                     <span class="title">${t.compareTitle}</span>
                     <div style="margin-left: auto; display: flex; gap: 4px;">
                         <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(0, 229, 255, 0.1); border: none; border-radius: 4px; color: #00e5ff; cursor: pointer;" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.dismiss()">✕</button>
+                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
                     </div>
                 </div>
                 <div class="riven-hud-body">

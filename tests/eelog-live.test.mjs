@@ -360,3 +360,23 @@ test("las ventas del kiosko se notifican en vivo una sola vez y se cancelan al r
     EELogLive.onVendido = null;
   }
 });
+
+test("la construcción en fundición se notifica en vivo solo al confirmar y no al cancelar", () => {
+  const build = (t, nombre) => `${t} Script [Info]: Dialog.lua: Dialog::CreateOkCancel(description=Are you sure you want to build '${nombre}'?, title= leftItem=/Menu/Confirm_Item_Yes, rightItem=/Menu/Confirm_Item_No)`;
+  const res = (t, n) => `${t} Script [Info]: Dialog.lua: Dialog::SendResult(${n})`;
+  const construidos = [];
+  EELogLive.onConstruido = (nombre) => construidos.push(nombre);
+  try {
+    EELogLive.cambiaEstado("ruta", "/x/EE.log");
+    EELogLive.leer(["1.0 Sys [Info]: Full connectivity update took 10us"]);
+
+    EELogLive.leer([build(10.1, "Zhuge Prime"), res(11.2, 4)]);
+    assert.deepEqual(construidos, ["Zhuge Prime"]);
+
+    EELogLive.leer([build(20.1, "Zhuge Prime"), res(21.2, 5)]);
+    assert.deepEqual(construidos, ["Zhuge Prime"]);
+  } finally {
+    EELogLive.parar();
+    EELogLive.onConstruido = null;
+  }
+});

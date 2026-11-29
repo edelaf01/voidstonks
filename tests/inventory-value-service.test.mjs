@@ -9,6 +9,8 @@ const {
   sumIndividualParts,
   calculatePossibleSets,
   calculateSetPlusLeftovers,
+  arbitrajeSet,
+  ARBITRAJE,
 } = await import("../deploy/js/services/inventory/inventory_value.service.js");
 
 const MANIFEST = [{
@@ -132,5 +134,72 @@ test("los restos negativos no restan del total", () => {
       "Saryn Prime Chassis": pieza(2, 20),
     }, { setPrice: 100 });
     assert.equal(calculateSetPlusLeftovers("Saryn Prime", g, 1), 100, "no sobra nada de nada");
+  });
+});
+
+test("set mas caro que piezas sueltas recomienda set", () => {
+  conBase(() => {
+    const g = grupo({
+      "Saryn Prime": pieza(1, 10),
+      "Saryn Prime Chassis": pieza(2, 15),
+      "Saryn Prime Systems": pieza(1, 20),
+    }, { setPrice: 120, setPriceLoaded: true });
+    assert.deepEqual(arbitrajeSet("Saryn Prime", g, PIEZAS), { mejor: "set", diff: 60 });
+  });
+});
+
+test("piezas sueltas mas caras que el set recomienda piezas", () => {
+  conBase(() => {
+    const g = grupo({
+      "Saryn Prime": pieza(1, 40),
+      "Saryn Prime Chassis": pieza(2, 40),
+      "Saryn Prime Systems": pieza(1, 40),
+    }, { setPrice: 50, setPriceLoaded: true });
+    assert.deepEqual(arbitrajeSet("Saryn Prime", g, PIEZAS), { mejor: "piezas", diff: 110 });
+  });
+});
+
+test("diferencia por debajo del umbral devuelve null", () => {
+  conBase(() => {
+    const bajoPlat = grupo({
+      "Saryn Prime": pieza(1, 5),
+      "Saryn Prime Chassis": pieza(2, 5),
+      "Saryn Prime Systems": pieza(1, 5),
+    }, { setPrice: 23, setPriceLoaded: true });
+    assert.equal(arbitrajeSet("Saryn Prime", bajoPlat, PIEZAS), null);
+
+    const bajoPct = grupo({
+      "Saryn Prime": pieza(1, 50),
+      "Saryn Prime Chassis": pieza(2, 50),
+      "Saryn Prime Systems": pieza(1, 50),
+    }, { setPrice: 206, setPriceLoaded: true });
+    assert.equal(arbitrajeSet("Saryn Prime", bajoPct, PIEZAS), null);
+  });
+});
+
+test("pieza con cantidad y sin precio devuelve null", () => {
+  conBase(() => {
+    const g = grupo({
+      "Saryn Prime": pieza(1, 10),
+      "Saryn Prime Chassis": pieza(2, 0),
+      "Saryn Prime Systems": pieza(1, 20),
+    }, { setPrice: 120, setPriceLoaded: true });
+    assert.equal(arbitrajeSet("Saryn Prime", g, PIEZAS), null);
+  });
+});
+
+test("set sin precio cargado o menor al minimo devuelve null", () => {
+  conBase(() => {
+    const partes = {
+      "Saryn Prime": pieza(1, 2),
+      "Saryn Prime Chassis": pieza(2, 2),
+      "Saryn Prime Systems": pieza(1, 2),
+    };
+    const noLoaded = grupo(partes, { setPrice: 100, setPriceLoaded: false });
+    assert.equal(arbitrajeSet("Saryn Prime", noLoaded, PIEZAS), null);
+
+    const precioBajo = grupo(partes, { setPrice: 14, setPriceLoaded: true });
+    assert.equal(arbitrajeSet("Saryn Prime", precioBajo, PIEZAS), null);
+    assert.equal(ARBITRAJE.PRECIO_MIN, 15);
   });
 });

@@ -210,6 +210,10 @@ export async function getLichWeapons(force = false) {
     return fetchRotating("type=lich_weapons&v=2", { force });
 }
 
+export async function getTraders(force = false) {
+    return fetchRotating("type=traders", { force });
+}
+
 export async function getServerTime() {
     return fetchLive("type=time");
 }

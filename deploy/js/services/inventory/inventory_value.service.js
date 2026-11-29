@@ -70,3 +70,19 @@ export function calculateSetPlusLeftovers(setName, groupData, numSets) {
 
   return subtotal;
 }
+
+export const ARBITRAJE = { PCT_MIN: 0.1, PLAT_MIN: 5, PRECIO_MIN: 15 };
+
+export function arbitrajeSet(setName, groupData, allPossibleParts) {
+  if (!groupData?.parts || !allPossibleParts?.length) return null;
+  const numSets = calculatePossibleSets(setName, groupData, allPossibleParts);
+  if (numSets <= 0 || !groupData.setPriceLoaded || !(groupData.setPrice >= ARBITRAJE.PRECIO_MIN)) return null;
+  for (const p of Object.values(groupData.parts)) {
+    if (p.qty > 0 && !(Number.isFinite(p.price) && p.price > 0)) return null;
+  }
+  const conSet = calculateSetPlusLeftovers(setName, groupData, numSets);
+  const piezas = sumIndividualParts(groupData.parts);
+  const dif = Math.abs(conSet - piezas);
+  if (dif < ARBITRAJE.PLAT_MIN || dif < ARBITRAJE.PCT_MIN * Math.min(conSet, piezas)) return null;
+  return { mejor: conSet > piezas ? "set" : "piezas", diff: Math.round(dif) };
+}

@@ -432,3 +432,42 @@ test("preciosDe10 con prima respeta el techo de max10", () => {
   assert.ok(Math.abs(conPrima[0] - 200) < 1e-9);
 });
 
+test("arma con tabla propia resuelve fuente tabla y percentil monótono", () => {
+  const pob = [100, ...Array.from({ length: 21 }, (_, i) => i)];
+  const modelo = {
+    pob: { braton: pob }
+  };
+  assert.equal(N.fuentePoblacionTirada(modelo, "Braton Prime", "Rifle"), "tabla");
+  const t1 = N.tiradaDe(modelo, "Braton Prime", "Rifle", 5);
+  const t2 = N.tiradaDe(modelo, "Braton Prime", "Rifle", 10);
+  assert.equal(t1.fuente, "tabla");
+  assert.equal(t2.fuente, "tabla");
+  assert.ok(Number.isFinite(t1.u));
+  assert.ok(t1.u > 0 && t1.u < 1);
+  assert.ok(Number.isFinite(t2.u));
+  assert.ok(t2.u > 0 && t2.u < 1);
+  assert.ok(t2.u > t1.u);
+});
+
+test("arma sin tabla pero con pool_clase resuelve fuente reserva y percentil finito", () => {
+  const poolClase = [100, ...Array.from({ length: 21 }, (_, i) => i)];
+  const modelo = {
+    pob: {},
+    pool_clase: { Rifle: poolClase }
+  };
+  assert.equal(N.fuentePoblacionTirada(modelo, "Desconocida", "Sniper"), "reserva");
+  const t = N.tiradaDe(modelo, "Desconocida", "Sniper", 5);
+  assert.equal(t.fuente, "reserva");
+  assert.ok(Number.isFinite(t.u));
+  assert.ok(t.u > 0 && t.u < 1);
+});
+
+test("sin datos de tabla ni pool_clase resuelve fuente null y tirada vacía", () => {
+  const modelo = { pob: {}, pool_clase: {} };
+  assert.equal(N.fuentePoblacionTirada(modelo, "Desconocida", "Shotgun"), null);
+  assert.deepEqual(N.tiradaDe(modelo, "Desconocida", "Shotgun", 5), { u: null, fuente: null });
+  assert.equal(N.fuentePoblacionTirada(null, "Desconocida", "Shotgun"), null);
+  assert.deepEqual(N.tiradaDe(null, "Desconocida", "Shotgun", 5), { u: null, fuente: null });
+});
+
+

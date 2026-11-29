@@ -25,7 +25,7 @@ import { DucatKioskService } from "../services/scanner/ducat_kiosk.service.js";
 import { TradeService } from "../services/scanner/trade.service.js";
 import { BusquedaInventarioService } from "../services/scanner/busqueda_inventario.service.js";
 import { applyDucatSale, vuelcaSesion } from "../utils/inventory/ducat_kiosk.js";
-import { piezasDeConstruccion } from "../utils/inventory/fundicion.js";
+import { aplicaConstruccion } from "../utils/inventory/fundicion.js";
 import { exposeGlobals } from "../utils/global_registry.js";
 import { DebugRecorder } from "../services/scanner/debug_recorder.service.js";
 import { motorElegido } from "../services/scanner/ocr_engine.service.js";
@@ -457,22 +457,40 @@ DucatKioskService.onSalida = (piezas) => {
   }
 };
 
+let ultimaConstruccion = { nombre: null, t: 0 };
+
 escucha("construido", (nombre) => {
-  const piezas = piezasDeConstruccion(nombre, state.setsDatabase, getRequiredCount);
-  if (!piezas || !piezas.length) return;
+  const ahora = Date.now();
+  if (ultimaConstruccion.nombre === nombre && ahora - ultimaConstruccion.t < 2000) return;
+  ultimaConstruccion = { nombre, t: ahora };
+  const { inventario, restadas, ausentes, previo, piezas } = aplicaConstruccion(
+    state.primeInventory, nombre, state.setsDatabase, getRequiredCount);
+  if (!piezas.length) return;
   const t = TEXTS[state.currentLang].scanner;
-  const { inventario, restadas, ausentes } = applyDucatSale(state.primeInventory, piezas);
+  const sessionInventory = ScannerService.sessionInventory, qtyVotes = ScannerService.qtyVotes;
+  const sesion = piezas.map(({ name }) => ({
+    name,
+    inv: sessionInventory.has(name) ? { v: sessionInventory.get(name) } : null,
+    votos: qtyVotes.has(name) ? { v: qtyVotes.get(name) } : null,
+  }));
   state.primeInventory = inventario;
   for (const { name } of piezas) {
-    ScannerService.sessionInventory.delete(name);
-    ScannerService.qtyVotes.delete(name);
+    sessionInventory.delete(name);
+    qtyVotes.delete(name);
   }
   saveAppState();
   globalThis.inventarioCambiado?.();
-  ScannerHUD.updateDetectedItems(ScannerService.sessionInventory, ScannerService.sessionRelics);
+  ScannerHUD.updateDetectedItems(sessionInventory, ScannerService.sessionRelics);
   const lista = restadas.map((r) => `${r.qty}× ${r.name}`).join(", ") || "-";
   const faltan = ausentes.length ? (t.ducatSoldMissing || "").replace("{missing}", ausentes.join(", ")) : "";
-  showToast((t.foundryBuilt || "Foundry: used {items}").replace("{items}", lista) + faltan, { duration: 8000 });
+  avisaConDeshacer((t.foundryBuilt || "Foundry: used {items}").replace("{items}", lista) + faltan, "fundicion", () => {
+    state.primeInventory = previo;
+    for (const { name, inv, votos } of sesion) {
+      if (inv) ScannerService.sessionInventory.set(name, inv.v);
+      if (votos) ScannerService.qtyVotes.set(name, votos.v);
+    }
+    ScannerHUD.updateDetectedItems(ScannerService.sessionInventory, ScannerService.sessionRelics);
+  });
 });
 escucha("vendido", (venta) => DucatKioskService.confirmaPorLog(venta));
 
