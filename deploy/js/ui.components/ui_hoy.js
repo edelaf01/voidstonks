@@ -63,6 +63,7 @@ function buildLines(data, t) {
     }
     for (const u of data.urgentes || []) {
       if (u.motivo !== "resurgenciaProxima" && u.motivo !== "bajando") continue;
+      if (!/\s+Set$/i.test(u.name)) continue;
       const base = u.name.replace(/\s+Set$/i, "").toLowerCase();
       if (sellSeen.has(base)) continue;
       sellSeen.add(base);
