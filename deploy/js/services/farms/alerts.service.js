@@ -285,12 +285,16 @@ export function playAlarmSound() {
 
 let watcherInterval = null;
 const watcherSources = {};
+const WATCHER_MIN_INTERVAL = { weapon: 30 * 60 * 1000 };
 
-async function watcherTick() {
+async function watcherTick(force = false) {
   const prefs = getAlarmPrefs();
   if (!prefs.enabled || prefs.rules.length === 0) return;
   for (const [kind, src] of Object.entries(watcherSources)) {
     if (!prefs.rules.some((r) => (r.kind || "bounty") === kind)) continue;
+    const minGap = WATCHER_MIN_INTERVAL[kind] || 0;
+    if (!force && minGap && Date.now() - (src.lastRun || 0) < minGap) continue;
+    src.lastRun = Date.now();
     try {
       const items = await src.fetchFn();
       const hits = evaluateAlarms(kind, items);
@@ -304,7 +308,7 @@ async function watcherTick() {
 export function startAlarmWatcher(fetchFn, onFire, kind = "bounty") {
   watcherSources[kind] = { fetchFn, onFire };
   if (!watcherInterval) {
-    watcherInterval = setInterval(watcherTick, 60 * 1000);
+    watcherInterval = setInterval(() => watcherTick(), 60 * 1000);
   }
-  watcherTick();
+  watcherTick(true);
 }
