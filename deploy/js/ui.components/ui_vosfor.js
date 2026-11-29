@@ -16,6 +16,7 @@ import {
 } from "./ui_vosfor_sindicatos.js";
 import { rentaSindicatos, slugsDeSindicatos } from "../utils/vosfor_sindicatos.js";
 import { targetSimProbabilities, copiesForMaxRank } from "../utils/vosfor_math.js";
+import { setIntervalVisible } from "../utils/intervalo_visible.js";
 import {
     loadVosforData,
     requestPackStats,
@@ -1958,7 +1959,7 @@ export async function initVosforTab() {
     requestPackStats({ id: "sindicatos", items: slugsDeSindicatos(vosData) }).catch(console.error);
 
     if (!globalRefreshTimer) {
-        globalRefreshTimer = setInterval(() => {
+        globalRefreshTimer = setIntervalVisible(() => {
             console.log("Global 1-hour arcane refresh triggered.");
             requestAllPacks().catch(console.error);
         }, 1 * 60 * 60 * 1000);
