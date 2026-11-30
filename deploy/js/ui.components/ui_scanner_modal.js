@@ -168,10 +168,14 @@ export const ScannerModal = {
 
             let ducats = 0;
             if (state.ducatsDatabase) {
-                const itemVal = Object.values(state.ducatsDatabase).find(
-                    (d) => d.name.toUpperCase() === item.name.toUpperCase()
-                );
-                if (itemVal) ducats = itemVal.ducats;
+                const base = String(item.name || "").toUpperCase();
+                const sinPrime = base.replace(/ PRIME\b/, "");
+                const candidatos = [...new Set([base, sinPrime, sinPrime.replace(/ BLUEPRINT$/, ""), base.replace(/ BLUEPRINT$/, "")])];
+                const valores = Object.values(state.ducatsDatabase);
+                for (const c of candidatos) {
+                    const itemVal = valores.find((d) => String(d.name || "").toUpperCase() === c);
+                    if (itemVal?.ducats > 0) { ducats = itemVal.ducats; break; }
+                }
             }
             return { ...item, price, ducats, xPos: item.xPos || 0 };
         }));
@@ -370,8 +374,8 @@ export const ScannerModal = {
                 </div>
                 <div class="modal-badge-name">${escapeHTML(item.name.toUpperCase())}</div>
                 <div class="modal-badge-row">
-                    <div class="modal-badge-price"><img src="assets/relic_contents/platinum.webp" class="currency-icon">${item.price || "-"}</div>
-                    <div class="modal-badge-ducats"><img src="assets/Ducats.webp" class="currency-icon">${item.ducats || 0}</div>
+                    <div class="modal-badge-price"><img src="assets/relic_contents/platinum.webp" class="currency-icon">${item.price || (item.ducats ? "?" : "—")}</div>
+                    <div class="modal-badge-ducats"><img src="assets/Ducats.webp" class="currency-icon">${item.ducats || (item.price ? 0 : "—")}</div>
                 </div>
             </div>
             <div class="badge-add-inventory-hint">${t.addBtn}</div>

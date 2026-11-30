@@ -104,12 +104,12 @@ function renderHoy() {
   if (!lastData.loaded) {
     bodyInner = `<div class="hoy-empty">${escapeHTML(t.loading)}</div>`;
   } else if (!lines.length) {
-    bodyInner = `<div class="hoy-empty">${escapeHTML(t.empty)}</div>`;
+    bodyInner = `<div class="hoy-empty">${escapeHTML(hasPrimeInventory() ? t.empty : t.emptyNoInv || t.empty)}</div>`;
   } else {
     bodyInner = `<ul class="hoy-list">${lines
       .map(
         (l) =>
-          `<li class="hoy-row"><span class="hoy-text">${escapeHTML(l.text)}</span><button type="button" class="hoy-link" data-tab="${escapeHTML(l.tab)}">${escapeHTML(t.view)}</button></li>`,
+          `<li class="hoy-row"><span class="hoy-text">${escapeHTML(l.text)}</span><button type="button" class="hoy-link" data-tab="${escapeHTML(l.tab)}">${escapeHTML((l.tab === "bounties" ? t.viewBounties : t.viewSet) || t.view)}</button></li>`,
       )
       .join("")}</ul>`;
   }

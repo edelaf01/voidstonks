@@ -4,16 +4,16 @@ import { WFM_RIVENS_HASTA } from "../../config.js";
 
 export const RIVEN_TOOLTIPS = {
   trend: {
-    es: "Cuánto se mueve esta arma en el mercado, de 0 a 100. Se calcula con el volumen real de intercambios, no con las ofertas publicadas. Alto = hay gente comprando y vendiendo; bajo = arma olvidada, te costará colocarla.",
-    en: "How much this weapon actually moves, from 0 to 100. Based on real trade volume, not on posted listings. High = people are buying and selling; low = forgotten weapon, hard to offload."
+    es: "Popularidad de la arma en el mercado, de 0 a 100. Alto = mucha gente la trata; bajo = arma olvidada, puede costar colocarla.",
+    en: "Popularity of this weapon in the market, 0 to 100. High = widely traded; low = forgotten weapon, may be hard to sell."
   },
   unrolled: {
-    es: "Lo que se paga por un riven de esta arma SIN CICLAR (0 rerolls), según ventas reales registradas por Digital Extremes. Es el precio de entrada: lo que costaría comprarlo para rolarlo tú.",
-    en: "What an UNROLLED riven for this weapon sells for (0 rerolls), from real sales recorded by Digital Extremes. This is the entry price: what it would cost you to buy one and roll it yourself."
+    es: "Lo que se paga por un riven de esta arma SIN REROLLEAR (0 rerolls), según ventas reales registradas por Digital Extremes. Es el precio de entrada: lo que costaría comprarlo para rerollearlo tú.",
+    en: "What an UNROLLED riven for this weapon sells for (0 rerolls), from real sales recorded by Digital Extremes. This is the entry price: what it would cost you to buy one and reroll it yourself."
   },
   rerolled: {
-    es: "Precio mediano de ventas REALES de rivens ya ciclados de esta arma. Ojo: la mediana mezcla basura y godrolls, así que un roll bueno vale bastante más que este número y uno malo bastante menos.",
-    en: "Median price of REAL completed sales for rolled rivens of this weapon. Note: the median mixes trash and godrolls, so a good roll is worth well above this number and a bad one well below."
+    es: "Precio mediano de ventas REALES de rivens ya rerolleados de esta arma. Ojo: la mediana mezcla basura y godrolls, así que un roll bueno vale bastante más que este número y uno malo bastante menos.",
+    en: "Median price of REAL completed sales for rerolled rivens of this weapon. Note: the median mixes trash and godrolls, so a good roll is worth well above this number and a bad one well below."
   },
   max: {
     es: "Datos reales de Digital Extremes: el precio más alto que se ha pagado de verdad por un riven de esta arma. Es el techo de un godroll perfecto, no un precio al que puedas aspirar con un roll normal.",
@@ -24,24 +24,24 @@ export const RIVEN_TOOLTIPS = {
     en: "Average of what sellers ASK on Warframe.Market. It is not what gets paid: asking prices run an order of magnitude above the real sales Digital Extremes publishes. Use it to size up the competition, never to set your price."
   },
   potentialReal: {
-    es: "Puntuación para comparar armas, no un precio: 1 = rolarla no gana nada. Sube con lo que se paga de más por un riven ya ciclado, con lo que varían las ventas, con el techo pagado por un godroll y con la popularidad. Solo usa ventas reales de Digital Extremes.",
-    en: "A score to compare weapons, not a price: 1 = rolling gains nothing. It rises with the extra paid for a rolled riven, how much sales vary, the top price paid for a godroll and popularity. Uses real Digital Extremes sales only."
+    es: "Puntuación para comparar armas, no un precio: 1 = rerollearla no gana nada. Sube con lo que se paga de más por un riven ya rerolleado, con lo que varían las ventas, con el techo pagado por un godroll y con la popularidad. Solo usa ventas reales de Digital Extremes.",
+    en: "A score to compare weapons, not a price: 1 = rerolling gains nothing. It rises with the extra paid for a rerolled riven, how much sales vary, the top price paid for a godroll and popularity. Uses real Digital Extremes sales only."
   },
   potentialWeb: {
-    es: "La misma puntuación con lo que PIDEN en Warframe.Market: parte de cuántas veces el precio sin ciclar piden de media y pesa más cuantas más ofertas y popularidad tenga. Sale muy por encima de la real porque nadie paga el escaparate: dice hasta dónde aspira la gente, no lo que vas a cobrar.",
-    en: "The same score from what sellers ASK on Warframe.Market: it starts from how many times the unrolled price they ask on average and weighs more with more listings and popularity. It runs far above the real one because nobody pays shop-window prices: it shows what people aim for, not what you will get."
+    es: "La misma puntuación con lo que PIDEN en Warframe.Market: parte de cuántas veces el precio sin rerollear piden de media y pesa más cuantas más ofertas y popularidad tenga. Sale muy por encima de la real porque nadie paga el escaparate: dice hasta dónde aspira la gente, no lo que vas a cobrar.",
+    en: "The same score from what sellers ASK on Warframe.Market: it starts from how many times the un-rerolled price they ask on average and weighs more with more listings and popularity. It runs far above the real one because nobody pays shop-window prices: it shows what people aim for, not what you will get."
   },
   potentialNA: {
     es: "No se puede calcular el potencial: Digital Extremes no publica ventas de esta variante, así que no hay precio base con el que comparar.",
     en: "Potential cannot be calculated: Digital Extremes publishes no sales for this variant, so there is no base price to compare against."
   },
   liquidity: {
-    es: "De 0 a 100: lo rápido que se encuentra comprador para esta arma. Por debajo de 30 tendrás que bajar el precio o esperar semanas; por encima de 70 se coloca en días.",
-    en: "From 0 to 100: how quickly a buyer turns up for this weapon. Below 30 you will have to cut the price or wait weeks; above 70 it moves in days."
+    es: "De 0 a 100: estimación de lo fácil que es colocarla (orientativa).",
+    en: "From 0 to 100: rough estimate of how easy it is to sell (indicative)."
   },
   reroll: {
-    es: "Cuánto más se paga por un riven ya ciclado que por uno recién sacado. Si es alto, merece la pena rolar antes de vender; si es bajo, véndelo tal cual.",
-    en: "How much more a rolled riven fetches versus a fresh one. If it is high, rolling before selling pays off; if it is low, sell it as is."
+    es: "Cuánto más se paga por un riven ya rerolleado que por uno recién sacado. Si es alto, merece la pena rerollear antes de vender; si es bajo, véndelo tal cual.",
+    en: "How much more a rerolled riven fetches versus a fresh one. If it is high, rerolling before selling pays off; if it is low, sell it as is."
   },
   variation: {
     es: "Cuánto ha subido o bajado el precio oficial en los últimos 7 días.",
@@ -78,7 +78,7 @@ export function getRivenTooltip(key, isEs) {
 const RIVEN_METRIC_NAMES = {
   trend: ["Popularidad", "Popularity"],
   liquidity: ["Rapidez de venta", "Sale speed"],
-  reroll: ["Extra por ciclar", "Reroll markup"],
+  reroll: ["Extra por rerollear", "Reroll markup"],
   risk: ["Riesgo", "Risk"],
   potentialReal: ["Potencial real", "Real potential"],
   potentialWeb: ["Potencial en WFM", "WFM potential"],

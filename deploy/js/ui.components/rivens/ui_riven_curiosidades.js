@@ -102,7 +102,7 @@ function _curioTramo(e, isEs) {
 
 function _curioPop(e, isEs) {
   if (!Number.isFinite(e.pop_de) || e.pop_de < 4) return "";
-  const txt = isEs ? "Arma muy usada (meta)" : "Widely used weapon (meta)";
+  const txt = isEs ? "Muy rerolleada en DE (arma meta)" : "Heavily rerolled in DE (meta weapon)";
   const tip = isEs ? "popularidad de rerolls en DE" : "reroll popularity in DE";
   return `<span class="curio-chip curio-t-pincha" title="${tip}">${txt}</span>`;
 }

@@ -1,7 +1,10 @@
+import { inventarioFiable } from "./reward_labels.js";
+
 // picks the reward that gets closest to closing an uncompleted set
 
 export function setHelpOf(part, deps) {
   const { setsDatabase = {}, primeInventory = {}, getSetName, getRequiredCount = () => 1 } = deps;
+  if (!inventarioFiable(primeInventory)) return null;
   const setName = getSetName?.(part);
   if (!setName || setName === "Otros") return null;
   const parts = setsDatabase[setName];
