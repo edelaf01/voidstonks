@@ -1,5 +1,24 @@
 {
  "generado": "2026-11-30",
+ "serie_hasta": "2026-11-30",
+ "globales": [
+  {
+   "tipo": "global_weekly",
+   "fecha": "2026-11-30",
+   "suben": 111,
+   "bajan": 167
+  },
+  {
+   "tipo": "global_prima",
+   "valor": 1.8,
+   "armas": 65
+  },
+  {
+   "tipo": "global_cara",
+   "arma": "tiberon",
+   "valor": 2012
+  }
+ ],
  "eventos": [
   {
    "weekly": "2026-11-30",
@@ -56,14 +75,14 @@
   {
    "weekly": "2026-11-30",
    "dias_tras_weekly": 0,
-   "arma": "batoten",
+   "arma": "war prime",
    "fecha": "2026-11-30",
    "desde": "2026-11-17",
    "tipo": "subida_venta",
-   "pct": 73,
-   "de": 83,
-   "a": 144,
-   "pop_de": 4.3,
+   "pct": 92,
+   "de": 40,
+   "a": 77,
+   "pop_de": 12.1,
    "fuente": "de"
   },
   {
@@ -80,16 +99,29 @@
    "fuente": "de"
   },
   {
-   "weekly": "2026-11-24",
+   "weekly": "2026-11-30",
    "dias_tras_weekly": 0,
-   "arma": "destreza",
-   "fecha": "2026-11-24",
-   "desde": "2026-11-10",
-   "tipo": "volatil",
-   "pct": 195,
-   "de": 0.6,
-   "a": 1.8,
-   "pop_de": 4.6,
+   "arma": "batoten",
+   "fecha": "2026-11-30",
+   "desde": "2026-11-17",
+   "tipo": "subida_venta",
+   "pct": 73,
+   "de": 83,
+   "a": 144,
+   "pop_de": 4.3,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-11-30",
+   "dias_tras_weekly": 0,
+   "arma": "glaxion vandal",
+   "fecha": "2026-11-30",
+   "desde": "2026-11-17",
+   "tipo": "bajada_venta",
+   "pct": -31,
+   "de": 78,
+   "a": 54,
+   "pop_de": 13.6,
    "fuente": "de"
   },
   {
@@ -119,9 +151,48 @@
    "fuente": "de"
   },
   {
+   "weekly": "2026-11-30",
+   "dias_tras_weekly": 0,
+   "arma": "larkspur prime",
+   "fecha": "2026-11-30",
+   "desde": "2026-11-17",
+   "tipo": "bajada_venta",
+   "pct": -31,
+   "de": 127,
+   "a": 87,
+   "pop_de": 4.9,
+   "fuente": "de"
+  },
+  {
    "weekly": "2026-11-24",
    "dias_tras_weekly": 0,
-   "arma": "kuva sobek",
+   "arma": "destreza",
+   "fecha": "2026-11-24",
+   "desde": "2026-11-10",
+   "tipo": "volatil",
+   "pct": 195,
+   "de": 0.6,
+   "a": 1.8,
+   "pop_de": 4.6,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-11-24",
+   "dias_tras_weekly": 0,
+   "arma": "destreza prime",
+   "fecha": "2026-11-24",
+   "desde": "2026-11-10",
+   "tipo": "volatil",
+   "pct": 195,
+   "de": 0.6,
+   "a": 1.8,
+   "pop_de": 4.6,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-11-24",
+   "dias_tras_weekly": 0,
+   "arma": "sobek",
    "fecha": "2026-11-24",
    "desde": "2026-11-10",
    "tipo": "bajada_venta",
@@ -129,6 +200,19 @@
    "de": 72,
    "a": 40,
    "pop_de": 9.4,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-11-24",
+   "dias_tras_weekly": 0,
+   "arma": "ballistica prime",
+   "fecha": "2026-11-24",
+   "desde": "2026-11-10",
+   "tipo": "bajada_venta",
+   "pct": -39,
+   "de": 72,
+   "a": 44,
+   "pop_de": 3.1,
    "fuente": "de"
   },
   {
@@ -147,7 +231,7 @@
   {
    "weekly": "2026-11-24",
    "dias_tras_weekly": 0,
-   "arma": "kuva nukor",
+   "arma": "nukor",
    "fecha": "2026-11-24",
    "desde": "2026-11-10",
    "tipo": "bajada_venta",
