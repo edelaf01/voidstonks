@@ -131,7 +131,7 @@ export function modifyPrimePart(name, amount) {
 
     const rewardCounts = document.querySelectorAll(`.app-owned-val[data-part="${safePartHtml}"]`);
     rewardCounts.forEach(span => {
-      const lbl = state.currentLang === "es" ? "TENÍAS" : "OWNED";
+      const lbl = TEXTS[state.currentLang].inventory.partOwnedLabel;
       span.textContent = `${lbl}: ${newQty}`;
     });
   });

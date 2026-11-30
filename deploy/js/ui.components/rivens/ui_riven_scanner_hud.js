@@ -406,11 +406,11 @@ export const RivenScannerHUD = {
 
             metricsHtml = `
                 <div class="hud-metrics-row">
-                    <div class="hud-chip" title="${isEs ? "Lo que vale si el roll es malo (para fusionar o revender barato)." : "What it's worth if the roll is bad (fusion fodder / cheap resale)."}"><span>TRASH</span><strong>~${tiers.trash}${PLAT}</strong></div>
-                    <div class="hud-chip" title="${isEs ? "Precio normal de un roll decente ya rerolleado en esta arma." : "Typical price of a decent rerolled roll on this weapon."}"><span>GOOD</span><strong>~${tiers.goodReroll}${PLAT}</strong></div>
+                    <div class="hud-chip" title="${isEs ? "Lo que vale si el roll es malo (para fusionar o revender barato)." : "What it's worth if the roll is bad (fusion fodder / cheap resale)."}"><span>${isEs ? "BASURA" : "TRASH"}</span><strong>~${tiers.trash}${PLAT}</strong></div>
+                    <div class="hud-chip" title="${isEs ? "Precio normal de un roll decente ya rerolleado en esta arma." : "Typical price of a decent rerolled roll on this weapon."}"><span>${isEs ? "BUENO" : "GOOD"}</span><strong>~${tiers.goodReroll}${PLAT}</strong></div>
                     <div class="hud-chip" title="${isEs ? "Techo realista de esta arma con el roll perfecto (ventas reales, no asks troll)." : "Realistic ceiling for this weapon with the perfect roll (real sales, not troll asks)."}"><span>GODROLL</span><strong>~${tiers.godroll}${PLAT}</strong></div>
                     ${mlChip}
-                    <div class="hud-chip score" title="${isEs ? "Nota global de ESTE roll de 0 a 100: combina qué stats tiene y cómo de altos salieron." : "Overall score of THIS roll from 0 to 100: combines which stats it has and how high they rolled."}"><span>ROLL</span><strong>${prediction.adjustedScore}/100</strong></div>
+                    <div class="hud-chip score" title="${isEs ? "Nota global de ESTE roll de 0 a 100: combina qué stats tiene y cómo de altos salieron." : "Overall score of THIS roll from 0 to 100: combines which stats it has and how high they rolled."}"><span>${isEs ? "NOTA" : "ROLL"}</span><strong>${prediction.adjustedScore}/100</strong></div>
                 </div>
             `;
         }
@@ -436,7 +436,7 @@ export const RivenScannerHUD = {
                 color: #ffd700;
                 background: rgba(255, 215, 0, 0.05);
             ">
-                ${isEs ? "ABRIR EN TASACIÓN" : "OPEN IN GRADING"}
+                ${isEs ? "ABRIR EN TASACIÓN" : "OPEN IN APPRAISAL"}
             </button>
         `;
 

@@ -31,6 +31,14 @@ function botonLateral(id, icono, es, en, alPulsar) {
   return btn;
 }
 
+function tooltipPorIdioma(btn, es, en) {
+  const pinta = () => {
+    btn.dataset.tooltip = state.currentLang === "en" ? en : es;
+  };
+  pinta();
+  state.subscribe("currentLang", pinta);
+}
+
 const PANELES_FIJOS = [["inventory-container", "inv-toggle-btn"], ["best-missions-container", "mission-toggle-btn"]];
 
 function fijaPaneles() {
@@ -125,11 +133,11 @@ async function montarNativas(grupo) {
   if (conDepuracion()) {
     if (caps.overlay) {
       const btn = botonLateral("ds-btn-overlay", ICONO_OVERLAY, "Overlay", "Overlay", conPermiso("overlay", pruebaOverlay));
-      btn.dataset.tooltip = "Prueba: paneles de ejemplo encima del juego / Test: sample panels over the game";
+      tooltipPorIdioma(btn, "Prueba: paneles de ejemplo encima del juego", "Test: sample panels over the game");
       grupo.prepend(btn);
     }
     const log = botonLateral("ds-btn-eelog", ICONO_LOG, "Registro", "Game log", conPermiso("eelog", alternarInspectorEELog));
-    log.dataset.tooltip = "EE.log";
+    tooltipPorIdioma(log, "Abrir EE.log", "Open EE.log");
     grupo.prepend(log);
   }
 

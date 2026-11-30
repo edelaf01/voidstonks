@@ -1,4 +1,5 @@
 import { calculateRivenGrade } from "./utils/rivens/riven_logic.js";
+import { ORDERS_TEXTS } from "./assets/orders_texts.js";
 import {
   TEXTS,
   RIVEN_STATS,
@@ -263,7 +264,21 @@ function updateNavTabs(t) {
   setTab("btn-vosfor", t.vosfor?.tabName || "Vosfor", t.vosfor?.tabTip);
   setTab("btn-ducat", t.ducanator?.tabTitle || "Ducanator", t.ducanator?.desc);
   setText("tab-orders-text", t.menuOrders || "Órdenes");
+  const ordersWip = ORDERS_TEXTS[state.currentLang === "es" ? "es" : "en"];
+  const ordersBtn = document.getElementById("btn-orders");
+  if (ordersBtn?.classList.contains("is-wip")) {
+    ordersBtn.dataset.tooltip = ordersWip.wipTooltip;
+    const wipBadge = ordersBtn.querySelector(".tab-wip-badge");
+    if (wipBadge) {
+      const nodoTexto = [...wipBadge.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+      if (nodoTexto) nodoTexto.textContent = ordersWip.wipBadge;
+      else wipBadge.append(ordersWip.wipBadge);
+    }
+  }
   setText("tab-more-text", t.menuMore || "Más");
+  document
+    .getElementById("tab-fan")
+    ?.setAttribute("aria-label", state.currentLang === "en" ? "More tabs" : "Más pestañas");
   updateTabSubtitle(state.activeTab);
   updateDucatFilterLabels(t);
 }

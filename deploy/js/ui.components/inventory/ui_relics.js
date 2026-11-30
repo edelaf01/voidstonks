@@ -354,7 +354,7 @@ function createRelicDropRow(item) {
     
     ${!isUntradable
       ? `<div class="actions-col-wrapper" style="margin-right:10px;">
-        <a href="https://warframe.market/items/${getSlug(item.name)}" target="_blank" class="market-btn-mini" onclick="event.stopPropagation()" title="Warframe Market">${state.currentLang === "es" ? "MERCADO" : "MARKET"}</a>
+        <a href="https://warframe.market/items/${getSlug(item.name)}" target="_blank" class="market-btn-mini" onclick="event.stopPropagation()" title="Warframe Market">${TEXTS[state.currentLang]?.inventory?.marketPriceBtn || "MARKET PRICE"}</a>
         <button class="mini-action-btn" data-action="modify-prime-part" data-part="${escapeHTML(item.name)}" data-amount="1" onclick="event.stopPropagation(); requestAnimationFrame(() => { globalThis.modifyPrimePart('${escapeHTML(item.name)}', 1); showToast(globalThis.qtyToast('${escapeHTML(item.name)}', 1)); })">+1</button>
       </div>`
       : `<div class="actions-col-wrapper" style="margin-right:10px;"></div>`
@@ -401,7 +401,7 @@ export function updateRelicTotal() {
 export function updateRelicVerdict(relicName, openEV) {
   const box = document.getElementById("relic-verdict");
   if (!box || !relicName) return;
-  const es = state.currentLang === "es";
+  const t = TEXTS[state.currentLang]?.inventory || {};
 
   // warframe.market lists relics with a "_relic" suffix on the slug
   const relicSlug = `${getSlug(relicName)}_relic`;
@@ -412,26 +412,22 @@ export function updateRelicVerdict(relicName, openEV) {
     if (!sellPrice || sellPrice <= 0) {
       box.classList.add("neutral");
       box.innerHTML = `
-        <span class="verdict-tag">${es ? "ABRIR" : "OPEN"}</span>
-        <span class="verdict-detail">${es ? "Sin precio de venta en el mercado" : "No market sell price"}</span>`;
+        <span class="verdict-tag">${t.relicVerdictNoPrice}</span>
+        <span class="verdict-detail">${t.relicVerdictNoPriceDetail}</span>`;
       return;
     }
 
     const open = openEV >= sellPrice;
     const diff = Math.abs(openEV - sellPrice);
     box.classList.add(open ? "open" : "sell");
-    const tag = open
-      ? (es ? "ABRIR" : "OPEN")
-      : (es ? "VENDER" : "SELL");
-    const reason = open
-      ? (es ? "Abrir renta más" : "Opening is worth more")
-      : (es ? "Vender intacta renta más" : "Selling intact is worth more");
+    const tag = open ? t.relicVerdictOpen : t.relicVerdictSell;
+    const reason = open ? t.relicVerdictOpenMore : t.relicVerdictSellMore;
 
     box.innerHTML = `
       <span class="verdict-tag">${tag}</span>
       <span class="verdict-detail">
         ${reason} <b>(+${diff.toFixed(1)}<img src="assets/relic_contents/platinum.webp" class="plat-icon">)</b>
-        · ${es ? "Vender" : "Sell"} ~<b>${sellPrice}</b>
+        · ${t.relicVerdictIntactSells} ~<b>${sellPrice}</b><img src="assets/relic_contents/platinum.webp" class="plat-icon">
       </span>`;
   });
 }

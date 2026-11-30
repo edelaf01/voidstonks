@@ -624,7 +624,7 @@ function marketSummary(info, type, myPlat, ranked = false) {
             const good = isBuy ? mine >= best : mine <= best;
             const tag = el("span", `om-tag ${good ? "ok" : "warn"}`,
                 good ? t.competitive : t.offMarket);
-            tag.title = good ? t.competitiveTitle : t.offMarketTitle;
+            tag.title = good ? t.competitiveTitle : (isBuy ? t.offMarketTitleBuy : t.offMarketTitle);
             box.appendChild(tag);
 
             const diff = mine - best;
@@ -1025,7 +1025,7 @@ async function loadMarket(box, order, priceInput, rank = null) {
     if (best != null) {
         const target = isBuy ? best + 1 : best - 1;
         if (target > 0) {
-            const b = el("button", "order-act", `${t.undercut} `);
+            const b = el("button", "order-act", `${isBuy ? t.outbid : t.undercut} `);
             b.type = "button";
             b.appendChild(plat(target, "order-act-plat"));
             b.addEventListener("click", () => { priceInput.value = target; priceInput.focus(); });

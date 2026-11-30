@@ -96,7 +96,7 @@ function updateFissurePanelTexts() {
 
   const headerSpan = document.querySelector("#fissure-panel-header span");
   if (headerSpan) {
-    headerSpan.textContent = t.lblRecommended || "Fisuras Activas";
+    headerSpan.textContent = t.lblFissures;
   }
 
   // only the text node: the button also holds an icon, and textContent wiped it
@@ -226,9 +226,9 @@ function renderFissureAlarmRules(t) {
         (r.planet || "any") === "any" ? t.fissureAlarms.anyPlanet : r.planet,
       ];
       const source = r.source || "any";
-      if (source !== "any") parts.push(source === "railjack" ? "RJ" : t.fissureAlarms.srcNormal);
+      if (source !== "any") parts.push(source === "railjack" ? t.fissureAlarms.srcRailjack : t.fissureAlarms.srcNormal);
       const sp = r.sp || "any";
-      if (sp !== "any") parts.push(sp === "sp" ? "SP" : t.fissureAlarms.spNo);
+      if (sp !== "any") parts.push(sp === "sp" ? t.fissureAlarms.spOnly : t.fissureAlarms.spNo);
     }
     return `
         <div class="alarm-rule" data-rule-id="${escapeHTML(r.id)}">
@@ -315,7 +315,7 @@ function buildFissurePanelShell(missionDiv) {
           <svg class="gauss-icon" id="gauss-runner" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path d="M18.5,5.5 C18.5,5.5 14,8 12,10 C10,12 5,11 2,12 C5,13 9,14 11,16 C13,18 16,19 18.5,19 C16,17 14,14 14,12 C14,10 16,7 18.5,5.5 Z M22,2 L20,4 C20,4 17,7 17,12 C17,17 20,20 20,20 L22,22" fill="currentColor"/>
           </svg>
-          <span>${t.lblRecommended || "Fisuras Activas"}</span>
+          <span>${t.lblFissures}</span>
       </div>
 
       <div class="fissure-filters-bar">
