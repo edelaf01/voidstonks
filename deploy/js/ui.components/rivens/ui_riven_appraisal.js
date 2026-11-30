@@ -142,7 +142,7 @@ export function buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, 
     const _sinNeg = !stats.some(s => s.value < 0);
     warningHtml = _sinNeg
       ? `<div class="gsc-flag-line amber">${isEs ? "Sin negativa: stats más débiles (no godroll)" : "No negative: weaker stats (not a godroll)"}</div>`
-      : `<div class="gsc-flag-line red">${isEs ? "Penalización por Stats no deseados" : "Heavy Penalty: Unpopular Stats"}</div>`;
+      : `<div class="gsc-flag-line red">${isEs ? "Penalización fuerte: stats poco buscados" : "Heavy Penalty: Unpopular Stats"}</div>`;
   } else if (desirabilityMultiplier > 0.8) {
     warningHtml = `<div class="gsc-flag-line green">${isEs ? "Coincide con Stats Meta" : "Meta Stats Match"}</div>`;
   }
@@ -152,8 +152,8 @@ export function buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, 
       ? "RIESGO DE PLATINO ILÍCITO / FRAUDULENTO"
       : "ILLEGAL / BOGUS PLATINUM RISK";
     const riskDesc = isEs
-      ? "Las transacciones de Mods Agrietados que rozan o superan los 10.000 de platino conllevan un riesgo extremo in-game. Ventas récord tan elevadas a menudo reflejan traspasos fraudulentos o lavado de platino. El comercio en este rango se realiza bajo tu propio riesgo debido a la alta probabilidad de recibir Platinum 'sucio/falso' que resulte en suspensión de cuenta."
-      : "Riven trades approaching or exceeding 10,000 platinum carry extreme in-game risks. Record prices in this range often reflect fraudulent transfers or platinum laundering. Trading in this high tier is done strictly at your own risk due to a high likelihood of receiving 'fake/dirty' platinum leading to account suspension.";
+      ? "Las transacciones de Rivens que superan los 8.000 de platino conllevan un riesgo extremo in-game. Ventas récord tan elevadas a menudo reflejan traspasos fraudulentos o lavado de platino. El comercio en este rango se realiza bajo tu propio riesgo debido a la alta probabilidad de recibir Platinum 'sucio/falso' que resulte en suspensión de cuenta."
+      : "Riven trades exceeding 8,000 platinum carry extreme in-game risks. Record prices in this range often reflect fraudulent transfers or platinum laundering. Trading in this high tier is done strictly at your own risk due to a high likelihood of receiving 'fake/dirty' platinum leading to account suspension.";
     warningHtml += `<details class="gsc-flag red"><summary>${riskTitle}</summary><div>${riskDesc}</div></details>`;
   }
   return warningHtml;
@@ -186,7 +186,7 @@ export function buildAppraisalCardHTML({ tier, tierColor, priceCalculated, minPr
       </div>
       <div class="gsc-grade">
         <div class="grade-badge-large ${tierColor} gsc-badge">${tier}</div>
-        <span class="gsc-grade-score">Score <b>${finalScore}%</b></span>
+        <span class="gsc-grade-score">${isEs ? "Puntuación" : "Score"} <b>${finalScore}%</b></span>
       </div>
       <div class="tas-banda" data-fair-range data-tooltip="${isEs ? "Del precio de venta rápida (abajo) al techo si esperas al comprador adecuado (arriba)." : "From quick-sale price (low) to the ceiling if you wait for the right buyer (high)."}">${bandaHero}</div>
       <div class="tas-confianza" data-ml-line>${confHero}</div>
@@ -195,7 +195,7 @@ export function buildAppraisalCardHTML({ tier, tierColor, priceCalculated, minPr
     <div class="gsc-chips">
       <span class="gsc-chip" data-stat-score data-tooltip="${isEs ? "¿Son estos los stats que los compradores buscan en esta arma? S = combo muy buscado · F = stats que nadie quiere. Solo mira QUÉ stats son, no sus números." : "Are these the stats buyers want on this weapon? S = highly wanted combo · F = stats nobody wants. Only looks at WHICH stats, not their numbers."}" style="cursor: help;">${isEs ? "Stats buscados" : "Wanted stats"}: ${pendiente} <span class="gsc-info">i</span></span>
       <span class="gsc-chip" data-roll-score data-tooltip="${isEs ? "¿Cómo de altos salieron los números dentro de lo posible para cada stat? S = casi perfectos · F = por los mínimos. No mira si los stats son buenos, solo cuánto rolaron." : "How high did the numbers land within what's possible for each stat? S = near perfect · F = rock bottom. Ignores whether the stats are good, only how well they rolled."}" style="cursor: help;">${isEs ? "Nivel del roll" : "Roll strength"}: ${pendiente} <span class="gsc-info">i</span></span>
-      <span class="gsc-chip" data-tooltip="${isEs ? "Cuánto se está comerciando esta arma ahora mismo: 0 = nadie la busca, 100 = de las más demandadas. Con demanda alta venderás antes y a mejor precio." : "How actively this weapon is being traded right now: 0 = nobody wants it, 100 = among the most in-demand. High demand means faster sales at better prices."}" style="cursor: help;">${isEs ? "Demanda" : "Demand"}: <b>${demanda == null ? (isEs ? "sin datos" : "no data") : `${demanda}/100`}</b> <span class="gsc-info">i</span></span>
+      <span class="gsc-chip" data-tooltip="${isEs ? "Cuánto se negocia esta arma: 0 = casi nadie, 100 = de las más buscadas. Indica interés, no garantiza venta ni precio." : "How much this weapon is traded: 0 = hardly anyone, 100 = among the most sought. It shows interest; it does not guarantee a sale or a price."}" style="cursor: help;">${isEs ? "Demanda" : "Demand"}: <b>${demanda == null ? (isEs ? "sin datos" : "no data") : `${demanda}/100`}</b> <span class="gsc-info">i</span></span>
       <span class="gsc-chip" data-tooltip="${isEs ? "Lo que se paga de verdad por un riven cualquiera de esta arma: la mediana de las ventas reales del juego, sin timos ni gangas. Es el punto de partida antes de valorar tus stats." : "What people actually pay for any riven of this weapon: the median of real in-game sales, excluding scams and fire sales. The starting point before your stats are valued."}" style="cursor: help;">${isEs ? "Precio típico" : "Typical price"}: <b>${precioTipico == null ? (isEs ? "sin datos" : "no data") : `${precioTipico}${PLAT}`}</b> <span class="gsc-info">i</span></span>
       <span class="gsc-chip" data-market-line style="display:none;"></span>
       <span class="gsc-chip" data-comp-line style="display:none;"></span>
@@ -316,7 +316,7 @@ export function renderMlChip(estCard, prec, bandQ, isEs) {
         : (isEs ? "Sin historial suficiente" : "Not enough history");
   const rotulo = rotuloBanda(bandQ.fuente, isEs);
   const alerta = bandQ.confianza === "baja" ? ' <b class="tas-alerta">!</b>' : "";
-  const margen = Number.isFinite(prec?.mape) ? ` <span class="tas-margen">±${prec.mape}%</span>` : "";
+  const margen = Number.isFinite(prec?.mape) ? ` <span class="tas-margen">${isEs ? "error típico" : "typical error"} ±${prec.mape} %</span>` : "";
   const avisoHtml = AVISO_BANDA[aviso]
     ? `<span class="tas-aviso">${AVISO_BANDA[aviso][isEs ? "es" : "en"]}</span>`
     : "";
@@ -392,7 +392,7 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
         const g = w && (rolls > 0 ? (w.tirado || w.sin_tirar) : (w.sin_tirar || w.tirado));
         const wEl = estCard.querySelector("[data-wfm-line]");
         if (g && wEl) {
-          wEl.innerHTML = `WFM: <b>~${g[2]}${PLAT}</b> <span style="opacity:.6;">(${g[1]}-${g[3]} · ${g[0]} ${isEs ? "contratos" : "listings"} · ${escapeHTML(wfm.fecha)})</span>`;
+          wEl.innerHTML = `WFM: <b>~${g[2]}${PLAT}</b> <span style="opacity:.6;">(${g[1]}-${g[3]} · ${g[0]} ${isEs ? "anuncios" : "listings"} · ${escapeHTML(wfm.fecha)})</span>`;
           wEl.title = isEs ? "Mediana de los precios pedidos en warframe.market en los últimos 14 días" : "Median asking price on warframe.market over the last 14 days";
           wEl.style.display = "inline-flex";
         }
