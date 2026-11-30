@@ -139,7 +139,7 @@ function buildArbControls() {
     <div style="display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;">
       <span style="font-size:0.62rem;color:#999;text-transform:uppercase;flex-shrink:0;">${escapeHTML(t.sortBy || "Ordenar")}</span>
       <div style="display:flex;flex:1;border-radius:6px;overflow:hidden;border:1px solid rgba(155,89,182,0.3);">
-        ${sortBtn("spread", t.sortSpread || "Ganancia")}${sortBtn("pct", t.sortPct || "Rentab.")}${sortBtn("price", t.sortPrice || "Precio")}
+        ${sortBtn("spread", t.sortSpread || "Ganancia")}${sortBtn("pct", t.sortPct || "Margen")}${sortBtn("price", t.sortPrice || "Precio")}
       </div>
     </div>`;
 }

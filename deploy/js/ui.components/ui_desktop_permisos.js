@@ -26,8 +26,8 @@ const PERMISOS = [
     disponible: (caps) => caps.overlay,
     titulo: ["Etiquetas encima del juego", "Labels over the game"],
     texto: [
-      "Precio y ducados bajo cada tarjeta en la pantalla de recompensas, como WFInfo. No se pueden pulsar: el ratón sigue en el juego.",
-      "Price and ducats under each card on the rewards screen, like WFInfo. They can't be clicked: the mouse stays in the game.",
+      "Precio y ducados bajo cada tarjeta en la pantalla de recompensas, como WFInfo. Las etiquetas no se pueden pulsar: el ratón sigue en el juego. Los paneles con botones (reliquias, rivens, inventario) sí.",
+      "Price and ducats under each card on the rewards screen, like WFInfo. The labels can't be clicked: the mouse stays in the game. Panels with buttons (relics, rivens, inventory) can.",
     ],
   },
 ];

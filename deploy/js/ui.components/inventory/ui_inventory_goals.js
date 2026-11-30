@@ -6,10 +6,10 @@ import { escapeHTML } from "../ui_components.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 
 const T = {
-    es: { sets: "Runs a set", plat: "Plat/run", ducats: "Ducados/run", ratio: "Ducados por plat",
-        recent: "Recientes", onlyActive: "Solo farmeables (no vaulted)", lastPart: "última pieza",
+    es: { sets: "Runs a set", plat: "pl/run", ducats: "Ducados/run", ratio: "Ducados por plat",
+        recent: "Recientes", onlyActive: "Solo farmeables (no en bóveda)", lastPart: "última pieza",
         missing: "faltan", nothing: "nada que te falte", runs: "runs" },
-    en: { sets: "Runs to set", plat: "Plat/run", ducats: "Ducats/run", ratio: "Ducats per plat",
+    en: { sets: "Runs to set", plat: "pl/run", ducats: "Ducats/run", ratio: "Ducats per plat",
         recent: "Recent", onlyActive: "Farmable only (not vaulted)", lastPart: "last part",
         missing: "missing", nothing: "nothing you need", runs: "runs" },
 };

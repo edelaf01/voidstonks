@@ -8,7 +8,10 @@ const plantilla = (texto, datos) => String(texto || "").replace(/\{(\w+)\}/g, (_
 const sinPrime = (set) => String(set || "").replace(/ Prime$/, "");
 const TONO_DESTINO = { sell: "oro", set: "morado", ducats: "cian" };
 
+export const inventarioFiable = (inventario) => Object.keys(inventario || {}).length > 0;
+
 export function desgloseSet(pieza, { primeInventory = {}, setsDatabase = {}, getSetName, getRequiredCount = () => 1 } = {}) {
+  if (!inventarioFiable(primeInventory)) return null;
   const set = getSetName?.(pieza);
   const piezas = setsDatabase[set];
   if (!Array.isArray(piezas) || !piezas.includes(pieza)) return null;
@@ -30,10 +33,10 @@ function filasDelSet(it, d, t, precioDelSet = 0) {
 function filasDetalle(it, v, tienes, t, desglose = null, precioDelSet = 0) {
   const filas = [];
   if (v?.set) {
-    filas.push([
-      { texto: sinPrime(v.set), tono: "morado" },
-      v.left === 0 ? { texto: t.lblSetCloses, tono: "verde" } : { texto: plantilla(t.lblSetLeft, { n: v.left }), tono: "gris" },
-    ]);
+    const fiable = typeof tienes === "number";
+    if (v.left === 0 && fiable) filas.push([{ texto: sinPrime(v.set), tono: "morado" }, { texto: t.lblSetCloses, tono: "verde" }]);
+    else if (v.left > 0) filas.push([{ texto: sinPrime(v.set), tono: "morado" }, { texto: plantilla(t.lblSetLeft, { n: v.left }), tono: "gris" }]);
+    else filas.push([{ texto: sinPrime(v.set), tono: "morado" }]);
   }
   if (v?.plat > 0 && v.route !== "none") {
     const valor = v.route === "ducats" ? it.ducats : numero(v.route === "set" ? v.setGain : v.sale);
@@ -48,11 +51,12 @@ function filasDetalle(it, v, tienes, t, desglose = null, precioDelSet = 0) {
 
 export function panelesDeRecompensas(items, { anchoReferencia, mejor = null, mejores = null, cerca = null, precioSet = 0, valores = null, inventario = null, t, iconoDe = null, sets = null }) {
   const n = items.length;
+  const invFiable = inventarioFiable(inventario) ? inventario : null;
   return items.map((it, i) => {
     const conX = typeof it.xPos === "number" && it.xPos > 0 && anchoReferencia > 0;
     const x = conX ? it.xPos / anchoReferencia : 0.5 + (i - (n - 1) / 2) * 0.126;
     const esMejor = mejor?.name === it.name && mejor.value.plat >= 1;
-    const set = cerca?.name === it.name ? cerca : null;
+    const set = cerca?.name === it.name && (invFiable || cerca.left !== 0) ? cerca : null;
     const pl = mejores?.plat?.has(it.name), duc = mejores?.ducats?.has(it.name);
 
     const imagen = iconoDe?.(it.name);
@@ -73,12 +77,15 @@ export function panelesDeRecompensas(items, { anchoReferencia, mejor = null, mej
     else if (!it.ownedRead) bloques.push({ tipo: "estado", texto: t.lblUnread, tono: "naranja" });
     else bloques.push({ tipo: "estado", texto: `${it.owned} ${t.lblSeen}`, tono: "verde" });
 
-    const desglose = sets && inventario ? desgloseSet(it.name, { ...sets, primeInventory: inventario }) : null;
-    const detalle = filasDetalle(it, valores?.get(it.name), inventario ? (inventario[it.name] || 0) : null, t, desglose, desglose ? sets.precioSetDe?.(desglose.set) || 0 : 0);
+    const desglose = sets && invFiable ? desgloseSet(it.name, { ...sets, primeInventory: invFiable }) : null;
+    const detalle = filasDetalle(it, valores?.get(it.name), invFiable ? (invFiable[it.name] || 0) : null, t, desglose, desglose ? sets.precioSetDe?.(desglose.set) || 0 : 0);
     if (detalle.length) bloques.push({ tipo: "lista", filas: detalle });
 
+    const sinValor = !(it.price > 0) && !(it.ducats > 0);
     bloques.push({ tipo: "separador" }, {
-      tipo: "precio", plat: it.price > 0 ? String(it.price) : "?", ducados: it.ducats > 0 ? String(it.ducats) : "",
+      tipo: "precio",
+      plat: it.price > 0 ? String(it.price) : sinValor ? "—" : "?",
+      ducados: it.ducats > 0 ? String(it.ducats) : sinValor ? "—" : "",
     });
     const borde = esMejor ? "valor" : set?.left === 0 ? "set" : pl ? "pl" : duc ? "duc" : "";
     return { x, y: Y_RECOMPENSAS, borde, bloques };

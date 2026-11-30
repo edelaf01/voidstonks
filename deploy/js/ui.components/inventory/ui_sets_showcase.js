@@ -148,10 +148,10 @@ export function renderEmptySetsShowcase(container, { append = false } = {}) {
 
   const showcaseHtml = `
     <div class="empty-showcase-container">
-      <div class="showcase-heading">${isEs ? "SETS POPULARES" : "PRIME SETS"}</div>
+      <div class="showcase-heading">${isEs ? "SETS PRIME" : "PRIME SETS"}</div>
       <div class="showcase-subheading">
         ${isEs
-    ? "Selecciona un set popular para ver sus componentes y precios"
+    ? "Selecciona un set Prime para ver sus componentes y precios"
     : "Select a PRIME set to view its components and pricing"}
       </div>
 

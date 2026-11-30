@@ -286,7 +286,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
         ${priceRows}
         ${groupHeader(isEs ? "¿SE VENDE FÁCIL?" : "DOES IT SELL?")}
         ${demandRows}
-        ${groupHeader(isEs ? "¿MERECE LA PENA ROLARLO?" : "WORTH ROLLING?")}
+        ${groupHeader(isEs ? "¿MERECE LA PENA REROLLEARLO?" : "WORTH REROLLING?")}
         ${rerollRows}
       </div>
     `;
@@ -312,7 +312,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
           <div style="font-size:11px; color:#888; margin-bottom:6px; text-transform:uppercase; font-weight:800; letter-spacing:0.05em; cursor:help;" data-tooltip="${tierTip}">${isEs ? "VALOR ESTIMADO (plat)" : "ESTIMATED VALUE (plat)"} ${info}</div>
           <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
             ${tierCard(isEs ? "BASURA" : "TRASH", tiers.trash, "#f2f2f7", "rgba(255,255,255,0.03)")}
-            ${tierCard(isEs ? "BUEN REROLL" : "GOOD REROLL", tiers.goodReroll, "#00e5ff", "rgba(0,229,255,0.03)")}
+            ${tierCard(isEs ? "BUENO" : "GOOD", tiers.goodReroll, "#00e5ff", "rgba(0,229,255,0.03)")}
             ${tierCard("GODROLL", tiers.godroll, "#ffd700", "rgba(255,215,0,0.03)")}
           </div>
         </div>
