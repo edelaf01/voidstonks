@@ -2,7 +2,7 @@ import { RIVEN_BASE_STATS, WEAPON_TYPE_IDX, RIVEN_WEIGHTS, RIVEN_DISPOSITION, re
 import { state } from "../../state.js";
 import { statUnit } from "./riven_stat_display.js";
 import { tipoDeArma, esFusionado, claveStat } from "./riven_cycling.js";
-import { pesoDeFusionado, fusionadosDeArma, pesosFinosDeArma } from "../../services/rivens/riven_weights.service.js";
+import { pesoDeFusionado, fusionadosDeArma, pesosFinosDeArma, metaConPesosDeFamilia } from "../../services/rivens/riven_weights.service.js";
 
 export function calculateRivenGrade(weaponData, statName, statValue, isNeg, buffCount, hasNeg) {
   if (!weaponData) return null;
@@ -183,13 +183,12 @@ function resolveStatWeight(nameLower, weapon, weaponData, statBaseline) {
   }
   const pesoDe = (tabla) => {
     if (!tabla || typeof tabla !== "object") return null;
-    const key = Object.keys(tabla).find(k => {
-      const kl = k.toLowerCase();
-      return kl === nameLower || nameLower.includes(kl) || kl.includes(nameLower);
-    });
+    const claves = Object.keys(tabla);
+    const cn = claveStat(nameLower, tipo);
+    const key = claves.find(k => k.toLowerCase() === nameLower) ?? (cn ? claves.find(k => claveStat(k, tipo) === cn) : undefined);
     return key !== undefined && tabla[key] !== null && tabla[key] !== undefined ? parseFloat(tabla[key]) : null;
   };
-  const ownWeight = pesoDe(dw);
+  const ownWeight = dw && (!areWeightsDegenerate(dw) || !statBaseline) ? pesoDe(dw) : null;
   const baseWeight = pesoDe(statBaseline);
 
   const liquidity = (weapon && weapon.liquidity_score) || (weaponData && weaponData.liquidity_score) || 0;
@@ -245,6 +244,38 @@ export function gradeWeaponStats(weapon, statBaseline = null, weaponType = weapo
     else meh.push(nombre);
   }
   return { best, mid, meh, fuente: propios ? "arma" : "prior", pesos: Object.fromEntries(orden) };
+}
+
+export function esNegativaBuena(weapon, nombre, weaponType = weapon && weapon.t) {
+  const tipo = tipoDeArma(weaponType);
+  const cn = claveStat(nombre, tipo);
+  const nl = String(nombre || "").toLowerCase();
+  const buenas = Array.isArray(weapon && weapon.neg) ? weapon.neg : ((weapon && weapon.neg && weapon.neg.best) || []);
+  return buenas.some(b => String(b).toLowerCase() === nl || (cn != null && claveStat(b, tipo) === cn));
+}
+
+function pesoDeNegativa(weapon, nombre, weaponType, weaponName) {
+  const tipo = tipoDeArma(weaponType);
+  const cn = claveStat(nombre, tipo);
+  const nl = String(nombre || "").toLowerCase();
+  const igual = (k) => k.toLowerCase() === nl || (cn != null && claveStat(k, tipo) === cn);
+  const finos = pesosFinosDeArma(weaponName, "neg") || {};
+  const fk = Object.keys(finos).find(igual);
+  const fino = fk !== undefined ? 1 - parseFloat(finos[fk]) : NaN;
+  if (Number.isFinite(fino)) return fino;
+  const grado = gradeWeaponStats(weapon, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null, weaponType, weaponName);
+  const pesos = (grado && grado.pesos) || {};
+  const pk = Object.keys(pesos).find(igual);
+  return pk !== undefined ? pesos[pk] : null;
+}
+
+export function esNegativaBrick(weapon, nombre, weaponType = weapon && weapon.t, weaponName = weapon && weapon.name) {
+  const cn = claveStat(nombre, tipoDeArma(weaponType));
+  if (cn && cn.startsWith("Damage to ")) return false;
+  const w = metaConPesosDeFamilia(weapon || {}, weaponName);
+  if (esNegativaBuena(w, nombre, weaponType)) return false;
+  const p = pesoDeNegativa(w, nombre, weaponType, weaponName);
+  return p != null && p >= STAT_TIER_TOP;
 }
 
 export function calculateAdvancedPredictivePrice(weapon, itemAttributes, tiers, desirabilityMultiplier = 1.0, weaponData = null, statBaseline = null) {
@@ -389,8 +420,6 @@ export function calculateAdvancedPredictivePrice(weapon, itemAttributes, tiers, 
   const NEG_KILLER = 0.60;
   const NEG_MITIGABLE = 0.25;
 
-  const bestNegatives = Array.isArray(weapon.neg) ? weapon.neg : (weapon.neg?.best || []);
-
   const dynWeightsRaw = (weapon && weapon.dynamic_weights) || (weaponData && weaponData.dynamic_weights);
 
   const dynWeights = areWeightsDegenerate(dynWeightsRaw) ? null : dynWeightsRaw;
@@ -435,14 +464,14 @@ export function calculateAdvancedPredictivePrice(weapon, itemAttributes, tiers, 
   itemAttributes.forEach(attr => {
     if (!attr.isPositive) {
       const negName = attr.name.toLowerCase();
-      const isGoodNegative = bestNegatives.some(b => b.toLowerCase().includes(negName) || negName.includes(b.toLowerCase()));
+      const isGoodNegative = esNegativaBuena(weapon, attr.name, (weaponData && weaponData.t) || weapon.t);
 
       // exact match: posWeightOf's fuzzy match would confuse them with critical damage
       const negPosWeight = (negName === "damage" || negName === "base damage")
         ? (posWeightOf("base damage / melee damage") || posWeightOf("damage") || 0)
         : posWeightOf(negName);
 
-      if (!isGoodNegative && esStatTopDelArma(negPosWeight)) {
+      if (esNegativaBrick({ ...weapon, dynamic_weights: dynWeightsRaw }, attr.name, (weaponData && weaponData.t) || weapon.t, weapon.name || (weaponData && weaponData.name))) {
         isBricked = true;
       }
 

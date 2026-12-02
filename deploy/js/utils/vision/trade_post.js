@@ -76,8 +76,11 @@ export function leeDialogoTradeo(texto, opciones = {}) {
 
 export function leeCasillaTradeo(texto, { tradables, matchPrime } = {}) {
     const t = String(texto || "");
-    const cantidad = Number(/(?:^|\s)(\d+)\s*[X×]\s/i.exec(t)?.[1] || /[X×]\s?(\d+)\b/i.exec(t)?.[1] || 1);
-    if (/PLAT[I1L]NUM|PLATINO/i.test(t)) return { tipo: "platino", name: "Platinum", qty: Number(/(\d[\d,.]*)/.exec(t)?.[1]?.replaceAll(/[,.]/g, "") || 0) };
+    const miles = String.raw`\d{1,3}(?:[,.]\d{3})+(?!\d)|\d+`;
+    const entero = (v) => v ? Number(v.replaceAll(/[,.]/g, "")) : 0;
+    const cantidad = entero(new RegExp(String.raw`(?:^|\s)(${miles})\s*[X×]\s`, "i").exec(t)?.[1]
+        || new RegExp(String.raw`(?:^|[^A-Z])[X×]\s?(${miles})(?!\d)`, "i").exec(t)?.[1]) || 1;
+    if (/PLAT[I1L]NUM|PLATINO/i.test(t)) return { tipo: "platino", name: "Platinum", qty: entero(new RegExp(miles).exec(t.replaceAll(/PLAT[I1L]NUM|PLATINO/gi, " "))?.[0]) };
     const arcano = arcanoDelRotulo(t, tradables);
     if (arcano) return { tipo: "arcano", ...arcano, qty: cantidad };
     const prime = matchPrime?.(t.replaceAll(/\s+/g, " ").trim().toUpperCase());

@@ -354,7 +354,6 @@ export const RivenScannerHUD = {
         if (appraisal) {
             const tiers = appraisal.tiers;
             const prediction = appraisal.prediction;
-            Object.assign(espejo, { valor: prediction.estimatedValue, min: prediction.suggestedMin, max: prediction.suggestedMax });
 
             let mlChip = "";
             let gradeHero = "";
@@ -370,6 +369,11 @@ export const RivenScannerHUD = {
                     _g = await ML.gradeRiven(riven.weaponName, riven.stats);
                 } catch (e) { console.warn("[ML hud] error:", e); }
             }
+
+            const _vp = _bq && _bq.p50 > 0
+                ? { valor: _bq.p50, min: _bq.p25, max: _bq.p95 }
+                : { valor: prediction.estimatedValue, min: prediction.suggestedMin, max: prediction.suggestedMax };
+            Object.assign(espejo, _vp);
 
             if (_bq) {
                 const _warn = _bq.confianza === "baja" ? " !" : "";
@@ -398,8 +402,8 @@ export const RivenScannerHUD = {
             heroHtml = `
                 <div class="hud-cab" title="${isEs ? "Valor estimado y banda de precio" : "Estimated value and price band"}">
                     <span class="lbl">${isEs ? "VALOR" : "VALUE"}${histHint}</span>
-                    <strong class="val">${prediction.estimatedValue}${PLAT}</strong>
-                    <span class="rango">${prediction.suggestedMin}–${prediction.suggestedMax}${PLAT}</span>
+                    <strong class="val">${_vp.valor}${PLAT}</strong>
+                    <span class="rango">${_vp.min}–${_vp.max}${PLAT}</span>
                     ${gradeHero}
                 </div>
             `;

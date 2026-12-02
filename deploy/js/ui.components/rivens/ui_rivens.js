@@ -1305,7 +1305,7 @@ export function renderRivenCardHTML(container, data) {
   `).join("");
 
   const statsHtml = stats.map(s => {
-    const isNeg = s.value < 0;
+    const isNeg = s.isPositive != null ? !s.isPositive : s.value < 0;
     const cleanName = s.name.charAt(0).toUpperCase() + s.name.slice(1);
 
     let rowId = "row-stat1";
@@ -1322,7 +1322,7 @@ export function renderRivenCardHTML(container, data) {
     }
     return `
       <div class="riven-stat-line ${isNeg ? 'negative' : 'positive'}" data-row-id="${rowId}" style="cursor: pointer; transition: all 0.2s;" title="${isEs ? "Haz clic para editar esta estadística" : "Click to edit this stat"}">
-        ${isNeg ? '' : '+'}${s.value.toFixed(1)}% ${cleanName}
+        ${isNeg ? '-' : '+'}${Math.abs(s.value).toFixed(1)}% ${cleanName}
       </div>
     `;
   }).join("");
@@ -2199,8 +2199,8 @@ export function calculateModalGrade() {
           const rollRolls = roll.rolls || 0;
           const rollMr = roll.mr || mrValue;
           const rollStats = roll.stats || [];
-          const rollPosStats = rollStats.filter(s => s.isPositive || s.value > 0);
-          const rollGenName = generateRivenName(weaponName, rollPosStats, weaponData, rollPosStats.length, rollStats.some(s => s.value < 0), currentRank) || (weaponName + " Riven");
+          const rollPosStats = rollStats.filter(s => s.isPositive != null ? !!s.isPositive : s.value > 0);
+          const rollGenName = generateRivenName(weaponName, rollPosStats, weaponData, rollPosStats.length, rollStats.some(s => s.isPositive != null ? !s.isPositive : s.value < 0), currentRank) || (weaponName + " Riven");
           renderRivenCardHTML(container, {
             polarity: rollPol,
             rank: currentRank,
@@ -2324,7 +2324,7 @@ export function calculateModalGrade() {
       };
     });
 
-    const appraisal = calculateAdvancedPredictivePrice(meta || { name: weaponName, wfm_avg_price: basePrice, official_median: basePrice }, itemAttributes, tiersObj, desirabilityMultiplier, weaponData, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null);
+    const appraisal = calculateAdvancedPredictivePrice(metaConPesosDeFamilia(meta || { name: weaponName, wfm_avg_price: basePrice, official_median: basePrice }, weaponName), itemAttributes, tiersObj, desirabilityMultiplier, weaponData, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null);
     const { tier, tierColor } = tierDeScore(appraisal.adjustedScore);
 
     const estCard = document.createElement("div");
@@ -2593,7 +2593,7 @@ function loadRollIntoInputs(rivenData) {
 
   let posIdx = 1;
   for (const stat of rivenData.stats) {
-    const isPositive = stat.isPositive || stat.value > 0;
+    const isPositive = stat.isPositive != null ? !!stat.isPositive : stat.value > 0;
     if (isPositive) {
       let rowId = `row-stat${posIdx}`;
       if (posIdx === 3) {

@@ -9,11 +9,8 @@ function imagenVacia(image) {
 }
 
 function comoPng(image) {
-    if (image?.tagName !== "CANVAS") return image;
-    const binario = atob(image.toDataURL("image/png").split(",")[1] || "");
-    const bytes = new Uint8Array(binario.length);
-    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
-    return new Blob([bytes], { type: "image/png" });
+    if (image?.tagName !== "CANVAS") return Promise.resolve(image);
+    return new Promise((resolve) => image.toBlob((blob) => resolve(blob || image), "image/png"));
 }
 
 export const OCRRepository = {
@@ -148,7 +145,7 @@ export const OCRRepository = {
         return this.conLimite(worker, async () => {
             try {
                 await worker.setParameters({ tessedit_pageseg_mode: String(psm) });
-                return await worker.recognize(comoPng(image), {}, output);
+                return await worker.recognize(await comoPng(image), {}, output);
             } catch (e) {
                 console.error("[OCR Repo] Recognize PSM Err:", e);
                 return { data: { text: "", confidence: 0 } };
@@ -165,7 +162,7 @@ export const OCRRepository = {
         return this.conLimite(worker, async () => {
             try {
                 await worker.setParameters({ tessedit_char_whitelist: chars });
-                return await worker.recognize(comoPng(image), {}, output);
+                return await worker.recognize(await comoPng(image), {}, output);
             } catch (e) {
                 console.error("[OCR Repo] Recognize chars Err:", e);
                 return { data: { text: "", confidence: 0 } };
@@ -181,7 +178,7 @@ export const OCRRepository = {
         if (!worker || imagenVacia(image)) return { data: { text: "", confidence: 0 } };
         return this.conLimite(worker, async () => {
             try {
-                return await worker.recognize(comoPng(image), options, output);
+                return await worker.recognize(await comoPng(image), options, output);
             } catch (e) {
                 console.error("[OCR Repo] Recognize Err:", e);
                 return { data: { text: "", confidence: 0 } };

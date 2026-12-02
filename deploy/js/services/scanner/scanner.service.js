@@ -145,6 +145,8 @@ export const ScannerService = {
         this.isScanning = false;
         this._gen++;
         this._sesion++;
+        if (this.autoScrollStableTimer) clearTimeout(this.autoScrollStableTimer);
+        this.autoScrollStableTimer = null;
         if (this.scanInterval) clearTimeout(this.scanInterval);
         this.scanInterval = null;
         this._sensor?.para();
@@ -462,7 +464,9 @@ export const ScannerService = {
             if (hasPageChanged && !this.autoScrollStableTimer && this._canCapturePage && pistasDelLog.rejillaLista() !== false) {
                 ScannerHUD.updateScrollStatus("detected");
 
+                const sesionTimer = this._sesion;
                 this.autoScrollStableTimer = setTimeout(async () => {
+                    if (sesionTimer !== this._sesion) return;
                     this.sawScrollSinceScan = false;
                     if ((!globalThis.state.autoScanEnabled && !esContextoArcanos(contextType) && !DucatKioskService.enKiosco) || !this._canCapturePage) {
                         this.autoScrollStableTimer = null;
@@ -483,7 +487,14 @@ export const ScannerService = {
                     }
                     snapshot.getContext("2d", { willReadFrequently: true }).drawImage(v, 0, 0);
                     const sesion = this._sesion, timer = this.autoScrollStableTimer;
-                    const busqueda = await BusquedaInventarioService.lee(this, snapshot);
+                    let busqueda = null;
+                    try {
+                        busqueda = await BusquedaInventarioService.lee(this, snapshot);
+                    } catch (e) {
+                        console.warn("[INV] lee", e);
+                        if (timer === this.autoScrollStableTimer) this.autoScrollStableTimer = null;
+                        return;
+                    }
                     if (timer !== this.autoScrollStableTimer) return;
                     if (sesion !== this._sesion) { this.autoScrollStableTimer = null; return; }
 
@@ -560,6 +571,7 @@ export const ScannerService = {
         if (a.weaponName !== b.weaponName) return false;
         if (a.rolls !== null && b.rolls !== null && a.rolls !== b.rolls) return false;
         const igual = (x, y) => x.name === y.name
+            && (x.isPositive ?? true) === (y.isPositive ?? true)
             && Math.abs(Math.abs(x.value) - Math.abs(y.value)) <= Math.max(0.6, 0.01 * Math.abs(x.value));
         const overlap = a.stats.filter((x) => b.stats.some((y) => igual(x, y))).length;
         return overlap >= Math.max(1, Math.min(a.stats.length, b.stats.length) - 1);
@@ -582,6 +594,8 @@ export const ScannerService = {
 
         if (newMatchedCount > oldMatchedCount) return true;
         if (newMatchedCount < oldMatchedCount) return false;
+
+        if (newRiven.stats.length !== oldRiven.stats.length) return newRiven.stats.length > oldRiven.stats.length;
 
         const newConf = newRiven.validation?.confidence ?? 0;
         const oldConf = oldRiven.validation?.confidence ?? 0;

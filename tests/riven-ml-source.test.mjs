@@ -15,8 +15,9 @@ globalThis.fetch = async (url) => {
     ? new URL("./fixtures/de10_fijo.json", import.meta.url)
     : new URL(`../deploy/assets/ml/${base}`, import.meta.url);
   if (!fs.existsSync(ruta)) return { ok: false, status: 404, json: async () => ({}) };
-  const buf = fs.readFileSync(ruta);
-  return { ok: true, json: async () => JSON.parse(buf.toString()) };
+  const data = JSON.parse(fs.readFileSync(ruta, "utf8"));
+  if (base === "de10.json") data.familias.solo_de10 = [5.45, 0.997, 10000, 3.88, 10];
+  return { ok: true, json: async () => data };
 };
 
 state.currentLang = "es";
@@ -33,6 +34,7 @@ const STATS = [
 const LARKSPUR = { name: "Larkspur", official_median: 357, wfm_avg: 7966, de_rerolled: { median: 450, pop: 12, stddev: 300, max_price: 3000 }, de_unrolled: { median: 357, pop: 8 } };
 const TORID = { name: "Torid", official_median: 357, wfm_avg: 7966, de_rerolled: { median: 450, pop: 12, stddev: 300, max_price: 3000 }, de_unrolled: { median: 357, pop: 8 } };
 const SIN_NIVEL = { name: "SinNivelTest", official_median: 135, wfm_avg: 307, de_rerolled: { median: 90, pop: 1, stddev: 0, max_price: 90 }, de_unrolled: { median: 135, pop: 1 } };
+const SOLO_DE10 = { ...LARKSPUR, name: "Solo De10" };
 
 const preciosEsperados = async (arma, stats, registro = null) => {
   const nt = await NT.cargarNivelTirada();
@@ -56,9 +58,9 @@ test("con de10 que falla al cargar la tasación cae a la curva", async () => {
   }
 });
 
-test("un arma con datos de WFM tasa con el modelo de nivel y tirada", async () => {
+test("un arma conocida tasa con fuente modelo", async () => {
   const band = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
-  assert.equal(band.fuente, "de10");
+  assert.equal(band.fuente, "modelo");
   assert.ok(Number.isFinite(band.p50));
   assert.ok(band.p50 > 0);
 });
@@ -102,17 +104,17 @@ test("cambiar la fila de de10 de la familia mueve el precio", async () => {
   const primaPrevia = nt.prima_de10;
   try {
     delete nt.prima_de10;
-    const base = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
+    const base = await N.predictRivenMLBand(SOLO_DE10, STATS, SOLO_DE10, null, 75);
     const de10 = await NT.cargarDe10();
-    const filaOrig = [...de10.familias.larkspur];
+    const filaOrig = [...de10.familias.solo_de10];
     try {
-      de10.familias.larkspur = [filaOrig[0] + 1, ...filaOrig.slice(1)];
-      const band = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
+      de10.familias.solo_de10 = [filaOrig[0] + 1, ...filaOrig.slice(1)];
+      const band = await N.predictRivenMLBand(SOLO_DE10, STATS, SOLO_DE10, null, 75);
       assert.ok(Math.abs(band.p50 - base.p50 * Math.E) <= 2);
     } finally {
-      de10.familias.larkspur = filaOrig;
+      de10.familias.solo_de10 = filaOrig;
     }
-    const restaurado = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
+    const restaurado = await N.predictRivenMLBand(SOLO_DE10, STATS, SOLO_DE10, null, 75);
     assert.equal(restaurado.p50, base.p50);
   } finally {
     nt.prima_de10 = primaPrevia;
@@ -231,9 +233,9 @@ test("sin prima_de10 en el modelo la tasación no cambia", async () => {
   const primaPrevia = nt.prima_de10;
   try {
     delete nt.prima_de10;
-    const band = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
+    const band = await N.predictRivenMLBand(SOLO_DE10, STATS, SOLO_DE10, null, 75);
     nt.prima_de10 = { cortes: [3, 6, 12], valores: [0, 0, 0, 0] };
-    const cero = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
+    const cero = await N.predictRivenMLBand(SOLO_DE10, STATS, SOLO_DE10, null, 75);
     assert.deepEqual(band, cero);
     assert.equal(band.fuente, "de10");
   } finally {
@@ -245,22 +247,22 @@ test("la prima de de10 se suma por tramo de pop10", async () => {
   const nt = await NT.cargarNivelTirada();
   const primaPrevia = nt.prima_de10;
   const de10 = await NT.cargarDe10();
-  const orig = [...de10.familias.larkspur];
+  const orig = [...de10.familias.solo_de10];
   const PRIMA = { cortes: [3, 6, 12], valores: [0, 0.1, 0.2, 0.3] };
   try {
     delete nt.prima_de10;
-    const base = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
+    const base = await N.predictRivenMLBand(SOLO_DE10, STATS, SOLO_DE10, null, 75);
     nt.prima_de10 = PRIMA;
     for (const [pop10, valor] of [[3.88, 0.1], [8, 0.2], [20, 0.3]]) {
-      de10.familias.larkspur = [orig[0], orig[1], orig[2], pop10, orig[4]];
-      const band = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
+      de10.familias.solo_de10 = [orig[0], orig[1], orig[2], pop10, orig[4]];
+      const band = await N.predictRivenMLBand(SOLO_DE10, STATS, SOLO_DE10, null, 75);
       assert.equal(band.fuente, "de10");
       assert.ok(Math.abs(band.p50 - base.p50 * Math.exp(valor)) <= 1.5);
       assert.ok(band.p25 <= band.p50 && band.p50 <= band.p80 && band.p80 <= band.p90 && band.p90 <= band.p95);
     }
   } finally {
     nt.prima_de10 = primaPrevia;
-    de10.familias.larkspur = orig;
+    de10.familias.solo_de10 = orig;
   }
 });
 
@@ -268,17 +270,17 @@ test("el techo ln max10 sigue mandando con prima", async () => {
   const nt = await NT.cargarNivelTirada();
   const primaPrevia = nt.prima_de10;
   const de10 = await NT.cargarDe10();
-  const orig = [...de10.familias.larkspur];
+  const orig = [...de10.familias.solo_de10];
   try {
     nt.prima_de10 = { cortes: [3, 6, 12], valores: [0, 0.3, 0.3, 0.3] };
-    de10.familias.larkspur = [orig[0], orig[1], 250, orig[3], orig[4]];
-    const band = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
+    de10.familias.solo_de10 = [orig[0], orig[1], 250, orig[3], orig[4]];
+    const band = await N.predictRivenMLBand(SOLO_DE10, STATS, SOLO_DE10, null, 75);
     assert.equal(band.fuente, "de10");
     assert.equal(band.p50, 250);
     assert.equal(band.p95, 250);
   } finally {
     nt.prima_de10 = primaPrevia;
-    de10.familias.larkspur = orig;
+    de10.familias.solo_de10 = orig;
   }
 });
 

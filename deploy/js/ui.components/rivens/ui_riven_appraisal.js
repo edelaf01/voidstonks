@@ -366,7 +366,7 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
       const _prec = (typeof M.weaponPrecision === "function") ? await M.weaponPrecision(weaponName) : null;
       const _h = appraisal.estimatedValue || 0, _m = bandQ.p50 || 0;
       const _ovr = Number.isFinite(appraisal.adjustedScore) ? appraisal.adjustedScore : (appraisal?.statScore?.score || 0);
-      const { justo: _fair, pesoMl: _wMl } = precioJusto({
+      const { justo: _justo, pesoMl: _wMl } = precioJusto({
         heuristico: _h,
         ml: _m,
         mape: _prec?.mape,
@@ -374,6 +374,7 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
         puntuacion: _ovr,
         tipico: precioTipico != null ? basePrice : null,
       });
+      const _fair = _m > 0 ? _m : _justo;
       const _low = Math.max(1, Math.min(bandQ.p25, appraisal.suggestedMin || bandQ.p25, _fair));
       const _high = computeFairHigh(appraisal, bandQ, _fair);
       appraisal.fairPrice = _fair; appraisal.fairLow = _low; appraisal.fairHigh = _high;
@@ -497,7 +498,7 @@ export function generateRollResultsDOM(roll, weaponData, weaponName, currentRank
     };
   });
 
-  const appraisal = calculateAdvancedPredictivePrice(meta || { name: weaponName, wfm_avg_price: basePrice, official_median: basePrice }, itemAttributes, tiersObj, desirabilityMultiplier, weaponData, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null);
+  const appraisal = calculateAdvancedPredictivePrice(metaConPesosDeFamilia(meta || { name: weaponName, wfm_avg_price: basePrice, official_median: basePrice }, weaponName), itemAttributes, tiersObj, desirabilityMultiplier, weaponData, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null);
 
   const { tier, tierColor } = tierDeScore(appraisal.adjustedScore);
 
