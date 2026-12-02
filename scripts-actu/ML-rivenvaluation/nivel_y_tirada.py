@@ -28,6 +28,7 @@ VIDA_MEDIA = float(os.environ.get("VOIDSTONKS_VIDA_MEDIA", "30"))
 K_SUAVIZADO = 10
 PLIEGUES = 5
 MAG_POR_DEFECTO = 0.6
+MULT_ESTRUCTURA = {(2, 0): (0.99, 1.0), (2, 1): (1.2375, 0.495), (3, 0): (0.75, 1.0), (3, 1): (0.9375, 0.75)}
 SEMILLA = 7
 PESO_PRIMERA_VISTA = 0.5
 DIAS_VALIDACION = 1 if RECIENTES else 14
@@ -114,11 +115,19 @@ def nivel_y_tendencia(tabla, pesos, con_tendencia):
         niveles_ajustados[arma_clave] = float((cantidad * niveles_base[arma_clave] + K_SUAVIZADO * nivel_mediano) / (cantidad + K_SUAVIZADO))
     return niveles_ajustados, conteos_arma, float(pendiente)
 
+def multiplicadores_estructura(tabla):
+    positivos = sum((tabla[f"stat_pos{indice}"] != "").astype(int) for indice in [1, 2, 3])
+    negativa = (tabla["stat_neg"] != "").astype(int)
+    factores = [MULT_ESTRUCTURA.get((int(p), int(n)), (1.0, 1.0)) for p, n in zip(positivos, negativa)]
+    return pd.Series([f[0] for f in factores], index=tabla.index), pd.Series([f[1] for f in factores], index=tabla.index)
+
 def calcular_referencias(tabla_entreno):
     positivas = []
+    mult_pos, mult_neg = multiplicadores_estructura(tabla_entreno)
     for indice in [1, 2, 3]:
         temporal = tabla_entreno[["weapon", f"stat_pos{indice}", f"mag_pos{indice}"]].copy()
         temporal.columns = ["weapon", "stat", "mag"]
+        temporal["mag"] = np.where(temporal["stat"].isin(FACCIONES), 1 + (temporal["mag"] - 1) / mult_pos, temporal["mag"] / mult_pos)
         positivas.append(temporal)
     tabla_positivas = pd.concat(positivas).dropna(subset=["mag"])
     tabla_positivas = tabla_positivas[tabla_positivas["stat"] != ""]
@@ -126,6 +135,7 @@ def calcular_referencias(tabla_entreno):
     referencias_positivas = tabla_positivas.groupby(["weapon", "stat"])["mag"].quantile(0.95).to_dict()
     tabla_negativas = tabla_entreno[["weapon", "stat_neg", "mag_neg"]].copy()
     tabla_negativas.columns = ["weapon", "stat", "mag"]
+    tabla_negativas["mag"] = np.where(tabla_negativas["stat"].isin(FACCIONES), 1 + (tabla_negativas["mag"] - 1) / mult_neg, tabla_negativas["mag"] / mult_neg)
     tabla_negativas = tabla_negativas.dropna(subset=["mag"])
     tabla_negativas = tabla_negativas[tabla_negativas["stat"] != ""]
     tabla_negativas["mag"] = tabla_negativas["mag"].abs()
@@ -211,13 +221,15 @@ def fila_caracteristicas(fila_datos, efectos, contexto):
     efectos_positivos.sort(key=lambda tupla: tupla[0], reverse=True)
     magnitudes_normalizadas = []
     suma_efectos_magnitudes = 0.0
+    factor_pos, factor_neg = MULT_ESTRUCTURA.get((len(efectos_positivos), int(fila_datos["stat_neg"] != "")), (1.0, 1.0))
     for efecto_item, stat_item, mag_item in efectos_positivos:
         referencia_mag = contexto["ref_pos"].get((arma_fila, stat_item))
         if pd.isna(mag_item) or referencia_mag is None or pd.isna(referencia_mag) or referencia_mag == 0:
             mag_normalizada = np.nan
             suma_efectos_magnitudes += efecto_item * MAG_POR_DEFECTO
         else:
-            mag_normalizada = np.clip(abs(mag_item) / referencia_mag, 0, 1)
+            mag_ajustada = 1 + (mag_item - 1) / factor_pos if stat_item in FACCIONES else mag_item / factor_pos
+            mag_normalizada = np.clip(abs(mag_ajustada) / referencia_mag, 0, 1)
             suma_efectos_magnitudes += efecto_item * mag_normalizada
         magnitudes_normalizadas.append(mag_normalizada)
     stat_negativo = fila_datos["stat_neg"]
@@ -227,7 +239,8 @@ def fila_caracteristicas(fila_datos, efectos, contexto):
     if pd.isna(mag_negativa) or referencia_negativa is None or pd.isna(referencia_negativa) or referencia_negativa == 0:
         mag_normalizada_negativa = np.nan
     else:
-        mag_normalizada_negativa = np.clip(abs(mag_negativa) / referencia_negativa, 0, 1)
+        mag_ajustada_neg = 1 + (mag_negativa - 1) / factor_neg if stat_negativo in FACCIONES else mag_negativa / factor_neg
+        mag_normalizada_negativa = np.clip(abs(mag_ajustada_neg) / referencia_negativa, 0, 1)
     fila_construida = [
         len(efectos_positivos),
         int(stat_negativo != ""),

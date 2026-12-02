@@ -307,6 +307,7 @@ def construir_salida(contexto, modelo, precision):
         "stats_neg": list(contexto["stats_neg"]),
         "tipos": list(contexto["tipos_ord"]),
         "mag_por_defecto": nyt.MAG_POR_DEFECTO,
+        "mag_estructura": {f"{positivos}+{negativa}": list(factores) for (positivos, negativa), factores in nyt.MULT_ESTRUCTURA.items()},
         "armas": {
             w: {
                 "nivel": float(contexto["niveles"][w]),
