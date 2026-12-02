@@ -18,6 +18,7 @@ async function conPaddle(frame, width, height, scale, cropRect, columnas) {
     const foundItems = OCRService.parseRewards({ words, imageW: colorCvs.width, columnas: cols });
     const rawOcr = words.map((w) => w.text).join(" ");
     console.log(`[REWARD] Paddle: ${words.length} palabras -> ${foundItems.length} ítems`);
+    console.log(`[REWARD] Paddle raw ${colorCvs.width}x${colorCvs.height}: ${words.map((w) => `${w.text}@${Math.round(w.bbox?.x0 ?? 0)},${Math.round(w.bbox?.y0 ?? 0)}`).join(" ")}`);
     return { rawOcr, namesRaw: "", foundItems, ocrCanvas: colorCvs, namesCanvas: null };
 }
 
