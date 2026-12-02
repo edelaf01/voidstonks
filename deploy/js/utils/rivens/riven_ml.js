@@ -1,4 +1,4 @@
-import { classifyWeaponMarket } from "./riven_logic.js";
+import { classifyWeaponMarket, esNegativaBrick } from "./riven_logic.js";
 import { state } from "../../state.js";
 import { RIVEN_DISPOSITION } from "../../config.js";
 import { tipoDeArma, claveStat, esFusionado } from "./riven_cycling.js";
@@ -168,11 +168,12 @@ async function _gradoCrudo(weaponName, stats) {
       const wn = lookup(pesosFinosDeArma(weaponName, "neg"), s.name);
       let b = wn != null ? 1 - wn : (lookup(W.pos, s.name) ?? lookup(base.pos, s.name) ?? 0.30);
       b = Math.max(0.05, Math.min(1, b));
-      negFactor *= (1 - 0.6 * b);
+      if (b >= 0.40) negFactor *= (1 - 0.6 * b);
       out.push({ name: s.name, isPositive: false, badness: +b.toFixed(2), label: negLabel(b) });
     }
   }
-  const posAvg = posW.length ? (posW.reduce((a, b) => a + b, 0) / posW.length) : 0;
+  const top = [...posW].sort((x, y) => y - x).slice(0, 2);
+  const posAvg = top.length ? (top.reduce((a, b) => a + b, 0) / top.length) : 0;
   const best = posW.length ? Math.max(...posW) : 0;
   const score = Math.round(Math.max(0, Math.min(100, (0.6 * posAvg + 0.4 * best) * negFactor * 100)));
   const grade = score >= 85 ? "S" : score >= 70 ? "A" : score >= 50 ? "B" : score >= 30 ? "C" : "F";
@@ -287,37 +288,18 @@ export function robustPriceBand(weapon, history) {
   return { floor: Math.round(floor), typical: Math.round(typical), ceiling: Math.round(ceiling) };
 }
 
-const MODEL_STAT_MAP = {
-  "Damage": "Base Damage / Melee Damage",
-  "Melee Damage": "Base Damage / Melee Damage",
-  "Base Damage": "Base Damage / Melee Damage",
-  "Fire Rate": "Fire Rate / Attack Speed",
-  "Attack Speed": "Fire Rate / Attack Speed",
-  "Fire Rate / Attack Speed": "Fire Rate / Attack Speed",
-  "Toxin": "Toxin Damage",
-  "Heat": "Heat Damage",
-  "Electric": "Electric Damage",
-  "Cold": "Cold Damage",
-  "Impact": "Impact Damage",
-  "Puncture": "Puncture Damage",
-  "Slash": "Slash Damage",
-  "Damage to Grineer": "Damage Vs Grineer",
-  "Damage to Corpus": "Damage Vs Corpus",
-  "Damage to Infested": "Damage Vs Infested",
-  "Slide Attack Critical Chance": "Critical Chance On Slide Attack",
-  "Slide Crit Chance": "Critical Chance On Slide Attack",
-};
-
 function _synergy(weapon, itemAttributes, weaponData) {
   const dw = weapon.dynamic_weights || (weaponData && weaponData.dynamic_weights) || {};
+  const tipo = tipoDeArma((weaponData && weaponData.t) || weapon.t);
   const dwKey = (name) => {
     const nl = name.toLowerCase();
-    return Object.keys(dw).find(k => k.toLowerCase() === nl);
+    const clave = claveStat(name, tipo);
+    return Object.keys(dw).find(k => k.toLowerCase() === nl) ?? (clave ? Object.keys(dw).find(k => claveStat(k, tipo) === clave) : undefined);
   };
   let synergy = 0;
   for (const a of itemAttributes) {
     if (!a.isPositive) continue;
-    if (esFusionado(a.name, tipoDeArma((weaponData && weaponData.t) || weapon.t))) {
+    if (esFusionado(a.name, tipo)) {
       synergy += pesoDeFusionado(a.name, weapon.name || (weaponData && weaponData.name), (weaponData && weaponData.t) || weapon.t, dw) ?? 0.05;
       continue;
     }
@@ -381,24 +363,7 @@ export async function predictRivenMLBand(weapon, itemAttributes, weaponData = nu
   };
 
   const neg = itemAttributes.find(a => !a.isPositive);
-  const dw = weapon.dynamic_weights || (weaponData && weaponData.dynamic_weights) || {};
-  let esBrick = false;
-  if (neg) {
-    const nm = MODEL_STAT_MAP[neg.name] || neg.name;
-    const dwKeyNeg = Object.keys(dw).find(k => k.toLowerCase() === nm.toLowerCase());
-    const tn = tipoDeArma((weaponData && weaponData.t) || weapon.t);
-    const fn = pesosFinosDeArma(wname, "neg") || {};
-    const cn = claveStat(neg.name, tn);
-    const fk = Object.keys(fn).find(k => k.toLowerCase() === nm.toLowerCase() || (cn && claveStat(k, tn) === cn));
-    let wneg = fk ? 1 - parseFloat(fn[fk]) : NaN;
-    if (!Number.isFinite(wneg)) wneg = dwKeyNeg ? parseFloat(dw[dwKeyNeg]) : NaN;
-    if (!Number.isFinite(wneg)) {
-      const gpos = (ml.statWeights && ml.statWeights._global && ml.statWeights._global.pos) || {};
-      const gk = Object.keys(gpos).find(k => k.toLowerCase() === nm.toLowerCase());
-      wneg = gk ? parseFloat(gpos[gk]) : 0;
-    }
-    esBrick = Number.isFinite(wneg) && wneg >= 0.6;
-  }
+  const esBrick = !!neg && esNegativaBrick({ ...weapon, dynamic_weights: weapon.dynamic_weights || (weaponData && weaponData.dynamic_weights) }, neg.name, (weaponData && weaponData.t) || weapon.t, wname);
 
   const OFF = { 0.25: -0.12, 0.50: 0.0, 0.80: 0.10, 0.90: 0.15, 0.95: 0.20 };
   const floor = deFloor;
@@ -413,7 +378,7 @@ export async function predictRivenMLBand(weapon, itemAttributes, weaponData = nu
   const residuos = fila ? residuosTirada(nt, wname, positivos, negativo, registro) : null;
   if (residuos) {
     const poblacion = poblacionTirada(nt, wname, tipoCrudo ?? nt.armas[conocida]?.tipo ?? ((weaponData && weaponData.t) || weapon.t));
-    const suelo = fila === filaDe && usaDE && (Number(popSuelo) || 0) >= POP_FIABLE ? floor : 1;
+    const suelo = usaDE && (Number(popSuelo) || 0) >= POP_FIABLE ? floor : 1;
     preciosDe10(fila, percentilTirada(poblacion, residuos[1]), qs, nt.rho, fila === filaDe ? primaDe10(nt, fila[3]) : 0).forEach((v, i) => { out[qs[i]] = Math.max(suelo, Math.round(v)); });
     const techo = fila[2] > 0 ? fila[2] : Infinity;
     for (const a of qs) if (a !== 0.5) out[a] = Math.max(suelo, Math.round(Math.min(techo, out[0.5] * Math.exp(offsetBanda(out[0.5], a)))));

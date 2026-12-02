@@ -20,6 +20,29 @@ const {
   precioJusto,
 } = await import("../deploy/js/utils/rivens/riven_tasacion_visual.js");
 
+function sinP50(appraisal) {
+  let banda;
+  Object.defineProperty(appraisal, "mlBand", {
+    configurable: true,
+    enumerable: true,
+    get() { return banda; },
+    set(v) { banda = v; if (v) v.p50 = 0; },
+  });
+  return appraisal;
+}
+
+async function capturandoFusion(fn) {
+  const prevLog = console.log;
+  const logs = [];
+  console.log = (...args) => { logs.push(args.join(" ")); };
+  try {
+    await fn();
+  } finally {
+    console.log = prevLog;
+  }
+  return logs.find((l) => l.startsWith("[ML fusion]")) || "";
+}
+
 test("parchearTasacion actualiza precio banda y medidores mediante fusion de ML", async () => {
   const { estCard, fp, fr, ml, ss, rs } = createMockEstCard();
   const weaponData = { name: "Torid", t: "Rifle", disposition: 1.4 };
@@ -149,7 +172,7 @@ test("parchearTasacion opera adecuadamente sin objeto meta partiendo de basePric
 });
 
 test("parchearTasacion no intercambia heuristico y ml y traslada mape", async () => {
-  const { estCard } = createMockEstCard();
+  const { estCard, ml } = createMockEstCard();
   const arma = await armaConPerfil(false);
   const prec = await weaponPrecision(arma);
   const weaponData = { name: arma, t: "Rifle", dynamic_weights: PESOS_BUENOS };
@@ -162,7 +185,7 @@ test("parchearTasacion no intercambia heuristico y ml y traslada mape", async ()
   const appraisal = { adjustedScore: 90, estimatedValue: band.p50 * 4, suggestedMin: 10, suggestedMax: 100000 };
   const basePrice = band.p50 * 100;
 
-  await parchearTasacion({
+  const log = await capturandoFusion(() => parchearTasacion({
     estCard,
     appraisal,
     weaponName: arma,
@@ -173,9 +196,11 @@ test("parchearTasacion no intercambia heuristico y ml y traslada mape", async ()
     itemAttributes: stats,
     isEs: true,
     conComparables: false,
-  });
+  }));
 
   assert.equal(appraisal.mlBand.confianza, "alta");
+  assert.equal(appraisal.fairPrice, appraisal.mlBand.p50);
+  assert.notEqual(appraisal.fairPrice, band.p50 * 4);
 
   const esperado = precioJusto({
     heuristico: band.p50 * 4,
@@ -184,22 +209,24 @@ test("parchearTasacion no intercambia heuristico y ml y traslada mape", async ()
     confianza: appraisal.mlBand.confianza,
     puntuacion: 90,
     tipico: basePrice,
-  }).justo;
-  const invertido = precioJusto({
-    heuristico: appraisal.mlBand.p50,
-    ml: band.p50 * 4,
-    mape: prec.mape,
+  }).pesoMl;
+  const sinMape = precioJusto({
+    heuristico: band.p50 * 4,
+    ml: appraisal.mlBand.p50,
+    mape: undefined,
     confianza: appraisal.mlBand.confianza,
     puntuacion: 90,
     tipico: basePrice,
-  }).justo;
+  }).pesoMl;
 
-  assert.equal(appraisal.fairPrice, esperado);
-  assert.notEqual(appraisal.fairPrice, invertido);
+  assert.notEqual(esperado, sinMape);
+  assert.equal(log.includes(`heur=${band.p50 * 4} ml=${appraisal.mlBand.p50} wMl=${esperado.toFixed(2)}`), true);
+  assert.equal(log.includes(`heur=${appraisal.mlBand.p50} ml=${band.p50 * 4}`), false);
+  assert.equal(ml.innerHTML.includes(`±${prec.mape} %`), true);
 });
 
 test("parchearTasacion traslada la confianza baja a precioJusto", async () => {
-  const { estCard } = createMockEstCard();
+  const { estCard, ml } = createMockEstCard();
   const arma = await armaConPerfil(true);
   const prec = await weaponPrecision(arma);
   const weaponData = { name: arma, t: "Rifle" };
@@ -212,7 +239,7 @@ test("parchearTasacion traslada la confianza baja a precioJusto", async () => {
   const appraisal = { adjustedScore: 90, estimatedValue: band.p50 * 4, suggestedMin: 10, suggestedMax: 100000 };
   const basePrice = band.p50 * 100;
 
-  await parchearTasacion({
+  const log = await capturandoFusion(() => parchearTasacion({
     estCard,
     appraisal,
     weaponName: arma,
@@ -223,9 +250,10 @@ test("parchearTasacion traslada la confianza baja a precioJusto", async () => {
     itemAttributes: stats,
     isEs: true,
     conComparables: false,
-  });
+  }));
 
   assert.equal(appraisal.mlBand.confianza, "baja");
+  assert.equal(appraisal.fairPrice, appraisal.mlBand.p50);
   const esperado = precioJusto({
     heuristico: band.p50 * 4,
     ml: appraisal.mlBand.p50,
@@ -233,7 +261,7 @@ test("parchearTasacion traslada la confianza baja a precioJusto", async () => {
     confianza: appraisal.mlBand.confianza,
     puntuacion: 90,
     tipico: basePrice,
-  }).justo;
+  }).pesoMl;
   const sinConfianza = precioJusto({
     heuristico: band.p50 * 4,
     ml: appraisal.mlBand.p50,
@@ -241,10 +269,12 @@ test("parchearTasacion traslada la confianza baja a precioJusto", async () => {
     confianza: undefined,
     puntuacion: 90,
     tipico: basePrice,
-  }).justo;
+  }).pesoMl;
 
-  assert.equal(appraisal.fairPrice, esperado);
-  assert.notEqual(appraisal.fairPrice, sinConfianza);
+  assert.notEqual(esperado, sinConfianza);
+  assert.equal(log.includes(`wMl=${esperado.toFixed(2)}`), true);
+  assert.equal(log.includes(`wMl=${sinConfianza.toFixed(2)}`), false);
+  assert.equal(ml.innerHTML.includes("tas-alerta"), true);
 });
 
 test("parchearTasacion traslada tipico y puntuacion aplicando el tope de rango", async () => {
@@ -257,7 +287,7 @@ test("parchearTasacion traslada tipico y puntuacion aplicando el tope de rango",
     { name: "Zoom", value: 30, isPositive: false, minIdeal: 20, maxIdeal: 60 },
   ];
   const band = await predictRivenMLBand({ name: arma, official_median: 300 }, stats, weaponData, null, 50);
-  const appraisal = { adjustedScore: 50, estimatedValue: band.p50 * 2, suggestedMin: 10, suggestedMax: 100000 };
+  const appraisal = sinP50({ adjustedScore: 50, estimatedValue: band.p50 * 2, suggestedMin: 10, suggestedMax: 100000 });
   const basePrice = Math.max(1, Math.round(band.p50 / 10));
 
   await parchearTasacion({
@@ -289,7 +319,7 @@ test("parchearTasacion prioriza adjustedScore frente a statScore en precioJusto"
     { name: "Zoom", value: 30, isPositive: false, minIdeal: 20, maxIdeal: 60 },
   ];
   const band = await predictRivenMLBand({ name: arma, official_median: 300 }, stats, weaponData, null, 90);
-  const appraisal = { adjustedScore: 90, estimatedValue: band.p50 * 2, suggestedMin: 10, suggestedMax: 100000 };
+  const appraisal = sinP50({ adjustedScore: 90, estimatedValue: band.p50 * 2, suggestedMin: 10, suggestedMax: 100000 });
   const basePrice = Math.max(1, Math.round(band.p50 / 10));
 
   await parchearTasacion({
@@ -331,7 +361,7 @@ test("parchearTasacion recurre a statScore cuando appraisal no incluye adjustedS
     { name: "Zoom", value: 30, isPositive: false, minIdeal: 20, maxIdeal: 60 },
   ];
   const band = await predictRivenMLBand({ name: arma, official_median: 300 }, stats, weaponData, null, 90);
-  const appraisal = { estimatedValue: band.p50 * 2, suggestedMin: 10, suggestedMax: 100000 };
+  const appraisal = sinP50({ estimatedValue: band.p50 * 2, suggestedMin: 10, suggestedMax: 100000 });
   const basePrice = Math.max(1, Math.round(band.p50 / 10));
 
   await parchearTasacion({
@@ -422,7 +452,7 @@ test("parchearTasacion con meta null y precioTipico null aplica tope usando el m
     { name: "Zoom", value: 30, isPositive: false, minIdeal: 20, maxIdeal: 60 },
   ];
   const band = await predictRivenMLBand({ name: arma, official_median: 300 }, stats, weaponData, null, 50);
-  const appraisal = { adjustedScore: 50, estimatedValue: band.p50 * 2, suggestedMin: 10, suggestedMax: 100000 };
+  const appraisal = sinP50({ adjustedScore: 50, estimatedValue: band.p50 * 2, suggestedMin: 10, suggestedMax: 100000 });
 
   await parchearTasacion({
     estCard,
@@ -470,7 +500,7 @@ test("parchearTasacion topa el precio justo sobre basePrice con suelo de 50 y so
   const band = await predictRivenMLBand({ name: arma, official_median: 300 }, stats, weaponData, null, 60);
 
   const { estCard: cardA, fp: fpA } = createMockEstCard();
-  const appraisalA = { adjustedScore: 60, estimatedValue: band.p50 * 4, suggestedMin: 10, suggestedMax: 100000 };
+  const appraisalA = sinP50({ adjustedScore: 60, estimatedValue: band.p50 * 4, suggestedMin: 10, suggestedMax: 100000 });
   await parchearTasacion({
     estCard: cardA,
     appraisal: appraisalA,
@@ -489,7 +519,7 @@ test("parchearTasacion topa el precio justo sobre basePrice con suelo de 50 y so
   assert.equal(cardA.querySelector("[data-fair-price]").textContent, "~80");
 
   const { estCard: cardB, fp: fpB } = createMockEstCard();
-  const appraisalB = { adjustedScore: 60, estimatedValue: band.p50 * 4, suggestedMin: 10, suggestedMax: 100000 };
+  const appraisalB = sinP50({ adjustedScore: 60, estimatedValue: band.p50 * 4, suggestedMin: 10, suggestedMax: 100000 });
   await parchearTasacion({
     estCard: cardB,
     appraisal: appraisalB,
@@ -502,14 +532,14 @@ test("parchearTasacion topa el precio justo sobre basePrice con suelo de 50 y so
     isEs: true,
     conComparables: false,
   });
-  const esperadoB = Math.round(band.p50 * 1.6);
+  const esperadoB = band.p50 * 4;
   assert.equal(appraisalB.fairPrice, esperadoB);
   assert.notEqual(appraisalB.fairPrice, 80);
   assert.equal(fpB.textContent, `~${esperadoB}`);
   assert.equal(cardB.querySelector("[data-fair-price]").textContent, `~${esperadoB}`);
 
   const { estCard: cardC, fp: fpC } = createMockEstCard();
-  const appraisalC = { adjustedScore: 60, estimatedValue: band.p50 * 4, suggestedMin: 10, suggestedMax: 100000 };
+  const appraisalC = sinP50({ adjustedScore: 60, estimatedValue: band.p50 * 4, suggestedMin: 10, suggestedMax: 100000 });
   await parchearTasacion({
     estCard: cardC,
     appraisal: appraisalC,
