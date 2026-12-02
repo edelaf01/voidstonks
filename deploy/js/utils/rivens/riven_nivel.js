@@ -192,6 +192,8 @@ export function caracteristicas(modelo, arma, positivos, negativo, registro = nu
 
     items.sort((a, b) => b.efecto - a.efecto);
 
+    const factor = modelo.mag_estructura?.[`${items.length}+${negativo && negativo[0] ? 1 : 0}`] ?? [1, 1];
+    const escalarMag = (stat, mag, mult) => MULTIPLICADORES.has(stat) ? 1 + (mag - 1) / mult : mag / mult;
     const mags = [];
     let suma = 0;
     for (const item of items) {
@@ -200,7 +202,7 @@ export function caracteristicas(modelo, arma, positivos, negativo, registro = nu
             mags.push(NaN);
             suma += item.efecto * modelo.mag_por_defecto;
         } else {
-            const m = Math.min(1, Math.max(0, Math.abs(item.mag) / ref));
+            const m = Math.min(1, Math.max(0, Math.abs(escalarMag(item.stat, item.mag, factor[0])) / ref));
             mags.push(m);
             suma += item.efecto * m;
         }
@@ -218,7 +220,7 @@ export function caracteristicas(modelo, arma, positivos, negativo, registro = nu
     const refNeg = (registro ? registro.ref_neg : modelo.ref_neg[arma])?.[statNeg];
     const magNegNorm = !Number.isFinite(magNeg) || !Number.isFinite(refNeg) || refNeg === 0
         ? NaN
-        : Math.min(1, Math.max(0, Math.abs(magNeg) / refNeg));
+        : Math.min(1, Math.max(0, Math.abs(escalarMag(statNeg, magNeg, factor[1])) / refNeg));
 
     const e1 = items[0]?.efecto ?? NaN;
     const e2 = items[1]?.efecto ?? NaN;

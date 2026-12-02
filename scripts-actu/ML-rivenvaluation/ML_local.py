@@ -6,6 +6,7 @@ import os
 import re
 import time
 import json
+import zlib
 import requests
 import numpy as np
 import pandas as pd
@@ -16,7 +17,7 @@ import os as _os
 LOCAL_CSV = _os.environ.get("VOIDSTONKS_CSV", "/var/home/ppsoy/Documentos/GitHub/Voidstonks-cron/historial_precios/dataset_raw_ml.csv")
 print(f"[LOCAL] Leyendo dataset: {LOCAL_CSV}")
 df_micro = pd.read_csv(LOCAL_CSV)
-for n in ["re_rolls", "rolls", "Rerolls"]:
+for n in ["re_rolls", "rolls", "Rerolls", "tiradas"]:
     if n in df_micro.columns:
         df_micro.rename(columns={n: "rerolls"}, inplace=True)
 print(f"Dataset crudo cargado: {df_micro.shape[0]} filas.")
@@ -24,7 +25,7 @@ print(f"Dataset crudo cargado: {df_micro.shape[0]} filas.")
 clave_dedup = [c for c in ["weapon", "stat_pos1", "stat_pos2", "stat_pos3", "stat_neg", "rerolls", "price"]
                if c in df_micro.columns]
 antes = df_micro.shape[0]
-df_micro["primera_fecha"] = df_micro.groupby(clave_dedup)["fecha"].transform("min")
+df_micro["primera_fecha"] = df_micro.groupby(clave_dedup, dropna=False)["fecha"].transform("min")
 df_micro.drop_duplicates(subset=clave_dedup, keep="last", inplace=True)
 print(f"Reposts exactos eliminados: {antes - df_micro.shape[0]} (conservada la varianza de precio).")
 
@@ -210,8 +211,10 @@ df_temp = pd.DataFrame(datos_temporales) if datos_temporales else pd.DataFrame(c
 df_micro = df_micro.merge(df_macro, on="weapon", how="left").merge(df_temp, on="weapon", how="left")
 
 if "rerolls" not in df_micro.columns:
-    df_micro["rerolls"] = 0
-df_micro["rerolls"] = df_micro["rerolls"].fillna(0).astype(int)
+    df_micro["rerolls"] = np.nan
+df_micro["rerolls"] = pd.to_numeric(df_micro["rerolls"], errors="coerce").astype(float)
+if "fecha" in df_micro.columns:
+    df_micro.loc[pd.to_datetime(df_micro["fecha"], errors="coerce") < pd.Timestamp("2026-10-04"), "rerolls"] = np.nan
 
 for col in ["official_median", "wfm_avg"]:
     if col not in df_micro.columns:
@@ -318,6 +321,20 @@ print(f"Pipeline OK. Filas listas: {df_micro_clean.shape[0]} | armas: {df_micro_
 
 from sklearn.model_selection import train_test_split
 
+MULT_ESTRUCTURA = {(2, 0): (0.99, 1.0), (2, 1): (1.2375, 0.495), (3, 0): (0.75, 1.0), (3, 1): (0.9375, 0.75)}
+FACCIONES = ["Damage Vs Corpus", "Damage Vs Grineer", "Damage Vs Infested", "Damage To Orokin", "Damage To Techrot", "Damage To Scaldra"]
+
+def _mult_fila(row):
+    positivos = sum(1 for i in (1, 2, 3) if pd.notna(row.get(f"stat_pos{i}")) and row.get(f"stat_pos{i}") != "None")
+    negativa = int(pd.notna(row.get("stat_neg")) and row.get("stat_neg") != "None")
+    return MULT_ESTRUCTURA.get((positivos, negativa), (1.0, 1.0))
+
+def _es_prueba(tabla):
+    combos = tabla[["weapon", "stat_pos1", "stat_pos2", "stat_pos3", "stat_neg"]].fillna("None").astype(str)
+    positivos = combos[["stat_pos1", "stat_pos2", "stat_pos3"]].apply(lambda f: ",".join(sorted(f)), axis=1)
+    claves = combos["weapon"] + "|" + positivos + "|" + combos["stat_neg"]
+    return claves.map(lambda c: zlib.crc32(c.encode()) % 100 < 18).astype(bool)
+
 print("\nFASE 3: FEATURES (ONE-HOT) Y MATRICES")
 
 MAG_COLS = ["mag_pos1", "mag_pos2", "mag_pos3"]
@@ -327,9 +344,11 @@ ref_mag = {}
 if HAS_MAG:
     for c in MAG_COLS + (["mag_neg"] if "mag_neg" in df_micro_clean.columns else []):
         df_micro_clean[c] = pd.to_numeric(df_micro_clean[c], errors="coerce")
+    _mult_pos_micro = df_micro_clean.apply(_mult_fila, axis=1).map(lambda f: f[0])
+    _prueba_micro = _es_prueba(df_micro_clean)
     largo = []
     for i, c in enumerate(MAG_COLS, 1):
-        largo.append(df_micro_clean[["weapon", f"stat_pos{i}", c]].rename(columns={f"stat_pos{i}": "stat", c: "val"}))
+        largo.append(df_micro_clean.loc[~_prueba_micro, ["weapon", f"stat_pos{i}", c]].rename(columns={f"stat_pos{i}": "stat", c: "val"}).assign(val=lambda t: np.where(t["stat"].isin(FACCIONES), 1 + (t["val"] - 1) / _mult_pos_micro[~_prueba_micro], t["val"] / _mult_pos_micro[~_prueba_micro])))
     largo = pd.concat(largo).dropna()
     largo = largo[(largo["stat"] != "None") & (largo["val"].abs() > 0)]
     ref_mag = largo.groupby(["weapon", "stat"])["val"].quantile(0.95).to_dict()
@@ -338,21 +357,24 @@ else:
     print("  [NOTA] Aún sin magnitudes en el CSV (filas históricas). La sinergia usa solo "
           "peso_meta; se activan solas cuando oraculo_riven.py acumule filas con mag_*.")
 
-def _mag_norm(weapon, stat, val, default=np.nan):
+def _mag_norm(weapon, stat, val, default=np.nan, mult=1.0):
     if not HAS_MAG or pd.isna(val):
         return default
     ref = ref_mag.get((weapon, stat))
     if not ref:
         return default
-    return float(np.clip(abs(float(val)) / abs(ref), 0.0, 1.0))
+    v = float(val)
+    adj = 1.0 + (v - 1.0) / mult if stat in FACCIONES else v / mult
+    return float(np.clip(abs(adj) / abs(ref), 0.0, 1.0))
 
 def calcular_sinergia(row):
     pesos = lookup_macro(row["weapon"]).get("dynamic_weights", {})
     score = 0.0
+    factor = _mult_fila(row)[0]
     for i in (1, 2, 3):
         stat = row[f"stat_pos{i}"]
         if pd.notna(stat) and stat != "None":
-            score += pesos.get(stat, 0.05) * _mag_norm(row["weapon"], stat, row.get(f"mag_pos{i}"), default=0.6)
+            score += pesos.get(stat, 0.05) * _mag_norm(row["weapon"], stat, row.get(f"mag_pos{i}"), default=0.6, mult=factor)
     return round(score, 4)
 
 df_micro_clean["synergy_score"] = df_micro_clean.apply(calcular_sinergia, axis=1)
@@ -363,11 +385,11 @@ df_micro_clean["has_mag"] = 0
 if HAS_MAG:
     for i in (1, 2, 3):
         df_micro_clean[f"mag_pos{i}_norm"] = df_micro_clean.apply(
-            lambda r: _mag_norm(r["weapon"], r[f"stat_pos{i}"], r.get(f"mag_pos{i}")), axis=1)
+            lambda r: _mag_norm(r["weapon"], r[f"stat_pos{i}"], r.get(f"mag_pos{i}"), mult=_mult_fila(r)[0]), axis=1)
     df_micro_clean["mag_pos_avg"] = df_micro_clean[[f"mag_pos{i}_norm" for i in (1, 2, 3)]].mean(axis=1)
     if "mag_neg" in df_micro_clean.columns:
         df_micro_clean["mag_neg_norm"] = df_micro_clean.apply(
-            lambda r: _mag_norm(r["weapon"], r.get("stat_neg"), r.get("mag_neg")), axis=1)
+            lambda r: _mag_norm(r["weapon"], r.get("stat_neg"), r.get("mag_neg"), mult=_mult_fila(r)[1]), axis=1)
     df_micro_clean["has_mag"] = df_micro_clean[MAG_COLS].notna().any(axis=1).astype(int)
 
 SYN_P60 = float(df_micro_clean["synergy_score"].quantile(0.60))
@@ -419,13 +441,16 @@ columnas_micro = [c for c in cols_numericas if c in df_ml.columns] + cols_dummie
 
 _nivel_dia = pd.to_numeric(df_ml.get("hist_day_wfm", pd.Series(0.0, index=df_ml.index)), errors="coerce").fillna(0.0)
 _tiene_nivel = _nivel_dia > 0
-_cap_clasico = df_ml.groupby("weapon")["price"].transform(lambda s: s.quantile(0.98))
+_prueba_cap = _es_prueba(df_ml)
+_precio_entreno = df_ml["price"].where(~_prueba_cap)
+_cap_clasico = _precio_entreno.groupby(df_ml["weapon"]).transform(lambda s: s.quantile(0.98))
 _ratio = pd.Series(np.nan, index=df_ml.index, dtype=float)
-_ratio[_tiene_nivel] = df_ml.loc[_tiene_nivel, "price"] / _nivel_dia[_tiene_nivel]
+_ratio[_tiene_nivel & ~_prueba_cap] = df_ml.loc[_tiene_nivel & ~_prueba_cap, "price"] / _nivel_dia[_tiene_nivel & ~_prueba_cap]
 _cap_ratio = _ratio.groupby(df_ml["weapon"]).transform(lambda s: s.quantile(0.98))
 _cap_regimen = (_cap_ratio * _nivel_dia).where(_tiene_nivel & _cap_ratio.notna())
-_med_arma = df_ml.groupby("weapon")["price"].transform("median")
+_med_arma = _precio_entreno.groupby(df_ml["weapon"]).transform("median")
 _cap_final = np.where(_cap_regimen.notna(), np.maximum(_cap_regimen.fillna(0), _med_arma), _cap_clasico)
+_cap_final = np.where(np.isnan(_cap_final), np.inf, _cap_final)
 _recortadas = int((df_ml["price"] > _cap_final).sum())
 df_ml["price"] = np.minimum(df_ml["price"], _cap_final)
 print(f"  Winsor consciente de régimen: {int(_tiene_nivel.sum())} filas con nivel del día "
@@ -531,10 +556,12 @@ w = df_ml["sample_w"]
 
 y_all = np.log1p(df_ml["price"])
 idx_all = np.arange(len(df_ml))
-tr_idx, te_idx = train_test_split(idx_all, test_size=0.18, random_state=42,
-                                  stratify=df_ml["weapon"])
+_prueba_split = _es_prueba(df_ml).values
+tr_idx, te_idx = idx_all[~_prueba_split], idx_all[_prueba_split]
+_armas_tr = df_ml["weapon"].values[tr_idx]
+_estrato = _armas_tr if pd.Series(_armas_tr).value_counts().min() >= 2 else None
 tr2_idx, es_idx = train_test_split(tr_idx, test_size=0.12, random_state=42,
-                                   stratify=df_ml["weapon"].values[tr_idx])
+                                   stratify=_estrato)
 
 X_train = df_ml.iloc[tr2_idx][columnas_micro]; y_train = y_all.values[tr2_idx]; w_train = df_ml["sample_w"].values[tr2_idx]; w_recencia = df_ml["w_recencia"].values[tr2_idx]
 X_es = df_ml.iloc[es_idx][columnas_micro];     y_es = y_all.values[es_idx]
@@ -1128,12 +1155,13 @@ def tasar_riven_individual(nombre_riven, pos1, pos2, pos3, neg, rerolls,
         "official_median": of_median, "wfm_avg": wfm_a, "synergy_score": round(score_input, 4),
         "rerolls": int(rerolls), "fatigue_index": int(rerolls) / (of_median + 1),
     })
-    _mags = [float(np.clip(m, 0.0, 1.0)) for m in (mag1, mag2, mag3)]
+    _mags = [float(np.clip(m, 0.0, 1.0)) if pd.notna(s) and s != "None" else np.nan for s, m in ((pos1, mag1), (pos2, mag2), (pos3, mag3))]
     for i, mv in enumerate(_mags, 1):
         if f"mag_pos{i}_norm" in fila_input:
             fila_input[f"mag_pos{i}_norm"] = mv
     if "mag_pos_avg" in fila_input:
-        fila_input["mag_pos_avg"] = float(np.mean(_mags))
+        _presentes = [mv for mv in _mags if not np.isnan(mv)]
+        fila_input["mag_pos_avg"] = float(np.mean(_presentes)) if _presentes else np.nan
     if "has_mag" in fila_input:
         fila_input["has_mag"] = 1
     for _hc in ("hist_day_drift", "hist_day_offdrift", "hist_day_rerprem"):
@@ -1730,10 +1758,11 @@ if os.environ.get("COMPARAR_LISTINGS") == "1":
             neg = str(a["stat_neg"]) if pd.notna(a["stat_neg"]) else "None"
             mraw = {pos[0]: a["mag_pos1"], pos[1]: a["mag_pos2"], pos[2]: a["mag_pos3"], neg: a["mag_neg"]}
             rerolls = int(a["tiradas"])
+            _mult_bt = MULT_ESTRUCTURA.get((sum(1 for p in pos if p != "None"), int(neg != "None")), (1.0, 1.0))
             def _mn(st):
                 if st == "None":
                     return 1.0
-                v = _mag_norm(_w, st, mraw.get(st))
+                v = _mag_norm(_w, st, mraw.get(st), mult=_mult_bt[0])
                 return 0.6 if (v is None or (isinstance(v, float) and np.isnan(v))) else v
             dg = tasar_riven_individual(_w, pos[0], pos[1], pos[2], neg, rerolls,
                                         _mn(pos[0]), _mn(pos[1]), _mn(pos[2]), desglose=True)
