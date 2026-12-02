@@ -119,6 +119,7 @@ export function getCanonicalStatKey(name) {
         && (s.name_en.toLowerCase() === clean || s.slug.replaceAll("_", " ") === clean
             || s.name_en.toLowerCase().replace("weak point", "weakpoint") === clean));
     if (fusionado) return fusionado.slug;
+    if (clean.includes("slide crit") || clean.includes("slide attack")) return "slide_crit";
     if (clean.includes("critical chance")) return "critical_chance";
     if (clean.includes("critical damage")) return "critical_damage";
     if (clean.includes("multishot")) return "multishot";
@@ -142,7 +143,6 @@ export function getCanonicalStatKey(name) {
     if (clean.includes("zoom")) return "zoom";
     if (clean.includes("punch")) return "punch_through";
     if (clean.includes("combo duration")) return "combo_duration";
-    if (clean.includes("slide crit") || clean.includes("slide attack")) return "slide_crit";
     if (clean.includes("extra combo count") || clean.includes("combo count chance") || clean.includes("combo_count_chance")) return "combo_count_chance";
     if (clean.includes("channeling damage") || clean.includes("initial combo")) return "initial_combo";
     if (clean.includes("channeling efficiency") || clean.includes("heavy attack efficiency") || clean.includes("heavy efficiency")) return "heavy_efficiency";

@@ -219,9 +219,11 @@ export async function renderCuriosidades() {
     _pintaCurio(cont, lista, _curioIdx);
     if (_curioTimer) { clearInterval(_curioTimer); _curioTimer = setInterval(avanza, 9000); }
   };
+  const prev = cont.querySelector("[data-curio-prev]");
+  const next = cont.querySelector("[data-curio-next]");
+  if (prev) prev.onclick = () => mueve(-1);
+  if (next) next.onclick = () => mueve(1);
   if (!cont.dataset.listo) {
-    cont.querySelector("[data-curio-prev]")?.addEventListener("click", () => mueve(-1));
-    cont.querySelector("[data-curio-next]")?.addEventListener("click", () => mueve(1));
     cont.addEventListener("mouseenter", () => { clearInterval(_curioTimer); _curioTimer = null; });
     cont.addEventListener("mouseleave", () => { if (!_curioTimer) _curioTimer = setInterval(avanza, 9000); });
     cont.dataset.listo = "1";
@@ -245,13 +247,10 @@ export async function renderCuriosidadesArma(weaponName) {
   cont.classList.remove("hidden");
   let i = 0;
   _pintaCurio(cont, suyos, i);
-  if (!cont.dataset.listo) {
-    cont.querySelector("[data-curio-prev]")?.addEventListener("click",
-      () => _pintaCurio(cont, suyos, (i = (i - 1 + suyos.length) % suyos.length)));
-    cont.querySelector("[data-curio-next]")?.addEventListener("click",
-      () => _pintaCurio(cont, suyos, (i = (i + 1) % suyos.length)));
-    cont.dataset.listo = "1";
-  }
+  const prev = cont.querySelector("[data-curio-prev]");
+  const next = cont.querySelector("[data-curio-next]");
+  if (prev) prev.onclick = () => _pintaCurio(cont, suyos, (i = (i - 1 + suyos.length) % suyos.length));
+  if (next) next.onclick = () => _pintaCurio(cont, suyos, (i = (i + 1) % suyos.length));
   cont.querySelectorAll("[data-curio-prev],[data-curio-next]").forEach(b => {
     b.style.display = suyos.length > 1 ? "" : "none";
   });

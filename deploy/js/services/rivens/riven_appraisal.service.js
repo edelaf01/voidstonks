@@ -5,6 +5,7 @@ import {
   calculateAdvancedPredictivePrice,
   calculateHybridTiers,
   gradeWeaponStats,
+  esNegativaBrick,
   STAT_TIER_TOP,
   STAT_TIER_MID,
 } from "../../utils/rivens/riven_logic.js";
@@ -72,8 +73,7 @@ export function computeDesirabilityMultiplier(stats, meta, weaponData) {
       const _fn = _finoNeg.find(([k]) => k.toLowerCase() === normLower) || _finoNeg.find(([k]) => matchMeta(k));
       const _pesoNeg = _fn ? 1 - _fn[1] : _grado && _grado.pesos
         ? (Object.entries(_grado.pesos).find(([k]) => matchMeta(k)) || [null, 0])[1] : null;
-      const isBrick = !isFactionDmgNeg && (_pesoNeg != null
-        ? _pesoNeg >= STAT_TIER_TOP : brickNegs.includes(normalized));
+      const isBrick = !isFactionDmgNeg && (_pesoNeg != null ? esNegativaBrick({ ...(meta || {}), dynamic_weights: meta?.dynamic_weights || weaponData?.dynamic_weights }, normalized, weaponData?.t ?? meta?.t, meta?.name || weaponData?.name) : brickNegs.includes(normalized));
       const isRuined = !isFactionDmgNeg && (_pesoNeg != null
         ? _pesoNeg >= STAT_TIER_TOP : ruinedNegs.includes(normalized));
       const isUniversalBadNeg = !isFactionDmgNeg && (_pesoNeg != null
@@ -147,7 +147,7 @@ export function appraiseParsedRiven(weaponName, stats, meta = null) {
     const rangeInfo = getRivenStatRange(weaponData, internalName, !s.isPositive, buffCount, hasNeg) || { min: 0, max: 0 };
     return { isPositive: s.isPositive, name: internalName, value: Math.abs(s.value), minIdeal: Math.abs(rangeInfo.min), maxIdeal: Math.abs(rangeInfo.max) };
   });
-  const prediction = calculateAdvancedPredictivePrice(m, itemAttributes, tiers, desirabilityMultiplier, weaponData, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null);
+  const prediction = calculateAdvancedPredictivePrice(metaConPesosDeFamilia(m, weaponName), itemAttributes, tiers, desirabilityMultiplier, weaponData, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null);
 
   return { meta: m, tiers, prediction, itemAttributes };
 }
