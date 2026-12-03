@@ -1,6 +1,6 @@
 {
- "generado": "2026-12-02",
- "serie_hasta": "2026-12-01",
+ "generado": "2026-12-03",
+ "serie_hasta": "2026-12-02",
  "globales": [
   {
    "tipo": "global_weekly",
@@ -37,7 +37,7 @@
   {
    "weekly": "2026-12-01",
    "dias_tras_weekly": 0,
-   "arma": "latron",
+   "arma": "latron prime",
    "fecha": "2026-12-01",
    "desde": "2026-11-17",
    "tipo": "subida_venta",
@@ -63,7 +63,7 @@
   {
    "weekly": "2026-12-01",
    "dias_tras_weekly": 0,
-   "arma": "latron prime",
+   "arma": "latron",
    "fecha": "2026-12-01",
    "desde": "2026-11-17",
    "tipo": "subida_venta",
@@ -206,7 +206,7 @@
   {
    "weekly": "2026-11-24",
    "dias_tras_weekly": 0,
-   "arma": "ballistica prime",
+   "arma": "ballistica",
    "fecha": "2026-11-24",
    "desde": "2026-11-10",
    "tipo": "bajada_venta",
@@ -219,7 +219,7 @@
   {
    "weekly": "2026-11-24",
    "dias_tras_weekly": 0,
-   "arma": "ballistica",
+   "arma": "ballistica prime",
    "fecha": "2026-11-24",
    "desde": "2026-11-10",
    "tipo": "bajada_venta",
