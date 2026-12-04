@@ -345,7 +345,7 @@ def main():
         with open(sys.argv[1], encoding="utf-8") as f:
             de = json.load(f)
         salida["sin_wfm"] = armas_sin_wfm.calcular(salida, de, armas_sin_wfm.dispo_por_arma())
-        salida.update(poblaciones(tabla, contexto, modelo, salida["sin_wfm"], matriz))
+        salida.update(poblaciones(tabla[tabla["entreno"]], contexto, modelo, salida["sin_wfm"], matriz))
         contexto_p, modelo_p, matriz_p = variante_p[0].contexto, variante_p[4], variante_p[6]
         previa = construir_salida(contexto_p, modelo_p, precision)[0]
         previa["sin_wfm"] = armas_sin_wfm.calcular(previa, de, armas_sin_wfm.dispo_por_arma())
