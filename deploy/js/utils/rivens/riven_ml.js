@@ -3,7 +3,7 @@ import { state } from "../../state.js";
 import { RIVEN_DISPOSITION } from "../../config.js";
 import { tipoDeArma, claveStat, esFusionado } from "./riven_cycling.js";
 import { pesoDeFusionado, pesosFinosDeArma } from "../../services/rivens/riven_weights.service.js";
-import { cargarNivelTirada, cargarDe10, atributosAWfm, residuosTirada, precisionNivel, nivelPorMape, registroSinWfm, nombreArma, filaDe10, nivelSinWfm, poblacionTirada, percentilTirada, tiradaDe, preciosDe10, primaDe10, filaConNivelModelo, POP_FIABLE } from "./riven_nivel.js";
+import { cargarNivelTirada, cargarDe10, atributosAWfm, residuosTirada, precisionNivel, nivelPorMape, registroSinWfm, nombreArma, filaDe10, nivelSinWfm, poblacionTirada, percentilTirada, tiradaDe, preciosDe10, primaDe10, pesoMezcla, filaConNivelModelo, POP_FIABLE } from "./riven_nivel.js";
 
 let _ml = null;
 let _loading = null;
@@ -373,14 +373,18 @@ export async function predictRivenMLBand(weapon, itemAttributes, weaponData = nu
   const tipoCrudo = state.weaponDetailsDB?.find?.(w => w.name === wname)?.type ?? null;
   const conocida = nombreArma(nt, wname);
   const filaDe = filaDe10(de10, wname, deRe);
-  const fila = filaConNivelModelo(nt, wname, filaDe);
-  const registro = fila && !conocida ? registroSinWfm(nt, nivelSinWfm(nt, wname, fila), RIVEN_DISPOSITION, tipoCrudo) : null;
-  const residuos = fila ? residuosTirada(nt, wname, positivos, negativo, registro) : null;
+  const pesoDe = pesoMezcla(nt, wname, filaDe);
+  const registro = filaDe && !conocida ? registroSinWfm(nt, nivelSinWfm(nt, wname, filaDe), RIVEN_DISPOSITION, tipoCrudo) : null;
+  const residuos = filaDe ? residuosTirada(nt, wname, positivos, negativo, registro) : null;
   if (residuos) {
-    const poblacion = poblacionTirada(nt, wname, tipoCrudo ?? nt.armas[conocida]?.tipo ?? ((weaponData && weaponData.t) || weapon.t));
     const suelo = usaDE && (Number(popSuelo) || 0) >= POP_FIABLE ? floor : 1;
-    preciosDe10(fila, percentilTirada(poblacion, residuos[1]), qs, nt.rho, fila === filaDe ? primaDe10(nt, fila[3]) : 0).forEach((v, i) => { out[qs[i]] = Math.max(suelo, Math.round(v)); });
-    const techo = fila[2] > 0 ? fila[2] : Infinity;
+    const pDe = pesoDe > 0 ? preciosDe10(filaDe, percentilTirada(poblacionTirada(nt, wname, tipoCrudo ?? nt.armas[conocida]?.tipo ?? ((weaponData && weaponData.t) || weapon.t)), residuos[1]), qs, nt.rho, primaDe10(nt, filaDe[3])) : null;
+    const nivel = pesoDe < 1 ? nt.armas[conocida].nivel : 0;
+    qs.forEach((a, i) => {
+      const v = pesoDe === 1 ? pDe[i] : Math.exp(pesoDe > 0 ? pesoDe * Math.log(pDe[i]) + (1 - pesoDe) * (nivel + residuos[i]) : nivel + residuos[i]);
+      out[a] = Math.max(suelo, Math.round(v));
+    });
+    const techo = filaDe[2] > 0 ? filaDe[2] : Infinity;
     for (const a of qs) if (a !== 0.5) out[a] = Math.max(suelo, Math.round(Math.min(techo, out[0.5] * Math.exp(offsetBanda(out[0.5], a)))));
     out[0.25] = Math.min(out[0.25], out[0.5]);
   } else {
@@ -400,7 +404,7 @@ export async function predictRivenMLBand(weapon, itemAttributes, weaponData = nu
   return {
     p25: p(0.25), p50: p(0.5), p80: p(0.8), p90: p(0.9), p95: p(0.95),
     price: p(0.5), floor, drift: +drift.toFixed(3),
-    fuente: residuos ? (fila === filaDe ? "de10" : "modelo") : "curva",
+    fuente: residuos ? (pesoDe === 1 ? "de10" : pesoDe > 0 ? "mezcla" : "modelo") : "curva",
     confianza: lowConf ? "baja" : "alta",
     aviso: lowConf ? (esTrash ? "trash" : "pocosDatos") : null,
     regla: esBrick ? "BRICK" : (rerolls === 0 ? "0roll" : "q"),

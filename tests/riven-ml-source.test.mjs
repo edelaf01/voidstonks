@@ -40,11 +40,14 @@ const preciosEsperados = async (arma, stats, registro = null) => {
   const nt = await NT.cargarNivelTirada();
   const de10 = await NT.cargarDe10();
   const { positivos, negativo } = NT.atributosAWfm(stats, 0);
+  const conocida = NT.nombreArma(nt, arma);
   const residuos = NT.residuosTirada(nt, arma, positivos, negativo, registro);
   const filaDe = NT.filaDe10(de10, arma);
-  const fila = NT.filaConNivelModelo(nt, arma, filaDe);
-  const poblacion = NT.poblacionTirada(nt, arma, nt.armas[NT.nombreArma(nt, arma)]?.tipo);
-  return NT.preciosDe10(fila, NT.percentilTirada(poblacion, residuos[1]), [0.25, 0.5, 0.8, 0.9, 0.95], nt.rho, fila === filaDe ? NT.primaDe10(nt, fila[3]) : 0).map(Math.round);
+  const w = NT.pesoMezcla(nt, arma, filaDe);
+  const qs = [0.25, 0.5, 0.8, 0.9, 0.95];
+  const pDe = w > 0 ? NT.preciosDe10(filaDe, NT.percentilTirada(NT.poblacionTirada(nt, arma, nt.armas[conocida]?.tipo), residuos[1]), qs, nt.rho, NT.primaDe10(nt, filaDe[3])) : null;
+  const nivel = w < 1 ? nt.armas[conocida].nivel : 0;
+  return qs.map((_, i) => Math.round(w === 1 ? pDe[i] : Math.exp(w > 0 ? w * Math.log(pDe[i]) + (1 - w) * (nivel + residuos[i]) : nivel + residuos[i])));
 };
 
 test("con de10 que falla al cargar la tasación cae a la curva", async () => {
@@ -60,7 +63,7 @@ test("con de10 que falla al cargar la tasación cae a la curva", async () => {
 
 test("un arma conocida tasa con fuente modelo", async () => {
   const band = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
-  assert.equal(band.fuente, "modelo");
+  assert.ok(band.fuente === "modelo" || band.fuente === "mezcla");
   assert.ok(Number.isFinite(band.p50));
   assert.ok(band.p50 > 0);
 });
@@ -287,12 +290,14 @@ test("el techo ln max10 sigue mandando con prima", async () => {
 test("la prima no toca las fuentes modelo ni curva", async () => {
   const nt = await NT.cargarNivelTirada();
   const primaPrevia = nt.prima_de10;
+  const mezclaPrevia = nt.mezcla_k;
   const de10 = await NT.cargarDe10();
   const orig = [...de10.familias.larkspur];
   const sinWfm = nt.sin_wfm;
   const prima = { cortes: [0, 3, 6, 12], valores: [0.5, 0.5, 0.5, 0.5, 0.5] };
   try {
     delete nt.prima_de10;
+    nt.mezcla_k = "inf";
     de10.familias.larkspur = [orig[0], orig[1], orig[2], 2, orig[4]];
     const a0 = await N.predictRivenMLBand(LARKSPUR, STATS, LARKSPUR, null, 75);
     assert.equal(a0.fuente, "modelo");
@@ -320,6 +325,8 @@ test("la prima no toca las fuentes modelo ni curva", async () => {
     assert.equal(b1.p95, b0.p95);
   } finally {
     nt.prima_de10 = primaPrevia;
+    if (mezclaPrevia === undefined) delete nt.mezcla_k;
+    else nt.mezcla_k = mezclaPrevia;
     de10.familias.larkspur = orig;
     nt.sin_wfm = sinWfm;
   }
