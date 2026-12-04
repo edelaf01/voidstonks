@@ -4,6 +4,10 @@ import { regionLuma, fraccionCambiada } from "../../utils/vision/frame_hash.js";
 import { tituloHaCambiado, FRANJA_CATEGORIA_VIDEO, FRANJA_BUSQUEDA_VIDEO, FRANJA_ORDEN_VIDEO } from "../../utils/vision/context_latch.js";
 import { pistasDelLog } from "../../utils/ganchos.js";
 import { analizaFranjaBusqueda } from "../../utils/inventory/busqueda_rejilla.js";
+import { exposeGlobals } from "../../utils/global_registry.js";
+
+let ultimaCabeceraIlegible = null;
+exposeGlobals({ ultimaCabeceraIlegible: () => ultimaCabeceraIlegible }, "services/scanner/header_read.service.js");
 
 export async function leeCategoriaInventario(escaner, video, worker1) {
     const hash = regionLuma(video, FRANJA_CATEGORIA_VIDEO);
@@ -111,14 +115,16 @@ export async function leeCabeceraOCR(escaner, video, virtualCanvas, worker1, fra
     const { data: headerData } = await OCRRepository.recognize(worker1, virtualCanvas, {}, { text: true });
     let headerText = headerData.text || "";
     let pasadas = 1;
+    const textos = [headerText.trim().slice(0, 40)];
 
     const sinContexto = () => VisionService.determineContext(headerText) === "UNKNOWN";
     const enFinDeMision = escaner.latchedContext === "MISSION_COMPLETE";
     const enMision = pistasDelLog.enMision();
+    const logAbiertas = pistasDelLog.recompensasAbiertas();
     const rescate = sinContexto() && (franjaQuieta || enFinDeMision || Date.now() - (escaner._ultimoRescate || 0) >= RESCATE_CABECERA_MS);
     if (rescate) escaner._ultimoRescate = Date.now();
 
-    if (rescate && headerTheme && !enFinDeMision && enMision === null) {
+    if (rescate && headerTheme && !enFinDeMision && (enMision === null || logAbiertas)) {
         pasadas++;
         const alt = VisionService.lienzo("cabeceraTema");
         VisionService.prepareVirtualCanvas(video, alt);
@@ -126,6 +132,7 @@ export async function leeCabeceraOCR(escaner, video, virtualCanvas, worker1, fra
         VisionService.applyThemeDistanceThreshold(altCtx, alt.width, alt.height, headerTheme);
         const { data: altData } = await OCRRepository.recognize(worker1, alt, {}, { text: true });
         const altText = altData.text || "";
+        textos.push(altText.trim().slice(0, 40));
         if (VisionService.determineContext(altText) !== "UNKNOWN") {
             console.log(`[SCAN] Header rescatado por binarización de tema: "${altText.trim().slice(0, 60)}"`);
             headerText = altText;
@@ -133,7 +140,7 @@ export async function leeCabeceraOCR(escaner, video, virtualCanvas, worker1, fra
     }
 
     // third try uses centered title: MISSION COMPLETE is not in the left crop
-    if (rescate && enMision !== true && sinContexto()) {
+    if (rescate && (enMision !== true || logAbiertas) && sinContexto()) {
         pasadas++;
         const centro = VisionService.lienzo("cabeceraCentrada");
         VisionService.prepareCenterHeaderCanvas(video, centro);
@@ -142,12 +149,21 @@ export async function leeCabeceraOCR(escaner, video, virtualCanvas, worker1, fra
         VisionService.applyThemeDistanceThreshold(cCtx, centro.width, centro.height, cTheme);
         const { data: cData } = await OCRRepository.recognize(worker1, centro, {}, { text: true });
         const cText = cData.text || "";
+        textos.push(cText.trim().slice(0, 40));
         if (VisionService.determineContext(cText) !== "UNKNOWN") {
             console.log(`[SCAN] Contexto por título centrado: "${cText.trim().slice(0, 60)}"`);
             headerText = cText;
         }
     }
-    if (pistasDelLog.recompensasAbiertas() && VisionService.determineContext(headerText) !== "REWARD" && /F[I1L]\s?SS/i.test(headerText)) {
+    if (sinContexto() || logAbiertas) {
+        console.log(`[SCAN] Cabecera: video=${video.videoWidth}x${video.videoHeight} canvas=${virtualCanvas.width}x${virtualCanvas.height} pasadas=${pasadas} enMision=${enMision} logAbiertas=${logAbiertas} textos=${JSON.stringify(textos)}`);
+    }
+    if (logAbiertas && sinContexto() && Date.now() - (escaner._ultimoVolcadoCabecera || 0) >= 30000) {
+        escaner._ultimoVolcadoCabecera = Date.now();
+        ultimaCabeceraIlegible = virtualCanvas.toDataURL("image/png");
+        console.log("[SCAN] Cabecera ilegible guardada en globalThis.ultimaCabeceraIlegible");
+    }
+    if (logAbiertas && VisionService.determineContext(headerText) === "UNKNOWN" && headerText.trim().length >= 6) {
         console.log(`[SCAN] Recompensas por el log y la cabecera: "${headerText.trim().slice(0, 60)}"`);
         return { headerText: "VOID FISSURE/REWARDS", pasadas, forzada: true };
     }

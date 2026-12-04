@@ -84,7 +84,7 @@ test("con el log abierto y OCR Pi 2 VOID FISSURES R a Up la cabecera pasa a VOID
   const w = worker("Pi 2 VOID FISSURES R a Up");
   const r = await leeCabeceraOCR({ latchedContext: "UNKNOWN", _ultimoRescate: 0 }, video, new FakeCanvas(10, 10), w, true);
   assert.equal(r.headerText, "VOID FISSURE/REWARDS");
-  assert.equal(r.pasadas, 1);
+  assert.equal(r.pasadas, 3);
   assert.equal(r.forzada, true);
 });
 
@@ -93,7 +93,16 @@ test("con el log abierto y OCR con erratas tipo Fl ssunee la cabecera pasa a VOI
   const w = worker("v NI | Big Void Fl ssunee Pues");
   const r = await leeCabeceraOCR({ latchedContext: "UNKNOWN", _ultimoRescate: 0 }, video, new FakeCanvas(10, 10), w, true);
   assert.equal(r.headerText, "VOID FISSURE/REWARDS");
-  assert.equal(r.pasadas, 1);
+  assert.equal(r.pasadas, 3);
+  assert.equal(r.forzada, true);
+});
+
+test("con el log abierto y cabecera desconocida sin FISS de al menos 6 caracteres pasa a VOID FISSURE/REWARDS", async (t) => {
+  conRecompensasAbiertas(t, true);
+  const w = worker("CABECERA RARA");
+  const r = await leeCabeceraOCR({ latchedContext: "UNKNOWN", _ultimoRescate: 0 }, video, new FakeCanvas(10, 10), w, true);
+  assert.equal(r.headerText, "VOID FISSURE/REWARDS");
+  assert.equal(r.pasadas, 3);
   assert.equal(r.forzada, true);
 });
 
@@ -107,13 +116,13 @@ test("con el log cerrado no se cambia la cabecera aunque contenga Fissure", asyn
   assert.ok(!r.forzada);
 });
 
-test("con el log abierto pero sin FISS en la cabecera el texto no cambia", async (t) => {
+test("con el log abierto pero con menos de 6 caracteres en la cabecera el texto no cambia", async (t) => {
   conRecompensasAbiertas(t, true);
-  const texto = "863, F";
+  const texto = "863,F";
   const w = worker(texto);
   const r = await leeCabeceraOCR({ latchedContext: "UNKNOWN", _ultimoRescate: 0 }, video, new FakeCanvas(10, 10), w, true);
   assert.equal(r.headerText, texto);
-  assert.equal(r.pasadas, 1);
+  assert.equal(r.pasadas, 3);
   assert.ok(!r.forzada);
 });
 
