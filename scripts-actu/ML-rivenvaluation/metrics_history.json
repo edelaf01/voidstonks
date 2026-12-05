@@ -1897,204 +1897,409 @@
   }
  },
  {
-  "ts": "2026-11-30 15:05",
-  "filas": 308117,
+  "ts": "2026-12-03 21:50",
+  "filas": 227361,
   "armas": 417,
   "fecha_min": "2026-06-03",
   "fecha_max": "2026-10-08",
-  "pct_mag": 0.869,
-  "r2_log": 0.7761,
-  "r2_intra": 0.5986,
-  "spearman_intra": 0.715,
-  "auc_godroll": 0.817,
-  "mape_trade": 46.5,
-  "mape_global": 75.0,
-  "mape_mediano_arma": 81.6,
-  "mape_piso": 31.7,
-  "mape_trade_inedito": 50.4,
-  "fuga_combos_pct": 39.1,
+  "pct_mag": 0.884,
+  "r2_log": 0.7267,
+  "r2_intra": 0.5431,
+  "spearman_intra": 0.673,
+  "auc_godroll": 0.814,
+  "mape_trade": 50.0,
+  "mape_global": 81.0,
+  "mape_mediano_arma": 83.6,
+  "mape_piso": 22.9,
+  "mape_trade_inedito": 50.0,
+  "fuga_combos_pct": 0.0,
   "venta_calibrada": 0,
   "venta_armas": 417,
   "cobertura": {
-   "p25": 27.6,
-   "p50": 50.2,
-   "p80": 82.1,
-   "p90": 91.8,
-   "p95": 96.5
+   "p25": 27.1,
+   "p50": 49.9,
+   "p80": 81.9,
+   "p90": 91.3,
+   "p95": 96.1
   },
-  "winsor_recortadas": 5933,
-  "mape_piso_semana": 17.8,
+  "winsor_recortadas": 4395,
+  "mape_piso_semana": 21.6,
   "adelante": {
    "dias": 7,
    "corte": "2026-10-01T00:00:00",
-   "n_entreno": 140140,
-   "n_prueba": 9437,
+   "n_entreno": 211699,
+   "n_prueba": 15662,
    "recencia": false,
    "cobertura": {
-    "p25": 44.1,
-    "p50": 65.0,
-    "p80": 86.8,
-    "p90": 93.9,
-    "p95": 97.5
+    "p25": 29.9,
+    "p50": 54.4,
+    "p80": 84.4,
+    "p90": 93.3,
+    "p95": 97.2
    },
    "pinball": {
-    "p25": 0.2551,
-    "p50": 0.3182,
-    "p80": 0.2334,
-    "p90": 0.1532,
-    "p95": 0.0959
+    "p25": 0.2345,
+    "p50": 0.3091,
+    "p80": 0.2408,
+    "p90": 0.1592,
+    "p95": 0.1007
    },
-   "mape_trade": 65.8,
-   "mdape_trade": 47.9,
-   "sesgo_trade": 1.182,
-   "sesgo_todos": 1.297,
-   "spearman_intra": 0.763,
+   "mape_trade": 51.6,
+   "mdape_trade": 43.4,
+   "sesgo_trade": 0.855,
+   "sesgo_todos": 1.077,
+   "spearman_intra": 0.684,
    "por_liquidez": {
     "baja": {
-     "n": 1122,
+     "n": 2957,
      "cobertura": {
-      "p25": 42.1,
-      "p50": 61.9,
-      "p80": 84.5
+      "p25": 28.1,
+      "p50": 52.9,
+      "p80": 83.7
      },
-     "mdape_trade": 58.9,
-     "sesgo_trade": 0.788
+     "mdape_trade": 60.0,
+     "sesgo_trade": 0.522
     },
     "media": {
-     "n": 2038,
+     "n": 5205,
      "cobertura": {
-      "p25": 40.4,
-      "p50": 61.7,
-      "p80": 86.4
+      "p25": 28.5,
+      "p50": 53.2,
+      "p80": 83.1
      },
-     "mdape_trade": 50.3,
-     "sesgo_trade": 0.958
+     "mdape_trade": 40.6,
+     "sesgo_trade": 0.819
     },
     "alta": {
-     "n": 6277,
+     "n": 7500,
      "cobertura": {
-      "p25": 45.7,
-      "p50": 66.7,
-      "p80": 87.4
+      "p25": 31.5,
+      "p50": 55.9,
+      "p80": 85.5
      },
-     "mdape_trade": 46.8,
-     "sesgo_trade": 1.242
+     "mdape_trade": 42.8,
+     "sesgo_trade": 0.919
     }
    },
    "slim": {
     "base": {
      "cobertura": {
-      "p25": 37.6,
-      "p50": 62.8,
-      "p80": 88.9,
-      "p90": 95.3,
-      "p95": 98.1
+      "p25": 28.6,
+      "p50": 54.3,
+      "p80": 85.4,
+      "p90": 94.2,
+      "p95": 97.7
      },
-     "mdape_trade": 48.5,
-     "sesgo_trade": 1.139,
-     "sesgo_todos": 1.25,
+     "mdape_trade": 44.5,
+     "sesgo_trade": 0.858,
+     "sesgo_todos": 1.075,
      "por_liquidez": {
       "baja": {
-       "n": 1122,
-       "cob_p50": 59.3,
-       "sesgo_trade": 0.738
+       "n": 2957,
+       "cob_p50": 52.5,
+       "sesgo_trade": 0.524
       },
       "media": {
-       "n": 2038,
-       "cob_p50": 59.8,
-       "sesgo_trade": 0.864
+       "n": 5205,
+       "cob_p50": 52.7,
+       "sesgo_trade": 0.822
       },
       "alta": {
-       "n": 6277,
-       "cob_p50": 64.4,
-       "sesgo_trade": 1.196
+       "n": 7500,
+       "cob_p50": 56.2,
+       "sesgo_trade": 0.924
       }
      }
     },
     "dentro": {
      "cobertura": {
-      "p25": 27.8,
-      "p50": 53.7,
-      "p80": 84.6,
-      "p90": 93.0,
-      "p95": 96.8
+      "p25": 25.6,
+      "p50": 51.2,
+      "p80": 83.9,
+      "p90": 93.5,
+      "p95": 97.3
      },
-     "mdape_trade": 42.8,
-     "sesgo_trade": 0.957,
-     "sesgo_todos": 1.064,
+     "mdape_trade": 44.0,
+     "sesgo_trade": 0.799,
+     "sesgo_todos": 1.021,
      "por_liquidez": {
       "baja": {
-       "n": 1122,
-       "cob_p50": 55.5,
-       "sesgo_trade": 0.699
+       "n": 2957,
+       "cob_p50": 52.2,
+       "sesgo_trade": 0.523
       },
       "media": {
-       "n": 2038,
-       "cob_p50": 55.9,
-       "sesgo_trade": 0.812
+       "n": 5205,
+       "cob_p50": 52.5,
+       "sesgo_trade": 0.805
       },
       "alta": {
-       "n": 6277,
-       "cob_p50": 52.7,
-       "sesgo_trade": 0.984
+       "n": 7500,
+       "cob_p50": 49.9,
+       "sesgo_trade": 0.821
       }
      }
     },
     "fuera_0.5": {
      "cobertura": {
-      "p25": 31.1,
-      "p50": 57.0,
-      "p80": 86.3,
-      "p90": 94.0,
-      "p95": 97.4
+      "p25": 26.9,
+      "p50": 52.4,
+      "p80": 84.7,
+      "p90": 93.9,
+      "p95": 97.5
      },
-     "mdape_trade": 44.3,
-     "sesgo_trade": 1.011,
-     "sesgo_todos": 1.123,
+     "mdape_trade": 44.2,
+     "sesgo_trade": 0.823,
+     "sesgo_todos": 1.046,
      "por_liquidez": {
       "baja": {
-       "n": 1122,
-       "cob_p50": 56.4,
-       "sesgo_trade": 0.714
+       "n": 2957,
+       "cob_p50": 52.9,
+       "sesgo_trade": 0.539
       },
       "media": {
-       "n": 2038,
-       "cob_p50": 56.6,
-       "sesgo_trade": 0.823
+       "n": 5205,
+       "cob_p50": 52.7,
+       "sesgo_trade": 0.816
       },
       "alta": {
-       "n": 6277,
-       "cob_p50": 57.3,
-       "sesgo_trade": 1.055
+       "n": 7500,
+       "cob_p50": 52.0,
+       "sesgo_trade": 0.857
       }
      }
     },
     "fuera_1": {
      "cobertura": {
-      "p25": 24.8,
-      "p50": 50.3,
-      "p80": 83.2,
-      "p90": 92.1,
-      "p95": 96.3
+      "p25": 25.3,
+      "p50": 50.6,
+      "p80": 83.6,
+      "p90": 93.4,
+      "p95": 97.2
      },
-     "mdape_trade": 41.9,
-     "sesgo_trade": 0.902,
-     "sesgo_todos": 1.007,
+     "mdape_trade": 44.0,
+     "sesgo_trade": 0.787,
+     "sesgo_todos": 1.011,
      "por_liquidez": {
       "baja": {
-       "n": 1122,
-       "cob_p50": 52.0,
-       "sesgo_trade": 0.687
+       "n": 2957,
+       "cob_p50": 53.7,
+       "sesgo_trade": 0.543
       },
       "media": {
-       "n": 2038,
-       "cob_p50": 53.3,
-       "sesgo_trade": 0.767
+       "n": 5205,
+       "cob_p50": 52.5,
+       "sesgo_trade": 0.812
       },
       "alta": {
-       "n": 6277,
-       "cob_p50": 49.0,
-       "sesgo_trade": 0.929
+       "n": 7500,
+       "cob_p50": 48.0,
+       "sesgo_trade": 0.799
+      }
+     }
+    }
+   }
+  }
+ },
+ {
+  "ts": "2026-12-03 21:57",
+  "filas": 227361,
+  "armas": 417,
+  "fecha_min": "2026-06-03",
+  "fecha_max": "2026-10-08",
+  "pct_mag": 0.884,
+  "r2_log": 0.7267,
+  "r2_intra": 0.5431,
+  "spearman_intra": 0.673,
+  "auc_godroll": 0.814,
+  "mape_trade": 50.0,
+  "mape_global": 81.0,
+  "mape_mediano_arma": 83.6,
+  "mape_piso": 22.9,
+  "mape_trade_inedito": 50.0,
+  "fuga_combos_pct": 0.0,
+  "venta_calibrada": 0,
+  "venta_armas": 417,
+  "cobertura": {
+   "p25": 27.1,
+   "p50": 49.9,
+   "p80": 81.9,
+   "p90": 91.3,
+   "p95": 96.1
+  },
+  "winsor_recortadas": 4395,
+  "mape_piso_semana": 21.6,
+  "adelante": {
+   "dias": 7,
+   "corte": "2026-10-01T00:00:00",
+   "n_entreno": 211699,
+   "n_prueba": 15662,
+   "recencia": false,
+   "cobertura": {
+    "p25": 29.9,
+    "p50": 54.4,
+    "p80": 84.4,
+    "p90": 93.3,
+    "p95": 97.2
+   },
+   "pinball": {
+    "p25": 0.2345,
+    "p50": 0.3091,
+    "p80": 0.2408,
+    "p90": 0.1592,
+    "p95": 0.1007
+   },
+   "mape_trade": 51.6,
+   "mdape_trade": 43.4,
+   "sesgo_trade": 0.855,
+   "sesgo_todos": 1.077,
+   "spearman_intra": 0.684,
+   "por_liquidez": {
+    "baja": {
+     "n": 2957,
+     "cobertura": {
+      "p25": 28.1,
+      "p50": 52.9,
+      "p80": 83.7
+     },
+     "mdape_trade": 60.0,
+     "sesgo_trade": 0.522
+    },
+    "media": {
+     "n": 5205,
+     "cobertura": {
+      "p25": 28.5,
+      "p50": 53.2,
+      "p80": 83.1
+     },
+     "mdape_trade": 40.6,
+     "sesgo_trade": 0.819
+    },
+    "alta": {
+     "n": 7500,
+     "cobertura": {
+      "p25": 31.5,
+      "p50": 55.9,
+      "p80": 85.5
+     },
+     "mdape_trade": 42.8,
+     "sesgo_trade": 0.919
+    }
+   },
+   "slim": {
+    "base": {
+     "cobertura": {
+      "p25": 28.6,
+      "p50": 54.3,
+      "p80": 85.4,
+      "p90": 94.2,
+      "p95": 97.7
+     },
+     "mdape_trade": 44.5,
+     "sesgo_trade": 0.858,
+     "sesgo_todos": 1.075,
+     "por_liquidez": {
+      "baja": {
+       "n": 2957,
+       "cob_p50": 52.5,
+       "sesgo_trade": 0.524
+      },
+      "media": {
+       "n": 5205,
+       "cob_p50": 52.7,
+       "sesgo_trade": 0.822
+      },
+      "alta": {
+       "n": 7500,
+       "cob_p50": 56.2,
+       "sesgo_trade": 0.924
+      }
+     }
+    },
+    "dentro": {
+     "cobertura": {
+      "p25": 25.6,
+      "p50": 51.2,
+      "p80": 83.9,
+      "p90": 93.5,
+      "p95": 97.3
+     },
+     "mdape_trade": 44.0,
+     "sesgo_trade": 0.799,
+     "sesgo_todos": 1.021,
+     "por_liquidez": {
+      "baja": {
+       "n": 2957,
+       "cob_p50": 52.2,
+       "sesgo_trade": 0.523
+      },
+      "media": {
+       "n": 5205,
+       "cob_p50": 52.5,
+       "sesgo_trade": 0.805
+      },
+      "alta": {
+       "n": 7500,
+       "cob_p50": 49.9,
+       "sesgo_trade": 0.821
+      }
+     }
+    },
+    "fuera_0.5": {
+     "cobertura": {
+      "p25": 26.9,
+      "p50": 52.4,
+      "p80": 84.7,
+      "p90": 93.9,
+      "p95": 97.5
+     },
+     "mdape_trade": 44.2,
+     "sesgo_trade": 0.823,
+     "sesgo_todos": 1.046,
+     "por_liquidez": {
+      "baja": {
+       "n": 2957,
+       "cob_p50": 52.9,
+       "sesgo_trade": 0.539
+      },
+      "media": {
+       "n": 5205,
+       "cob_p50": 52.7,
+       "sesgo_trade": 0.816
+      },
+      "alta": {
+       "n": 7500,
+       "cob_p50": 52.0,
+       "sesgo_trade": 0.857
+      }
+     }
+    },
+    "fuera_1": {
+     "cobertura": {
+      "p25": 25.3,
+      "p50": 50.6,
+      "p80": 83.6,
+      "p90": 93.4,
+      "p95": 97.2
+     },
+     "mdape_trade": 44.0,
+     "sesgo_trade": 0.787,
+     "sesgo_todos": 1.011,
+     "por_liquidez": {
+      "baja": {
+       "n": 2957,
+       "cob_p50": 53.7,
+       "sesgo_trade": 0.543
+      },
+      "media": {
+       "n": 5205,
+       "cob_p50": 52.5,
+       "sesgo_trade": 0.812
+      },
+      "alta": {
+       "n": 7500,
+       "cob_p50": 48.0,
+       "sesgo_trade": 0.799
       }
      }
     }

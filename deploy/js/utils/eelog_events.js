@@ -9,7 +9,7 @@ const POR_COSTE = { 25: "EXCEPTIONAL", 50: "FLAWLESS", 100: "RADIANT" };
 const RE_MISION = /MissionIntro\.lua: MissionName: (.+)$/;
 const RE_FIN_MISION = /EndOfMatch\.lua: Skip ReturnedToShip|GameRulesImpl - changing state from \w+ to SS_ENDED|EOM missionLocationUnlocked=/;
 const RE_NIVEL = /GameRulesImpl - changing state from (\w+) to (\w+)/;
-const RE_RECOMPENSAS = /ProjectionRewardChoice\.lua: (Got rewards|Relic reward screen shut down|Missing icon data!)/;
+const RE_RECOMPENSAS = /(?:ProjectionRewardChoice\.lua|VoidProjections): (Got rewards|Relic reward screen shut down|Missing icon data!|CloseVoidProjectionRewardScreen)/;
 const RE_PROPIA = /VoidProjections: \w+ gets reward (\/Lotus\/\S+)/;
 const RE_MENU = /(\w+)\.lua: DBG: HudVis ([01])\s*$/;
 const RE_MODO_INVENTARIO = /InventoryTest - CurrMode: (.+?)\s*$/;

@@ -80,7 +80,7 @@ export function cambioPantallaPorLog() {
 
 export function recompensasAbiertasPorLog(ahora = Date.now()) {
   const recompensas = EELogLive.estado === "leyendo" && EELogLive.juego.recompensas;
-  return recompensas?.fase === "abiertas" && ahora - recompensas.desde < RECOMPENSAS_ABIERTAS_MS;
+  return (recompensas?.fase === "abiertas" || recompensas?.fase === "llenas") && ahora - recompensas.desde < RECOMPENSAS_ABIERTAS_MS;
 }
 
 export function enMisionPorLog() {

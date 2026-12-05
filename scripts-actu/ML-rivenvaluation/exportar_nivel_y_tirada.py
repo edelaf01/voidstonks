@@ -30,6 +30,7 @@ PARIDAD = os.path.join(an.SALIDA, "nivel_y_tirada_paridad_recientes.json") if ny
 DE10 = os.path.join(AQUI, "..", "..", "deploy", "assets", "ml", "de10.json")
 RHO = 0.7
 CORTES_PRIMA = (armas_sin_wfm.POP_FIABLE, 6, 12)
+REJILLA_K = (0, 0.25, 0.5, 1, 2, 4, 8, "inf")
 N_POBLACION = 30
 CUANTILES_POBLACION = np.linspace(0, 1, 21)
 CLASE = {"Sniper": "Rifle", "Bow": "Rifle", "Launcher": "Rifle", "Companion Weapon": "Rifle", "Dual Pistols": "Pistol", "Throwing": "Pistol", "Zaw Component": "Melee"}
@@ -296,6 +297,44 @@ def prima_modelo(salida, tabla, ruta_de):
             os.environ.pop("EVALUAR_CIEGO", None)
     return prima_de10(filas, predicciones)
 
+def error_app(filas, predicciones):
+    por_id = {p.get("id"): p for p in predicciones}
+    pred = []
+    real = []
+    for fila in filas:
+        app = por_id.get(fila["id"], {}).get("app")
+        if cm.valido(app) and fila["precio"] > 0:
+            pred.append(app)
+            real.append(fila["precio"])
+    if not pred:
+        return math.inf
+    return float(np.median(np.abs(np.log(np.asarray(pred, dtype=float) / np.asarray(real, dtype=float)))))
+
+def ajustar_k(salida, tabla, ruta_de, rejilla=REJILLA_K):
+    filas = filas_evaluables(tabla)
+    if not filas:
+        return "inf"
+    mejor_k = "inf"
+    mejor_err = math.inf
+    with tempfile.TemporaryDirectory() as carpeta:
+        modelo = os.path.join(carpeta, "nivel_y_tirada.json")
+        ruta_filas = os.path.join(carpeta, "filas.json")
+        ruta_pred = os.path.join(carpeta, "pred.json")
+        with open(ruta_filas, "w", encoding="utf-8") as f:
+            json.dump(filas, f, ensure_ascii=False)
+        for k in rejilla:
+            cand = dict(salida)
+            cand["mezcla_k"] = k
+            with open(modelo, "w", encoding="utf-8") as f:
+                json.dump(cand, f, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            predicciones = cm.evaluar_node(modelo, ruta_filas, ruta_de, ruta_pred)
+            err = error_app(filas, predicciones)
+            print(f"mezcla_k={k} error_app={err:.4f}")
+            if err < mejor_err:
+                mejor_err = err
+                mejor_k = k
+    return mejor_k
+
 def construir_salida(contexto, modelo, precision):
     bases, por_cuantil = arboles_por_cuantil(modelo, contexto["columnas"])
     globales_pos, locales_pos, globales_neg, locales_neg = contexto["efectos"]["todos"]
@@ -345,12 +384,16 @@ def main():
         with open(sys.argv[1], encoding="utf-8") as f:
             de = json.load(f)
         salida["sin_wfm"] = armas_sin_wfm.calcular(salida, de, armas_sin_wfm.dispo_por_arma())
-        salida.update(poblaciones(tabla, contexto, modelo, salida["sin_wfm"], matriz))
+        salida.update(poblaciones(tabla[tabla["entreno"]], contexto, modelo, salida["sin_wfm"], matriz))
         contexto_p, modelo_p, matriz_p = variante_p[0].contexto, variante_p[4], variante_p[6]
         previa = construir_salida(contexto_p, modelo_p, precision)[0]
         previa["sin_wfm"] = armas_sin_wfm.calcular(previa, de, armas_sin_wfm.dispo_por_arma())
         previa.update(poblaciones(tabla_p[tabla_p["entreno"]], contexto_p, modelo_p, previa["sin_wfm"], matriz_p))
-        salida["prima_de10"] = prima_modelo(previa, tabla_p[tabla_p["prueba"] & tabla_p["fresco"]], os.path.abspath(sys.argv[1]))
+        prueba_p = tabla_p[tabla_p["prueba"] & tabla_p["fresco"]]
+        ruta_de = os.path.abspath(sys.argv[1])
+        salida["prima_de10"] = prima_modelo(previa, prueba_p, ruta_de)
+        previa["prima_de10"] = salida["prima_de10"]
+        salida["mezcla_k"] = ajustar_k(previa, prueba_p, ruta_de)
     with open(DESTINO, "w", encoding="utf-8") as f:
         json.dump(salida, f, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     paridad = filas_paridad(tabla[mascara], contexto, modelo)

@@ -11,6 +11,7 @@ import requests
 import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from referencias_train import es_prueba as _es_prueba, imputar_medianas, umbrales_sinergia
 print("FASE 1: INGESTA, DEDUPLICACION Y AGRUPACION DE FAMILIAS")
 
 import os as _os
@@ -22,7 +23,7 @@ for n in ["re_rolls", "rolls", "Rerolls", "tiradas"]:
         df_micro.rename(columns={n: "rerolls"}, inplace=True)
 print(f"Dataset crudo cargado: {df_micro.shape[0]} filas.")
 
-clave_dedup = [c for c in ["weapon", "stat_pos1", "stat_pos2", "stat_pos3", "stat_neg", "rerolls", "price"]
+clave_dedup = [c for c in ["weapon", "stat_pos1", "stat_pos2", "stat_pos3", "stat_neg", "rerolls"]
                if c in df_micro.columns]
 antes = df_micro.shape[0]
 df_micro["primera_fecha"] = df_micro.groupby(clave_dedup, dropna=False)["fecha"].transform("min")
@@ -216,12 +217,8 @@ df_micro["rerolls"] = pd.to_numeric(df_micro["rerolls"], errors="coerce").astype
 if "fecha" in df_micro.columns:
     df_micro.loc[pd.to_datetime(df_micro["fecha"], errors="coerce") < pd.Timestamp("2026-10-04"), "rerolls"] = np.nan
 
-for col in ["official_median", "wfm_avg"]:
-    if col not in df_micro.columns:
-        df_micro[col] = np.nan
-    df_micro[f"{col}_missing"] = df_micro[col].isna().astype(int)
-    med = df_micro[col].median()
-    df_micro[col] = df_micro[col].fillna(med if pd.notna(med) else 0.0)
+_prueba_raw = _es_prueba(df_micro)
+imputar_medianas(df_micro, _prueba_raw, ["official_median", "wfm_avg"])
 
 for col in ["popularity_pct", "wfm_market_sample", "liquidity_score", "volatility_index",
             "rerolled_premium_ratio", "web_min", "web_max", "trend_7d_pct",
@@ -329,23 +326,17 @@ def _mult_fila(row):
     negativa = int(pd.notna(row.get("stat_neg")) and row.get("stat_neg") != "None")
     return MULT_ESTRUCTURA.get((positivos, negativa), (1.0, 1.0))
 
-def _es_prueba(tabla):
-    combos = tabla[["weapon", "stat_pos1", "stat_pos2", "stat_pos3", "stat_neg"]].fillna("None").astype(str)
-    positivos = combos[["stat_pos1", "stat_pos2", "stat_pos3"]].apply(lambda f: ",".join(sorted(f)), axis=1)
-    claves = combos["weapon"] + "|" + positivos + "|" + combos["stat_neg"]
-    return claves.map(lambda c: zlib.crc32(c.encode()) % 100 < 18).astype(bool)
-
 print("\nFASE 3: FEATURES (ONE-HOT) Y MATRICES")
 
+_prueba_micro = _es_prueba(df_micro_clean)
 MAG_COLS = ["mag_pos1", "mag_pos2", "mag_pos3"]
-HAS_MAG = all(c in df_micro_clean.columns for c in MAG_COLS) and df_micro_clean[MAG_COLS].notna().any().any()
+HAS_MAG = all(c in df_micro_clean.columns for c in MAG_COLS) and df_micro_clean.loc[~_prueba_micro, MAG_COLS].notna().any().any()
 
 ref_mag = {}
 if HAS_MAG:
     for c in MAG_COLS + (["mag_neg"] if "mag_neg" in df_micro_clean.columns else []):
         df_micro_clean[c] = pd.to_numeric(df_micro_clean[c], errors="coerce")
     _mult_pos_micro = df_micro_clean.apply(_mult_fila, axis=1).map(lambda f: f[0])
-    _prueba_micro = _es_prueba(df_micro_clean)
     largo = []
     for i, c in enumerate(MAG_COLS, 1):
         largo.append(df_micro_clean.loc[~_prueba_micro, ["weapon", f"stat_pos{i}", c]].rename(columns={f"stat_pos{i}": "stat", c: "val"}).assign(val=lambda t: np.where(t["stat"].isin(FACCIONES), 1 + (t["val"] - 1) / _mult_pos_micro[~_prueba_micro], t["val"] / _mult_pos_micro[~_prueba_micro])))
@@ -392,8 +383,7 @@ if HAS_MAG:
             lambda r: _mag_norm(r["weapon"], r.get("stat_neg"), r.get("mag_neg"), mult=_mult_fila(r)[1]), axis=1)
     df_micro_clean["has_mag"] = df_micro_clean[MAG_COLS].notna().any(axis=1).astype(int)
 
-SYN_P60 = float(df_micro_clean["synergy_score"].quantile(0.60))
-SYN_P85 = float(df_micro_clean["synergy_score"].quantile(0.85))
+SYN_P60, SYN_P85 = umbrales_sinergia(df_micro_clean, _prueba_micro)
 print(f"  Umbrales dinámicos -> burner<{SYN_P60:.2f} | godroll>={SYN_P85:.2f}")
 
 df_ml = df_micro_clean.copy()
@@ -441,6 +431,7 @@ columnas_micro = [c for c in cols_numericas if c in df_ml.columns] + cols_dummie
 
 _nivel_dia = pd.to_numeric(df_ml.get("hist_day_wfm", pd.Series(0.0, index=df_ml.index)), errors="coerce").fillna(0.0)
 _tiene_nivel = _nivel_dia > 0
+df_ml["price_raw"] = df_ml["price"]
 _prueba_cap = _es_prueba(df_ml)
 _precio_entreno = df_ml["price"].where(~_prueba_cap)
 _cap_clasico = _precio_entreno.groupby(df_ml["weapon"]).transform(lambda s: s.quantile(0.98))
@@ -514,14 +505,23 @@ weapon_counts = df_ml["weapon"].value_counts()
 sufficient_weapons = weapon_counts[weapon_counts >= min_samples].index
 df_ml = df_ml[df_ml["weapon"].isin(sufficient_weapons)].reset_index(drop=True)
 
-df_ml["sample_w"] = df_ml.groupby("weapon")["price"].transform(_tier_weights)
-pop_counts = df_ml["weapon"].map(df_ml["weapon"].value_counts())
+idx_all = np.arange(len(df_ml))
+_prueba_split = _es_prueba(df_ml).values
+tr_idx, te_idx = idx_all[~_prueba_split], idx_all[_prueba_split]
+_armas_tr = df_ml["weapon"].values[tr_idx]
+_estrato = _armas_tr if pd.Series(_armas_tr).value_counts().min() >= 2 else None
+tr2_idx, es_idx = train_test_split(tr_idx, test_size=0.12, random_state=42,
+                                   stratify=_estrato)
+
+_df_tr = df_ml.iloc[tr2_idx]
+_sw_tr = _df_tr.groupby("weapon")["price"].transform(_tier_weights)
+pop_counts = _df_tr["weapon"].map(_df_tr["weapon"].value_counts())
 pop_wt = np.sqrt(pop_counts)
 pop_wt = pop_wt / pop_wt.mean()
-df_ml["sample_w"] = df_ml["sample_w"] * pop_wt
-_gp90 = df_ml.groupby("weapon")["price"].transform(lambda s: s.quantile(0.90))
-_godroll_mask = df_ml["price"] >= _gp90
-df_ml.loc[_godroll_mask, "sample_w"] *= (1 + np.log1p(df_ml.loc[_godroll_mask, "price"] - _gp90[_godroll_mask]))
+_sw_tr = _sw_tr * pop_wt
+_gp90 = _df_tr.groupby("weapon")["price"].transform(lambda s: s.quantile(0.90))
+_godroll_mask = _df_tr["price"] >= _gp90
+_sw_tr.loc[_godroll_mask] *= (1 + np.log1p(_df_tr.loc[_godroll_mask, "price"] - _gp90[_godroll_mask]))
 _RECENCIA_ON = os.environ.get("RECENCIA", "0") != "0"
 _VIDA_MEDIA_DIAS = float(os.environ.get("RECENCIA_HALFLIFE", "30"))
 df_ml["w_recencia"] = 1.0
@@ -545,27 +545,22 @@ def pesos_recencia(df, referencia):
     return _w_rec / _w_rec.mean()
 
 if _RECENCIA_ON and "fecha" in df_ml.columns:
-    df_ml["w_recencia"] = pesos_recencia(df_ml, pd.to_datetime(df_ml["fecha"], errors="coerce").max())
+    df_ml.loc[_df_tr.index, "w_recencia"] = pesos_recencia(_df_tr, pd.to_datetime(_df_tr["fecha"], errors="coerce").max())
 
-_wcount = df_ml["weapon"].map(df_ml["weapon"].value_counts())
-df_ml["sample_w"] = df_ml["sample_w"] / _wcount
-df_ml["sample_w"] = df_ml["sample_w"] / df_ml["sample_w"].mean()
+_wcount = _df_tr["weapon"].map(_df_tr["weapon"].value_counts())
+_sw_tr = _sw_tr / _wcount
+_sw_tr = _sw_tr / _sw_tr.mean()
+df_ml["sample_w"] = 1.0
+df_ml.loc[_df_tr.index, "sample_w"] = _sw_tr
 
 X = df_ml[columnas_micro]
 w = df_ml["sample_w"]
 
 y_all = np.log1p(df_ml["price"])
-idx_all = np.arange(len(df_ml))
-_prueba_split = _es_prueba(df_ml).values
-tr_idx, te_idx = idx_all[~_prueba_split], idx_all[_prueba_split]
-_armas_tr = df_ml["weapon"].values[tr_idx]
-_estrato = _armas_tr if pd.Series(_armas_tr).value_counts().min() >= 2 else None
-tr2_idx, es_idx = train_test_split(tr_idx, test_size=0.12, random_state=42,
-                                   stratify=_estrato)
 
 X_train = df_ml.iloc[tr2_idx][columnas_micro]; y_train = y_all.values[tr2_idx]; w_train = df_ml["sample_w"].values[tr2_idx]; w_recencia = df_ml["w_recencia"].values[tr2_idx]
 X_es = df_ml.iloc[es_idx][columnas_micro];     y_es = y_all.values[es_idx]
-X_test = df_ml.iloc[te_idx][columnas_micro];   y_test = y_all.values[te_idx]
+X_test = df_ml.iloc[te_idx][columnas_micro];   y_test = np.log1p(df_ml["price_raw"].values[te_idx]) if not _CAL_ON else y_all.values[te_idx]
 weapon_test = df_ml["weapon"].values[te_idx]
 
 _kcombo = [c for c in ["weapon", "stat_pos1", "stat_pos2", "stat_pos3", "stat_neg"] if c in df_ml.columns]
