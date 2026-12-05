@@ -319,6 +319,19 @@ export function nivelSinWfm(modelo, nombre, fila) {
     return fila[3] >= POP_FIABLE ? fila[0] : sin.nivel[0] * fila[0] + sin.nivel[1];
 }
 
+export function pesoMezcla(modelo, nombre, fila) {
+    if (!fila) return null;
+    const conocida = nombreArma(modelo, nombre);
+    const arma = conocida ? modelo.armas[conocida] : null;
+    if (!arma || !Number.isFinite(arma.nivel)) return 1;
+    const nDe = Number(fila[3]);
+    const nWfm = Number(arma.n);
+    const kRaw = modelo?.mezcla_k;
+    const k = kRaw === "inf" || kRaw == null ? Infinity : Number(kRaw);
+    if (!(nDe > 0) || !(nWfm > 0) || !Number.isFinite(k) || k < 0) return 0;
+    return nDe / (nDe + k * nWfm);
+}
+
 export function filaConNivelModelo(modelo, nombre, fila) {
     if (!fila) return fila;
     const conocida = nombreArma(modelo, nombre);
