@@ -15,7 +15,7 @@ test("renderMlChip asigna pips y textos de confianza segun error mape", () => {
   const pipsAlta = (ml.innerHTML.match(/tas-pip lleno/g) || []).length;
   assert.equal(pipsAlta, 3);
   assert.equal(ml.innerHTML.includes("Confianza alta"), true);
-  assert.equal(ml.innerHTML.includes("±20%"), true);
+  assert.equal(ml.innerHTML.includes("error típico ±20 %"), true);
 
   renderMlChip(estCard, { mape: 50 }, band, true);
   const pipsMedia = (ml.innerHTML.match(/tas-pip lleno/g) || []).length;

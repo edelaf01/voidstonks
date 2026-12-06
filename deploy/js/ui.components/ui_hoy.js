@@ -5,6 +5,7 @@ import { momentoSets, ventaUrgente } from "../services/inventory/inventory.servi
 import { serverNow } from "../services/server_clock.service.js";
 import { getFreshnessInfo } from "./ui_data_freshness.js";
 import { setIntervalVisible } from "../utils/intervalo_visible.js";
+import { leePref, guardaPref } from "../services/ui_prefs.service.js";
 
 const STORAGE_KEY = "voidstonks_hoy_collapsed";
 const MAX_LINES = 5;
@@ -15,19 +16,11 @@ let loadGen = 0;
 let lastData = { sets: [], urgentes: [], traders: null, loaded: false };
 
 function isCollapsed() {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return leePref(STORAGE_KEY) === "1";
 }
 
 function setCollapsed(collapsed) {
-  try {
-    localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
-  } catch {
-    return;
-  }
+  guardaPref(STORAGE_KEY, collapsed ? "1" : "0");
 }
 
 function hasPrimeInventory() {

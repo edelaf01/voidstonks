@@ -21,3 +21,11 @@ test("demasiados tokens o nada leído", () => {
   assert.equal(isGarbledCellText([]), false);
   assert.equal(isGarbledCellText(null), false);
 });
+
+test("palabras con tildes y diacríticos en español, francés y alemán no disparan ruido y el inglés no cambia", () => {
+  assert.equal(isGarbledCellText(["Cañón", "Chasís", "Prime"]), false);
+  assert.equal(isGarbledCellText(["Pièce", "Épée", "Prime"]), false);
+  assert.equal(isGarbledCellText(["Größe", "Äther", "Prime"]), false);
+  assert.equal(isGarbledCellText(["BOLTOR", "PRIME", "CHASSIS"]), false);
+  assert.equal(isGarbledCellText(["N", "I", "F", "PRIME"]), true);
+});

@@ -636,3 +636,8 @@ test("eraDeLaMision: la era de la fisura en la que estás sale de cruzar el nodo
   assert.equal(eraDeLaMision("Hepit (Void)", fisuras), null);
   assert.equal(eraDeLaMision(null, fisuras), null);
 });
+
+test("Camino de Acero y Railjack no cuentan como fisura lista", () => {
+  assert.deepEqual(tiersOpenedBy({ tier: "Meso", isSP: true }), []);
+  assert.deepEqual(tiersOpenedBy({ tier: "Omnia", isStorm: true }), []);
+});

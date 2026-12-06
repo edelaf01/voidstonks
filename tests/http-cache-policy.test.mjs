@@ -39,11 +39,18 @@ const ROTATING = [
 const LIVE = ["getServerTime"];
 
 test("fetchRotating revalida siempre contra el servidor", () => {
+  const sig = apiSrc.match(/async function fetchRotating\([^)]*\)/)?.[0] || "";
   const fn = bodyOf(apiSrc, "async function fetchRotating");
   assert.ok(fn, "falta el helper fetchRotating");
-  assert.ok(
-    /cache:\s*["']no-cache["']/.test(fn),
-    "sin no-cache el navegador responde con su copia de 5h sin salir a la red",
+  assert.match(
+    sig,
+    /cache\s*=\s*["']no-cache["']/,
+    "sin no-cache por defecto el navegador responde con su copia de 5h sin salir a la red",
+  );
+  assert.match(
+    fn,
+    /cache:\s*force\s*\?\s*["']no-cache["']\s*:\s*cache/,
+    "fetchRotating debe pasar cache al fetch y forzar no-cache con force",
   );
 });
 
@@ -71,6 +78,10 @@ for (const name of ROTATING) {
     assert.ok(
       /return fetchRotating\(/.test(fn),
       `${name} pide datos que rotan: un fetch a pelo cae en la copia de 5h del navegador`,
+    );
+    assert.ok(
+      !/cache\s*:/.test(fn),
+      `${name} rota en vivo: no debe desactivar no-cache`,
     );
   });
 }

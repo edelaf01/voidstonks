@@ -1,4 +1,5 @@
 import { copiesForMaxRank, maxRankOf } from "../vosfor_math.js";
+import { sinAcentos } from "../vision/ocr_words.js";
 
 export const UMBRAL_ARCANO = 0.6;
 
@@ -17,10 +18,11 @@ export function tirasDeNombreArcano({ gridX, gridY, cellW, cellH, cols, rows }, 
   })).filter((t) => t.x >= 0 && t.y >= 0 && t.x + t.w <= 1 && t.y + t.h <= 1);
 }
 
-export function emparejaArcano(texto, tradables, similitud) {
+export function emparejaArcano(texto, tradables, similitud, lang = "eng") {
   if (!texto || !tradables || !similitud) return null;
+  const esEs = lang === "spa";
 
-  const textoNorm = texto.replace(/\n/g, " ").replace(/[^a-z0-9 ]/gi, " ").replace(/\s+/g, " ").trim().toUpperCase();
+  const textoNorm = (esEs ? sinAcentos(texto) : texto).replace(/\n/g, " ").replace(/[^a-z0-9 ]/gi, " ").replace(/\s+/g, " ").trim().toUpperCase();
   if (!textoNorm) return null;
 
   let mejorSlug = null;
@@ -28,7 +30,7 @@ export function emparejaArcano(texto, tradables, similitud) {
   let mejorPuntuacion = -1;
 
   for (const [slug, datos] of Object.entries(tradables)) {
-    const nombreEN = datos[0].toUpperCase();
+    const nombreEN = esEs ? sinAcentos(datos[1] ?? "").toUpperCase() : datos[0].toUpperCase();
 
     const puntuacion = similitud(textoNorm, nombreEN);
     if (puntuacion > mejorPuntuacion) {

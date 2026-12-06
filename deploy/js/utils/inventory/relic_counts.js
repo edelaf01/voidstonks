@@ -6,7 +6,7 @@ export function getRelicCounts() {
         const isString = typeof item === "string";
         const name = (isString ? item : item?.name || "").replace(/\s+Relic$/, "").trim();
         if (!name) continue;
-        counts[name] = (counts[name] || 0) + (isString ? 1 : item.count || 1);
+        counts[name] = (counts[name] || 0) + (isString ? 1 : item.count ?? 1);
     }
     return counts;
 }
@@ -24,7 +24,7 @@ export function mergeRelicCounts(inventory, scanned) {
         const name = (isString ? item : item?.name) || "";
         const key = relicKey(name);
         if (!key) continue;
-        const count = isString ? 1 : Number(item?.count) || 1;
+        const count = isString ? 1 : Number(item?.count ?? 1) || 0;
         const prev = index.get(key);
         if (prev) prev.count += count;
         else {

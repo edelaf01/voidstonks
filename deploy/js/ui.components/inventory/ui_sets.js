@@ -1,6 +1,7 @@
 import { state } from "../../state.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { TEXTS } from "../../config.js";
+import { GOALS_TEXTS } from "../../assets/goals_texts.js";
 import { addToQueue } from "../../services/market/prices.service.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { escapeHTML, showToast } from "../ui_components.js";
@@ -278,6 +279,7 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
   const rightWrapper = document.createElement("div");
   rightWrapper.style.display = "flex";
   rightWrapper.style.alignItems = "center";
+  rightWrapper.style.flexWrap = "wrap";
   rightWrapper.style.gap = "12px";
 
   if (headerProgressHtml) {
@@ -294,6 +296,27 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
     setPrice.innerText = "...";
     rightWrapper.appendChild(setPrice);
     addToQueue(title + " Set", setPrice);
+
+    if (state.setsDatabase?.[title] && /\bPrime\b/.test(title)) {
+      const gt = GOALS_TEXTS[state.currentLang === "es" ? "es" : "en"];
+      const pinned = Boolean(globalThis.hasGoal?.(title));
+      const pinBtn = document.createElement("button");
+      pinBtn.type = "button";
+      pinBtn.className = pinned ? "gl-pin-btn gl-pin-done" : "gl-pin-btn";
+      pinBtn.textContent = pinned ? gt.pinnedBtn : gt.pinBtn;
+      pinBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const added = globalThis.addGoal?.(title);
+        if (added) {
+          pinBtn.textContent = gt.pinnedBtn;
+          pinBtn.classList.add("gl-pin-done");
+          showToast(gt.pinToast.replace("{set}", title));
+        } else if (globalThis.hasGoal?.(title)) {
+          showToast(gt.alreadyPinnedToast.replace("{set}", title));
+        }
+      });
+      rightWrapper.appendChild(pinBtn);
+    }
   }
 
   header.appendChild(rightWrapper);

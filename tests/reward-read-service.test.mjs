@@ -93,6 +93,51 @@ describe("motor PaddleOCR", () => {
       PaddleRepository._service = null;
     }
   });
+
+  test("tocaBorde refleja si alguna palabra tiene y0 <= 3 en el canvas de OCR", async () => {
+    const original = PaddleRepository.recognizeWordsWithBoxes;
+    const palabras = (cvs, y0) => ["Braton", "Prime", "Barrel"].map((text, i) => ({
+      text, confidence: 90,
+      bbox: { x0: cvs.width * (0.35 + i * 0.08), x1: cvs.width * (0.41 + i * 0.08), y0, y1: y0 + 12 },
+    }));
+    aplicaMotor(MOTOR_PRECISO);
+    PaddleRepository._service = {};
+    try {
+      PaddleRepository.recognizeWordsWithBoxes = async (cvs) => palabras(cvs, 3);
+      const tocando = await leeRecompensas(FRAME, 1280, 720, 1.5, "STANDARD", null, undefined);
+      assert.equal(tocando.tocaBorde, true);
+
+      PaddleRepository.recognizeWordsWithBoxes = async (cvs) => palabras(cvs, 4);
+      const libre = await leeRecompensas(FRAME, 1280, 720, 1.5, "STANDARD", null, undefined);
+      assert.equal(libre.tocaBorde, false);
+    } finally {
+      PaddleRepository.recognizeWordsWithBoxes = original;
+      aplicaMotor(MOTOR_CLASICO);
+      PaddleRepository._service = null;
+    }
+  });
+
+  test("palabras de insignia en y0 <= 3 no marcan tocaBorde", async () => {
+    const original = PaddleRepository.recognizeWordsWithBoxes;
+    aplicaMotor(MOTOR_PRECISO);
+    PaddleRepository._service = {};
+    try {
+      PaddleRepository.recognizeWordsWithBoxes = async (cvs) => [
+        ...["3", "OWNED", "CRAFTED"].map((text, i) => ({
+          text, confidence: 90,
+          bbox: { x0: cvs.width * (0.35 + i * 0.06), x1: cvs.width * (0.40 + i * 0.06), y0: 1, y1: 12 },
+        })),
+        ...rotulo(cvs, ["Braton", "Prime", "Barrel"]),
+      ];
+      const r = await leeRecompensas(FRAME, 1280, 720, 1.5, "STANDARD", null, undefined);
+      assert.equal(r.foundItems.length, 1);
+      assert.equal(r.tocaBorde, false);
+    } finally {
+      PaddleRepository.recognizeWordsWithBoxes = original;
+      aplicaMotor(MOTOR_CLASICO);
+      PaddleRepository._service = null;
+    }
+  });
 });
 
 test("si el motor de red aún no ha cargado, se lee con el clásico sin esperarlo", async () => {

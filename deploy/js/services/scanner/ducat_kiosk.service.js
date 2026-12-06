@@ -47,6 +47,8 @@ export const DucatKioskService = {
         this.onSale?.(foto.lista);
     },
 
+    ventaPendiente() { return !!this.vendiendo && Date.now() - this.vendiendo.t < LOG_TARDE_MS; },
+
     noVota(name) { const v = this.vendiendo; return this.enMesa.has(name) || (!!v && !v.descontada && Date.now() - v.t < LOG_TARDE_MS && v.lista.some((i) => i.name === name)); },
 
     async process(video, headerText, enKiosco = esKioscoDucados(headerText)) {

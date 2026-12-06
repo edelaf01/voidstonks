@@ -33,7 +33,7 @@ export const SquadService = {
         this.lastProbeTime = now;
 
         const worker = OCRRepository.workers[0];
-        if (!worker) return false;
+        if (!worker) return (this.lastVerdict = false);
 
         const pista = hayPistaMenuPausa(video);
         if (pista.ok !== this._pistaPrevia) {
@@ -74,7 +74,13 @@ export const SquadService = {
         this.onUpdate?.(state.squadRun);
     },
 
+    reset() {
+        this.lastVerdict = false;
+        this.lastProbeTime = 0;
+    },
+
     clear() {
+        this.reset();
         if (!state.squadRun) return;
         state.squadRun = null;
         this.lastStripHash = null;

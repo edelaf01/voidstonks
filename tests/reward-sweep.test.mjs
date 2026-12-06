@@ -21,7 +21,7 @@ const { VisionService } = await import("../deploy/js/services/scanner/vision.ser
 const { OCRRepository } = await import("../deploy/js/repositories/ocr.repository.js");
 const { PaddleRepository } = await import("../deploy/js/repositories/paddle.repository.js");
 
-state.itemsDatabase = comoItemsDatabase(["Braton Prime Barrel", "Forma Blueprint"]);
+state.itemsDatabase = comoItemsDatabase(["Braton Prime Barrel", "Forma Blueprint", "Bronco Prime Blueprint"]);
 OCRService.cachedDbItems = [];
 OCRService.knownParts = new Set();
 OCRService._vocabCache = null;
@@ -105,6 +105,69 @@ test("con la red sin cargar Tesseract entra en el primer tick", async () => {
     ScannerModal.open = orig.open;
     OCRRepository.recognize = orig.recognize;
     VisionService.prepareRewardOCRCanvas = orig.prepare;
+    PaddleRepository.recognizeWordsWithBoxes = orig.recognizeWordsWithBoxes;
+    PaddleRepository.warmUp = orig.warmUp;
+    aplicaMotor(MOTOR_CLASICO);
+    PaddleRepository._service = null;
+    S._redVacia = false;
+    S.detectionLocked = false;
+  }
+});
+
+test("si un candidato toca el borde superior sigue probando y elige la mejor lectura", async () => {
+  const video2 = { ...makeRewardFrameEnEncuadre({ width: W, height: H, cards: 2 }), videoWidth: W, videoHeight: H };
+  const slots = [0.12, 0.32, 0.60];
+  const palabras = (cvs, items, y0) => items.flatMap((nombre, idx) => {
+    const baseX = cvs.width * slots[idx];
+    return nombre.split(" ").map((text, j) => ({
+      text, confidence: 90,
+      bbox: { x0: baseX + j * 40, x1: baseX + j * 40 + 35, y0, y1: y0 + 14 },
+    }));
+  });
+  const orig = {
+    abre: S.abreRecompensas,
+    recognizeWordsWithBoxes: PaddleRepository.recognizeWordsWithBoxes,
+    warmUp: PaddleRepository.warmUp,
+  };
+  PaddleRepository.warmUp = async () => {};
+  aplicaMotor(MOTOR_PRECISO);
+  PaddleRepository._service = {};
+  let lectura = null;
+  S.abreRecompensas = (_frame, _dims, l) => { lectura = l; };
+  const reset = () => Object.assign(S, {
+    detectionLocked: false, lastHeaderText: "VOID FISSURE/REWARDS", _cabeceraVigente: true,
+    lastRewardNoResult: { hash: null, time: 0 }, _recompensaParcial: null, _redVacia: false,
+  });
+  try {
+    let llamadas = 0;
+    PaddleRepository.recognizeWordsWithBoxes = async (cvs) => {
+      llamadas++;
+      return llamadas === 1
+        ? palabras(cvs, ["Braton Prime Barrel", "Forma Blueprint"], 1)
+        : palabras(cvs, ["Braton Prime Barrel", "Forma Blueprint", "Bronco Prime Blueprint"], 40);
+    };
+    reset();
+    await S.processRewards(video2, { width: W, height: H, scale: 1.5 });
+    assert.equal(llamadas, 2);
+    assert.equal(lectura.result.foundItems.length, 3);
+    assert.equal(lectura.usado.nombre, "fijo");
+
+    llamadas = 0;
+    lectura = null;
+    PaddleRepository.recognizeWordsWithBoxes = async (cvs) => {
+      llamadas++;
+      return llamadas === 1
+        ? palabras(cvs, ["Braton Prime Barrel", "Forma Blueprint"], 1)
+        : palabras(cvs, ["Braton Prime Barrel", "Forma Blueprint"], 40);
+    };
+    reset();
+    await S.processRewards(video2, { width: W, height: H, scale: 1.5 });
+    assert.equal(llamadas, 2);
+    assert.equal(lectura.result.foundItems.length, 2);
+    assert.equal(lectura.result.tocaBorde, false);
+    assert.equal(lectura.usado.nombre, "fijo");
+  } finally {
+    S.abreRecompensas = orig.abre;
     PaddleRepository.recognizeWordsWithBoxes = orig.recognizeWordsWithBoxes;
     PaddleRepository.warmUp = orig.warmUp;
     aplicaMotor(MOTOR_CLASICO);

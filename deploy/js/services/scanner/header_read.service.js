@@ -5,6 +5,7 @@ import { tituloHaCambiado, FRANJA_CATEGORIA_VIDEO, FRANJA_BUSQUEDA_VIDEO, FRANJA
 import { pistasDelLog } from "../../utils/ganchos.js";
 import { analizaFranjaBusqueda } from "../../utils/inventory/busqueda_rejilla.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
+import { localizaBandaRecompensas } from "../../utils/vision/reward_band.js";
 
 let ultimaCabeceraIlegible = null;
 exposeGlobals({ ultimaCabeceraIlegible: () => ultimaCabeceraIlegible }, "services/scanner/header_read.service.js");
@@ -163,9 +164,17 @@ export async function leeCabeceraOCR(escaner, video, virtualCanvas, worker1, fra
         ultimaCabeceraIlegible = virtualCanvas.toDataURL("image/png");
         console.log("[SCAN] Cabecera ilegible guardada en globalThis.ultimaCabeceraIlegible");
     }
-    if (logAbiertas && VisionService.determineContext(headerText) === "UNKNOWN" && headerText.trim().length >= 6) {
-        console.log(`[SCAN] Recompensas por el log y la cabecera: "${headerText.trim().slice(0, 60)}"`);
-        return { headerText: "VOID FISSURE/REWARDS", pasadas, forzada: true };
+    if (logAbiertas && sinContexto()) {
+        const porCabecera = headerText.trim().length >= 6;
+        const ancho = video?.videoWidth || video?.width, alto = video?.videoHeight || video?.height;
+        const banda = !porCabecera && ancho > 0 && alto > 0
+            ? localizaBandaRecompensas(video, ancho, alto, escaner._rewardDetectCvs)
+            : null;
+        if (banda?.cvs) escaner._rewardDetectCvs = banda.cvs;
+        if (porCabecera || banda?.cardCount >= 1) {
+            console.log(`[SCAN] Recompensas por el log y la cabecera: "${headerText.trim().slice(0, 60)}"`);
+            return { headerText: "VOID FISSURE/REWARDS", pasadas, forzada: true };
+        }
     }
     return { headerText, pasadas };
 }

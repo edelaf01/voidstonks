@@ -147,20 +147,26 @@ test("las misiones salen ordenadas por reputación descendente", async () => {
   assert.deepEqual(m.map((x) => x.uName), ["Mucha", "Media", "Poca"]);
 });
 
-test("un fallo del worker devuelve lista vacía, no una excepción", async () => {
+test("un fallo del worker sin caché lanza error", async () => {
+  const errorReal = console.error;
+  console.error = () => {};
   ok = false;
-  assert.deepEqual(await misiones(), []);
-  ok = true;
+  try {
+    await assert.rejects(() => misiones(), /bounties 502/);
+  } finally {
+    ok = true;
+    console.error = errorReal;
+  }
 });
 
-test("una respuesta con forma inesperada tampoco revienta", async () => {
+test("una respuesta con forma inesperada sin caché lanza error", async () => {
   const errorReal = console.error;
   console.error = () => {};
   try {
     respuesta = null;
-    assert.deepEqual(await misiones(), []);
+    await assert.rejects(() => misiones(), TypeError);
     respuesta = { ws: "no es lista", tt: null, oracle: {} };
-    assert.deepEqual(await misiones(), []);
+    await assert.rejects(() => misiones(), TypeError);
   } finally {
     console.error = errorReal;
   }

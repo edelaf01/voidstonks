@@ -24,6 +24,7 @@ const bodyClasses = new Set();
 const tabButtons = ["relic", "bounties", "set", "orders"];
 
 globalThis.document = {
+  documentElement: { clientWidth: 400 },
   body: {
     classList: {
       contains: (cls) => bodyClasses.has(cls),
@@ -88,6 +89,7 @@ globalThis.switchTab = (tab) => {
 let switchedSubviews = [];
 globalThis.switchFarmsSubview = (subview) => {
   switchedSubviews.push(subview);
+  if (!storageThrows) storage.set("vs_farms_subview_v1", subview);
 };
 
 let fakeNow = 1000;
@@ -332,9 +334,19 @@ test("evento touchcancel cancela el gesto en curso", () => {
 test("en pestaña bounties el swipe recorre subvistas antes de cambiar de pestaña", () => {
   resetEnv();
   state.activeTab = "bounties";
-  storage.set("vs_farms_subview_v1", "bounties");
+  storage.set("vs_farms_subview_v1", "goals");
   const target = new StubElement();
 
+  fakeNow = 1000;
+  triggerTouchStart(target, 100, 100);
+  fakeNow = 1100;
+  triggerTouchEnd(20, 100);
+  assert.deepEqual(switchedSubviews, ["bounties"]);
+  assert.equal(switchedTabs.length, 0);
+
+  resetEnv();
+  state.activeTab = "bounties";
+  storage.set("vs_farms_subview_v1", "bounties");
   fakeNow = 1000;
   triggerTouchStart(target, 100, 100);
   fakeNow = 1100;
@@ -362,9 +374,10 @@ test("en pestaña bounties el swipe recorre subvistas antes de cambiar de pesta�
   assert.deepEqual(switchedTabs, ["set"]);
 });
 
-test("desde la pestaña siguiente navegando hacia bounties resetea la subvista a bounties", () => {
+test("desde la pestaña siguiente navegando hacia bounties recupera la subvista recordada", () => {
   resetEnv();
   state.activeTab = "set";
+  storage.set("vs_farms_subview_v1", "weapons");
   const target = new StubElement();
 
   fakeNow = 1000;
@@ -372,26 +385,33 @@ test("desde la pestaña siguiente navegando hacia bounties resetea la subvista a
   fakeNow = 1100;
   triggerTouchEnd(180, 100);
   assert.deepEqual(switchedTabs, ["bounties"]);
-  assert.deepEqual(switchedSubviews, ["bounties"]);
+  assert.deepEqual(switchedSubviews, ["weapons"]);
 });
 
-test("localStorage con valor desconocido cae por defecto en subvista bounties", () => {
+test("localStorage con valor desconocido usa la última subvista recordada", () => {
   resetEnv();
   state.activeTab = "bounties";
+  storage.set("vs_farms_subview_v1", "weapons");
+  const target = new StubElement();
+
+  fakeNow = 1000;
+  triggerTouchStart(target, 100, 100);
+  fakeNow = 1100;
+  triggerTouchEnd(20, 100);
+  assert.deepEqual(switchedSubviews, ["traders"]);
+
   storage.set("vs_farms_subview_v1", "valor_desconocido");
-  const target = new StubElement();
-
   fakeNow = 1000;
   triggerTouchStart(target, 100, 100);
   fakeNow = 1100;
-  triggerTouchEnd(20, 100);
-  assert.deepEqual(switchedSubviews, ["weapons"]);
+  triggerTouchEnd(180, 100);
+  assert.deepEqual(switchedSubviews, ["traders", "weapons"]);
 });
 
-test("localStorage con error de lectura no interrumpe el flujo y usa subvista inicial", () => {
+test("localStorage con error de lectura no interrumpe el flujo y usa la última subvista recordada", () => {
   resetEnv();
   state.activeTab = "bounties";
-  storageThrows = true;
+  storage.set("vs_farms_subview_v1", "bounties");
   const target = new StubElement();
 
   fakeNow = 1000;
@@ -399,4 +419,32 @@ test("localStorage con error de lectura no interrumpe el flujo y usa subvista in
   fakeNow = 1100;
   triggerTouchEnd(20, 100);
   assert.deepEqual(switchedSubviews, ["weapons"]);
+
+  storageThrows = true;
+  fakeNow = 1000;
+  triggerTouchStart(target, 100, 100);
+  fakeNow = 1100;
+  triggerTouchEnd(20, 100);
+  assert.deepEqual(switchedSubviews, ["weapons", "traders"]);
+});
+
+test("volver a bounties con clic tras deslizar a weapons no deja la subvista desfasada", () => {
+  resetEnv();
+  state.activeTab = "bounties";
+  storage.set("vs_farms_subview_v1", "bounties");
+  const target = new StubElement();
+
+  fakeNow = 1000;
+  triggerTouchStart(target, 100, 100);
+  fakeNow = 1100;
+  triggerTouchEnd(20, 100);
+  assert.deepEqual(switchedSubviews, ["weapons"]);
+
+  storage.set("vs_farms_subview_v1", "bounties");
+  fakeNow = 1000;
+  triggerTouchStart(target, 100, 100);
+  fakeNow = 1100;
+  triggerTouchEnd(20, 100);
+  assert.deepEqual(switchedSubviews, ["weapons", "weapons"]);
+  assert.equal(switchedTabs.length, 0);
 });

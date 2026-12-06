@@ -4,18 +4,17 @@ const MIN_DX = 72;
 const MAX_MS = 700;
 const RATIO = 1.7;
 const EDGE_PX = 24;
-const SUBVISTAS = ["bounties", "weapons", "traders"];
+const SUBVISTAS = ["goals", "bounties", "weapons", "traders"];
 const SUBVISTA_KEY = "vs_farms_subview_v1";
 const IGNORADO =
   'input, textarea, select, [contenteditable], [draggable="true"], .tabs, #tab-fan, #tab-fan-overlay, [role="dialog"], [aria-modal="true"], [role="slider"], canvas';
 const DRAWERS_ABIERTOS =
-  "#inventory-container.open, #best-missions-container.open, #cloud-sync-container.open, #ds-eelog.open";
+  "#inventory-container.open, #best-missions-container.open, #goals-panel-container.open, #cloud-sync-container.open, #ds-eelog.open";
 const MODALES =
   '.palette-veil, .tutorial-veil, #scan-success-modal, #grading-modal, #update-modal, #calibration-modal, #orokin-confirm-modal, #orokin-prompt-modal, #ds-permisos, .orders-modal-backdrop, [role="dialog"], [aria-modal="true"]';
 
 let inicio = null;
 let ultimaSubvista = null;
-let ultimaLeida = null;
 
 function pestanas() {
   return [...document.querySelectorAll('.tabs > .tab-btn[role="tab"]:not(.is-wip)')]
@@ -76,18 +75,14 @@ function leerSubvista() {
 
 function subvistaActual() {
   const leida = leerSubvista();
-  if (leida && leida !== ultimaLeida) {
-    ultimaLeida = leida;
-    ultimaSubvista = leida;
-  }
-  return SUBVISTAS.includes(ultimaSubvista) ? ultimaSubvista : leida || SUBVISTAS[0];
+  if (leida) ultimaSubvista = leida;
+  return SUBVISTAS.includes(ultimaSubvista) ? ultimaSubvista : SUBVISTAS[0];
 }
 
 function mover(dir) {
   const activa = state.activeTab;
   if (activa === "bounties") {
     const actual = subvistaActual();
-    ultimaSubvista = actual;
     const i = SUBVISTAS.indexOf(actual);
     const j = i + dir;
     if (j >= 0 && j < SUBVISTAS.length) {

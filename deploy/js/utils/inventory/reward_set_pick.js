@@ -13,10 +13,15 @@ export function setHelpOf(part, deps) {
   const falta = (p, extra = 0) =>
     ((primeInventory[p] || 0) + extra) < (getRequiredCount(setName, p) || 1);
 
-  if (!falta(part)) return null;
+  if (falta(part)) {
+    const left = parts.filter((p) => falta(p, p === part ? 1 : 0)).length;
+    return { set: setName, left, total: parts.length };
+  }
 
-  const left = parts.filter((p) => falta(p, p === part ? 1 : 0)).length;
-  return { set: setName, left, total: parts.length };
+  const req = (p) => getRequiredCount(setName, p) || 1;
+  const meta = Math.min(...parts.map((p) => Math.floor((primeInventory[p] || 0) / req(p)))) + 1;
+  const cierra = parts.every((p) => (primeInventory[p] || 0) + (p === part ? 1 : 0) >= req(p) * meta);
+  return cierra ? { set: setName, left: 0, total: parts.length } : null;
 }
 
 // fewest left wins, ties go to the smallest set because it closes first

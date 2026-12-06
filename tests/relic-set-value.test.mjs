@@ -148,3 +148,31 @@ test("pickSetToTrack: si el set que sigues no sale, se cambia al que toca", () =
   const v = relicSetValue([drop("Nidus Prime Systems", RARE)], deps({}));
   assert.equal(pickSetToTrack(v, "Gara Prime"), "Nidus Prime");
 });
+
+test("runs: las caídas de una reliquia se excluyen, así que la probabilidad de la run es la suma", () => {
+  const INTACT = { rare: 0.02, uncommon: 0.22, common: 0.76 };
+  const r = relicSetValue([
+    drop("Nidus Prime Systems", COMMON),
+    drop("Nidus Prime Chassis", COMMON),
+    drop("Gara Prime Chassis", COMMON),
+  ], { ...deps({}), dropChances: INTACT, squadSize: 1 });
+  assert.ok(Math.abs(r.runs - 1 / 0.76) < 1e-9, `${r.runs} ≈ 1.32`);
+});
+
+test("runs: con piezas que piden dos copias, lo que falta se cuenta en unidades", () => {
+  const sets = { "Bo Prime": ["Bo Prime Blueprint", "Bo Prime Handle", "Bo Prime Ornament"] };
+  const getRequiredCount = (set, part) => (part === "Bo Prime Ornament" ? 2 : 1);
+  const r = relicSetValue([drop("Bo Prime Ornament", COMMON)], {
+    ...deps({ "Bo Prime Blueprint": 1, "Bo Prime Handle": 1 }), setsDatabase: sets, getRequiredCount,
+  });
+  assert.equal(r.missing[0].setMissing, 2, "una caída deja el set a una de cerrar, no lo cierra");
+  assert.equal(r.missing[0].setTotal, 4);
+});
+
+test("runs: con el set ya completo, una pieza solo cuenta si cierra la segunda copia", () => {
+  const owned = Object.fromEntries(SETS["Nidus Prime"].map((p) => [p, 1]));
+  const cierra = relicSetValue([drop("Nidus Prime Systems", COMMON)], deps({ ...owned, "Nidus Prime Blueprint": 2, "Nidus Prime Neuroptics": 2, "Nidus Prime Chassis": 2 }));
+  assert.equal(cierra.missing[0].setMissing, 1);
+  const noCierra = relicSetValue([drop("Nidus Prime Systems", COMMON)], deps(owned));
+  assert.deepEqual(noCierra.missing, []);
+});

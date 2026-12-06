@@ -22,6 +22,7 @@ export const DEFAULT_VISION_SETTINGS = Object.freeze({
   brightness: 0,
   gamma: 1.0,
   ocrLang: "eng",
+  gameLang: "auto",
   showROI: true,
   medianBlur: 9,
   sharpen: 1,

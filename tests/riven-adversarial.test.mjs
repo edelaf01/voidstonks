@@ -16,6 +16,7 @@ globalThis.fetch = async (url) => {
 const { state } = await import("../deploy/js/state.js");
 const { calculateAdvancedPredictivePrice, calculateHybridTiers } =
   await import("../deploy/js/utils/rivens/riven_logic.js");
+const { isStatAllowedForWeaponType } = await import("../deploy/js/utils/rivens/riven_weights.js");
 state.currentLang = "es";
 
 const API_CACHE = path.resolve(__dirname, "../scripts-actu/ML-rivenvaluation/cache_datos_api.json");
@@ -121,10 +122,13 @@ test("una negativa KILLER vale menos que una inocua", () => {
     const orden = Object.entries(dw).map(([k, v]) => [k, parseFloat(v)])
       .filter(([, v]) => Number.isFinite(v)).sort((a, b) => b[1] - a[1]);
     if (orden.length < 8) continue;
-    const base = [S("Critical Chance", 120), S("Critical Damage", 90), S("Multishot", 80)];
+    const tipo = tipoDe.get(nombre.toLowerCase()) || "Rifle";
+    const valida = (k) => isStatAllowedForWeaponType(k, tipo);
+    const tercera = valida("Multishot") ? "Multishot" : "Base Damage / Melee Damage";
+    const base = [S("Critical Chance", 120), S("Critical Damage", 90), S(tercera, 80)];
     const usados = new Set(base.map(s => s.name.toLowerCase()));
-    const killer = orden.find(([k, v]) => v >= 0.8 && !usados.has(k.toLowerCase()));
-    const inocua = orden.slice().reverse().find(([k]) => !usados.has(k.toLowerCase()));
+    const killer = orden.find(([k, v]) => v >= 0.8 && !usados.has(k.toLowerCase()) && valida(k));
+    const inocua = orden.slice().reverse().find(([k]) => !usados.has(k.toLowerCase()) && valida(k));
     if (!killer || !inocua || killer[0] === inocua[0]) continue;
     evaluadas++;
     const conKiller = tasar(nombre, [...base, S(killer[0], 60, false)]).estimatedValue;

@@ -89,3 +89,8 @@ test("mergeRelicCounts: una reliquia vista sin cantidad (null) conserva la que h
   const out = mergeRelicCounts([{ name: "Neo G4", count: 28 }], new Map([["Neo G4", null], ["Neo G6", null]]));
   assert.deepEqual(out, [{ name: "Neo G4", count: 28 }, { name: "Neo G6", count: 1 }]);
 });
+
+test("count 0 cuenta como cero, no como una copia", () => {
+  state.inventory = [{ name: "Axi G1", count: 0 }, { name: "Axi G1", count: 2 }];
+  assert.deepEqual(getRelicCounts(), { "Axi G1": 2 });
+});

@@ -755,10 +755,10 @@ async function cabeceraConRotulo({ invertido = false, filaCambiada = false } = {
   return { videoWidth: W, videoHeight: H, width: W, height: H, data };
 }
 
-async function lecturasDeCabecera({ haceMs, frame2 }) {
+async function lecturasDeCabecera({ haceMs, frame2, ctxLatch }) {
   const { OCRRepository } = await import("../deploy/js/repositories/ocr.repository.js");
   const { regionLuma } = await import("../deploy/js/utils/vision/frame_hash.js");
-  const { FRANJA_TITULO_VIDEO } = await import("../deploy/js/utils/vision/context_latch.js");
+  const { FRANJA_TITULO_VIDEO, INITIAL_LATCH } = await import("../deploy/js/utils/vision/context_latch.js");
   const { FakeCanvas } = await import("./_helpers/fake-canvas.mjs");
   let lecturas = 0;
   const orig = { workers: OCRRepository.workers, ruta: S.routeFrameAction };
@@ -768,7 +768,8 @@ async function lecturasDeCabecera({ haceMs, frame2 }) {
   const lienzo = new FakeCanvas(16, 9);
   const base = await cabeceraConRotulo();
   Object.assign(S, { isScanning: true, detectionLocked: false, lastHeaderText: "INVENTORY/SELL", lastHeaderOcrTime: Date.now() - haceMs,
-    lastHeaderHash: regionLuma(base, FRANJA_TITULO_VIDEO), _headerEstable: 0, _headerCtxPrevio: "INVENTORY", latchedContext: "INVENTORY" });
+    lastHeaderHash: regionLuma(base, FRANJA_TITULO_VIDEO), _headerEstable: 0, _headerCtxPrevio: "INVENTORY", latchedContext: "INVENTORY",
+    ctxLatch: ctxLatch || { ...INITIAL_LATCH, latched: "INVENTORY" } });
   try {
     await S.processFrame(frame2, lienzo);
     return lecturas;
@@ -780,6 +781,18 @@ async function lecturasDeCabecera({ haceMs, frame2 }) {
 test("con el rótulo quieto la cabecera vale 10 s aunque el resto del recorte cambie", async () => {
   const lecturas = await lecturasDeCabecera({ haceMs: 5000, frame2: await cabeceraConRotulo({ filaCambiada: true }) });
   assert.equal(lecturas, 0);
+});
+
+test("con ctxLatch pendiente o soltando no se usa la caché de cabecera; estable sí", async () => {
+  const { INITIAL_LATCH } = await import("../deploy/js/utils/vision/context_latch.js");
+  const quieto = await cabeceraConRotulo({ filaCambiada: true });
+  assert.equal(await lecturasDeCabecera({ haceMs: 5000, frame2: quieto, ctxLatch: { ...INITIAL_LATCH, latched: "INVENTORY" } }), 0);
+  FirmasTitulo._clave = null;
+  FirmasTitulo._catalogo = null;
+  assert.equal(await lecturasDeCabecera({ haceMs: 5000, frame2: quieto, ctxLatch: { ...INITIAL_LATCH, latched: "INVENTORY", pending: "REWARD", pendingCount: 1 } }), 1);
+  FirmasTitulo._clave = null;
+  FirmasTitulo._catalogo = null;
+  assert.equal(await lecturasDeCabecera({ haceMs: 5000, frame2: quieto, ctxLatch: { ...INITIAL_LATCH, latched: "INVENTORY", unknownCount: 1 } }), 1);
 });
 
 test("si cambia el rótulo se relee aunque no hayan pasado 2,5 s", async () => {
@@ -1798,7 +1811,7 @@ test("la sonda del squad solo corre dentro de misión según el EE.log", async (
 test("con las recompensas abiertas en el log la cabecera de UNKNOWN se relee aunque la caché no haya vencido", async () => {
   const { OCRRepository } = await import("../deploy/js/repositories/ocr.repository.js");
   const { regionLuma } = await import("../deploy/js/utils/vision/frame_hash.js");
-  const { FRANJA_TITULO_VIDEO } = await import("../deploy/js/utils/vision/context_latch.js");
+  const { FRANJA_TITULO_VIDEO, INITIAL_LATCH } = await import("../deploy/js/utils/vision/context_latch.js");
   const { FakeCanvas } = await import("./_helpers/fake-canvas.mjs");
   const { VisionService } = await import("../deploy/js/services/scanner/vision.service.js");
   const { pistasDelLog } = await import("../deploy/js/utils/ganchos.js");
@@ -1819,6 +1832,7 @@ test("con las recompensas abiertas en el log la cabecera de UNKNOWN se relee aun
     isScanning: true, detectionLocked: false, lastHeaderText: "CE TOED ARN",
     lastHeaderOcrTime: Date.now() - 100, lastHeaderHash: regionLuma(base, FRANJA_TITULO_VIDEO),
     _headerEstable: 3, _headerCtxPrevio: latchedContext, latchedContext,
+    ctxLatch: { ...INITIAL_LATCH, latched: latchedContext },
     _franjaTickAnterior: regionLuma(base, FRANJA_TITULO_VIDEO)
   });
 
@@ -2756,12 +2770,11 @@ test("con el escáner parado, una cabecera de kiosko no evita el ritmo de 3000",
 
 async function paginaDelKiosko(lote, qty) {
   const M = await import("../deploy/js/services/scanner/ocr_engine.service.js");
-  const { OCRService: Ocr } = await import("../deploy/js/services/scanner/ocr.service.js?v=264");
-  const { OCRService: OcrBadge } = await import("../deploy/js/services/scanner/ocr.service.js");
+  const { OCRService: Ocr } = await import("../deploy/js/services/scanner/ocr.service.js");
   const { VisionService } = await import("../deploy/js/services/scanner/vision.service.js");
   const origRelicMatch = Ocr.getRelicMatch;
   const origItemMatch = Ocr.getValidItemMatch;
-  const origExtractCellQuantity = OcrBadge.extractCellQuantity;
+  const origExtractCellQuantity = Ocr.extractCellQuantity;
   const origExtractBadgeByColor = VisionService.extractBadgeByColor;
   const origExtractBadgeBright = VisionService.extractBadgeBright;
   Ocr.getRelicMatch = () => null;
@@ -2769,7 +2782,7 @@ async function paginaDelKiosko(lote, qty) {
     const t = ws.join(" ");
     return t.includes("VADARYA") ? { originalName: "Vadarya Prime Receiver" } : t.includes("NIKANA") ? { originalName: "Nikana Prime Blade" } : null;
   };
-  OcrBadge.extractCellQuantity = async () => ({ qty, raw: String(qty) });
+  Ocr.extractCellQuantity = async () => ({ qty, raw: String(qty) });
   VisionService.extractBadgeByColor = () => null;
   VisionService.extractBadgeBright = () => null;
   try {
@@ -2777,7 +2790,7 @@ async function paginaDelKiosko(lote, qty) {
   } finally {
     Ocr.getRelicMatch = origRelicMatch;
     Ocr.getValidItemMatch = origItemMatch;
-    OcrBadge.extractCellQuantity = origExtractCellQuantity;
+    Ocr.extractCellQuantity = origExtractCellQuantity;
     VisionService.extractBadgeByColor = origExtractBadgeByColor;
     VisionService.extractBadgeBright = origExtractBadgeBright;
   }
@@ -2958,4 +2971,76 @@ test("si un scroll cambia la captura mientras se lee la búsqueda, se respeta la
     assert.equal(encoladas.length, 0);
     assert.equal(S.autoScrollStableTimer, "otra");
   });
+});
+
+test("abreRecompensas sale pronto con token prohibido sin marcar recompensa prime ni grabar ni mutar ítems", async () => {
+  const { RelicScreenService } = await import("../deploy/js/services/scanner/relic_screen.service.js");
+  const { DebugRecorder } = await import("../deploy/js/services/scanner/debug_recorder.service.js");
+  const { ScannerModal } = await import("../deploy/js/ui.components/ui_scanner_modal.js");
+  const orig = {
+    record: DebugRecorder.record,
+    open: ScannerModal.open,
+    locked: S.detectionLocked,
+    leida: S._recompensaLeida,
+    enMision: S._recompensasEnMision,
+    sinResultado: S.lastRewardNoResult,
+  };
+  let grabados = 0, abiertos = 0;
+  DebugRecorder.record = () => { grabados++; };
+  ScannerModal.open = () => { abiertos++; };
+  RelicScreenService.reset();
+  S.detectionLocked = false;
+  S._recompensaLeida = false;
+  S._recompensasEnMision = false;
+  const item = { name: "Braton Prime Barrel", owned: 1, crafted: false, xPos: 100 };
+  const frame = { toDataURL: () => "data:image/jpeg;base64," };
+  const dims = { width: 1280, height: 720, scale: 1 };
+  try {
+    S.abreRecompensas(frame, dims, {
+      result: { rawOcr: "MISSION COMPLETE Braton Prime Barrel", namesRaw: "", foundItems: [item], ocrCanvas: { width: 200 }, namesCanvas: null },
+      usado: null,
+      bandHash: "h1",
+      primerRecorte: "fijo",
+      cabecera: "VOID FISSURE/REWARDS",
+    });
+    assert.equal(RelicScreenService.huboRecompensaPrime, false);
+    assert.equal(grabados, 0);
+    assert.equal(abiertos, 0);
+    assert.equal(item.xPos, 100);
+    assert.equal(S.detectionLocked, false);
+
+    S.abreRecompensas(frame, dims, {
+      result: { rawOcr: "Braton Prime Barrel", namesRaw: "", foundItems: [item], ocrCanvas: { width: 200 }, namesCanvas: null },
+      usado: null,
+      bandHash: "h1",
+      primerRecorte: "fijo",
+      cabecera: "VOID FISSURE/REWARDS",
+    });
+    assert.equal(grabados, 1);
+    assert.equal(abiertos, 1);
+    assert.equal(S.detectionLocked, true);
+    assert.notEqual(item.xPos, 100);
+  } finally {
+    DebugRecorder.record = orig.record;
+    ScannerModal.open = orig.open;
+    S.detectionLocked = orig.locked;
+    S._recompensaLeida = orig.leida;
+    S._recompensasEnMision = orig.enMision;
+    S.lastRewardNoResult = orig.sinResultado;
+    RelicScreenService.reset();
+  }
+});
+
+test("releaseFrames cancela autoScrollStableTimer y lo deja a null", async () => {
+  let disparo = false;
+  S.autoScrollStableTimer = setTimeout(() => { disparo = true; }, 20);
+  try {
+    S.releaseFrames();
+    assert.equal(S.autoScrollStableTimer, null);
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(disparo, false);
+  } finally {
+    if (S.autoScrollStableTimer) clearTimeout(S.autoScrollStableTimer);
+    S.autoScrollStableTimer = null;
+  }
 });

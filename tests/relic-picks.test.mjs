@@ -219,3 +219,21 @@ test("Lith A8 con Akarius a falta del receptor: radiante aunque traiga comunes d
   assert.equal(mejorRefinamiento(por((v) => 1 / v.runs)), "Intact", "cualquier pieza que falte: mandan las comunes");
   assert.equal(mejorRefinamiento(por((v) => progresoDe(v.missing))), "Rad");
 });
+
+test("la probabilidad de cerrar suma las piezas que cierran porque en una run solo cae una", () => {
+  const inv = { "Gara Prime Blueprint": 1, "Gara Prime Chassis": 1, "Nidus Prime Blueprint": 1 };
+  const db = { "Lith DOS": [{ name: "Gara Prime Neuroptics", chance: 25.33 }, { name: "Nidus Prime Neuroptics", chance: 25.33 }] };
+  const r = rankRelicPicks({ ...base(inv), relicsDatabase: db, squadSize: 2, relicCounts: { "Lith DOS": 1 } });
+  assert.ok(Math.abs(r[0].closeOdds - (1 - (1 - 2 * 0.5 / 3) ** 2)) < 1e-9);
+});
+
+test("una fisura de Camino de Acero no deja la reliquia lista", () => {
+  const r = rankRelicPicks({ ...base({}, [{ ...fisura("Lith"), isSP: true }]), relicCounts: { "Lith TRIPLE": 1 } });
+  assert.equal(r[0].ready, false);
+});
+
+test("a igualdad de todo, desempata el nombre de la reliquia", () => {
+  const db = { "Lith B": relicsDatabase["Meso UNA"], "Lith A": relicsDatabase["Meso UNA"] };
+  const r = rankRelicPicks({ ...base(), relicsDatabase: db, relicCounts: { "Lith B": 1, "Lith A": 1 } });
+  assert.deepEqual(r.map((p) => p.relic), ["Lith A", "Lith B"]);
+});

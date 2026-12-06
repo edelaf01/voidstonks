@@ -9,7 +9,7 @@ import { TEXTS, DROP_CHANCES } from "../config.js";
 import { warmupPrices } from "../services/inventory/inventory.service.js";
 import { ScannerService } from "../services/scanner/scanner.service.js";
 import { VisionService } from "../services/scanner/vision.service.js";
-import { OCRService } from "../services/scanner/ocr.service.js?v=264";
+import { OCRService } from "../services/scanner/ocr.service.js";
 import { ScannerModal } from "../ui.components/ui_scanner_modal.js";
 import "../ui.components/ui_squad_run.js";
 import { ScannerHUD, renderOcrEngine } from "../ui.components/ui_scanner_hud.js";

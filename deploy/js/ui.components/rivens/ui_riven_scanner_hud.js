@@ -4,8 +4,8 @@ import { escapeHTML } from "../ui_components.js";
 import { consejoCicloHtml, combinarOverlay, combinarCartaHtml, objetivoDelArma, objetivoFusionHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
 import { objetivoFusion, fijaObjetivoFusion } from "../../utils/rivens/riven_objetivo_fusion.js";
 import { claveStat, tipoDeArma, esFusionado } from "../../utils/rivens/riven_cycling.js";
-import { pesoDeFusionado } from "../../services/rivens/riven_weights.service.js";
-import { rotuloBanda } from "../../utils/rivens/riven_tooltips.js";
+import { pesoDeFusionado } from "../../utils/rivens/riven_weights.js";
+import { rotuloBanda, rotuloConfianza } from "../../utils/rivens/riven_tooltips.js";
 import { statsBuscadosDelArma } from "../../services/rivens/riven_appraisal.service.js";
 import { avisa, escucha } from "../../utils/ganchos.js";
 import { rivenFingerprint } from "../../utils/rivens/riven_naming.js";
@@ -349,6 +349,7 @@ export const RivenScannerHUD = {
         let metricsHtml = "";
         const espejo = { arma: riven.weaponName };
         let _bq = tasacion ? tasacion.mlBand : null;
+        let _tr = tasacion ? (tasacion.tasacion || tasacion.appraisal?.prediction?.tasacion || null) : null;
         let _g = tasacion ? tasacion.grade : null;
 
         if (appraisal) {
@@ -363,29 +364,30 @@ export const RivenScannerHUD = {
                     const ML = await import("../../utils/rivens/riven_ml.js");
                     const itemAttributes = appraisal?.itemAttributes || [];
                     const _w = meta || { name: riven.weaponName };
-                    _bq = await ML.predictRivenMLBand(_w, itemAttributes, meta, riven.rolls || 0, appraisal?.prediction?.adjustedScore);
-                    prediction.mlEstimate = _bq.p50;
+                    _tr = await ML.tasarRiven(_w, itemAttributes, meta, riven.rolls || 0, appraisal?.prediction?.adjustedScore);
+                    _bq = _tr.banda;
+                    prediction.mlEstimate = _tr.precio;
                     prediction.mlBand = _bq;
+                    prediction.tasacion = _tr;
                     _g = await ML.gradeRiven(riven.weaponName, riven.stats);
                 } catch (e) { console.warn("[ML hud] error:", e); }
             }
 
-            const _vp = _bq && _bq.p50 > 0
-                ? { valor: _bq.p50, min: _bq.p25, max: _bq.p95 }
+            const _vp = _tr && _tr.precio > 0
+                ? { valor: _tr.precio, min: _tr.horquilla[0], max: _tr.horquilla[1] }
                 : { valor: prediction.estimatedValue, min: prediction.suggestedMin, max: prediction.suggestedMax };
             Object.assign(espejo, _vp);
 
-            if (_bq) {
-                const _warn = _bq.confianza === "baja" ? " !" : "";
-                const _mlTitle = (isEs
-                    ? `${rotuloBanda(_bq.fuente, true).largo}: venta rápida ~${_bq.p25}p · precio justo ~${_bq.p50}p · godroll ~${_bq.p95}p`
-                    : `${rotuloBanda(_bq.fuente, false).largo}: quick sale ~${_bq.p25}p · fair price ~${_bq.p50}p · godroll ~${_bq.p95}p`)
-                    + (_bq.aviso ? ` · ${AVISO_BANDA[_bq.aviso][isEs ? "es" : "en"]}` : "");
+            if (_tr) {
+                const [_lo, _hi] = _tr.horquilla;
+                const _warn = _tr.confianza === "baja" ? " !" : "";
+                const _aviso = _bq?.aviso && AVISO_BANDA[_bq.aviso] ? ` · ${AVISO_BANDA[_bq.aviso][isEs ? "es" : "en"]}` : "";
+                const _mlTitle = `${rotuloBanda(_tr.fuente, isEs).largo}: ~${_tr.precio} (${_lo}–${_hi}) · ${rotuloConfianza(_tr.confianza, _tr.n, _tr.fecha, isEs)}${_aviso}`;
                 mlChip = `
                     <div class="hud-chip ml" title="${_mlTitle}">
-                        <span>${rotuloBanda(_bq.fuente, isEs).corto}${_warn}</span>
-                        <strong>~${_bq.p50}${PLAT}</strong>
-                        <em>(${_bq.p25}–${_bq.p95})</em>
+                        <span>${rotuloBanda(_tr.fuente, isEs).corto}${_warn}</span>
+                        <strong>~${_tr.precio}${PLAT}</strong>
+                        <em>(${_lo}–${_hi})</em>
                     </div>
                 `;
             }
@@ -421,7 +423,7 @@ export const RivenScannerHUD = {
 
         if (!tasacion) {
             const huella = this._huella(riven, null);
-            this._tasacionCache = { huella, card: riven, appraisal, mlBand: _bq, grade: _g };
+            this._tasacionCache = { huella, card: riven, appraisal, mlBand: _bq, tasacion: _tr, grade: _g };
             this.lastTasadoHuella = huella;
             this.lastTasadoEn = Date.now();
         }

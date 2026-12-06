@@ -442,7 +442,7 @@ test("onCero de piezas pone a 0, limpia la sesión y deshace", async (t) => {
     assert.ok(toast().innerHTML.includes("Akbronco Prime Link"));
     const deshacer = toast().children.at(-1);
     assert.equal(deshacer.textContent, "UNDO");
-    deshacer.onclick();
+    deshacer.onclick({ stopPropagation() {} });
     assert.equal(state.primeInventory["Akbronco Prime Link"], 4);
     assert.equal(state.primeInventory["Akbronco Prime Blueprint"], 2);
   });
@@ -463,7 +463,7 @@ test("onCero de reliquias las quita, limpia la sesión y deshace con su nombre",
     assert.ok(toast().innerHTML.includes("Search &quot;axi&quot;"));
     assert.ok(toast().innerHTML.includes("Axi A1 Relic"));
     assert.ok(toast().innerHTML.includes("Axi B2 Relic"));
-    toast().children.at(-1).onclick();
+    toast().children.at(-1).onclick({ stopPropagation() {} });
     assert.equal(cuenta("Axi A1 Relic"), 2);
     assert.equal(cuenta("Axi B2 Relic"), 3);
     assert.equal(cuenta("Lith C3 Relic"), 5);

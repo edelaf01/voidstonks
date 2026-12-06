@@ -34,6 +34,7 @@ export function inventarioCambiado() {
   renderInventory();
   renderPrimeInventory();
   globalThis.scheduleFarmRoutesRefresh?.();
+  globalThis.scheduleGoalsRefresh?.();
 }
 
 export function clearInventory() {
@@ -240,6 +241,7 @@ export function modifyInv(name, amount) {
   renderRelicInvCounter();
   showToast(qtyToast(name, amount));
   globalThis.scheduleFarmRoutesRefresh?.();
+  globalThis.scheduleGoalsRefresh?.();
 
   const safeNameHtml = escapeHTML(name);
   const row = document.querySelector(`.inv-row[data-relic="${safeNameHtml}"]`);
@@ -300,6 +302,7 @@ export function addCurrentToInv() {
   updateInventoryCount(state.selectedRelic, 1);
   saveAppState();
   globalThis.scheduleFarmRoutesRefresh?.();
+  globalThis.scheduleGoalsRefresh?.();
 
   const msg =
     state.currentLang === "es"

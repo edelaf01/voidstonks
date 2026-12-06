@@ -1,4 +1,5 @@
 import { groupWordCells } from "./squad_panel.js";
+import { sinAcentos } from "./ocr_words.js";
 
 export const RELIC_GRID_CROP = Object.freeze({ x: 0.03, y: 0.17, w: 0.57, h: 0.76 });
 export const RELIC_TITLE_CROP = Object.freeze({ x: 0.46, y: 0.225, w: 0.31, h: 0.055 });
@@ -7,7 +8,7 @@ export const RELIC_ERA_CROP = Object.freeze({ x: 0.045, y: 0.095, w: 0.13, h: 0.
 const ERAS_DEL_ROTULO = [["REQUIEM", "Requiem"], ["LITH", "Lith"], ["MESO", "Meso"], ["NEO", "Neo"], ["AXI", "Axi"]];
 
 export function eraDelRotulo(texto) {
-  const letras = String(texto || "").toUpperCase().replace(/0/g, "O").replace(/[^A-Z]/g, "");
+  const letras = sinAcentos(texto).toUpperCase().replace(/0/g, "O").replace(/[^A-Z]/g, "");
   const era = ERAS_DEL_ROTULO.find(([clave]) => letras.includes(clave));
   if (era) return era[1];
   return /^(ALL|TODAS?|TODOS?)$/.test(letras) ? "ALL" : null;
@@ -17,7 +18,8 @@ export function reliquiaDelTitulo(texto, matchRelic) {
   const t = String(texto || "");
   const fin = t.search(/POSS?IBLE|REWARDS|RECOMPENSAS|POSIBLES/i);
   if (fin < 0 || typeof matchRelic !== "function") return null;
-  return matchRelic(t.slice(0, fin).split(/\s+/).filter(Boolean)) || null;
+  if (fin > 0) return matchRelic(t.slice(0, fin).split(/\s+/).filter(Boolean)) || null;
+  return matchRelic(t.replace(/POSS?IBLES?|REWARDS|RECOMPENSAS|RELIQUIA|DE\b/gi, " ").split(/\s+/).filter(Boolean)) || null;
 }
 
 const COUNT = /^[xX×*]\s*(\d{1,3})$/;

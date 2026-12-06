@@ -49,6 +49,7 @@ class FakeElement {
       this.parentElement.removeChild(this);
     }
   }
+  addEventListener() {}
   querySelector(sel) {
     if (sel === ".toast-close") {
       if (!this._closeBtn) {

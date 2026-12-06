@@ -109,6 +109,7 @@ export const TradeService = {
         this._dialogoHash = null;
         this._confirmada = null;
         this._clave = "";
+        this._mesaT = 0;
         this.ultimo = null;
         this.onUpdate?.(null);
     },
