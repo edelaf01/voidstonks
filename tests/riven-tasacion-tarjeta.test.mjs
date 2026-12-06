@@ -569,7 +569,7 @@ test("buildAppraisalWarningsHtml genera avisos segun combo deseabilidad y umbral
     const avisoConNeg = buildAppraisalWarningsHtml({
       appraisal: {}, desirabilityMultiplier: 0.3, stats: [{ value: -50 }], priceCalculated: 200, isEs: true,
     });
-    assert.equal(avisoConNeg.includes("Penalización por Stats no deseados"), true);
+    assert.equal(avisoConNeg.includes("Penalización fuerte: stats poco buscados"), true);
 
     const avisoMeta = buildAppraisalWarningsHtml({
       appraisal: {}, desirabilityMultiplier: 0.9, stats: [], priceCalculated: 200, isEs: true,

@@ -18,7 +18,7 @@ import {
   pesosFinosDeArma,
   statsSinDatoPropio,
   isStatAllowedForWeaponType,
-} from "../../services/rivens/riven_weights.service.js";
+} from "../../utils/rivens/riven_weights.js";
 import { renderCuriosidadesArma } from "./ui_riven_curiosidades.js";
 import { tipoDeArma, claveStat, esFusionado } from "../../utils/rivens/riven_cycling.js";
 

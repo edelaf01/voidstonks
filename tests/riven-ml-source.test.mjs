@@ -225,10 +225,10 @@ test("renderMlChip muestra el rótulo según la fuente y el idioma", () => {
   assert.ok(elem.innerHTML.startsWith("DE 10 wk:"));
 
   renderMlChip(estCard, null, bandCurva, true);
-  assert.ok(elem.innerHTML.startsWith("IA:"));
+  assert.ok(elem.innerHTML.startsWith("Estimación:"));
 
   renderMlChip(estCard, null, bandCurva, false);
-  assert.ok(elem.innerHTML.startsWith("AI:"));
+  assert.ok(elem.innerHTML.startsWith("Estimate:"));
 });
 
 test("sin prima_de10 en el modelo la tasación no cambia", async () => {

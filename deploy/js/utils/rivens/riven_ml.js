@@ -2,7 +2,7 @@ import { classifyWeaponMarket, esNegativaBrick } from "./riven_logic.js";
 import { state } from "../../state.js";
 import { RIVEN_DISPOSITION } from "../../config.js";
 import { tipoDeArma, claveStat, esFusionado } from "./riven_cycling.js";
-import { pesoDeFusionado, pesosFinosDeArma } from "../../services/rivens/riven_weights.service.js";
+import { pesoDeFusionado, pesosFinosDeArma } from "./riven_weights.js";
 import { cargarNivelTirada, cargarDe10, atributosAWfm, residuosTirada, precisionNivel, nivelPorMape, registroSinWfm, nombreArma, filaDe10, nivelSinWfm, poblacionTirada, percentilTirada, tiradaDe, preciosDe10, primaDe10, pesoMezcla, filaConNivelModelo, POP_FIABLE } from "./riven_nivel.js";
 
 let _ml = null;
@@ -414,4 +414,210 @@ export async function predictRivenMLBand(weapon, itemAttributes, weaponData = nu
 export async function predictRivenMLPrice(weapon, itemAttributes, weaponData = null, rerolls = 0) {
   const band = await predictRivenMLBand(weapon, itemAttributes, weaponData, rerolls);
   return band.p50;
+}
+
+let _comp = null;
+const LN51 = Math.log(51);
+const BAJAR_CONFIANZA = { alta: "media", media: "baja", baja: "baja" };
+
+function _indexStats(stats) {
+  const statIdx = new Map();
+  const multIdx = new Set();
+  for (let i = 0; i < stats.length; i++) {
+    const s = stats[i];
+    statIdx.set(s, i);
+    if (atributosAWfm([{ name: s, value: 0, isPositive: true }], 0).positivos[0]?.[1] === 1) {
+      multIdx.add(i);
+    }
+  }
+  return { statIdx, multIdx };
+}
+
+function _unpackComparables(d) {
+  if (!d) return null;
+  if (d.version === 2) {
+    if (!Array.isArray(d.s) || !Array.isArray(d.w) || !Array.isArray(d.c) || !Array.isArray(d.p)) return null;
+    const stats = d.s;
+    const { statIdx, multIdx } = _indexStats(stats);
+    const ns = stats.length;
+    const mc = new Int32Array(2 * ns);
+    const armas = {};
+    let row = 0;
+    let rpos = 0;
+    let ei = 0;
+    let eVal = 0;
+    let eLeft = 0;
+    for (let wi = 0; wi < d.w.length; wi++) {
+      const ref = {};
+      const rEnd = rpos + d.rk[wi];
+      for (; rpos < rEnd; rpos++) {
+        ref[String(d.ri[rpos])] = d.rv[rpos];
+      }
+      const count = d.k[wi];
+      const filas = new Array(count);
+      for (let j = 0; j < count; j++, row++) {
+        if (eLeft === 0) {
+          eVal = d.e[ei++];
+          eLeft = d.e[ei++];
+        }
+        eLeft--;
+        const pos = d.c[d.g[row]];
+        const neg = d.n[row];
+        const attrs = new Array((pos.length + (neg ? 1 : 0)) * 2);
+        let ai = 0;
+        for (let pi = 0; pi < pos.length; pi++) {
+          const idx = pos[pi];
+          const raw = d.m[idx][mc[idx]++];
+          attrs[ai++] = idx;
+          attrs[ai++] = raw == null ? null : (multIdx.has(idx) ? raw : raw / 10);
+        }
+        if (neg) {
+          const idx = neg - 1;
+          const bucket = ns + idx;
+          const raw = d.m[bucket][mc[bucket]++];
+          attrs[ai++] = -neg;
+          attrs[ai++] = raw == null ? null : (multIdx.has(idx) ? raw : raw / 10);
+        }
+        filas[j] = [d.p[row], d.t[row], eVal, attrs];
+      }
+      armas[d.w[wi]] = { ref, filas };
+    }
+    return { version: d.version, fecha_datos: d.f, stats, armas, statIdx, multIdx };
+  }
+  if (!Array.isArray(d.stats) || !d.armas) return null;
+  return { ...d, ..._indexStats(d.stats) };
+}
+
+export function loadComparables() {
+  if (!_comp) {
+    _comp = fetch("assets/ml/comparables.json")
+      .then(r => (r.ok ? r.json() : null))
+      .then(_unpackComparables)
+      .catch(() => null);
+  }
+  return _comp;
+}
+
+export async function comparablesRiven(weaponName, itemAttributes, weaponData = null, rerolls = 0) {
+  const comp = await loadComparables();
+  if (!comp) return null;
+  const arma = _byWeapon(comp.armas, weaponName);
+  if (!arma || !Array.isArray(arma.filas) || arma.filas.length < 5) return null;
+  const t = (weaponData && weaponData.t) || state.weaponMap?.[weaponName]?.t;
+  const { positivos, negativo } = atributosAWfm(itemAttributes, tipoDeArma(t));
+  const ref = arma.ref || {};
+  const qPos = new Map();
+  let extra = comp.stats.length;
+  for (const [name, val] of positivos) {
+    const idx = comp.statIdx.has(name) ? comp.statIdx.get(name) : extra++;
+    qPos.set(idx, Number.isFinite(val) ? (comp.multIdx.has(idx) ? Math.abs(val - 1) : Math.abs(val)) : NaN);
+  }
+  const qNeg = negativo ? (comp.statIdx.has(negativo[0]) ? comp.statIdx.get(negativo[0]) : -1) : null;
+  const ln1Rq = Math.log(1 + Math.max(0, Number(rerolls) || 0));
+  const scored = new Array(arma.filas.length);
+  for (let fi = 0; fi < arma.filas.length; fi++) {
+    const [precio, tiradas, edadDias, paresRaw] = arma.filas[fi];
+    const pares = paresRaw || [];
+    let rPosCount = 0;
+    let inter = 0;
+    let magSum = 0;
+    let rNeg = null;
+    for (let i = 0; i < pares.length; i += 2) {
+      const rawIdx = pares[i];
+      if (rawIdx < 0) {
+        rNeg = -rawIdx - 1;
+      } else {
+        rPosCount++;
+        if (qPos.has(rawIdx)) {
+          inter++;
+          const qMag = qPos.get(rawIdx);
+          const rRaw = pares[i + 1];
+          const refMag = Number(ref[rawIdx]);
+          if (Number.isFinite(qMag) && rRaw != null && Number.isFinite(rRaw) && refMag > 0) {
+            const rMag = comp.multIdx.has(rawIdx) ? Math.abs(rRaw - 1) : Math.abs(rRaw);
+            magSum += Math.min(1, Math.abs(qMag - rMag) / refMag);
+          } else {
+            magSum += 1;
+          }
+        }
+      }
+    }
+    const union = qPos.size + rPosCount - inter;
+    const dPos = union > 0 ? 1 - inter / union : 0;
+    const dNeg = qNeg === rNeg ? 0 : (qNeg === null || rNeg === null) ? 0.5 : 1;
+    const dMag = inter > 0 ? magSum / inter : 1;
+    const dRoll = Math.min(1, Math.abs(ln1Rq - Math.log(1 + Math.max(0, Number(tiradas) || 0))) / LN51);
+    const dAge = Math.min(1, Math.max(0, Number(edadDias) || 0) / 180);
+    const d = 0.45 * dPos + 0.15 * dNeg + 0.20 * dMag + 0.12 * dRoll + 0.08 * dAge;
+    scored[fi] = { precio, d, w: 1 / (d + 0.05) };
+  }
+  scored.sort((a, b) => a.d - b.d);
+  const k = Math.min(15, scored.length);
+  const top = scored.slice(0, k);
+  let totalW = 0;
+  let sumD = 0;
+  for (let i = 0; i < k; i++) {
+    totalW += top[i].w;
+    sumD += top[i].d;
+  }
+  const byPrice = [...top].sort((a, b) => a.precio - b.precio);
+  const wq = (q) => {
+    const target = q * totalW;
+    let acc = 0;
+    for (let i = 0; i < byPrice.length; i++) {
+      acc += byPrice[i].w;
+      if (acc >= target) return byPrice[i].precio;
+    }
+    return byPrice[byPrice.length - 1].precio;
+  };
+  const p25 = wq(0.25);
+  const p50 = wq(0.5);
+  const p75 = wq(0.75);
+  const meanD = sumD / k;
+  const spread = p50 > 0 ? (p75 - p25) / p50 : Infinity;
+  const confianza = (k >= 10 && meanD <= 0.30 && spread <= 0.6)
+    ? "alta"
+    : (k >= 5 && meanD <= 0.55 && spread <= 1.2)
+      ? "media"
+      : "baja";
+  return { p25, p50, p75, n: k, meanD, confianza, fecha: comp.fecha_datos || null };
+}
+
+export async function tasarRiven(weapon, itemAttributes, weaponData = null, rerolls = 0, scoreOverride = null) {
+  const wname = weapon.name || weapon.weaponName;
+  const wType = (weaponData && weaponData.t) ? weaponData : weapon;
+  const [band, comp, nt] = await Promise.all([
+    predictRivenMLBand(weapon, itemAttributes, weaponData, rerolls, scoreOverride),
+    comparablesRiven(wname, itemAttributes, wType, rerolls),
+    cargarNivelTirada(),
+  ]);
+  const precio = Math.round(band.p50);
+  if (comp) {
+    const lo = Math.max(1, Math.round(Math.min(comp.p25, precio)));
+    const hi = Math.max(lo, Math.round(Math.max(comp.p75, precio)));
+    const confianza = band.aviso === "trash" ? (BAJAR_CONFIANZA[comp.confianza] || "baja") : comp.confianza;
+    return {
+      precio,
+      horquilla: [lo, hi],
+      confianza,
+      fuente: band.fuente,
+      fecha: comp.fecha,
+      n: comp.n,
+      comparables: true,
+      banda: band,
+    };
+  }
+  const lo = Math.max(1, Math.round(band.p25));
+  const hi = Math.max(lo, Math.round(band.p80));
+  const confianza = band.fuente === "curva" ? "baja" : (band.confianza === "alta" ? "media" : "baja");
+  return {
+    precio,
+    horquilla: [lo, hi],
+    confianza,
+    fuente: band.fuente,
+    fecha: nt?.fecha_datos || null,
+    n: 0,
+    comparables: false,
+    banda: band,
+  };
 }

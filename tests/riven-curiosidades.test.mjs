@@ -99,9 +99,13 @@ function createFakeElement() {
       remove: (c) => classes.delete(c),
       contains: (c) => classes.has(c),
     },
-    getAttribute: (attr) => attributes.get(attr) || null,
+    getAttribute: (attr) => attributes.get(attr) ?? null,
     setAttribute: (attr, val) => attributes.set(attr, String(val)),
     removeAttribute: (attr) => attributes.delete(attr),
+    appendChild(child) {
+      this.children.push(child);
+      return child;
+    },
     addEventListener: (evt, fn) => {
       (listeners[evt] ||= []).push(fn);
     },
@@ -156,6 +160,7 @@ function createContainer() {
     if (sel === ".curio-frase") return frase;
     if (sel === ".curio-cab") return cab;
     if (sel === ".curio-icon") return icono;
+    if (sel === "[data-curio-nota]") return cont.children.find((c) => c.getAttribute("data-curio-nota") !== null) || null;
     return null;
   };
 
@@ -178,6 +183,7 @@ const fakeDocument = {
   documentElement: { dataset: {} },
   hasFocus: () => true,
   getElementById: (id) => containers[id] || null,
+  createElement: () => createFakeElement(),
 };
 
 const mockPayload = {

@@ -22,10 +22,10 @@ import {
   demandaDeArma,
   precioJusto,
 } from "../../utils/rivens/riven_tasacion_visual.js";
-import { fechaWfmRivens, rotuloBanda } from "../../utils/rivens/riven_tooltips.js";
+import { fechaWfmRivens, rotuloBanda, rotuloConfianza } from "../../utils/rivens/riven_tooltips.js";
 import { getMetaStats, fetchSimilarRivens } from "../../services/rivens/riven_market.service.js?v=1.9";
 import { computeDesirabilityMultiplier, statsBuscadosDelArma, plusPorCiclar } from "../../services/rivens/riven_appraisal.service.js";
-import { metaConPesosDeFamilia, statsSinDatoPropio } from "../../services/rivens/riven_weights.service.js";
+import { metaConPesosDeFamilia, statsSinDatoPropio } from "../../utils/rivens/riven_weights.js";
 import { nivelesDeStats } from "./ui_riven_meta_stats.js";
 import { cicloRivenHtml } from "./ui_riven_cycling.js";
 
@@ -302,10 +302,11 @@ export function computeFairHigh(appraisal, bandQ, fair) {
   return Math.max(fair, Math.min(rawHigh, Math.max(cap, Math.round(fair * 1.3))));
 }
 
-export function renderMlChip(estCard, prec, bandQ, isEs) {
+export function renderMlChip(estCard, prec, bandQ, isEs, tasacion = null) {
   const el = estCard.querySelector("[data-ml-line]");
   if (!el) return;
-  const nivel = nivelConfianza({ mape: prec?.mape, confianza: bandQ.confianza });
+  const fuente = tasacion?.fuente ?? bandQ.fuente;
+  const nivel = tasacion ? tasacion.confianza : nivelConfianza({ mape: prec?.mape, confianza: bandQ.confianza });
   const aviso = bandQ.aviso;
   const texto = nivel === "alta"
     ? (isEs ? "Confianza alta" : "High confidence")
@@ -314,18 +315,25 @@ export function renderMlChip(estCard, prec, bandQ, isEs) {
       : nivel === "baja"
         ? (isEs ? "Confianza baja" : "Low confidence")
         : (isEs ? "Sin historial suficiente" : "Not enough history");
-  const rotulo = rotuloBanda(bandQ.fuente, isEs);
-  const alerta = bandQ.confianza === "baja" ? ' <b class="tas-alerta">!</b>' : "";
+  const rotulo = rotuloBanda(fuente, isEs);
+  const alerta = (tasacion ? tasacion.confianza : bandQ.confianza) === "baja" ? ' <b class="tas-alerta">!</b>' : "";
   const margen = Number.isFinite(prec?.mape) ? ` <span class="tas-margen">${isEs ? "error típico" : "typical error"} ±${prec.mape} %</span>` : "";
   const avisoHtml = AVISO_BANDA[aviso]
     ? `<span class="tas-aviso">${AVISO_BANDA[aviso][isEs ? "es" : "en"]}</span>`
     : "";
-  const detalle = (isEs
-    ? `Cuánto suele desviarse la predicción del precio real en esta arma (medido con ventas que la IA no vio al entrenar). `
-      + `${rotulo.largo}: venta rápida ~${bandQ.p25} platino · precio justo ~${bandQ.p50} platino · buen roll ~${bandQ.p80} platino · godroll ~${bandQ.p95} platino`
-    : `How far the prediction typically lands from the real price on this weapon (measured on sales the AI never saw). `
-      + `${rotulo.largo}: quick sale ~${bandQ.p25} platinum · fair price ~${bandQ.p50} platinum · good roll ~${bandQ.p80} platinum · godroll ~${bandQ.p95} platinum`)
-    + (AVISO_BANDA[aviso] ? ` · ${AVISO_BANDA[aviso][isEs ? "es" : "en"]}` : "");
+  const intro = (fuente === "modelo" || fuente === "mezcla")
+    ? (isEs
+      ? "Cuánto suele desviarse la predicción del precio real en esta arma (medido con ventas que la IA no vio al entrenar). "
+      : "How far the prediction typically lands from the real price on this weapon (measured on sales the AI never saw). ")
+    : "";
+  const rangoDetalle = tasacion
+    ? (isEs
+      ? `${rotulo.largo}: venta rápida ~${tasacion.horquilla[0]} platino · precio justo ~${tasacion.precio} platino · alto ~${tasacion.horquilla[1]} platino · ${rotuloConfianza(tasacion.confianza, tasacion.n, tasacion.fecha, true)}`
+      : `${rotulo.largo}: quick sale ~${tasacion.horquilla[0]} platinum · fair price ~${tasacion.precio} platinum · high ~${tasacion.horquilla[1]} platinum · ${rotuloConfianza(tasacion.confianza, tasacion.n, tasacion.fecha, false)}`)
+    : (isEs
+      ? `${rotulo.largo}: venta rápida ~${bandQ.p25} platino · precio justo ~${bandQ.p50} platino · buen roll ~${bandQ.p80} platino · godroll ~${bandQ.p95} platino`
+      : `${rotulo.largo}: quick sale ~${bandQ.p25} platinum · fair price ~${bandQ.p50} platinum · good roll ~${bandQ.p80} platinum · godroll ~${bandQ.p95} platinum`);
+  const detalle = intro + rangoDetalle + (AVISO_BANDA[aviso] ? ` · ${AVISO_BANDA[aviso][isEs ? "es" : "en"]}` : "");
   el.setAttribute?.("data-tooltip", detalle);
   el.innerHTML = `${rotulo.corto}: ${pipsConfianza(nivel)}<b>${texto}</b>${alerta}${margen}${avisoHtml}`;
 }
@@ -348,10 +356,12 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
   const _w = meta || { name: weaponName, official_median: basePrice, wfm_avg: basePrice };
   return import("../../utils/rivens/riven_ml.js")
     .then(async (M) => {
-      const bandQ = await M.predictRivenMLBand(_w, itemAttributes, weaponData, null, appraisal.adjustedScore);
+      const t = await M.tasarRiven(_w, itemAttributes, weaponData, rolls ?? 0, appraisal.adjustedScore);
+      const bandQ = t.banda;
       const mk = await M.getWeaponMarket(weaponName, _w);
-      appraisal.mlEstimate = bandQ.p50;
+      appraisal.mlEstimate = t.precio;
       appraisal.mlBand = bandQ;
+      appraisal.tasacion = t;
       try {
         const sc = await M.rivenScores(weaponName, itemAttributes);
         appraisal.statScore = sc.stat; appraisal.rollScore = sc.roll;
@@ -364,7 +374,7 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
         marcarChipsSinDato(estCard);
       }
       const _prec = (typeof M.weaponPrecision === "function") ? await M.weaponPrecision(weaponName) : null;
-      const _h = appraisal.estimatedValue || 0, _m = bandQ.p50 || 0;
+      const _h = appraisal.estimatedValue || 0, _m = t.precio || 0;
       const _ovr = Number.isFinite(appraisal.adjustedScore) ? appraisal.adjustedScore : (appraisal?.statScore?.score || 0);
       const { justo: _justo, pesoMl: _wMl } = precioJusto({
         heuristico: _h,
@@ -375,12 +385,12 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
         tipico: precioTipico != null ? basePrice : null,
       });
       const _fair = _m > 0 ? _m : _justo;
-      const _low = Math.max(1, Math.min(bandQ.p25, appraisal.suggestedMin || bandQ.p25, _fair));
-      const _high = computeFairHigh(appraisal, bandQ, _fair);
+      const _low = Math.min(t.horquilla[0], _fair);
+      const _high = Math.max(t.horquilla[1], _fair);
       appraisal.fairPrice = _fair; appraisal.fairLow = _low; appraisal.fairHigh = _high;
       pintarPrecio(estCard, _low, _fair, _high, isEs);
       console.log(`[ML fusion] ${weaponName}: heur=${_h} ml=${_m} wMl=${_wMl.toFixed(2)} -> fair=${_fair} [${_low}-${_high}]`);
-      renderMlChip(estCard, _prec, bandQ, isEs);
+      renderMlChip(estCard, _prec, bandQ, isEs, t);
       try {
         renderMarketChip(estCard, mk, isEs);
       } catch (e) {
@@ -424,8 +434,19 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
         try {
           const _posN = itemAttributes.filter(a => a.isPositive).map(a => a.name);
           const _negN = itemAttributes.find(a => !a.isPositive)?.name || null;
-          const { anchor } = await fetchSimilarRivens(weaponName, _posN, _negN, true);
-          if (anchor && anchor.n >= 3 && appraisal.fairPrice > 0) {
+          const { anchor, error } = await fetchSimilarRivens(weaponName, _posN, _negN, true);
+          if (error) {
+            const _cEl = estCard.querySelector("[data-comp-line]");
+            if (_cEl) {
+              const _msg = isEs
+                ? "Anuncios en vivo no disponibles ahora (warframe.market bloqueó la petición)"
+                : "Live listings unavailable right now (warframe.market blocked the request)";
+              _cEl.style.display = "inline-flex";
+              _cEl.style.color = "#f59e0b";
+              _cEl.textContent = _msg;
+              _cEl.title = _msg;
+            }
+          } else if (anchor && anchor.n >= 3 && appraisal.fairPrice > 0) {
             const _wC = Math.min(0.5, anchor.n * 0.08);
             const _adj = Math.round(Math.exp((1 - _wC) * Math.log(appraisal.fairPrice) + _wC * Math.log(anchor.price)));
             appraisal.fairPrice = _adj;
@@ -452,7 +473,9 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
             }
             console.log(`[Comparables] ${weaponName}: fair=${_adj} ancla=${anchor.price}p n=${anchor.n} w=${_wC.toFixed(2)}`);
           }
-        } catch (_e) {}
+        } catch (_e) {
+          console.warn("[Comparables]", _e);
+        }
       }
     })
     .catch(e => {

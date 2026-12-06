@@ -10,7 +10,7 @@ const {
   pesosFinosDeArma,
   statsSinDatoPropio,
   isStatAllowedForWeaponType,
-} = await import("../deploy/js/services/rivens/riven_weights.service.js");
+} = await import("../deploy/js/utils/rivens/riven_weights.js");
 
 test("una variante hereda del arma base las listas curadas", () => {
   globalThis.dynamicMetaStats = {

@@ -5,7 +5,7 @@ import { getRivenStatRange } from "../../utils/rivens/riven_logic.js";
 import { tipoDeArma, esFusionado } from "../../utils/rivens/riven_cycling.js";
 import { textoDelStat } from "../../utils/rivens/riven_stat_display.js";
 import { posicionTirada, calidadStatEnArma } from "../../utils/rivens/riven_tasacion_visual.js";
-import { statsSinDatoPropio } from "../../services/rivens/riven_weights.service.js";
+import { statsSinDatoPropio } from "../../utils/rivens/riven_weights.js";
 import { nivelesDelArma, etiquetaDeCalidad, textoNivelTirada } from "./ui_riven_appraisal.js";
 
 const TONO_CALIDAD = { top: "gradoS", medio: "cian", flojo: "gris", inofensiva: "verde", media: "oro", ruinosa: "gradoF" };
