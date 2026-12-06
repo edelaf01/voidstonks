@@ -100,10 +100,6 @@ html[data-shell="desktop"] .palette-trigger {
   backdrop-filter: blur(3px);
 }
 
-.palette-veil.hidden {
-  display: none;
-}
-
 .palette {
   width: 100%;
   max-width: 560px;

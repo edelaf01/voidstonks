@@ -22,10 +22,6 @@
   outline-offset: 2px;
 }
 
-.deeplink-back.hidden {
-  display: none;
-}
-
 @keyframes deeplink-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }

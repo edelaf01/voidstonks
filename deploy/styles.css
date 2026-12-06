@@ -4703,6 +4703,9 @@ button[onclick*="importInventory"]:hover {
   transition: transform 0.2s;
   font-size: 0.8em;
   color: var(--wf-gold-text);
+  align-self: flex-end;
+  width: 26px;
+  text-align: center;
 }
 
 .inv-set-group.collapsed .toggle-icon {
@@ -5271,8 +5274,7 @@ button[onclick*="importInventory"]:hover {
   background-image: url('assets/relic_tiers/requiem.webp');
 }
 
-.fr-go .relic-era-icon,
-.squad-relic .relic-era-icon {
+.fr-go .relic-era-icon {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
@@ -5659,6 +5661,14 @@ button[onclick*="importInventory"]:hover {
   font-weight: bold;
   color: var(--wf-gold-text);
   white-space: nowrap;
+  cursor: help;
+}
+
+.inv-set-header .market-link-icon:focus-visible,
+.inv-set-header .set-price-marker:focus-visible {
+  outline: 2px solid var(--wf-gold-text);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 .riven-market-index-container {

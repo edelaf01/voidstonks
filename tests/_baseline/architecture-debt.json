@@ -85,9 +85,11 @@
     "inventory.css .export-btn",
     "inventory.css .header-main",
     "inventory.css .import-btn",
+    "inventory.css .inv-card-btn",
     "inventory.css .inv-row-mini",
     "inventory.css .inv-set-group",
     "inventory.css .inv-set-header",
+    "inventory.css .inv-stale-chip",
     "inventory.css .is-empty",
     "inventory.css .price-badge-small",
     "inventory.css .set-title",
@@ -208,9 +210,7 @@
     "sets.css .vaulted",
     "ui-kit.css .open",
     "vosfor.css .active",
-    "vosfor.css .expanded",
     "vosfor.css .highlight",
-    "vosfor.css .open",
     "vosfor.css .verdict-tag"
   ]
 }

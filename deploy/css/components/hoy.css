@@ -49,10 +49,6 @@
   margin-top: 8px;
 }
 
-.hoy-body.hidden {
-  display: none;
-}
-
 .hoy-list {
   list-style: none;
   margin: 0;
