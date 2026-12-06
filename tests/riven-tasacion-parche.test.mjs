@@ -22,11 +22,18 @@ const {
 
 function sinP50(appraisal) {
   let banda;
+  let tasacion;
   Object.defineProperty(appraisal, "mlBand", {
     configurable: true,
     enumerable: true,
     get() { return banda; },
     set(v) { banda = v; if (v) v.p50 = 0; },
+  });
+  Object.defineProperty(appraisal, "tasacion", {
+    configurable: true,
+    enumerable: true,
+    get() { return tasacion; },
+    set(v) { tasacion = v; if (v) v.precio = 0; },
   });
   return appraisal;
 }

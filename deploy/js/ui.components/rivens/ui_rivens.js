@@ -51,7 +51,7 @@ import { escapeHTML, showToast } from "../ui_components.js";
 import { onTap, isTouchPointer } from "../../utils/tap.js";
 import { normalizeStatName, generateRivenName } from "../../utils/rivens/riven_naming.js";
 import { nivelVolatilidad, etiquetaVolatilidad, textoExtraPorCiclar } from "../../utils/rivens/riven_metrics.js";
-import { metaConPesosDeFamilia } from "../../services/rivens/riven_weights.service.js";
+import { metaConPesosDeFamilia } from "../../utils/rivens/riven_weights.js";
 export { normalizeStatName, stopCuriosidades };
 
 globalThis.DEFAULT_WEAPON_SVG = DEFAULT_WEAPON_SVG;
@@ -2363,14 +2363,21 @@ export function calculateModalGrade() {
           const positiveNames = stats.filter(s => s.value > 0).map(s => normalizeStatName(s.name, weaponData?.t));
           const negativeName = stats.find(s => s.value < 0) ? normalizeStatName(stats.find(s => s.value < 0).name, weaponData?.t) : null;
 
-          fetchSimilarRivens(weaponName, positiveNames, negativeName)
-            .then(similar => {
+          fetchSimilarRivens(weaponName, positiveNames, negativeName, true)
+            .then(({ auctions: similar, error }) => {
               const simContainer = document.getElementById("similar-rivens-container");
               if (!simContainer) return;
 
               simContainer.style.display = "block";
               simContainer.style.maxHeight = "360px";
               simContainer.style.overflowY = "auto";
+              if (error) {
+                const _msg = state.currentLang === "es"
+                  ? "Anuncios en vivo no disponibles ahora (warframe.market bloqueó la petición)"
+                  : "Live listings unavailable right now (warframe.market blocked the request)";
+                simContainer.innerHTML = `<div style="font-size:12px; color:#f59e0b; text-align:center; padding:8px 0;">${_msg}</div>`;
+                return;
+              }
               if (similar.length === 0) {
                 simContainer.innerHTML = `<div style="font-size:12px; color:#888; text-align:center; padding:8px 0;">${state.currentLang === "es" ? "No se encontraron rivens similares activos." : "No similar active listings found."}</div>`;
                 return;

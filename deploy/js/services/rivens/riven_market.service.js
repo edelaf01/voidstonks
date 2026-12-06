@@ -912,7 +912,7 @@ export function getMetaStats(weaponName, weaponType) {
 const liveAuctionsCache = {};
 
 export async function fetchSimilarRivens(weaponName, positiveStats, negativeStat, withMeta = false) {
-    if (!weaponName || positiveStats.length === 0) return withMeta ? { auctions: [], anchor: null } : [];
+    if (!weaponName || positiveStats.length === 0) return withMeta ? { auctions: [], anchor: null, error: null } : [];
 
     const slug = getRivenSlug(weaponName);
     const cacheKey = slug.toLowerCase();
@@ -921,20 +921,29 @@ export async function fetchSimilarRivens(weaponName, positiveStats, negativeStat
     let auctions = [];
 
     try {
+        let err = null;
         if (liveAuctionsCache[cacheKey] && (Date.now() - liveAuctionsCache[cacheKey].timestamp < FIFTEEN_MINUTES)) {
             auctions = liveAuctionsCache[cacheKey].auctions;
             if (ENABLE_DEBUG_LOGS) console.log(`[Cache Hit] Retrieved live Riven auctions for ${weaponName} from memory (15 min cache)!`);
         } else {
             const res = await fetch(`${WORKER_URL}?type=riven&q=${slug}`);
-            if (!res.ok) throw new Error("Worker Error");
-            const data = await res.json();
-            auctions = data.payload?.auctions || [];
-            liveAuctionsCache[cacheKey] = {
-                timestamp: Date.now(),
-                auctions: auctions
-            };
-            if (ENABLE_DEBUG_LOGS) console.log(`[Network Fetch] Fetched fresh live Riven auctions for ${weaponName} from Worker!`);
+            if (!res.ok) {
+                err = res.status || "error";
+            } else {
+                const data = await res.json();
+                if (data?.error) {
+                    err = data.error;
+                } else {
+                    auctions = data.payload?.auctions || [];
+                    liveAuctionsCache[cacheKey] = {
+                        timestamp: Date.now(),
+                        auctions: auctions
+                    };
+                    if (ENABLE_DEBUG_LOGS) console.log(`[Network Fetch] Fetched fresh live Riven auctions for ${weaponName} from Worker!`);
+                }
+            }
         }
+        if (err) return withMeta ? { auctions: [], anchor: null, error: err } : [];
 
         const isBrickNegative = (negUrlName) => {
             const key = getCanonicalStatKey(negUrlName);
@@ -1047,10 +1056,10 @@ export async function fetchSimilarRivens(weaponName, positiveStats, negativeStat
                 n: asks.length
             };
         }
-        return { auctions: top, anchor };
+        return { auctions: top, anchor, error: null };
 
     } catch (e) {
         console.error("Failed to fetch similar rivens:", e);
-        return withMeta ? { auctions: [], anchor: null } : [];
+        return withMeta ? { auctions: [], anchor: null, error: e?.status || e?.message || "error" } : [];
     }
 }

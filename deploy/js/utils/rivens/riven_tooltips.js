@@ -59,10 +59,27 @@ export function fechaWfmRivens(isEs) {
 
 export function rotuloBanda(fuente, isEs) {
   if (fuente === "modelo" || fuente === "mezcla") return isEs ? { corto: "IA + DE", largo: "Según la IA, escalada a lo vendido en DE" } : { corto: "AI + DE", largo: "Per the AI, scaled to DE sales" };
-  if (fuente !== "de10") return isEs ? { corto: "IA", largo: "Según la IA" } : { corto: "AI", largo: "Per the AI" };
+  if (fuente === "de10") {
+    return isEs
+      ? { corto: "DE 10 sem", largo: "Nivel de DE en 10 semanas, ajustado a lo que se pide en WFM" }
+      : { corto: "DE 10 wk", largo: "DE 10-week level, adjusted to WFM asking prices" };
+  }
   return isEs
-    ? { corto: "DE 10 sem", largo: "Nivel de DE en 10 semanas, ajustado a lo que se pide en WFM" }
-    : { corto: "DE 10 wk", largo: "DE 10-week level, adjusted to WFM asking prices" };
+    ? { corto: "Estimación", largo: "Estimación aproximada por la curva de DE del arma" }
+    : { corto: "Estimate", largo: "Rough estimate from the weapon's DE curve" };
+}
+
+const NIVEL_CONFIANZA = {
+  alta: ["Confianza alta", "High confidence"],
+  media: ["Confianza media", "Medium confidence"],
+  baja: ["Confianza baja", "Low confidence"],
+};
+
+export function rotuloConfianza(confianza, n, fecha, isEs) {
+  const base = (NIVEL_CONFIANZA[confianza] || NIVEL_CONFIANZA.baja)[isEs ? 0 : 1];
+  const sim = n > 0 ? (isEs ? ` · ${n} anuncios parecidos` : ` · ${n} similar listings`) : "";
+  const dat = fecha ? (isEs ? ` · datos ${fecha}` : ` · data ${fecha}`) : "";
+  return base + sim + dat;
 }
 
 export function getRivenTooltip(key, isEs) {

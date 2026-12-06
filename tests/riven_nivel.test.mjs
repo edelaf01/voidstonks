@@ -29,6 +29,11 @@ test("prepararNivelTirada rechaza datos incompletos", () => {
   assert.equal(N.prepararNivelTirada({}), null);
 });
 
+test("el modelo publicado trae mezcla_k", () => {
+  const m = JSON.parse(fs.readFileSync(new URL("../deploy/assets/ml/nivel_y_tirada.json", import.meta.url)).toString());
+  assert.ok(m.mezcla_k === "inf" || (typeof m.mezcla_k === "number" && Number.isFinite(m.mezcla_k) && m.mezcla_k >= 0));
+});
+
 test("las características y los residuos casan con Python", async () => {
   const buf = fs.readFileSync(new URL("./fixtures/nivel_y_tirada_paridad.json", import.meta.url));
   const fixtures = JSON.parse(buf.toString());

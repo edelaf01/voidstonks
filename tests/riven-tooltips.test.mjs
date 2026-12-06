@@ -57,7 +57,7 @@ test("las etiquetas de las métricas de precio distinguen venta real de precio p
 test("cada métrica tiene un solo nombre por idioma, y el suyo tiene explicación", () => {
   assert.equal(getRivenMetricName("liquidity", true), "Rapidez de venta");
   assert.equal(getRivenMetricName("liquidity", false), "Sale speed");
-  assert.equal(getRivenMetricName("reroll", true), "Extra por ciclar");
+  assert.equal(getRivenMetricName("reroll", true), "Extra por rerollear");
   assert.equal(getRivenMetricName("potentialWeb", true), "Potencial en WFM");
   assert.equal(getRivenMetricName("nope", true), "");
   for (const clave of ["trend", "liquidity", "reroll", "potentialReal", "potentialWeb"]) {
@@ -75,12 +75,12 @@ test("rotuloBanda devuelve los rótulos correctos según fuente e idioma", () =>
     largo: "DE 10-week level, adjusted to WFM asking prices"
   });
   assert.deepEqual(rotuloBanda("curva", true), {
-    corto: "IA",
-    largo: "Según la IA"
+    corto: "Estimación",
+    largo: "Estimación aproximada por la curva de DE del arma"
   });
   assert.deepEqual(rotuloBanda("curva", false), {
-    corto: "AI",
-    largo: "Per the AI"
+    corto: "Estimate",
+    largo: "Rough estimate from the weapon's DE curve"
   });
   assert.deepEqual(rotuloBanda("modelo", true), {
     corto: "IA + DE",
@@ -91,11 +91,11 @@ test("rotuloBanda devuelve los rótulos correctos según fuente e idioma", () =>
     largo: "Per the AI, scaled to DE sales"
   });
   assert.deepEqual(rotuloBanda("ml", true), {
-    corto: "IA",
-    largo: "Según la IA"
+    corto: "Estimación",
+    largo: "Estimación aproximada por la curva de DE del arma"
   });
   assert.deepEqual(rotuloBanda(null, false), {
-    corto: "AI",
-    largo: "Per the AI"
+    corto: "Estimate",
+    largo: "Rough estimate from the weapon's DE curve"
   });
 });
