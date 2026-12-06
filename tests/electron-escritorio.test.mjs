@@ -319,7 +319,7 @@ test("el zoom de la app arranca según la pantalla, se ajusta con límites y se 
 });
 
 test("las respuestas de los workers propios llevan el origen de la app de escritorio, y solo esas", () => {
-  assert.deepEqual(HOSTS_PROPIOS, ["https://api.voidstonks.com/*", "https://*.edelamf0.workers.dev/*"]);
+  assert.deepEqual(HOSTS_PROPIOS, ["https://api.voidstonks.com/*", "https://*.voidstonks.com/*", "https://*.edelamf0.workers.dev/*"]);
   const origen = "http://voidstonks.localhost:47823";
   const fuera = conCorsDeLaApp({ "access-control-allow-origin": ["https://voidstonks.com"], "Access-Control-Allow-Credentials": ["true"], "content-type": ["application/json"], vary: ["Origin"] }, origen);
   assert.deepEqual(fuera, { "content-type": ["application/json"], vary: ["Origin"], "Access-Control-Allow-Origin": [origen] });
