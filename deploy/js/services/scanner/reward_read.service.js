@@ -4,12 +4,15 @@ import { OCRService } from "./ocr.service.js";
 import { OCRRepository } from "../../repositories/ocr.repository.js";
 import { PaddleRepository } from "../../repositories/paddle.repository.js";
 import { columnasEnRecorte } from "../../utils/vision/reward_cards.js";
-import { rawWords } from "../../utils/vision/ocr_words.js";
+import { rawWords, sinAcentos } from "../../utils/vision/ocr_words.js";
 import { montaTiras, repartePorTramos } from "../../utils/vision/ocr_montage.js";
 import { motorActivo, MOTOR_PRECISO } from "./ocr_engine.service.js";
 import { labelFullyRead } from "../../utils/vision/name_lines.js";
 import { collectWords } from "../../utils/vision/ocr_words.js";
 import { hasComponentSiblings } from "../../utils/inventory/component_siblings.js";
+
+const esInsignia = (text) => /^(?:\d+(?:OWNED|CRAFTED)?|OWNED|CRAFTED)$/.test(sinAcentos(text).toUpperCase().replaceAll(/[^A-Z0-9]/g, ""));
+const tocaBordeSuperior = (words) => words.some((w) => !esInsignia(w?.text) && Number.isFinite(w?.bbox?.y0) && w.bbox.y0 <= 3);
 
 async function conPaddle(frame, width, height, scale, cropRect, columnas) {
     const colorCvs = VisionService.prepareRewardOCRCanvas(frame, width, height, scale, "COLOR", cropRect);
@@ -19,7 +22,7 @@ async function conPaddle(frame, width, height, scale, cropRect, columnas) {
     const rawOcr = words.map((w) => w.text).join(" ");
     console.log(`[REWARD] Paddle: ${words.length} palabras -> ${foundItems.length} ítems`);
     console.log(`[REWARD] Paddle raw ${colorCvs.width}x${colorCvs.height}: ${words.map((w) => `${w.text}@${Math.round(w.bbox?.x0 ?? 0)},${Math.round(w.bbox?.y0 ?? 0)}`).join(" ")}`);
-    return { rawOcr, namesRaw: "", foundItems, ocrCanvas: colorCvs, namesCanvas: null };
+    return { rawOcr, namesRaw: "", foundItems, ocrCanvas: colorCvs, namesCanvas: null, tocaBorde: tocaBordeSuperior(words) };
 }
 
 export async function leeRotulosMissionComplete(frame, celdas) {
@@ -74,7 +77,7 @@ export async function leeRecompensas(frame, width, height, scale, preset, cropRe
             .catch((e) => { console.warn("[REWARD] motor preciso falló, sigo con el clásico:", e); return null; });
         if (red?.foundItems.length) return red;
     }
-    if (motor === "preciso") return { rawOcr: "", namesRaw: "", foundItems: [], ocrCanvas: null, namesCanvas: null };
+    if (motor === "preciso") return { rawOcr: "", namesRaw: "", foundItems: [], ocrCanvas: null, namesCanvas: null, tocaBorde: false };
 
     const ocrCanvas = VisionService.prepareRewardOCRCanvas(frame, width, height, scale, preset, cropRect);
     console.log(`[REWARD] Canvas: ${ocrCanvas.width}x${ocrCanvas.height} (preset ${preset})`);
@@ -113,10 +116,11 @@ export async function leeRecompensas(frame, width, height, scale, preset, cropRe
     const namesRaw = namesRes.data?.text || "";
     console.log(`[REWARD] OCR raw (color/nombres): "${namesRaw.replaceAll(/\n+/g, " ").trim().slice(0, 120)}"`);
 
-    const mergedWords = [...rawWords(namesRes.data), ...rawWords(data)];
+    const nameWords = rawWords(namesRes.data);
+    const mergedWords = [...nameWords, ...rawWords(data)];
     const cols = columnasEnRecorte(columnas, width, cropRect);
     const foundItems = OCRService.parseRewards({ words: mergedWords, imageW: ocrCanvas.width, columnas: cols });
     console.log(`[REWARD] Items found: ${foundItems.length}`, foundItems.map(i => i.name));
 
-    return { rawOcr, namesRaw, foundItems, ocrCanvas, namesCanvas };
+    return { rawOcr, namesRaw, foundItems, ocrCanvas, namesCanvas, tocaBorde: tocaBordeSuperior(nameWords) };
 }

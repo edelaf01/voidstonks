@@ -35,7 +35,6 @@ const CAPTURAS = {
   "temas/ivara-crafted-no-lee.png": { total: 4, tesseract: 4 },
   "mal.png": {
     total: 4, tesseract: 3,
-    todo: "junta 'Nidus Prime' con el 'Neuroptics Blueprint' de la tarjeta de al lado",
     esperados: ["Nidus Prime Blueprint", "Chroma Prime Neuroptics Blueprint",
       "Trumna Prime Blueprint", "Burston Prime Stock"],
   },
@@ -119,10 +118,10 @@ test("la escalera de recortes ofrece siempre una alternativa", () => {
   const frame = new FakeCanvas(img.width, img.height);
   frame.getContext("2d").drawImage(img, 0, 0);
   const { cropRect, columnas, cardCount } = localizaBandaRecompensas(frame, img.width, img.height, null);
-  const candidatos = candidatosDeRecorte({ cropRect, columnas, cardCount },
-    recorteDelRotulo(frame, img.width, img.height, null));
+  const rot = recorteDelRotulo(frame, img.width, img.height, null);
+  const candidatos = candidatosDeRecorte({ cropRect, columnas, cardCount }, rot);
   const conRecorte = candidatos.filter((c) => c.cropRect);
   assert.ok(conRecorte.length >= 2, `solo ${conRecorte.length} recorte(s): sin alternativa`);
-  assert.ok(conRecorte.some((c) => c.cropRect.y < cropRect.y),
-    "ningún candidato mira por encima de la banda detectada");
+  assert.ok(rot && cropRect.y <= rot.y && rot.y + rot.h <= cropRect.y + cropRect.h,
+    "la banda detectada no cubre el rótulo");
 });

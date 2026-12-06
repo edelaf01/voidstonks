@@ -6,7 +6,8 @@ import { makeRewardFrameEnEncuadre } from "./_helpers/reward-frame.mjs";
 installFakeDocument();
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
-const { columnasEnRecorte, radioDeDedup, pasoEntreTarjetas, columnasDesdeCentros } = await import("../deploy/js/utils/vision/reward_cards.js");
+const { columnasEnRecorte, radioDeDedup, pasoEntreTarjetas, columnasDesdeCentros, detectCardRow } = await import("../deploy/js/utils/vision/reward_cards.js");
+const { detectPlausibleRewardBand } = await import("../deploy/js/utils/vision/plausibility.js");
 const { franjaDeRotulo } = await import("../deploy/js/utils/vision/reward_preprocess.js");
 const { localizaBandaRecompensas, candidatosDeRecorte } = await import("../deploy/js/utils/vision/reward_band.js");
 const { OCRService } = await import("../deploy/js/services/scanner/ocr.service.js");
@@ -200,5 +201,47 @@ describe("franja del rótulo dentro del recorte", () => {
     const data = new Uint8ClampedArray(w * h * 4);
     for (let i = 0; i < data.length; i += 4) { data[i] = data[i+1] = data[i+2] = 20; data[i+3] = 255; }
     assert.equal(franjaDeRotulo(data, w, h), null);
+  });
+});
+
+describe("margen superior de card_row", () => {
+  function escenaCardRow(topY, alto) {
+    const w = 720, h = 405;
+    const data = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < data.length; i += 4) { data[i] = data[i + 1] = data[i + 2] = 15; data[i + 3] = 255; }
+    for (const x0 of [150, 335, 520]) {
+      for (let y = topY; y < topY + alto; y++) {
+        for (let x = x0; x < x0 + 50; x++) {
+          const i = (y * w + x) * 4;
+          data[i] = data[i + 1] = data[i + 2] = 240;
+        }
+      }
+    }
+    return { data, width: w, height: h };
+  }
+
+  test("card_row amplía hacia arriba un 30% y no baja de y=0", () => {
+    const img = escenaCardRow(120, 80);
+    const raw = detectCardRow(img);
+    const banda = localizaBandaRecompensas(img, img.width, img.height);
+    assert.equal(banda.bandSource, "card_row");
+    assert.ok(Math.abs(banda.cropRect.y - (raw.y - raw.h * 0.3)) < 1e-6);
+    assert.ok(Math.abs(banda.cropRect.h - raw.h * 1.3) < 1e-6);
+
+    const arriba = escenaCardRow(0, 60);
+    const rawArriba = detectCardRow(arriba);
+    const bandaArriba = localizaBandaRecompensas(arriba, arriba.width, arriba.height);
+    assert.equal(bandaArriba.bandSource, "card_row");
+    assert.equal(bandaArriba.cropRect.y, 0);
+    assert.ok(Math.abs(bandaArriba.cropRect.h - (rawArriba.y + rawArriba.h)) < 1e-6);
+  });
+
+  test("plausibility no altera el cropRect", () => {
+    const img = makeRewardFrameEnEncuadre({ width: 720, height: 405 });
+    const raw = detectPlausibleRewardBand(img);
+    const banda = localizaBandaRecompensas(img, img.width, img.height);
+    assert.equal(banda.bandSource, "plausibility");
+    assert.equal(banda.cropRect.y, raw.y);
+    assert.equal(banda.cropRect.h, raw.h);
   });
 });

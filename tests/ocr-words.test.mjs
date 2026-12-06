@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeOCRWords, confirmaPrime, palabrasDeSuTarjeta } from "../deploy/js/utils/inventory/ocr_words.js";
+import { normalizeOCRWords, confirmaPrime, palabrasDeSuTarjeta, contradicePieza } from "../deploy/js/utils/inventory/ocr_words.js";
 import { OCRService } from "../deploy/js/services/scanner/ocr.service.js";
 
 const ctx = {
@@ -45,6 +45,25 @@ describe("normalizar las palabras del OCR", () => {
         const fuera = normalizeOCRWords({ words: [caja("LAVQS", 500)], imageW: 600, columnas: cols }, ctx);
         assert.deepEqual(fuera.map((w) => w.text), []);
     });
+
+    test("palabras con tildes y diacríticos en español, francés y alemán no pierden letras y el inglés no cambia", () => {
+        const multi = {
+            ...ctx,
+            _vocabCache: null,
+            knownParts: new Set([...ctx.knownParts, "CHASIS", "PIECE", "GROSSE"]),
+            cachedDbItems: [
+                ...ctx.cachedDbItems,
+                { originalName: "Chasís Prime" },
+                { originalName: "Pièce Prime" },
+                { originalName: "Größe Prime" },
+            ],
+        };
+        const r = normalizeOCRWords({
+            words: [caja("Chasís", 0), caja("Pièce", 80), caja("Größe", 160), caja("Chassis", 240)],
+            imageW: 600,
+        }, multi);
+        assert.deepEqual(r.map((w) => w.text), ["CHASIS", "PIECE", "GROSSE", "CHASSIS"]);
+    });
 });
 
 describe("confirmar que el rótulo dice PRIME", () => {
@@ -69,6 +88,11 @@ describe("confirmar que el rótulo dice PRIME", () => {
     test("sin tokens no confirma nada", () => {
         assert.equal(confirmaPrime([], OCRService, UMBRAL), false);
     });
+
+    test("PRIME con tilde también se confirma sin cambiar el caso inglés", () => {
+        assert.equal(confirmaPrime(["BOLTOR", "PRÍME", "STOCK"], OCRService, UMBRAL), true);
+        assert.equal(confirmaPrime(["BOLTOR", "PRIME", "STOCK"], OCRService, UMBRAL), true);
+    });
 });
 
 describe("etiquetas de la tarjeta", () => {
@@ -83,4 +107,14 @@ describe("etiquetas de la tarjeta", () => {
         assert.deepEqual(palabrasDeSuTarjeta(ventana, zephyr, [zephyr, forma]).map((w) => w.text), ["4", "OWNED"]);
         assert.deepEqual(palabrasDeSuTarjeta(ventana, zephyr, []).length, 4);
     });
+});
+
+test("contradicePieza normaliza diacríticos antes de comparar piezas", () => {
+    const piezas = new Set(["CHASIS", "PIECE", "GROSSE", "CHASSIS"]);
+    const sim = (a, b) => (a === b ? 1 : 0);
+    assert.equal(contradicePieza(["BOLTOR", "Chasís"], new Set([0]), ["BOLTOR", "STOCK"], piezas, sim, 0.8), true);
+    assert.equal(contradicePieza(["BOLTOR", "Pièce"], new Set([0]), ["BOLTOR", "STOCK"], piezas, sim, 0.8), true);
+    assert.equal(contradicePieza(["BOLTOR", "Größe"], new Set([0]), ["BOLTOR", "STOCK"], piezas, sim, 0.8), true);
+    assert.equal(contradicePieza(["BOLTOR", "CHASSIS"], new Set([0]), ["BOLTOR", "STOCK"], piezas, sim, 0.8), true);
+    assert.equal(contradicePieza(["BOLTOR", "STOCK"], new Set([0]), ["BOLTOR", "STOCK"], piezas, sim, 0.8), false);
 });

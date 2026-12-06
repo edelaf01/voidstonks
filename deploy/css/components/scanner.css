@@ -943,6 +943,12 @@
     margin-bottom: 2px;
 }
 
+#squad-run-panel .squad-relic > span:first-child {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
 #squad-run-panel .squad-relic-name {
     flex: 1;
     font-weight: 700;

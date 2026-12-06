@@ -1,5 +1,6 @@
 // normalizes OCR words by splitting glued tokens and matching against catalog terms
 import { recoverClippedToken } from "../vision/clipped_token.js";
+import { sinAcentos } from "../vision/ocr_words.js";
 import { splitFusedWords, catalogVocab } from "../vision/word_split.js";
 
 export function palabrasDeSuTarjeta(palabras, ancla, anclas) {
@@ -8,7 +9,7 @@ export function palabrasDeSuTarjeta(palabras, ancla, anclas) {
 }
 
 export function normalizeOCRWords(ocrData, ctx) {
-    const metaTokens = ["OWNED", "CRAFTED", "FORJA", "PROPIO", "PRDPIO", "0WNED", "OWN", "OWED"];
+    const metaTokens = ["OWNED", "CRAFTED", "FORJA", "FABRICADO", "FORJADO", "CONSTRUIDO", "PROPIO", "PRDPIO", "0WNED", "OWN", "OWED"];
     const validWords = [];
     const knownTokens = Array.from(ctx.knownParts);
 
@@ -16,14 +17,16 @@ export function normalizeOCRWords(ocrData, ctx) {
     const palabras = splitFusedWords(ocrData.words, ctx._vocabCache, { pareceConocida: ctx._pareceConocida });
 
     palabras.forEach(w => {
-        let text = w.text.toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
+        let text = sinAcentos(w.text).toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
         if (text.length < 1) return;
 
-        if (metaTokens.includes(text) || /^\d+$/.test(text)) {
+        if (metaTokens.includes(text) || (/^\d+$/.test(text) && !/\d[:/.]\d/.test(w.text))) {
             validWords.push({
                 text: text,
                 x: (w.bbox.x0 + w.bbox.x1) / 2,
                 y: (w.bbox.y0 + w.bbox.y1) / 2,
+                y0: w.bbox.y0,
+                y1: w.bbox.y1,
                 raw: w.text
             });
             return;
@@ -36,8 +39,8 @@ export function normalizeOCRWords(ocrData, ctx) {
         if (k) {
             const corte = w.bbox.x0 + (w.bbox.x1 - w.bbox.x0) * k / text.length;
             const y = (w.bbox.y0 + w.bbox.y1) / 2;
-            validWords.push({ text: text.slice(0, k), x: (w.bbox.x0 + corte) / 2, y, raw: w.text },
-                { text: text.slice(k), x: (corte + w.bbox.x1) / 2, y, raw: w.text });
+            validWords.push({ text: text.slice(0, k), x: (w.bbox.x0 + corte) / 2, y, y0: w.bbox.y0, y1: w.bbox.y1, raw: w.text },
+                { text: text.slice(k), x: (corte + w.bbox.x1) / 2, y, y0: w.bbox.y0, y1: w.bbox.y1, raw: w.text });
             return;
         }
 
@@ -61,11 +64,17 @@ export function normalizeOCRWords(ocrData, ctx) {
             }
         }
 
+        if (!matchedToken && !/\d[:/.]\d/.test(w.text) && /^[1-9]\d{0,2}[A-Z]{2,}$/.test(text)) {
+            matchedToken = text;
+        }
+
         if (matchedToken) {
             validWords.push({
                 text: matchedToken,
                 x: (w.bbox.x0 + w.bbox.x1) / 2,
                 y: (w.bbox.y0 + w.bbox.y1) / 2,
+                y0: w.bbox.y0,
+                y1: w.bbox.y1,
                 raw: w.text
             });
         }
@@ -74,7 +83,7 @@ export function normalizeOCRWords(ocrData, ctx) {
 }
 
 export function confirmaPrime(words, ctx, umbral) {
-    const limpio = (w) => (w || "").replaceAll(/[^A-Z0-9]/g, "");
+    const limpio = (w) => sinAcentos(w || "").toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
     return words.some((w, i) => ctx.similarityOCR(limpio(w), "PRIME") >= umbral
         || ctx.similarityOCR(limpio(w) + limpio(words[i + 1]), "PRIME") >= umbral);
 }
@@ -101,7 +110,7 @@ export function contradicePieza(words, usados, propias, piezas, similar, umbralP
     const lee = (t, p) => similar(t, p) >= umbral || (t.length < p.length && p.startsWith(t));
     return words.some((w, k) => {
         if (usados.has(k)) return false;
-        const t = w.replaceAll(/[^A-Z0-9]/g, "");
+        const t = sinAcentos(w).toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
         if (t.length < 4 || /^\d+$/.test(t) || propias.some((p) => similar(t, p) >= umbralPropia || lee(t, p))) return false;
         for (const p of piezas) {
             if (!propias.includes(p) && lee(t, p)) return true;

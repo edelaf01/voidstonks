@@ -218,6 +218,59 @@ describe("clear", () => {
     SquadService.clear();
     assert.equal(avisos.length, 1, "sin run que borrar no hay que repintar");
   });
+
+  test("reset y clear limpian lastVerdict y releaseFrames lo reinicia al parar o cambiar de contexto", async () => {
+    globalThis.window ??= globalThis;
+    globalThis.addEventListener ??= () => {};
+    globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+    const { ScannerService } = await import("../deploy/js/services/scanner/scanner.service.js");
+    const { ScannerHUD } = await import("../deploy/js/ui.components/ui_scanner_hud.js");
+    const { pistasDelLog } = await import("../deploy/js/utils/ganchos.js");
+    const origState = globalThis.state;
+    const origEnMision = pistasDelLog.enMision;
+    const origWorkers = OCRRepository.workers;
+    const origUpdateContext = ScannerHUD.updateContext;
+    ScannerHUD.updateContext = () => {};
+    try {
+      scriptOCR(MENU_OK);
+      assert.equal(await SquadService.probe(fakeVideo()), true);
+      assert.equal(SquadService.lastVerdict, true);
+
+      ScannerService.releaseFrames();
+      assert.equal(SquadService.lastVerdict, false);
+      assert.equal(SquadService.lastProbeTime, 0);
+      assert.notEqual(state.squadRun, null);
+
+      scriptOCR(MENU_NO);
+      assert.equal(await SquadService.probe(fakeVideo()), false);
+
+      scriptOCR(MENU_OK);
+      SquadService.lastProbeTime = 0;
+      assert.equal(await SquadService.probe(fakeVideo()), true);
+      OCRRepository.workers = [];
+      ScannerService.stop();
+      assert.equal(SquadService.lastVerdict, false);
+      assert.equal(SquadService.lastProbeTime, 0);
+
+      scriptOCR(MENU_OK);
+      assert.equal(await SquadService.probe(fakeVideo()), true);
+      globalThis.state = { ...globalThis.state, scannerModsMode: false };
+      pistasDelLog.enMision = () => false;
+      await ScannerService.routeFrameAction("UNKNOWN", fakeVideo(40, { menu: false }), { width: 320, height: 180, scale: 1 });
+      assert.equal(SquadService.lastVerdict, false);
+
+      scriptOCR(MENU_OK);
+      assert.equal(await SquadService.probe(fakeVideo()), true);
+      SquadService.clear();
+      assert.equal(SquadService.lastVerdict, false);
+      assert.equal(SquadService.lastProbeTime, 0);
+    } finally {
+      ScannerHUD.updateContext = origUpdateContext;
+      globalThis.state = origState;
+      pistasDelLog.enMision = origEnMision;
+      OCRRepository.workers = origWorkers;
+    }
+  });
 });
 
 describe("collectWords", () => {
