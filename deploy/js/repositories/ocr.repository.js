@@ -8,9 +8,15 @@ function imagenVacia(image) {
     return true;
 }
 
-function comoPng(image) {
-    if (image?.tagName !== "CANVAS") return Promise.resolve(image);
-    return new Promise((resolve) => image.toBlob((blob) => resolve(blob || image), "image/png"));
+async function comoPng(image) {
+    if (image?.tagName === "CANVAS" && typeof image.toDataURL === "function") {
+        const binario = atob(image.toDataURL("image/png").split(",")[1] || "");
+        const bytes = new Uint8Array(binario.length);
+        for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+        return new Blob([bytes], { type: "image/png" });
+    }
+    if (typeof image?.convertToBlob === "function") return (await image.convertToBlob({ type: "image/png" })) || image;
+    return image;
 }
 
 export const OCRRepository = {
@@ -189,8 +195,10 @@ export const OCRRepository = {
     LIMITE_OCR_MS: 15000,
 
     _colas: new WeakMap(),
+    _muertos: new WeakSet(),
 
     async conLimite(worker, trabajo) {
+        if (this._muertos.has(worker)) return { data: { text: "", confidence: 0 } };
         const extra = worker !== this.workers[0];
         if (extra) this._ocupados++;
         else this.sueltaSobrantes();
@@ -200,9 +208,11 @@ export const OCRRepository = {
         await previo;
 
         let reloj, r;
-        const limite = new Promise((resolve) => { reloj = setTimeout(() => resolve(null), this.LIMITE_OCR_MS); });
         try {
+            if (this._muertos.has(worker)) return { data: { text: "", confidence: 0 } };
+            const limite = new Promise((resolve) => { reloj = setTimeout(() => resolve(null), this.LIMITE_OCR_MS); });
             r = await Promise.race([trabajo(), limite]);
+            if (!r) this._muertos.add(worker);
         } finally {
             clearTimeout(reloj);
             suelta();

@@ -170,6 +170,17 @@ test("hay diálogo del Trading Post solo con el rótulo apagado y poco después 
   assert.equal(TradeService.conDialogo(mesaSintetica({ dialogo: true })), false, "pasado el plazo");
 });
 
+test("reset reinicia _mesaT y conDialogo deja de mantener TRADE", async () => {
+  OCRRepository.workers = [{}];
+  OCRRepository.recognize = async () => ({ data: { text: "" } });
+  await TradeService.process(mesaSintetica());
+  assert.ok(TradeService._mesaT > 0);
+  assert.equal(TradeService.conDialogo(mesaSintetica({ dialogo: true })), true);
+  TradeService.reset();
+  assert.equal(TradeService._mesaT, 0);
+  assert.equal(TradeService.conDialogo(mesaSintetica({ dialogo: true })), false);
+});
+
 test("captura real: el set de Khora y los 80 de platino desde las casillas", { skip: falta("trading-post-khora-set-80.png") }, async () => {
   const lecturas = conTesseract();
   const video = captura("trading-post-khora-set-80.png");

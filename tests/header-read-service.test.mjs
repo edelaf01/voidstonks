@@ -135,3 +135,43 @@ test("con el log abierto y cabecera ya en REWARD el texto no cambia", async (t) 
   assert.equal(r.pasadas, 1);
   assert.ok(!r.forzada);
 });
+
+function videoConTarjetas() {
+  const w = 720, h = 405;
+  const data = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let i = 0; i < w * h; i++) {
+    data[i * 4] = 28; data[i * 4 + 1] = 24; data[i * 4 + 2] = 32;
+  }
+  for (const [x0, x1] of [[100, 200], [280, 380], [460, 560]]) {
+    for (let y = 140; y < 154; y++) {
+      for (let x = x0; x < x1; x++) {
+        if (x % 5 >= 3) continue;
+        const i = (y * w + x) * 4;
+        data[i] = 240; data[i + 1] = 235; data[i + 2] = 220;
+      }
+    }
+  }
+  return { videoWidth: w, videoHeight: h, width: w, height: h, data };
+}
+
+test("con el log abierto, cabecera vacía y geometría con tarjetas fuerza REWARD", async (t) => {
+  conRecompensasAbiertas(t, true);
+  const r = await leeCabeceraOCR({ latchedContext: "UNKNOWN", _ultimoRescate: 0 }, videoConTarjetas(), new FakeCanvas(10, 10), worker(""), true);
+  assert.equal(r.headerText, "VOID FISSURE/REWARDS");
+  assert.equal(r.forzada, true);
+});
+
+test("con el log abierto, cabecera vacía y sin tarjetas no fuerza", async (t) => {
+  conRecompensasAbiertas(t, true);
+  const r = await leeCabeceraOCR({ latchedContext: "UNKNOWN", _ultimoRescate: 0 }, video, new FakeCanvas(10, 10), worker(""), true);
+  assert.equal(r.headerText, "");
+  assert.ok(!r.forzada);
+});
+
+test("con el log abierto y cabecera INVENTARIO no fuerza aunque haya geometría de tarjetas", async (t) => {
+  conRecompensasAbiertas(t, true);
+  const r = await leeCabeceraOCR({ latchedContext: "UNKNOWN", _ultimoRescate: 0 }, videoConTarjetas(), new FakeCanvas(10, 10), worker("INVENTARIO"), true);
+  assert.equal(r.headerText, "INVENTARIO");
+  assert.equal(r.pasadas, 1);
+  assert.ok(!r.forzada);
+});

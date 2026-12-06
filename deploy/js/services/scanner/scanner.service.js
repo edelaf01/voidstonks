@@ -11,7 +11,7 @@ import { localizaBandaRecompensas, candidatosDeRecorte, recorteDelRotulo } from 
 import { leeRecompensas, leeRotulosMissionComplete, leeCasillaMissionComplete } from "./reward_read.service.js";
 import { leeCantidadBadge, relojBadges } from "./badge_read.service.js";
 import { motorActivo, MOTOR_PRECISO, rejillaConClasico } from "./ocr_engine.service.js";
-import { OCRService } from "./ocr.service.js?v=264";
+import { OCRService } from "./ocr.service.js";
 import { SquadService } from "./squad.service.js";
 import { RelicScreenService } from "./relic_screen.service.js";
 import { OCRRepository } from "../../repositories/ocr.repository.js";
@@ -158,6 +158,8 @@ export const ScannerService = {
     },
 
     releaseFrames() {
+        if (this.autoScrollStableTimer) clearTimeout(this.autoScrollStableTimer);
+        this.autoScrollStableTimer = null;
         this._invQueue?.release();
         this._invSnapshot = releaseFrame(this._invSnapshot);
         this._mcFrameCvs = releaseFrame(this._mcFrameCvs);
@@ -167,6 +169,7 @@ export const ScannerService = {
         TradeService.reset();
         DucatKioskService.reset();
         BusquedaInventarioService.reset();
+        SquadService.reset();
     },
 
     async loop() {
@@ -227,13 +230,14 @@ export const ScannerService = {
                 this.autoScrollStableTimer = null;
             }
         }
+        const latchPendiente = !!this.ctxLatch?.pending || (this.ctxLatch?.latched !== "UNKNOWN" && this.ctxLatch?.unknownCount > 0);
         this._cabeceraVigente = !(enPausa && cambiado);
         if ((firma = pistasDelLog.firma())) {
             headerText = firma.texto;
             Object.assign(this, { _cabeceraVigente: true, lastHeaderText: headerText, lastHeaderHash: headerHash, lastHeaderOcrTime: Date.now(), _cambioLogVisto: cambioLog });
         } else if (this.latchedContext === "TRADE" && TradeService.conDialogo(video)) {
             headerText = this.lastHeaderText || "TRADING POST";
-        } else if (this.lastHeaderText !== null && headerCacheFresh && !pantallaNueva && !releePorLog && (enPausa || !cambiado)) {
+        } else if (!latchPendiente && this.lastHeaderText !== null && headerCacheFresh && !pantallaNueva && !releePorLog && (enPausa || !cambiado)) {
             headerText = this.lastHeaderText;
         } else if ((firma = FirmasTitulo.reconoce(video))) {
             headerText = firma.texto;
@@ -241,7 +245,7 @@ export const ScannerService = {
         } else {
             this._cabeceraVigente = true;
             ({ headerText, pasadas, forzada } = await leeCabeceraOCR(this, video, virtualCanvas, worker1, franjaQuieta));
-            this.lastHeaderText = headerText;
+            this.lastHeaderText = OCRService.anotaIdioma(headerText);
             this.lastHeaderHash = headerHash;
             this.lastHeaderOcrTime = Date.now();
             this._cambioLogVisto = cambioLog;
@@ -371,7 +375,8 @@ export const ScannerService = {
         const kiosco = DucatKioskService.enContexto(this.isScanning && contextType === "INVENTORY" && DucatKioskService.esKiosco(this._cabeceraConContexto ?? this.lastHeaderText));
         ScannerHUD.updateContext(kiosco ? "DUCAT_KIOSK" : contextType);
 
-        if (pistasDelLog.enMision() !== false && await SquadService.probe(video, { aCiegas: contextType === "UNKNOWN" || contextType === "RELICS" })) {
+        if (pistasDelLog.enMision() === false) SquadService.reset();
+        else if (await SquadService.probe(video, { aCiegas: contextType === "UNKNOWN" || contextType === "RELICS" })) {
             this.lastRivenContextTime = 0;
             return;
         }
@@ -952,7 +957,7 @@ export const ScannerService = {
         const frame = this._rewardFrameCvs = freezeFrame(video, width, height, this._rewardFrameCvs);
 
         const { cropRect, columnas, cardCount: enImagen, bandSource, cvs } = localizaBandaRecompensas(frame, width, height, this._rewardDetectCvs);
-        const cardCount = pistasDelLog.tarjetas() || enImagen;
+        const cardCount = Math.max(pistasDelLog.tarjetas() || enImagen || 0, this._recompensaParcial?.cardCount || 0);
         this._rewardDetectCvs = cvs;
         console.log(cropRect
             ? `[REWARD] Banda detectada (${bandSource}): ${cardCount} cards en x=${Math.round(cropRect.x)} y=${Math.round(cropRect.y)} ${Math.round(cropRect.w)}x${Math.round(cropRect.h)}`
@@ -961,26 +966,28 @@ export const ScannerService = {
         const candidatos = candidatosDeRecorte({ cropRect, columnas, cardCount },
             recorteDelRotulo(frame, width, height, null));
         let result = null, usado = null;
+        const esMejor = (r, prev) => r.foundItems.length > prev.foundItems.length
+            || (r.foundItems.length === prev.foundItems.length && prev.tocaBorde && !r.tocaBorde);
 
         for (const cand of candidatos) {
             const r = await leeRecompensas(frame, width, height, scale, "STANDARD", cand.cropRect, cand.columnas, "preciso");
-            if (!result || r.foundItems.length > result.foundItems.length) { result = r; usado = { ...cand, preset: "STANDARD" }; }
-            if (result.foundItems.length >= cand.minimo) break;
+            if (!result || esMejor(r, result)) { result = r; usado = { ...cand, preset: "STANDARD" }; }
+            if (result.foundItems.length >= cand.minimo && !result.tocaBorde) break;
         }
         this._redVacia = !result.foundItems.length && !this._recompensaParcial && !this._redVacia && motorActivo() === MOTOR_PRECISO && PaddleRepository.listo();
         if (this._redVacia) return;
 
         if (!result?.foundItems.length) for (const cand of candidatos) {
             const r = await leeRecompensas(frame, width, height, scale, "STANDARD", cand.cropRect, cand.columnas, "clasico");
-            if (!result?.ocrCanvas || r.foundItems.length > result.foundItems.length) { result = r; usado = { ...cand, preset: "STANDARD" }; }
-            if (result.foundItems.length >= cand.minimo) break;
+            if (!result?.ocrCanvas || esMejor(r, result)) { result = r; usado = { ...cand, preset: "STANDARD" }; }
+            if (result.foundItems.length >= cand.minimo && !result.tocaBorde) break;
         }
         const parcial = this._recompensaParcial;
         if (parcial && parcial.result.foundItems.length > result.foundItems.length) ({ result, usado } = parcial);
         const desde = parcial?.desde ?? Date.now();
         if (result.foundItems.length && result.foundItems.length < (cardCount || 0) && Date.now() - desde < ESPERA_TARJETAS_MS) {
             console.log(`[REWARD] ${result.foundItems.length} de ${cardCount} tarjetas: se relee`);
-            this._recompensaParcial = { result, usado, desde, dims, bandHash, primerRecorte: candidatos[0].nombre, cabecera: this.lastHeaderText };
+            this._recompensaParcial = { result, usado, desde, dims, bandHash, cardCount, primerRecorte: candidatos[0].nombre, cabecera: this.lastHeaderText };
             return;
         }
         this._recompensaParcial = null;
@@ -990,10 +997,21 @@ export const ScannerService = {
     abreRecompensas(frame, dims, lectura) {
         const { width, height, scale } = dims;
         const { result, usado } = lectura;
+        const { rawOcr, namesRaw, foundItems, ocrCanvas, namesCanvas } = result;
+        const contextText = `${rawOcr} ${namesRaw} ${lectura.cabecera || ""}`.toUpperCase();
+        const NON_REWARD_TOKENS = [
+            "MISSION COMPLETE", "MISION COMPLETADA", "MISIÓN COMPLETADA",
+            "IMPORTANCE", "IMPORTANCIA", "SEARCH", "BUSCAR",
+        ];
+        const badToken = NON_REWARD_TOKENS.find(t => contextText.includes(t));
+        if (badToken && foundItems.length > 0) {
+            console.log(`[REWARD] Ignorado: pantalla fuera de contexto (token "${badToken}")`);
+            addRewardDebugLog("CTX", `Skipped: end-of-mission screen detected ("${badToken}")`, "warn");
+            return;
+        }
         if (usado && (usado.preset !== "STANDARD" || usado.nombre !== lectura.primerRecorte)) {
             console.log(`[REWARD] Leído con recorte "${usado.nombre}" y preset ${usado.preset}`);
         }
-        const { rawOcr, namesRaw, foundItems, ocrCanvas, namesCanvas } = result;
         DebugRecorder.record({ kind: "recompensas", image: frame, overlay: ocrCanvas, meta: { resumen: `${foundItems.length} ítems`, recorte: usado, rawOcr, namesRaw, items: foundItems.map((i) => ({ name: i.name, owned: i.owned, crafted: i.crafted })) } });
 
         this.lastRewardNoResult = siguienteEstadoSinResultado(foundItems.length > 0, lectura.bandHash, Date.now());
@@ -1022,17 +1040,6 @@ export const ScannerService = {
         addRewardDebugLog("OCR2", namesCanvas ? `Names: ${namesRaw.replaceAll(/\n+/g, " ").trim()}` : "Names: (skipped - noisy mask)", "info");
         addRewardDebugLog("SCAN", `Items found: ${foundItems.length}`, foundItems.length > 0 ? "match" : "warn");
 
-        const contextText = `${rawOcr} ${namesRaw} ${lectura.cabecera || ""}`.toUpperCase();
-        const NON_REWARD_TOKENS = [
-            "MISSION COMPLETE", "MISION COMPLETADA", "MISIÓN COMPLETADA",
-            "IMPORTANCE", "IMPORTANCIA", "SEARCH", "BUSCAR",
-        ];
-        const badToken = NON_REWARD_TOKENS.find(t => contextText.includes(t));
-        if (badToken && foundItems.length > 0) {
-            console.log(`[REWARD] Ignorado: pantalla fuera de contexto (token "${badToken}")`);
-            addRewardDebugLog("CTX", `Skipped: end-of-mission screen detected ("${badToken}")`, "warn");
-            return;
-        }
         if (foundItems.length > 0 && !this.detectionLocked) {
             foundItems.forEach(item => {
                 const status = item.crafted ? "CRAFTED" : `${item.owned} OWNED`;
@@ -1187,7 +1194,7 @@ export const ScannerService = {
                     .catch((e) => { console.warn("[Paddle] lote falló, voy celda a celda:", e); return null; });
             }
 
-            const reconoceArcano = (ws) => emparejaArcano(ws.join(" "), this.tablaArcanos, (a, b) => OCRService.similarityOCR(a, b));
+            const reconoceArcano = (ws) => emparejaArcano(ws.join(" "), this.tablaArcanos, (a, b) => OCRService.similarityOCR(a, b), globalThis.state?.visionSettings?.ocrLang);
 
             if (!this._arcanosDescartada && paginaArcanosBasura({ modoArcanos, reciennacida, calib: calibData, lote: lotePreciso, reconoce: reconoceArcano })) {
                 console.warn("[ARC] Página descartada: rejilla anclada por color y casi nada casa con un arcano.");

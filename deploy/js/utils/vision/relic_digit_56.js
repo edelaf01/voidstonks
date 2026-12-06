@@ -27,7 +27,7 @@ export function binarizaTexto(canvasLike) {
 export function distingue56(canvasLike) {
     const comps = segmentDigits(binarizaTexto(canvasLike));
     if (!comps.length) return { digito: null, margen: 0 };
-    const ultimo = comps.sort((a, b) => a.x - b.x).at(-1);
+    const ultimo = comps.sort((a, b) => a.minX - b.minX).at(-1);
     const c5 = correlacion(ultimo.bmp, PLANTILLA_5), c6 = correlacion(ultimo.bmp, PLANTILLA_6);
     const margen = Math.abs(c5 - c6);
     return { digito: margen >= MARGEN_56 ? (c5 > c6 ? "5" : "6") : null, margen };

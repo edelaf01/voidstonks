@@ -1217,3 +1217,58 @@ test("con el log leyendo, una lista cancelada y otra pieza con los mismos ducado
     K.enMesa.clear();
   }
 });
+
+test("salir del kiosko conserva vendiendo para el log tardío y la búsqueda solo se bloquea si vendiendo es reciente", async () => {
+  const { BusquedaInventarioService } = await import("../deploy/js/services/scanner/busqueda_inventario.service.js");
+  const { FakeCanvas } = await import("./_helpers/fake-canvas.mjs");
+  const origNow = Date.now;
+  const origPrimeInventory = state.primeInventory;
+  const origOnCero = BusquedaInventarioService.onCero;
+  let ahora = 1_700_000_000_000;
+  Date.now = () => ahora;
+  K.reset();
+  K.vendiendo = null;
+  K.enMesa.clear();
+  BusquedaInventarioService.reset();
+  BusquedaInventarioService.onCero = null;
+  state.primeInventory = { "Akbronco Prime Blueprint": 1, "Bronco Prime Barrel": 2 };
+  const escaner = { sessionInventory: new Map(), sessionRelics: new Map(), lastHeaderText: "INVENTORY", autoScrollMuestra: null, fotosSinScroll: 0 };
+  const pagina = {
+    busqueda: { tipo: "piezas", texto: "bronco|", aspecto: 16 / 9 },
+    contexto: "INVENTORY",
+    filaTapada: false,
+    filas: 1,
+    cols: 2,
+    celdas: [{ r: 0, c: 0, sx: 0, sy: 0 }, { r: 0, c: 1, sx: 20, sy: 0 }],
+    items: new Map([["r0c0", "Akbronco Prime Blueprint"]]),
+    reliquias: new Map(),
+    vacias: new Set(["r0c1"]),
+    lienzo: new FakeCanvas(40, 20),
+    cellW: 20,
+    cellH: 20,
+  };
+  try {
+    K.enContexto(true);
+    K.enMesa.add("Vadarya Prime Receiver");
+    K.vendiendo = { lista: [{ name: "Vadarya Prime Receiver", qty: 2, ducats: 90 }], t: ahora, vista: true };
+    K.enContexto(false);
+    K.enContexto(false);
+    assert.equal(K.enKiosco, false);
+    assert.equal(K.enMesa.size, 0);
+    assert.notEqual(K.vendiendo, null);
+    assert.equal(K.ventaPendiente(), true);
+    assert.equal(BusquedaInventarioService.revisa(escaner, pagina), 0);
+
+    ahora += 30_001;
+    assert.equal(K.ventaPendiente(), false);
+    assert.equal(BusquedaInventarioService.revisa(escaner, pagina), 1);
+  } finally {
+    Date.now = origNow;
+    state.primeInventory = origPrimeInventory;
+    BusquedaInventarioService.onCero = origOnCero;
+    BusquedaInventarioService.reset();
+    K.reset();
+    K.vendiendo = null;
+    K.enMesa.clear();
+  }
+});

@@ -10,11 +10,25 @@ export function localizaBandaRecompensas(frame, width, height, prev = null) {
         if (det.band) console.log("[REWARD] Banda rescatada en el 2º intento (juego pequeño en el encuadre)");
     }
     const { band, bandSource, detScale, cvs } = det;
+    const cropRect = band ? {
+        x: band.x / detScale, y: band.y / detScale,
+        w: band.w / detScale, h: band.h / detScale,
+    } : null;
+    if (cropRect) {
+        if (bandSource === "card_row") {
+            const sube = Math.min(Math.max(0, cropRect.y), Math.max(0, cropRect.h) * 0.3);
+            cropRect.y -= sube;
+            cropRect.h += sube;
+        }
+        const x = Math.max(0, Math.min(width, cropRect.x));
+        const y = Math.max(0, Math.min(height, cropRect.y));
+        cropRect.w = Math.max(0, Math.min(width - x, cropRect.w - (x - cropRect.x)));
+        cropRect.h = Math.max(0, Math.min(height - y, cropRect.h - (y - cropRect.y)));
+        cropRect.x = x;
+        cropRect.y = y;
+    }
     return {
-        cropRect: band ? {
-            x: band.x / detScale, y: band.y / detScale,
-            w: band.w / detScale, h: band.h / detScale,
-        } : null,
+        cropRect,
         columnas: band?.columnas,
         cardCount: band?.cardCount ?? 0,
         bandSource,

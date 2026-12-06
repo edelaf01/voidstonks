@@ -5,7 +5,7 @@ import { showHowToPanel } from "../ui.components/ui_howto_panel.js";
 import { oneTimeNoticeSeen, markOneTimeNoticeSeen } from "../repositories/storage.repository.js";
 import { state } from "../state.js";
 import { TEXTS } from "../config.js";
-import { OCRService } from "../services/scanner/ocr.service.js?v=264";
+import { OCRService } from "../services/scanner/ocr.service.js";
 import { OCRRepository } from "../repositories/ocr.repository.js";
 import { OpenCVEngine } from "../services/scanner/opencv_engine.service.js";
 import { PaddleRepository } from "../repositories/paddle.repository.js";

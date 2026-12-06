@@ -63,3 +63,17 @@ test("corrige56 solo cambia el nombre si la otra reliquia existe, hay caja del c
   assert.equal(corrige56("Lith A6", [{ text: "Lith A6" }], recorta, existe).cambiado, false);
   assert.equal(corrige56("Lith A6", words, () => ({ width: 40, height: 40, data: new Uint8ClampedArray(40 * 40 * 4).fill(30) }), existe).cambiado, false);
 });
+
+test("con varios glifos en el recorte, distingue56 evalúa el de más a la derecha", () => {
+  const par = (a, b) => {
+    const g1 = recorteDe(a), g2 = recorteDe(b);
+    const W = g1.width + g2.width, H = g1.height, data = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) {
+      data.set(g1.data.subarray(y * g1.width * 4, (y + 1) * g1.width * 4), y * W * 4);
+      data.set(g2.data.subarray(y * g2.width * 4, (y + 1) * g2.width * 4), (y * W + g1.width) * 4);
+    }
+    return { width: W, height: H, data };
+  };
+  assert.equal(distingue56(par(P5, P6)).digito, "6");
+  assert.equal(distingue56(par(P6, P5)).digito, "5");
+});

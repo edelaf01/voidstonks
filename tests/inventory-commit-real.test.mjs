@@ -170,8 +170,10 @@ describe("cerrar un set con el alta", { skip: sinExport }, () => {
   });
 
   test("tras el alta esa pieza deja de ayudar: ya está cubierta", () => {
+    const saryn = ["Saryn Prime Blueprint", "Saryn Prime Chassis Blueprint", "Saryn Prime Neuroptics Blueprint", "Saryn Prime Systems Blueprint"];
     const { inventario } = applyRewardCommit(PIEZAS, [{ name: "Saryn Prime Neuroptics Blueprint" }]);
-    assert.equal(setHelpOf("Saryn Prime Neuroptics Blueprint", deps(inventario)), null);
+    const ayuda = setHelpOf("Saryn Prime Neuroptics Blueprint", { ...deps(inventario), setsDatabase: { ...setsDatabase, "Saryn Prime": saryn } });
+    assert.equal(ayuda, null);
   });
 
   test("la última pieza de Banshee Prime cierra el set, y al deshacer vuelve a faltar", () => {
