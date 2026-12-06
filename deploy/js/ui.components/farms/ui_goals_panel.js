@@ -54,7 +54,11 @@ function relicHtml(r, t) {
 }
 
 function rowHtml(plan, t) {
-  const progress = plan.complete ? t.complete : `${plan.ownedParts}/${plan.totalParts}`;
+  const frac = `${plan.ownedParts}/${plan.totalParts}`;
+  const nextProgress = plan.ownedSets > 0
+    ? `${plan.ownedSets === 1 ? t.ownedSetsOne : t.ownedSetsMany.replace("{n}", String(plan.ownedSets))} · ${frac}`
+    : frac;
+  const progress = plan.complete ? t.complete : nextProgress;
   const label = escapeHTML(t.removeAria.replace("{set}", plan.setName));
   const missing = plan.complete
     ? ""

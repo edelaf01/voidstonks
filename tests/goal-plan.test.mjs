@@ -35,16 +35,37 @@ test("buildGoalPlan devuelve null si el set no existe", () => {
   assert.equal(buildGoalPlan("Inexistente Prime", baseDeps), null);
 });
 
-test("buildGoalPlan marca complete true cuando se poseen todas las partes requeridas", () => {
+test("buildGoalPlan cuenta el set construido y apunta al siguiente", () => {
   const plan = buildGoalPlan("Gara Prime", {
     ...baseDeps,
     primeInventory: { "Gara Prime Blueprint": 1, "Gara Prime Chassis": 1 },
   });
-  assert.equal(plan.complete, true);
-  assert.equal(plan.status, "complete");
-  assert.equal(plan.ownedParts, 2);
+  assert.equal(plan.complete, false);
+  assert.equal(plan.ownedSets, 1);
+  assert.equal(plan.ownedParts, 0);
   assert.equal(plan.totalParts, 2);
-  assert.deepEqual(plan.missing, []);
+  assert.deepEqual(
+    plan.missing
+      .map((m) => ({ part: m.part, needed: m.needed }))
+      .sort((a, b) => a.part.localeCompare(b.part)),
+    [
+      { part: "Gara Prime Blueprint", needed: 1 },
+      { part: "Gara Prime Chassis", needed: 1 },
+    ],
+  );
+});
+
+test("buildGoalPlan cuenta múltiples sets y el avance hacia el siguiente", () => {
+  const plan = buildGoalPlan("Gara Prime", {
+    ...baseDeps,
+    primeInventory: { "Gara Prime Blueprint": 3, "Gara Prime Chassis": 2 },
+  });
+  assert.equal(plan.ownedSets, 2);
+  assert.equal(plan.ownedParts, 1);
+  assert.equal(plan.totalParts, 2);
+  assert.equal(plan.missing.length, 1);
+  assert.equal(plan.missing[0].part, "Gara Prime Chassis");
+  assert.equal(plan.missing[0].needed, 1);
 });
 
 test("buildGoalPlan ordena las reliquias de partes faltantes y calcula status ready o none", () => {
@@ -98,6 +119,6 @@ test("buildGoalsPlans devuelve un plan por cada meta válida", () => {
     },
   );
   assert.deepEqual(plans.map((p) => p.setName), ["Gara Prime", "Nidus Prime"]);
-  assert.equal(plans[0].complete, true);
+  assert.equal(plans[0].ownedSets, 1);
   assert.equal(plans[1].complete, false);
 });

@@ -214,10 +214,15 @@ function goalCardHtml(plan, sinFisuras, t, ft) {
           + `</div>`;
       }).join("");
 
+  const frac = `${plan.ownedParts}/${plan.totalParts}`;
+  const progress = plan.ownedSets > 0
+    ? `${plan.ownedSets === 1 ? t.ownedSetsOne : t.ownedSetsMany.replace("{n}", String(plan.ownedSets))} · ${frac}`
+    : frac;
+
   return `<details class="gl-goal${plan.complete ? " gl-goal-complete" : ""}" data-gl-set="${escapeHTML(plan.setName)}"${isOpen ? " open" : ""}>`
     + `<summary class="gl-goal-head">`
     + `<span class="fr-set-name gl-goal-name">${escapeHTML(plan.setName)}</span>`
-    + `<span class="fr-set-prog gl-goal-prog">${plan.ownedParts}/${plan.totalParts}</span>`
+    + `<span class="fr-set-prog gl-goal-prog">${escapeHTML(progress)}</span>`
     + `<span class="gl-goal-status">${goalSummaryStatusHtml(plan, t)}</span>`
     + `<button type="button" class="gl-remove" data-gl-remove="${escapeHTML(plan.setName)}" aria-label="${removeLabel}" title="${removeLabel}">×</button>`
     + `</summary>`
