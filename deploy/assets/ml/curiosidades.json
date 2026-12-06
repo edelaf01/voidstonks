@@ -1,6 +1,6 @@
 {
- "generado": "2026-12-05",
- "serie_hasta": "2026-12-05",
+ "generado": "2026-12-06",
+ "serie_hasta": "2026-12-06",
  "globales": [
   {
    "tipo": "global_weekly",
@@ -206,7 +206,7 @@
   {
    "weekly": "2026-11-24",
    "dias_tras_weekly": 0,
-   "arma": "ballistica prime",
+   "arma": "ballistica",
    "fecha": "2026-11-24",
    "desde": "2026-11-10",
    "tipo": "bajada_venta",
@@ -219,7 +219,7 @@
   {
    "weekly": "2026-11-24",
    "dias_tras_weekly": 0,
-   "arma": "ballistica",
+   "arma": "ballistica prime",
    "fecha": "2026-11-24",
    "desde": "2026-11-10",
    "tipo": "bajada_venta",
