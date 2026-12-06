@@ -103,6 +103,45 @@ test("con menos recompensas que tarjetas se relee, y pasado el plazo se abre con
   }
 });
 
+test("el parcial conserva el cardCount máximo si el nuevo frame detecta menos tarjetas", async () => {
+  const abiertos = [];
+  const orig = { open: ScannerModal.open, paddle: PaddleRepository.recognizeWordsWithBoxes };
+  ScannerModal.open = (_img, items) => { abiertos.push(items.map((i) => i.name)); };
+  const dosItems = (cvs) => [
+    ...["Braton", "Prime", "Barrel"].map((text, i) => ({
+      text, confidence: 90,
+      bbox: { x0: cvs.width * (0.28 + i * 0.05), x1: cvs.width * (0.32 + i * 0.05), y0: cvs.height * 0.6, y1: cvs.height * 0.6 + 12 },
+    })),
+    ...["Forma", "Blueprint"].map((text, i) => ({
+      text, confidence: 90,
+      bbox: { x0: cvs.width * (0.58 + i * 0.05), x1: cvs.width * (0.62 + i * 0.05), y0: cvs.height * 0.6, y1: cvs.height * 0.6 + 12 },
+    })),
+  ];
+  PaddleRepository.recognizeWordsWithBoxes = async (cvs) => dosItems(cvs);
+  aplicaMotor(MOTOR_PRECISO);
+  PaddleRepository._service = {};
+  const lee = (v) => {
+    Object.assign(S, { detectionLocked: false, lastHeaderText: "VOID FISSURE/REWARDS", _cabeceraVigente: true, lastRewardNoResult: { hash: null, time: 0 } });
+    return S.processRewards(v, { width: W, height: H, scale: 1.5 });
+  };
+  try {
+    S._recompensaParcial = null;
+    await lee(video);
+    assert.equal(S._recompensaParcial?.result?.foundItems?.length, 2);
+    assert.equal(S._recompensaParcial?.cardCount, 4);
+    await lee({ ...makeRewardFrameEnEncuadre({ width: W, height: H, cards: 2 }), videoWidth: W, videoHeight: H });
+    assert.deepEqual(abiertos, [], "2 de 4 tarjetas: no debe abrir aunque el frame nuevo detecte solo 2");
+    assert.equal(S._recompensaParcial?.cardCount, 4);
+  } finally {
+    ScannerModal.open = orig.open;
+    PaddleRepository.recognizeWordsWithBoxes = orig.paddle;
+    aplicaMotor(MOTOR_CLASICO);
+    PaddleRepository._service = null;
+    S.detectionLocked = false;
+    S._recompensaParcial = null;
+  }
+});
+
 test("al salir de la pantalla de recompensas se rescata la lectura parcial pendiente", async () => {
   const abiertos = [];
   const orig = { open: ScannerModal.open, paddle: PaddleRepository.recognizeWordsWithBoxes, cabecera: S.lastHeaderText };

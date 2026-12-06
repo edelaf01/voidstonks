@@ -64,7 +64,7 @@ function paraSets(deps, refino) {
     const p = porRefino[r].get(relic);
     const ganancia = r === mejorRefino ? null : ganaRefinando(drops, deps, r, mejorRefino, escasa);
     return { ...p, refino: r, mejorRefino, ganancia, clave: piezaClave(p.parts, escasa), puntos: p.progress - (Math.max(...Object.values(pesos)) - pesos[r]) };
-  }).sort((a, b) => (encaja(b) - encaja(a)) || (b.puntos - a.puntos) || (b.odds - a.odds));
+  }).sort((a, b) => (b.puntos - a.puntos) || (encaja(b) - encaja(a)) || (b.odds - a.odds) || a.relic.localeCompare(b.relic));
 }
 
 export const VESTIGIOS = { Intact: 0, Exceptional: 25, Flawless: 50, Rad: 100 };
@@ -110,7 +110,7 @@ function paraValor(deps, refino, valorDe) {
       mejor: { name: top.name, valor: valorDe(top), chance: chanceEn(r) },
     });
   }
-  return out.sort((a, b) => (encaja(b) - encaja(a)) || (b.ev - a.ev));
+  return out.sort((a, b) => (b.ev - a.ev) || (encaja(b) - encaja(a)) || a.relic.localeCompare(b.relic));
 }
 
 function paraLoQueTeLlevas(deps, refino) {
