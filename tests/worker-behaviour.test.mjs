@@ -194,7 +194,9 @@ function cacheDeColo() {
 
 test("el catálogo de WFM se baja una vez por colo y lo comparten todas las rutas que lo leen", async () => {
     assert.ok(!src.includes("Fetcher.json(BASE_URLS.WF_MARKET_ITEMS)"), "ninguna ruta debe bajarlo por su cuenta");
-    for (const name of ["wfm_items", "wfm_resolve", "wfm_ids", "prime_items_list"]) assert.match(handlerBody(name), /catalogoWFM\(ctx\)/, name);
+    assert.equal(src.match(/BASE_URLS\.WF_MARKET_ITEMS/g)?.length, 1, "solo catalogoWFM puede pedir el catálogo a WFM");
+    for (const name of ["wfm_items", "prime_items_list"]) assert.match(handlerBody(name), /catalogoWFM\(ctx\)/, name);
+    for (const name of ["wfm_resolve", "wfm_ids"]) assert.match(handlerBody(name), /catalogoSubido\(env\)/, name);
     const head = src.slice(0, src.search(/^export default\b/m));
     const { catalogoWFM } = new Function(`${head}\nreturn { catalogoWFM };`)();
     const origCaches = globalThis.caches, origFetch = globalThis.fetch;

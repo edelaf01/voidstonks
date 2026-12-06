@@ -98,7 +98,7 @@ test("un render superado no pinta ni deja intervalos vivos", () => {
   const render = bodyOf(uiSrc, "export async function renderBountiesTab");
   assert.ok(/const myTurn = \+\+renderToken/.test(render), "falta el turno del render");
   assert.ok(
-    /await fetchActiveBounties\(force\);\s*(\/\/[^\n]*\n\s*)*if\s*\(myTurn !== renderToken\)\s*return;/.test(render),
+    /try\s*\{\s*allBounties\s*=\s*await fetchActiveBounties\(force\);\s*\}\s*catch\s*\([^)]*\)\s*\{\s*if\s*\(myTurn !== renderToken\)\s*return;[\s\S]*?return;\s*\}\s*if\s*\(myTurn !== renderToken\)\s*return;/.test(render),
     "hay que abandonar justo al volver de la red, antes de repintar o crear el intervalo",
   );
   assert.ok(
