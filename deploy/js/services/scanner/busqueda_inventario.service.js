@@ -1,6 +1,7 @@
 import { state } from "../../state.js";
 import { OCRRepository } from "../../repositories/ocr.repository.js";
 import { DucatKioskService } from "./ducat_kiosk.service.js";
+import { OCRService } from "./ocr.service.js";
 import { leeBusquedaInventario, leeOrdenInventario } from "./header_read.service.js";
 import { vuelcaSesion } from "../../utils/inventory/ducat_kiosk.js";
 import { mergeRelicCounts, relicKey } from "../../utils/inventory/relic_counts.js";
@@ -8,17 +9,30 @@ import { ESTADO_BUSQUEDA, categoriaDeBusqueda, ausentesDeBusqueda, pasoBusqueda,
 import { ESTADO_AUSENCIAS, ordenEsNombre, avanzaTramo, ausentesEnTramo, vaPrimeroEnLista, acumulaNoVistos, cierraEscaneo } from "../../utils/inventory/ausencias_rejilla.js";
 import { getSetName } from "../../utils/ui_utils.js";
 
+let mapaEsOrigen = null;
+let mapaEsPorEn = null;
+
+function nombreEsDe(en) {
+    const mapa = OCRService._nombresOCR?.es;
+    if (!mapa) return en;
+    if (mapa !== mapaEsOrigen) {
+        mapaEsOrigen = mapa;
+        mapaEsPorEn = new Map(Object.entries(mapa).map(([es, [clave]]) => [clave, es]));
+    }
+    return mapaEsPorEn.get(en) || en;
+}
+
 const TIPOS = Object.freeze({
     piezas: {
         inventario: (escaner) => vuelcaSesion(state.primeInventory || {}, escaner?.sessionInventory || new Map()),
         nombre: (pagina) => pagina.items || new Map(),
-        textoDe: (n) => n,
+        textoDe: (n) => (OCRService.idiomaMatcher() === "spa" ? nombreEsDe(n) : n),
         excluye: (n) => DucatKioskService.noVota(n),
     },
     reliquias: {
         inventario: (escaner) => Object.fromEntries(mergeRelicCounts(state.inventory, escaner?.sessionRelics || new Map()).map((e) => [relicKey(e.name), e.count])),
         nombre: (pagina) => new Map([...(pagina.reliquias || [])].map(([k, n]) => [k, relicKey(n)])),
-        textoDe: (k) => `${k} relic`,
+        textoDe: (k) => (OCRService.idiomaMatcher() === "spa" ? `reliquia ${k}` : `${k} relic`),
         excluye: () => false,
         repite: true,
     },
@@ -49,7 +63,7 @@ export const BusquedaInventarioService = {
         if (!tipo) return null;
         const texto = await leeBusquedaInventario(escaner, fuente, OCRRepository.workers?.[0]);
         if (normalizaConsulta(texto) === "") {
-            if (tipo !== "piezas") return null;
+            if (tipo !== "piezas" || OCRService.idiomaMatcher() === "spa") return null;
             const orden = await leeOrdenInventario(escaner, fuente, OCRRepository.workers?.[0]);
             return ordenEsNombre(orden) ? { tipo, texto: "", orden: "NAME" } : null;
         }
@@ -59,7 +73,7 @@ export const BusquedaInventarioService = {
     revisa(escaner, args) {
         const { busqueda, contexto, filaTapada, filaParcial, filas, cols, celdas, items, reliquias, vacias, lienzo, cellW, cellH } = args;
         const tipo = busqueda && TIPOS[busqueda.tipo];
-        if (!tipo || contexto !== "INVENTORY" || filaTapada || /TRADE/.test(escaner?.lastHeaderText || "") || DucatKioskService.conDialogo || DucatKioskService.enMesa?.size > 0 || DucatKioskService.vendiendo) {
+        if (!tipo || contexto !== "INVENTORY" || filaTapada || /TRADE|INTERCAMB/i.test(escaner?.lastHeaderText || "") || DucatKioskService.conDialogo || DucatKioskService.enMesa?.size > 0 || DucatKioskService.ventaPendiente()) {
             this.estado = ESTADO_BUSQUEDA;
             this.tramo = null;
             return 0;
@@ -102,7 +116,7 @@ export const BusquedaInventarioService = {
     },
 
     revisaPorOrden(escaner, { busqueda, celdas, items, cols }) {
-        if (!(Math.abs(busqueda?.aspecto / (16 / 9) - 1) <= TOLERANCIA_16_9)) return 0;
+        if (OCRService.idiomaMatcher() === "spa" || !(Math.abs(busqueda?.aspecto / (16 / 9) - 1) <= TOLERANCIA_16_9)) return 0;
         const tabla = (celdas || []).map((cell) => {
             const key = `r${cell.r}c${cell.c}`;
             if (items?.has(key)) {

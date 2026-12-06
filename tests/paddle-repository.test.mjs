@@ -299,3 +299,27 @@ test("el lote guarda por tira las palabras con caja y un recorte del montaje", a
   assert.equal(P.recorteDelLote("r9c9")({ x0: 0, y0: 0, x1: 10, y1: 10 }), null);
   if (habiaDocument === undefined) delete globalThis.document; else globalThis.document = habiaDocument;
 });
+
+test("recognizeWords y recognizeStripWords conservan letras acentuadas y ligaduras sin cambiar inglés", async () => {
+  conServicio({ text: "Chasís Pièce Größe Łuk Øre Æther Œuvre" });
+  assert.deepEqual(await P.recognizeWords(null), ["CHASIS", "PIECE", "GROSSE", "LUK", "ORE", "AETHER", "OEUVRE"]);
+  conServicio({ text: "Braton Prime Chassis" });
+  assert.deepEqual(await P.recognizeWords(null), ["BRATON", "PRIME", "CHASSIS"]);
+
+  const { FakeCanvas, installFakeDocument } = await import("./_helpers/fake-canvas.mjs");
+  const habiaDocument = globalThis.document;
+  installFakeDocument();
+  try {
+    const frame = new FakeCanvas(600, 400);
+    conServicio({
+      lines: [
+        [{ text: "Chasís Pièce", box: { x: 10, y: 4, width: 120, height: 30 }, confidence: 0.9 }],
+        [{ text: "Größe", box: { x: 10, y: 60, width: 80, height: 30 }, confidence: 0.9 }],
+      ],
+    });
+    const salida = await P.recognizeStripWords(frame, [{ clave: "r0c0", sx: 0, sy: 0, sw: 277, sh: 140 }]);
+    assert.deepEqual(salida.get("r0c0"), ["CHASIS", "PIECE", "GROSSE"]);
+  } finally {
+    if (habiaDocument === undefined) delete globalThis.document; else globalThis.document = habiaDocument;
+  }
+});

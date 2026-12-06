@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 globalThis.document ??= { createElement: () => ({ getContext: () => null }) };
 
-const { rawWords, filaPropiaDelEscuadron } = await import("../deploy/js/utils/vision/ocr_words.js");
+const { rawWords, filaPropiaDelEscuadron, sinAcentos } = await import("../deploy/js/utils/vision/ocr_words.js");
 const { OCRService } = await import("../deploy/js/services/scanner/ocr.service.js");
 
 const palabra = (text, x0) => ({ text, confidence: 90, bbox: { x0, y0: 0, x1: x0 + 40, y1: 20 } });
@@ -52,4 +52,13 @@ test("filaPropiaDelEscuadron se queda con la fila bajo Squad Relics y nada más"
   assert.equal(filaPropiaDelEscuadron(companero), null, "sin rótulo no hay escuadra: pantalla de refinamiento");
   const malLeido = [{ ...rotulo[0], text: "5quad" }, rotulo[1], w("Axi", 334, 87), w("A6", 356, 87)];
   assert.deepEqual(filaPropiaDelEscuadron(malLeido), ["Axi", "A6"], "el rótulo mal leído (5quad, Sguad) sigue valiendo");
+});
+
+test("sinAcentos normaliza diacríticos y ligaduras sin alterar inglés", () => {
+  assert.equal(sinAcentos("Chasís"), "Chasis");
+  assert.equal(sinAcentos("Pièce"), "Piece");
+  assert.equal(sinAcentos("Größe"), "Grosse");
+  assert.equal(sinAcentos("GRÖẞE"), "GROSSE");
+  assert.equal(sinAcentos("Łódź ł Øre ø Æther æ Œuvre œ"), "Lodz l Ore o AEther ae OEuvre oe");
+  assert.equal(sinAcentos("Boltor Prime Chassis"), "Boltor Prime Chassis");
 });

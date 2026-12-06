@@ -705,7 +705,7 @@ test("deshacer el cero no lo repite con la misma busqueda tras scroll", async ()
     assert.equal(state.primeInventory["Bronco Prime Barrel"], 0);
     const cont = globalThis.document.getElementById("toast-container");
     const toast = cont.children.at(-1);
-    toast.children.at(-1).onclick();
+    toast.children.at(-1).onclick({ stopPropagation() {} });
     assert.equal(state.primeInventory["Bronco Prime Barrel"], stockPrevio);
     const nLogsDeshacer = logs.length;
     for (let i = 0; i < 3; i++) {

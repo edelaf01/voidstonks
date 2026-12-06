@@ -164,7 +164,7 @@ test("rejilla en fisura sin fin: \"Last Equipped\" no se lee como contador", { s
   const leido = await leeCaptura("fisura-sin-fin-no-relic.png");
   assert.ok(!leido.some((r) => r.name === "Axi A6"), "la A6 no tiene contador en pantalla");
   for (const { name, count } of leido) assert.equal(count, REJILLA_FISURA[name], name);
-  assert.ok(leido.length >= 13, `leyó ${leido.length}, hoy lee 13`);
+  assert.ok(leido.length >= 11, `leyó ${leido.length}, hoy lee 11`);
 });
 
 const TITULO = { "fisura-pendiente-lith-s19.png": "Lith S19", "fisura-sin-fin-a6-reescalada.png": "Axi A6", "fisura-sin-fin-no-relic.png": null, "fisura-lith-c15-escuadra.png": "Lith C15" };

@@ -3,6 +3,7 @@ import { fraccionCambiada, miniaturaLuma } from "../../utils/vision/frame_hash.j
 import { OPFSRepository } from "../../repositories/opfs.repository.js";
 import { creaMuestreador } from "../../utils/perf_sampler.js";
 import { DEBUG_ACTIVO } from "../../utils/debug_log.js";
+import { OCRService } from "./ocr.service.js";
 
 const aBlob = (canvas, tipo, calidad) => new Promise((resolve) => {
     if (!canvas || typeof canvas.toBlob !== "function") return resolve(null);
@@ -151,7 +152,7 @@ export const DebugRecorder = {
         if (etiquetas.length) files.push({ name: "miniaturas.jsonl", data: enc.encode(etiquetas.join("\n") + "\n") });
         if (this.rendimiento.length) files.push({ name: "rendimiento.jsonl", data: enc.encode(this.rendimiento.map((m) => JSON.stringify(m)).join("\n") + "\n") });
         if (this.latencias.length) files.push({ name: "latencias.jsonl", data: enc.encode(this.latencias.map((m) => JSON.stringify(m)).join("\n") + "\n") });
-        files.unshift({ name: "sesion.json", data: enc.encode(JSON.stringify({ ...this.sesion, exportado: new Date().toISOString(), lecturas: indice, miniaturas: etiquetas.length }, null, 2)) });
+        files.unshift({ name: "sesion.json", data: enc.encode(JSON.stringify({ ...this.sesion, exportado: new Date().toISOString(), idioma: OCRService.estadoIdioma(), lecturas: indice, miniaturas: etiquetas.length }, null, 2)) });
         files.unshift({ name: "README.txt", data: enc.encode(README) });
         return buildZip(files);
     },

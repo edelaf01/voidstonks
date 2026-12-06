@@ -55,6 +55,14 @@ test("solo es rótulo lo que tiene la forma CATEGORÍA/SUBTÍTULO", () => {
   assert.equal(esTitulo(""), false);
 });
 
+test("esTitulo reconoce cabeceras con diacríticos y mantiene el comportamiento en inglés", () => {
+  assert.equal(esTitulo("RELIQUIAS DEL VACÍO/REFINAMIENTO"), true);
+  assert.equal(esTitulo("FISSURES/RÉCOMPENSES"), true);
+  assert.equal(esTitulo("GRÖßE/ÜBERSICHT"), true);
+  assert.equal(esTitulo("Chasís | Pièce"), false);
+  assert.equal(esTitulo("VOID FISSURE/REWARDS"), true);
+});
+
 describe("catálogo", () => {
   test("reconoce lo aprendido y devuelve el texto que lo enseñó", () => {
     const cat = creaCatalogo();

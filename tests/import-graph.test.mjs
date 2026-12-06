@@ -146,3 +146,16 @@ test("deploy/js: sin ciclos de imports que rompan la carga", () => {
     `Ciclos de imports que rompen la carga en el navegador:\n${[...fatal].join("\n")}`,
   );
 });
+
+test("deploy/js: ocr.service.js se importa siempre sin query para evitar doble instancia", () => {
+  const ocrPath = join(JS_ROOT, "services/scanner/ocr.service.js");
+  const queries = new Set();
+  for (const file of allJs(JS_ROOT)) {
+    for (const spec of specifiersOf(readFileSync(file, "utf8"))) {
+      if (resolveToPath(dirname(file), spec) === ocrPath) {
+        queries.add(spec.includes("?") ? spec.slice(spec.indexOf("?")) : "");
+      }
+    }
+  }
+  assert.deepEqual([...queries], [""]);
+});
