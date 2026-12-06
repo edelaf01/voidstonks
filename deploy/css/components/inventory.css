@@ -421,12 +421,6 @@
     justify-content: flex-end;
 }
 
-.inv-set-header .header-controls .toggle-icon {
-    align-self: flex-end;
-    width: 26px;
-    text-align: center;
-}
-
 .inv-set-header .header-info {
     width: 96px;
 }
@@ -601,16 +595,13 @@
 
 .inv-set-header .set-count-badge,
 .inv-set-header .set-total-price,
-.inv-set-header .set-price-marker,
 .inv-set-header .set-listed-tag {
     cursor: help;
 }
 
 .inv-set-header .tracker-link-icon:focus-visible,
-.inv-set-header .market-link-icon:focus-visible,
 .inv-set-header .set-count-badge:focus-visible,
 .inv-set-header .set-total-price:focus-visible,
-.inv-set-header .set-price-marker:focus-visible,
 .inv-set-header .set-listed-tag:focus-visible {
     outline: 2px solid var(--wf-gold-text);
     outline-offset: 2px;

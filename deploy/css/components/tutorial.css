@@ -65,10 +65,6 @@ html[data-shell="desktop"] .tutorial-trigger {
   backdrop-filter: blur(3px);
 }
 
-.tutorial-veil.hidden {
-  display: none;
-}
-
 .tutorial-dialog {
   width: 100%;
   max-width: 480px;

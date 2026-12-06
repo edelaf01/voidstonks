@@ -894,11 +894,8 @@ option {
         height: 30px;
         padding: 0 8px;
         font-size: 0.7rem;
-        min-width: 0;
-        max-width: 100%;
-        flex-shrink: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        flex-shrink: 0;
+        white-space: nowrap;
     }
 }
 
