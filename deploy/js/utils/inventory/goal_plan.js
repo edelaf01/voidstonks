@@ -71,29 +71,23 @@ export function buildGoalPlan(setName, deps = {}) {
   const parts = setsDatabase[setName];
   if (!Array.isArray(parts) || parts.length === 0) return null;
 
+  let ownedSets = Infinity;
+  const partCounts = parts.map((part) => {
+    const required = Math.max(1, Number(reqFn(setName, part)) || 1);
+    const owned = Math.max(0, Number(primeInventory[part]) || 0);
+    ownedSets = Math.min(ownedSets, Math.floor(owned / required));
+    return { part, required, owned };
+  });
+
   let ownedParts = 0;
   let totalParts = 0;
   const missingRaw = [];
-  for (const part of parts) {
-    const required = Math.max(1, Number(reqFn(setName, part)) || 1);
-    const owned = Math.max(0, Number(primeInventory[part]) || 0);
+  for (const { part, required, owned } of partCounts) {
     totalParts += required;
-    ownedParts += Math.min(owned, required);
-    const needed = required - owned;
+    ownedParts += Math.min(owned - required * ownedSets, required);
+    const target = required * (ownedSets + 1);
+    const needed = target - owned;
     if (needed > 0) missingRaw.push({ part, required, owned, needed });
-  }
-
-  if (missingRaw.length === 0) {
-    return {
-      setName,
-      complete: true,
-      ownedParts,
-      totalParts,
-      status: "complete",
-      readyRelicCount: 0,
-      fissuresByEra: {},
-      missing: [],
-    };
   }
 
   const fissuresByTier = deps._fissuresByTier ?? indexFissures(fissures);
@@ -160,6 +154,7 @@ export function buildGoalPlan(setName, deps = {}) {
   return {
     setName,
     complete: false,
+    ownedSets,
     ownedParts,
     totalParts,
     status,
