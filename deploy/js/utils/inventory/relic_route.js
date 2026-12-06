@@ -52,6 +52,7 @@ export function normalizeTier(tier) {
 const CLASSIC_TIERS = ["Lith", "Meso", "Neo", "Axi"];
 
 export function tiersOpenedBy(fissure) {
+  if (fissure?.isSP || fissure?.isStorm) return [];
   const tier = normalizeTier(fissure?.tier);
   return tier === "Omnia" ? [...CLASSIC_TIERS] : [tier];
 }

@@ -53,3 +53,25 @@ test("si ninguna recompensa aporta, no se marca ninguna", () => {
   assert.equal(pickBestForSets([], deps({})), null);
   assert.equal(pickBestForSets(null, deps({})), null);
 });
+
+const FULMIN = {
+  "Fulmin Prime": ["Fulmin Prime Blueprint", "Fulmin Prime Barrel", "Fulmin Prime Receiver", "Fulmin Prime Stock"],
+};
+const invFulmin = {
+  "Fulmin Prime Receiver": 5,
+  "Fulmin Prime Stock": 6,
+  "Fulmin Prime Blueprint": 4,
+  "Fulmin Prime Barrel": 3,
+};
+const depsFulmin = { setsDatabase: FULMIN, primeInventory: invFulmin, getSetName, getRequiredCount: () => 1 };
+
+test("con sets completos, la pieza cuello de botella cierra el siguiente", () => {
+  assert.deepEqual(
+    setHelpOf("Fulmin Prime Barrel", depsFulmin),
+    { set: "Fulmin Prime", left: 0, total: 4 },
+  );
+});
+
+test("con sets completos, una pieza que sobra no ayuda", () => {
+  assert.equal(setHelpOf("Fulmin Prime Stock", depsFulmin), null);
+});

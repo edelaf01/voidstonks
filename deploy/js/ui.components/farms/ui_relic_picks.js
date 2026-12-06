@@ -1,4 +1,5 @@
 import { filterRelicPicks } from "../../utils/inventory/relic_picks.js";
+import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
 import { getPartShortName } from "../inventory/ui_set_tracker.js";
 import { getRelicPicksPrefs, saveRelicPicksPrefs } from "../../services/inventory/farm_routes.service.js";
 import { escapeHTML } from "../ui_components.js";
@@ -108,8 +109,9 @@ function pintarLista(raiz, todas, t) {
     if (!cards) return;
 
     if (todas.length === 0) {
-        cards.innerHTML = `<div class="fr-empty">${escapeHTML(t.picksEmpty)}`
-            + `<br><span class="fr-dim">${escapeHTML(t.picksEmptyHint)}</span></div>`;
+        const sinReliquias = !Object.values(getRelicCounts()).some((n) => n > 0);
+        cards.innerHTML = `<div class="fr-empty">${escapeHTML(sinReliquias ? t.picksNoRelics : t.picksEmpty)}`
+            + (sinReliquias ? "</div>" : `<br><span class="fr-dim">${escapeHTML(t.picksEmptyHint)}</span></div>`);
         return;
     }
     const prefs = getRelicPicksPrefs();

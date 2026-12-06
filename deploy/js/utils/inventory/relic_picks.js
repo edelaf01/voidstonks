@@ -92,7 +92,7 @@ export function rankRelicPicks(deps, limit = 8) {
         ? Math.round(v.runs * missionMinutes(fisura.type))
         : null,
       closes: setsCerrados,
-      closeOdds: 1 - cierran.reduce((p, m) => p * (1 - m.chance), 1),
+      closeOdds: 1 - Math.pow(Math.max(0, 1 - cierran.reduce((s, m) => s + m.single, 0)), Math.max(1, squadSize)),
       progress: progresoDe(v.missing),
       fissure: fisura,
       value: valor,
@@ -114,7 +114,8 @@ export function rankRelicPicks(deps, limit = 8) {
     ((b.ready) - (a.ready))
     || (b.progress - a.progress)
     || (b.odds - a.odds)
-    || (a.runs - b.runs));
+    || (a.runs - b.runs)
+    || a.relic.localeCompare(b.relic));
   return picks.slice(0, limit);
 }
 
@@ -138,6 +139,6 @@ export function filterRelicPicks(picks, prefs = {}) {
       || (p.sets || []).some((s) => String(s).toLowerCase().includes(q))
       || (p.parts || []).some((x) => String(x?.name || x).toLowerCase().includes(q));
   });
-  out.sort((a, b) => (b.ready - a.ready) || (PICK_SORTS[sortBy] || PICK_SORTS.best)(a, b));
+  out.sort((a, b) => (b.ready - a.ready) || (PICK_SORTS[sortBy] || PICK_SORTS.best)(a, b) || a.relic.localeCompare(b.relic));
   return out;
 }
