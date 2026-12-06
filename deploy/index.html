@@ -95,6 +95,7 @@
   <link rel="stylesheet" href="css/components/orders.css?v=1.6" />
   <link rel="stylesheet" href="css/components/lich-weapons.css?v=1.0" />
   <link rel="stylesheet" href="css/components/traders.css?v=4.3" />
+  <link rel="stylesheet" href="css/components/goals.css?v=1.0" />
   <link rel="stylesheet" href="css/components/hoy.css?v=1.0" />
   <link rel="stylesheet" href="css/components/ui-kit.css?v=4.1" />
   <link rel="stylesheet" href="css/components/deeplinks.css?v=1.0" />
@@ -485,6 +486,19 @@
         Cargando...
       </div>
     </div>
+  </div>
+  <div id="goals-panel-container">
+    <button type="button" id="goals-toggle-btn" class="mission-toggle-btn vs-plain" onclick="toggleGoalsPanel()"
+      aria-label="Abrir mis metas">
+      <img id="img-goals-toggle" src="assets/target.svg" class="toggle-img" alt="Metas" />
+      <span id="goals-toggle-label" class="toggle-label">Metas</span>
+      <span id="goals-toggle-count" class="gp-count is-zero">0</span>
+    </button>
+    <div class="panel-main-header" id="goals-panel-header">
+      <span id="txt-goals-panel-title">Mis metas</span>
+    </div>
+    <div id="goals-panel-list" class="gp-list"></div>
+    <button type="button" id="goals-panel-viewall" class="gp-viewall vs-plain">Ver todo</button>
   </div>
   <header class="site-header">
     <h1 class="header-title" id="txt-header-title">VOIDSTONKS</h1>
@@ -1093,8 +1107,12 @@
 
       <div id="mode-bounties" class="hidden">
         <div class="farms-subnav" role="tablist">
-          <button type="button" class="farms-sub-btn active" data-subview="bounties" role="tab"
-            aria-selected="true" onclick="globalThis.switchFarmsSubview('bounties')">
+          <button type="button" class="farms-sub-btn active" data-subview="goals" role="tab"
+            aria-selected="true" onclick="globalThis.switchFarmsSubview('goals')">
+            <span class="farms-sub-label">Metas</span>
+          </button>
+          <button type="button" class="farms-sub-btn" data-subview="bounties" role="tab"
+            aria-selected="false" onclick="globalThis.switchFarmsSubview('bounties')">
             <span class="farms-sub-label">Contratos</span>
           </button>
           <button type="button" class="farms-sub-btn" data-subview="weapons" role="tab"
@@ -1106,7 +1124,8 @@
             <span class="farms-sub-label">Vendedores</span>
           </button>
         </div>
-        <div id="bounties-list-container" class="fissures-scroll-area" style="overflow: visible">
+        <div id="goals-container"></div>
+        <div id="bounties-list-container" class="fissures-scroll-area hidden" style="overflow: visible">
           <div style="text-align: center; padding: 20px; color: #9aa">
             <div class="spinner" style="margin: 0 auto 10px auto"></div>
             Cargando Worldstate...
