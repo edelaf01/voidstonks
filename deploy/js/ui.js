@@ -403,6 +403,7 @@ function updateInputsAndContent(t) {
   if (imgFissure) imgFissure.alt = t.lblFissures;
   setText("inv-toggle-label", t.lblInventory);
   setText("fissure-toggle-label", t.lblFissuresShort);
+  globalThis.renderGoalsPanel?.();
 }
 
 function updateSelectDropdowns(t) {
@@ -623,6 +624,7 @@ export function setupGlobalClickListeners() {
       closeSidePanel("best-missions-container", "mission-toggle-btn");
       closeSidePanel("cloud-sync-container", "sync-toggle-btn");
       closeSidePanel("inventory-container", "inv-toggle-btn");
+      closeSidePanel("goals-panel-container", "goals-toggle-btn");
     }
 
     const actionTarget = target.closest("[data-action]");

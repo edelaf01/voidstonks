@@ -127,6 +127,10 @@ export function modifyPrimePart(name, amount) {
       if (state.activeTab === "relic") {
         renderFarmRoutes().catch((e) => console.warn("[INVENTORY] Error renderizando rutas:", e));
       }
+
+      if (state.activeTab === "bounties") {
+        globalThis.scheduleGoalsRefresh?.();
+      }
     }
 
     const rewardCounts = document.querySelectorAll(`.app-owned-val[data-part="${safePartHtml}"]`);

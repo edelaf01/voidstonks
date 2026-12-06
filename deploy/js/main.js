@@ -47,6 +47,8 @@ if ("serviceWorker" in navigator) {
 }
 import { initVosforTab } from "./ui.components/ui_vosfor.js?v=3.0";
 import "./ui.components/market/ui_orders.js?v=1.5";
+import "./ui.components/farms/ui_goals.js";
+import "./ui.components/farms/ui_goals_panel.js";
 import { initTabFan } from "./ui.components/ui_tab_fan.js?v=1.1";
 import { initMobileFooter } from "./ui.components/ui_mobile_footer.js?v=1.0";
 import { esEscritorio } from "./utils/shell.js";
@@ -78,7 +80,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initDisclaimerSystem();
   setupGlobalClickListeners();
   initGlobalTooltipSystem();
-  for (const id of ["inventory-container", "best-missions-container"]) {
+  for (const id of ["inventory-container", "best-missions-container", "goals-panel-container"]) {
     keepPanelInertWhileClosed(document.getElementById(id));
   }
   preloadCriticalAssets();
@@ -195,6 +197,7 @@ async function loadAsyncData() {
     refreshActiveTab();
     aplicarHashInicial();
     renderFarmRoutes().catch((e) => console.warn("[rutas] tras cargar datos:", e));
+    globalThis.renderGoalsPanel?.();
 
     warmupPrices().catch(console.error);
   } catch (error) {
@@ -352,6 +355,7 @@ exposeGlobals({
   handleRivenInput: conRivens("handleRivenInput"),
   openRivenMarket: conRivens("openRivenMarket"),
   openGradingModal: conRivens("openGradingModal"),
+  selectRivenWeapon: conRivens("selectRivenWeapon"),
   toggleLangDropdown,
   setLanguageManual,
   startLiveSession,
