@@ -23,8 +23,17 @@ export function collectWords(data) {
     return out;
 }
 
+const LIGADURAS = { ß: "ss", ẞ: "SS", Ł: "L", ł: "l", Ø: "O", ø: "o", Æ: "AE", æ: "ae", Œ: "OE", œ: "oe" };
+
+export function sinAcentos(texto) {
+    return String(texto ?? "")
+        .normalize("NFD")
+        .replaceAll(/[\u0300-\u036f]/g, "")
+        .replaceAll(/[ßẞŁłØøÆæŒœ]/g, (c) => LIGADURAS[c]);
+}
+
 export function filaPropiaDelEscuadron(palabras) {
-    const rotulo = palabras.find((w) => /^[S5$][QG0O]U[A4]D$/i.test(w.text));
+    const rotulo = palabras.find((w) => /^[S5$][QG0O]U[A4]D$/i.test(w.text.replace(/^[^A-Za-z0-9$]+|[^A-Za-z0-9]+$/g, "")));
     if (!rotulo) return null;
     const h = rotulo.y1 - rotulo.y0;
     const fila = palabras.filter((w) => {

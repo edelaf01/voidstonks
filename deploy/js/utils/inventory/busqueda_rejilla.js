@@ -1,5 +1,6 @@
 import { ESTADO_AUSENCIAS, acumulaNoVistos, cierraEscaneo } from "./ausencias_rejilla.js";
 import { editDistance } from "../fuzzy_search.js";
+import { sinAcentos } from "../vision/ocr_words.js";
 
 export const MIN_CONSULTA = 3;
 export const VACIA_STD = 8;
@@ -7,12 +8,12 @@ export const TOPE_CEROS = 8;
 export const ESTADO_BUSQUEDA = Object.freeze({ clave: null, ausencias: ESTADO_AUSENCIAS });
 
 export function normalizaTexto(s) {
-    return String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+    return sinAcentos(s).toLowerCase().replace(/\s+/g, " ").trim();
 }
 
 export function normalizaConsulta(texto) {
     const t = normalizaTexto(texto);
-    if (/^search\W*$/.test(t)) {
+    if (/^(?:search|buscar)\W*$/.test(t)) {
         return "";
     }
     return t;

@@ -10,6 +10,7 @@ import { themeTextMask } from "../../utils/vision/theme_mask.js";
 import { inkRunRatio } from "../../utils/vision/ink_runs.js";
 import { maxChannelPreset } from "../../utils/vision/reward_preprocess.js";
 import { RECORTE_CABECERA } from "../../utils/vision/context_latch.js";
+import { sinAcentos } from "../../utils/vision/ocr_words.js";
 export { NAME_TEXT_COLORS, snapToThemeTextColor };
 
 export async function applyBestCameraConstraints(stream) {
@@ -1133,7 +1134,7 @@ export const VisionService = {
     },
 
     determineContext(headerText) {
-        const text = headerText.toUpperCase();
+        const text = sinAcentos(headerText).toUpperCase();
         
         const hasInv = /INVEN|TORY|1NVENT|INV|VENT|SELL|TARIO/.test(text);
         const hasMods = /MODS|MOD|M0DS|MOOS|MDDS|MDS|M0D5|M0D|MOO|MD|FICADORES|AGRIETADO|KUVA|KUYVA|CICLO|CICLAR|ATRIBU/.test(text) ||
@@ -1154,7 +1155,7 @@ export const VisionService = {
         if (hasInv) return "INVENTORY";
         if (/RELI|ELIC|REFI|NEME/.test(text)) return "RELICS";
         // only REWARDS: VOID and FISSURE also show on the star chart fissure list
-        if (/REWA|WARD|ARDS/.test(text)) return "REWARD";
+        if (/REWA|WARD|ARDS|RECOMPENS/.test(text)) return "REWARD";
         return "UNKNOWN";
     },
 

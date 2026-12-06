@@ -1,4 +1,6 @@
 // splits fused OCR words using catalog vocabulary and dynamic programming
+import { sinAcentos } from "./ocr_words.js";
+
 export function splitFusedWord(token, vocab, { minLargo = 3, pareceConocida = null } = {}) {
     const n = token.length;
     // existing words are left alone so prefix mode does not split "PRIMED" into "PRIME"
@@ -34,7 +36,7 @@ export function splitFusedWord(token, vocab, { minLargo = 3, pareceConocida = nu
 }
 
 export function catalogVocab(items) {
-    return new Set(items.flatMap((i) => i.originalName.toUpperCase().split(/\s+/)));
+    return new Set(items.flatMap((i) => sinAcentos(i.originalName).toUpperCase().split(/\s+/)));
 }
 
 export function pareceDelVocab(vocab, similitud, umbral = 0.85) {
@@ -53,13 +55,14 @@ function reparte(w, trozos, largo) {
 }
 
 function cortaPorCaja(texto, vocab) {
-    const limpio = texto.toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
+    const limpio = sinAcentos(texto).toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
     if (!limpio || vocab.has(limpio)) return null;
     const trozos = [];
     let ini = 0;
     for (let i = 1; i < texto.length; i++) {
-        const prev = texto.slice(ini, i).replace(/[^A-Za-z0-9]+$/, "").slice(-1);
-        if (!/[a-z]/.test(prev) || !/[A-Z]/.test(texto[i])) continue;
+        const prev = sinAcentos(texto.slice(ini, i)).replace(/[^A-Za-z0-9]+$/, "").slice(-1);
+        if (!/[a-z]/.test(prev) || !/^[A-Z]/.test(sinAcentos(texto[i]))) continue;
+        if (texto[i - 1] === "ß" && /[A-Z]/.test(sinAcentos(texto.slice(ini, i - 1)).slice(-1))) continue;
         trozos.push(texto.slice(ini, i));
         ini = i;
     }
@@ -74,7 +77,7 @@ export function splitFusedWords(words, vocab, { minLargo = 9, pareceConocida = n
         return trozos ? reparte(w, trozos, w.text.length) : [w];
     });
     return porCaja.flatMap((w) => {
-        const t = w.text.toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
+        const t = sinAcentos(w.text).toUpperCase().replaceAll(/[^A-Z0-9]/g, "");
         const trozos = t.length >= minLargo && !vocab.has(t) && splitFusedWord(t, vocab, { pareceConocida });
         return trozos ? reparte(w, trozos, t.length) : [w];
     });

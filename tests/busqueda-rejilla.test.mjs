@@ -787,3 +787,11 @@ test("fila parcial con primera fila llena devuelve fila llena y descarta candida
     const resRelic = ausentesDeBusqueda({ texto: "ith", celdas: celdasRelic, filas: 2, cols: 4, inventario: invRelic, textoDe: (k) => `${k} relic`, repite: true });
     assert.deepEqual(resRelic.candidatos, []);
 });
+
+test("normalizaConsulta limpia también el placeholder en español buscar", () => {
+    assert.equal(normalizaConsulta("BUSCAR..."), "");
+    assert.equal(normalizaConsulta("Buscar"), "");
+    assert.equal(normalizaConsulta("  buscar   "), "");
+    assert.equal(normalizaConsulta("buscar!"), "");
+    assert.equal(normalizaConsulta("buscar algo"), "buscar algo");
+});

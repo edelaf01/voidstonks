@@ -1,4 +1,5 @@
 // parses trading post slot items, quantities and confirmation dialogs
+import { sinAcentos } from "./ocr_words.js";
 const PASO = 0.2354, LADO = 0.2028, PRIMERA = -0.5882;
 const FILA = { doy: 0.1931, recibo: 0.6243 };
 export const TEXTURA_OCUPADA = 10;
@@ -20,14 +21,14 @@ export const ANCHO_REJILLA_TRADEO = 0.715;
 
 export const BRILLO_CON_DIALOGO = 100;
 
-export const esTradeoHecho = (texto) => /TRADE\s*WAS\s*SUCCESS|INTERCAMBIO.{0,40}[EÉ]XITO/i.test(String(texto || ""));
+export const esTradeoHecho = (texto) => /TRADE\s*WAS\s*SUCCESS|INTERCAMBIO[\s\S]{0,40}[EÉ]XITO/i.test(String(texto || ""));
 
 export function dialogoTradeo(W, H) {
     const mitad = (0.285 * H) / W;
     return { x: 0.5 - mitad, y: 0.28, w: 2 * mitad, h: 0.46 };
 }
 
-const normaliza = (s) => String(s || "").toUpperCase().replaceAll(/[^A-Z]/g, "");
+const normaliza = (s) => sinAcentos(s).toUpperCase().replaceAll(/[^A-Z]/g, "");
 
 function levenshtein(a, b) {
     const fila = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -59,12 +60,12 @@ export function arcanoDelRotulo(texto, tradables) {
 
 export function leeDialogoTradeo(texto, opciones = {}) {
     const lineas = String(texto || "").split("\n").map((l) => l.trim()).filter(Boolean);
-    const i = lineas.findIndex((l) => /OFFERING/i.test(l)), j = lineas.findIndex((l) => /WILL\s*RECEIVE/i.test(l));
+    const i = lineas.findIndex((l) => /OFFERING|OFRECIENDO|OFRECES/i.test(l)), j = lineas.findIndex((l) => /WILL\s*RECEIVE|RECIBIR[AÁ]S/i.test(l));
     if (i < 0 || j < i) return null;
-    const k = lineas.findIndex((l, n) => n >= j && /FOLLOWING/i.test(l));
-    const fin = lineas.findIndex((l, n) => n > k && /CANCEL|^OK\b/i.test(l));
+    const k = lineas.findIndex((l, n) => n >= j && /FOLLOWING|SIGUIENTES?/i.test(l));
+    const fin = lineas.findIndex((l, n) => n > k && /CANCEL|^OK\b|ACEPTAR/i.test(l));
     const otro = (l) => {
-        const palabras = l.replaceAll(/[^A-Za-z0-9' -]/g, " ").trim().split(/\s+/);
+        const palabras = l.replaceAll(/[^A-ZÁÉÍÓÚÜÑ0-9' -]/gi, " ").trim().split(/\s+/);
         while (palabras.length && palabras[0].length < 2) palabras.shift();
         while (palabras.length && palabras.at(-1).length < 2) palabras.pop();
         const name = palabras.join(" ");
@@ -79,8 +80,8 @@ export function leeCasillaTradeo(texto, { tradables, matchPrime } = {}) {
     const miles = String.raw`\d{1,3}(?:[,.]\d{3})+(?!\d)|\d+`;
     const entero = (v) => v ? Number(v.replaceAll(/[,.]/g, "")) : 0;
     const cantidad = entero(new RegExp(String.raw`(?:^|\s)(${miles})\s*[X×]\s`, "i").exec(t)?.[1]
-        || new RegExp(String.raw`(?:^|[^A-Z])[X×]\s?(${miles})(?!\d)`, "i").exec(t)?.[1]) || 1;
-    if (/PLAT[I1L]NUM|PLATINO/i.test(t)) return { tipo: "platino", name: "Platinum", qty: entero(new RegExp(miles).exec(t.replaceAll(/PLAT[I1L]NUM|PLATINO/gi, " "))?.[0]) };
+        || new RegExp(String.raw`(?:^|[^A-ZÁÉÍÓÚÜÑ])[X×]\s?(${miles})(?!\d)`, "i").exec(t)?.[1]) || 1;
+    if (/PLAT[I1L]N(?:UM|O)/i.test(t)) return { tipo: "platino", name: "Platinum", qty: entero(new RegExp(miles).exec(t.replaceAll(/PLAT[I1L]N(?:UM|O)/gi, " "))?.[0]) };
     const arcano = arcanoDelRotulo(t, tradables);
     if (arcano) return { tipo: "arcano", ...arcano, qty: cantidad };
     const prime = matchPrime?.(t.replaceAll(/\s+/g, " ").trim().toUpperCase());

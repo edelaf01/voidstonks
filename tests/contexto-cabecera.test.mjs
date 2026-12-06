@@ -65,6 +65,11 @@ for (const texto of ["upgrades", "upgrade", "mejoras"]) {
   });
 }
 
+test('determineContext("FISURA DEL VACÍO/RECOMPENSAS") -> REWARD sin romper contextos ES', () => {
+  assert.equal(VisionService.determineContext("FISURA DEL VACÍO/RECOMPENSAS"), "REWARD");
+  assert.equal(VisionService.determineContext("MISIÓN COMPLETADA"), "MISSION_COMPLETE");
+});
+
 const video = (w, h, rgb) => Object.assign(canvasLiso(w, h, rgb), { videoWidth: w, videoHeight: h });
 
 test("el recorte de cabecera conserva su backing store si la resolución no cambia", () => {

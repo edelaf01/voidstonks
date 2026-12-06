@@ -1,5 +1,6 @@
-import { test, describe } from "node:test";
+import { test, describe, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { installFakeDocument, FakeCanvas } from "./_helpers/fake-canvas.mjs";
 import { mulberry32, buildItemPool, makeRewardFrame, addTintJunk, addUIBackground, UI_BACKGROUND_WORDS, REQUIEMS } from "./_helpers/synthetic-pool.mjs";
 
@@ -386,4 +387,83 @@ test("un glifo mal se corrige dentro de una tarjeta, pero no fuera", () => {
     words: [palabra("Lovos", 1600), ...words.slice(1)], imageW: W, columnas,
   });
   assert.deepEqual(fuera.map((r) => r.name), []);
+});
+
+describe("parseRewards en español: insignias por posición y crafted", () => {
+  const MAPA_ES = JSON.parse(readFileSync(new URL("../deploy/assets/json/ocr_names_es.json", import.meta.url), "utf8"));
+  const idiomaPrevio = state.visionSettings.ocrLang;
+  const mapaPrevio = OCRService._nombresOCR.es;
+  const wp = (text, cx, cy) => ({ text, confidence: 95, bbox: { x0: cx - 22, x1: cx + 22, y0: cy - 9, y1: cy + 9 } });
+
+  beforeEach(() => {
+    OCRService._nombresOCR.es = MAPA_ES;
+    state.visionSettings.ocrLang = "spa";
+    OCRService.initMatcherData();
+  });
+
+  after(() => {
+    OCRService._nombresOCR.es = mapaPrevio;
+    state.visionSettings.ocrLang = idiomaPrevio;
+    OCRService.initMatcherData();
+  });
+
+  test("ES número encima del nombre sin palabra inglesa (y sufijo pegado) marca owned y ownedRead", () => {
+    const res = OCRService.parseRewards({
+      imageW: IMG_W,
+      words: [
+        wp("2", 400, 222),
+        wp("3POSEÍDOS", 650, 222),
+        wp("Cañón", 365, 248), wp("de", 415, 248), wp("Braton", 465, 248), wp("Prime", 520, 248),
+        wp("Plano", 615, 248), wp("de", 660, 248), wp("Nidus", 705, 248), wp("Prime", 755, 248),
+        wp("Plano", 855, 248), wp("de", 905, 248), wp("Forma", 955, 248),
+      ],
+    });
+    assert.deepEqual(names(res), ["Braton Prime Barrel", "Nidus Prime Blueprint", "Forma Blueprint"]);
+    assert.equal(res[0].owned, 2);
+    assert.equal(res[0].ownedRead, true);
+    assert.equal(res[1].owned, 3);
+    assert.equal(res[1].ownedRead, true);
+    assert.equal(res[2].owned, null);
+    assert.equal(res[2].ownedRead, false);
+  });
+
+  test("ES número del temporizador lejos arriba, mm:ss o a la altura del nombre no se asigna", () => {
+    const res = OCRService.parseRewards({
+      imageW: IMG_W,
+      words: [
+        wp("14", 680, 40),
+        wp("0:14", 410, 222),
+        wp("5", 980, 248),
+        wp("7", 920, 280),
+        wp("Cañón", 365, 248), wp("de", 415, 248), wp("Braton", 465, 248), wp("Prime", 520, 248),
+        wp("Plano", 615, 248), wp("de", 660, 248), wp("Nidus", 705, 248), wp("Prime", 755, 248),
+        wp("Plano", 855, 248), wp("de", 905, 248), wp("Forma", 955, 248),
+      ],
+    });
+    assert.deepEqual(names(res), ["Braton Prime Barrel", "Nidus Prime Blueprint", "Forma Blueprint"]);
+    for (const r of res) {
+      assert.equal(r.owned, null);
+      assert.equal(r.ownedRead, false);
+    }
+  });
+
+  test("ES FABRICADO, FORJADO y CONSTRUIDO con o sin tilde marcan crafted", () => {
+    const res = OCRService.parseRewards({
+      imageW: IMG_W,
+      words: [
+        wp("FABRICADO", 410, 222),
+        wp("Forjado", 650, 222),
+        wp("Construído", 900, 222),
+        wp("Cañón", 365, 248), wp("de", 415, 248), wp("Braton", 465, 248), wp("Prime", 520, 248),
+        wp("Plano", 615, 248), wp("de", 660, 248), wp("Nidus", 705, 248), wp("Prime", 755, 248),
+        wp("Plano", 855, 248), wp("de", 905, 248), wp("Forma", 955, 248),
+      ],
+    });
+    assert.deepEqual(names(res), ["Braton Prime Barrel", "Nidus Prime Blueprint", "Forma Blueprint"]);
+    for (const r of res) {
+      assert.equal(r.crafted, 1);
+      assert.equal(r.owned, null);
+      assert.equal(r.ownedRead, false);
+    }
+  });
 });
