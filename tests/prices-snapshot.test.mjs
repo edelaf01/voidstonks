@@ -311,7 +311,7 @@ test("los arcanos también salen de KV", () => {
 
 test("el snapshot compartido se queda en KV", () => {
     const body = handlerBody("prices_snapshot");
-    assert.match(body, /PriceSnapshot\.read\(env\)/);
+    assert.match(body, /PriceSnapshot\.read\(env(?:,\s*\d+)?\)/);
     assert.ok(!body.includes("EdgeCache"), "el documento global no puede depender de un solo colo");
 });
 

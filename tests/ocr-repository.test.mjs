@@ -52,6 +52,17 @@ test("un canvas llega a Tesseract ya en PNG: su toBlob esperaba 1 s con la venta
   assert.equal(vistas.at(-1), otra, "lo que no es un canvas del DOM pasa tal cual");
 });
 
+test("un OffscreenCanvas sin toDataURL cae en convertToBlob", async () => {
+  const vistas = [];
+  const tipos = [];
+  const w = { recognize: async (img) => { vistas.push(img); return { data: { text: "ok" } }; } };
+  const blob = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" });
+  const offscreen = { width: 2, height: 2, convertToBlob: async (opts) => { tipos.push(opts); return blob; } };
+  await OCRRepository.recognize(w, offscreen);
+  assert.deepEqual(tipos, [{ type: "image/png" }]);
+  assert.equal(vistas[0], blob);
+});
+
 test("si la lectura falla, la lista de los rótulos se restaura igual", async () => {
   const w = workerFalso({ falla: true });
   const r = await OCRRepository.recognizeWithChars(w, {}, OCRRepository.RIVEN_CHARS);
@@ -205,12 +216,42 @@ test("el tiempo de espera en cola no cuenta para el límite de tiempo; si se cue
     const r4 = await p4;
 
     assert.equal(r3.data.text, "");
-    assert.equal(r4.data.text, "ok");
-    assert.deepEqual(log, ["cuelga", "normal"]);
+    assert.equal(r4.data.text, "");
+    assert.deepEqual(log, ["cuelga"]);
 
   } finally {
     OCRRepository.LIMITE_OCR_MS = orig;
     OCRRepository.sustituye = origSustituye;
     console.error = err;
+  }
+});
+
+test("si un worker caduca, las peticiones en cola y las siguientes devuelven vacío al instante sin reintentar", async () => {
+  const orig = { limite: OCRRepository.LIMITE_OCR_MS, sustituye: OCRRepository.sustituye, uso: OCRRepository._usoExtra, err: console.error };
+  const ocupadosAntes = OCRRepository._ocupados;
+  OCRRepository.LIMITE_OCR_MS = 80;
+  OCRRepository.sustituye = () => {};
+  console.error = () => {};
+  let llamadas = 0;
+  const w = { recognize: () => { llamadas++; return new Promise(() => {}); } };
+  const img = { width: 10, height: 10 };
+  try {
+    const p1 = OCRRepository.recognize(w, img);
+    const p2 = OCRRepository.recognize(w, img);
+    const p3 = OCRRepository.recognize(w, img);
+    const r1 = await p1;
+    const t0 = Date.now();
+    const [r2, r3] = await Promise.all([p2, p3]);
+    const r4 = await OCRRepository.recognize(w, img);
+    const tardado = Date.now() - t0;
+    for (const r of [r1, r2, r3, r4]) assert.deepEqual(r, { data: { text: "", confidence: 0 } });
+    assert.equal(llamadas, 1);
+    assert.ok(tardado < OCRRepository.LIMITE_OCR_MS);
+    assert.equal(OCRRepository._ocupados, ocupadosAntes);
+  } finally {
+    OCRRepository.LIMITE_OCR_MS = orig.limite;
+    OCRRepository.sustituye = orig.sustituye;
+    OCRRepository._usoExtra = orig.uso;
+    console.error = orig.err;
   }
 });

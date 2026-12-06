@@ -1,8 +1,8 @@
 import { state } from "../../state.js";
 import { RIVEN_SPLICED_BASE_STATS } from "../../config.js";
-import { extractFamilyName } from "../../utils/rivens/riven_family.js";
-import { claveStat, tipoDeArma } from "../../utils/rivens/riven_cycling.js";
-import { nombreArma } from "../../utils/rivens/riven_nivel.js";
+import { extractFamilyName } from "./riven_family.js";
+import { claveStat, tipoDeArma } from "./riven_cycling.js";
+import { nombreArma } from "./riven_nivel.js";
 
 const MELEE_ONLY_STATS = new Set([
   "range", "initial combo", "combo duration", "chance to gain extra combo count",

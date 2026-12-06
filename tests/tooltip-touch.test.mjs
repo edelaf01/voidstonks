@@ -57,6 +57,10 @@ function makeEl(tag = "div", attrs = {}) {
     },
     remove() {},
     addEventListener() {},
+    get isConnected() {
+      for (let n = el; n; n = n.parentNode) if (n === body) return true;
+      return false;
+    },
     querySelector: () => null,
     getBoundingClientRect: () => ({ top: 0, left: 0, right: 0, bottom: 0 }),
     closest(sel) {

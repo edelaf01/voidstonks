@@ -10,7 +10,7 @@ import {
   STAT_TIER_MID,
 } from "../../utils/rivens/riven_logic.js";
 import { getMetaStats } from "./riven_market.service.js?v=1.9";
-import { metaConPesosDeFamilia, pesosFinosDeArma } from "./riven_weights.service.js";
+import { metaConPesosDeFamilia, pesosFinosDeArma } from "../../utils/rivens/riven_weights.js";
 import { tipoDeArma, esFusionado } from "../../utils/rivens/riven_cycling.js";
 
 export function statsBuscadosDelArma(meta, weaponName) {

@@ -67,8 +67,7 @@ test("con cualquier refino, Lith A8 va en radiante por el receptor de Akarius au
 test("con intacta elegida, Lith A8 no sale primera: abrirla así tira el receptor de Akarius", () => {
   const intactas = eligeReliquias(deps(), { refino: "Intact" });
   assert.ok(intactas.every((p) => p.refino === "Intact"));
-  const encaja = (p) => (p.refino === p.mejorRefino ? 1 : 0);
-  assert.ok(intactas.slice(1).every((p, i) => encaja(p) < encaja(intactas[i]) || (encaja(p) === encaja(intactas[i]) && p.puntos <= intactas[i].puntos)), "primero las que rinden en intacta");
+  assert.ok(intactas.slice(1).every((p, i) => p.puntos <= intactas[i].puntos), "manda la puntuación; encajar en el refino solo desempata");
   const a8 = intactas.find((p) => p.relic === "Lith A8");
   assert.notEqual(intactas[0].relic, "Lith A8");
   assert.equal(a8.mejorRefino, "Rad");
@@ -110,10 +109,9 @@ test("platino por vestigio: se refina donde cada vestigio rinde por encima de lo
   assert.equal(refinoQueCompensa(evs, v, 0.2), "Intact", "si refinarla rinde menos que en tus otras reliquias, intacta");
 });
 
-test("con intacta en platino salen primero las que no merece la pena refinar: las de las runs de vestigios", () => {
+test("con intacta en platino manda el valor esperado aunque la reliquia pida refinar", () => {
   const lista = eligeReliquias(deps({ primeInventory: {} }), { objetivo: "plat", refino: "Intact" });
-  const primero = lista.findIndex((p) => p.mejorRefino !== "Intact");
-  assert.ok(primero === -1 || lista.slice(primero).every((p) => p.mejorRefino !== "Intact"), "las que piden refinar van detrás");
+  assert.ok(lista.slice(1).every((p, i) => p.ev <= lista[i].ev), "manda el valor esperado; encajar en el refino solo desempata");
   const a8 = lista.find((p) => p.relic === "Lith A8");
   assert.equal(a8.mejorRefino, "Rad");
   assert.ok(a8.porVestigio > 0);
@@ -130,4 +128,15 @@ test("objetivo valor: lo que te llevas como en la pantalla de recompensas, con l
   assert.equal(sinPiezas.mejor.ruta, "sell");
   const a12 = eligeReliquias(deps(), { objetivo: "valor", refino: "Intact" }).find((p) => p.relic === "Lith A12");
   assert.deepEqual([a12.mejor.name, a12.mejor.ruta, a12.mejor.ducados, a12.mejor.valor], ["Alternox Prime Blueprint", "ducats", 100, 10]);
+});
+
+test("objetivo valor: manda el valor esperado aunque la reliquia no encaje en el refino elegido", () => {
+  const lista = eligeReliquias(deps({ primeInventory: {} }), { objetivo: "valor", refino: "Intact" });
+  assert.ok(lista.slice(1).every((p, i) => p.ev <= lista[i].ev));
+});
+
+test("refinar no compensa si ningún vestigio rinde ganancia", () => {
+  const evs = { Intact: 4, Exceptional: 4, Flawless: 3.9, Rad: 3.5 };
+  const v = porVestigio(evs);
+  assert.equal(refinoQueCompensa(evs, v, 0), "Intact");
 });

@@ -1,42 +1,12 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
+import { eventosPrime, historialSets } from "../../services/market/set_history.service.js";
 
-const CLAVE = "voidstonks_historial_sets_v3";
 const DIA_MS = 86400000;
 const W = 600, H = 170, M = { l: 40, r: 12, t: 22, b: 22 };
 const EXTRA = 0.15 / 0.85;
 let instancias = 0;
-let carga = null;
-let eventosCarga = null;
-
-function eventos() {
-    eventosCarga ??= fetch("assets/json/eventos_prime.json")
-        .then((r) => (r.ok ? r.json() : {}))
-        .catch(() => { eventosCarga = null; return {}; });
-    return eventosCarga;
-}
-
-function deCache() {
-    try {
-        const c = JSON.parse(localStorage.getItem(CLAVE));
-        return c && Date.now() - c.ts < DIA_MS ? c.datos : null;
-    } catch { return null; }
-}
-
-function datos() {
-    const c = deCache();
-    if (c) return Promise.resolve(c);
-    carga ??= Promise.all([
-        fetch("assets/json/historial_sets.json").then((r) => (r.ok ? r.json() : null)),
-        eventos(),
-    ]).then(([h, e]) => {
-        const d = { h, e: e || {} };
-        if (h && Object.keys(d.e).length) try { localStorage.setItem(CLAVE, JSON.stringify({ ts: Date.now(), datos: d })); } catch {}
-        return d;
-    }).finally(() => { carga = null; });
-    return carga;
-}
 
 function pasoBonito(rango, n) {
     const bruto = rango / n, base = 10 ** Math.floor(Math.log10(bruto)), f = bruto / base;
@@ -220,7 +190,7 @@ export function setHistoryBlock(title) {
         if (!abrir || cuerpo.dataset.listo) return;
         cuerpo.innerHTML = `<div class="set-history-empty">${escapeHTML(t.historyLoading)}</div>`;
         try {
-            const g = grafica(title, await datos(), t);
+            const g = grafica(title, await historialSets(), t);
             cuerpo.innerHTML = g.html;
             if (g.puntos) { interaccion(cuerpo, g); try { separarEtiquetas(cuerpo); } catch {} }
             cuerpo.dataset.listo = "1";
@@ -232,7 +202,7 @@ export function setHistoryBlock(title) {
 }
 
 export async function marcarVarzia(title, raiz) {
-    const v = (await eventos())?._varzia;
+    const v = (await eventosPrime())?._varzia;
     if (!v?.n?.includes(title) || !(Date.parse(v.fin) > Date.now())) return;
     const t = TEXTS[state.currentLang]?.setTab || {};
     raiz.querySelectorAll(".status-badge.vaulted").forEach((b) => {

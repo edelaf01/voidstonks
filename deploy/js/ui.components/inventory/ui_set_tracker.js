@@ -1,6 +1,7 @@
 import { state } from "../../state.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { TEXTS, DROP_CHANCES } from "../../config.js";
+import { GOALS_TEXTS } from "../../assets/goals_texts.js";
 import { relicSetValue, pickSetToTrack } from "../../utils/inventory/relic_set_value.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { showToast, qtyToast } from "../ui_components.js";
@@ -165,6 +166,13 @@ function updateTrackerSim(refinement, squadSize, targetPart) {
     const t = TEXTS[state.currentLang];
 
     const stats = calculateSetStats(state.trackerRefinement, state.trackerSquadSize, state.selectedTrackerPart);
+  const gt = GOALS_TEXTS[lang];
+  const canPinGoal = Boolean(state.setsDatabase?.[state.currentActiveSet] && /\bPrime\b/.test(state.currentActiveSet));
+  const isPinned = canPinGoal && Boolean(globalThis.hasGoal?.(state.currentActiveSet));
+  const pinGoalBtnHtml = canPinGoal
+    ? `<button type="button" class="gl-pin-btn${isPinned ? " gl-pin-done" : ""}">${escapeHTML(isPinned ? gt.pinnedBtn : gt.pinBtn)}</button>`
+    : "";
+
   const relicImgHtml = `<img src="assets/remolino.webp" style="width:18px; height:18px; object-fit:contain; vertical-align:middle; margin-right:3px;">`;
 
     summaryWrapper.innerHTML = runsBadgeHtml(stats, st, relicImgHtml);
@@ -280,6 +288,13 @@ export function renderSetTracker() {
         ? `<button type="button" class="set-sell-btn" onclick="event.stopPropagation(); globalThis.sellSetFromInventory('${escapeHTML(state.currentActiveSet).replaceAll("'", "\\'")}')" title="${escapeHTML(t.sellSetTitle)}">${escapeHTML(t.sellSet)}</button>`
         : "";
 
+  const gt = GOALS_TEXTS[lang];
+  const canPinGoal = Boolean(state.setsDatabase?.[state.currentActiveSet] && /\bPrime\b/.test(state.currentActiveSet));
+  const isPinned = canPinGoal && Boolean(globalThis.hasGoal?.(state.currentActiveSet));
+  const pinGoalBtnHtml = canPinGoal
+    ? `<button type="button" class="gl-pin-btn${isPinned ? " gl-pin-done" : ""}">${escapeHTML(isPinned ? gt.pinnedBtn : gt.pinBtn)}</button>`
+    : "";
+
   const relicImgHtml = `<img src="assets/remolino.webp" style="width:18px; height:18px; object-fit:contain; vertical-align:middle; margin-right:3px;">`;
 
   const runsBadge = runsBadgeHtml(stats, st, relicImgHtml);
@@ -310,7 +325,7 @@ export function renderSetTracker() {
 
   title.innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; line-height:1; width:100%; flex-wrap:wrap;">
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <span data-tooltip="${t.tooltipTracker}" style="color:#888; text-transform:uppercase; letter-spacing:1px; font-weight:800; font-size:0.75em; cursor:help;">${t.trackerTitle}:</span> 
         ${setIconHtml}
         <a href="${setUrl}" target="_blank" class="set-header-link" style="text-decoration:none; display:inline-flex; align-items:center; gap:4px;">
@@ -319,6 +334,7 @@ export function renderSetTracker() {
         ${setBadge}
         <span id="tracker-set-price" class="price-badge loading" title="${escapeHTML(st.setPriceTitle)}">...</span>
         ${sellBtnHtml}
+        ${pinGoalBtnHtml}
       </div>
 
       <div class="tracker-sim-controls" onclick="event.stopPropagation()">
@@ -345,6 +361,22 @@ export function renderSetTracker() {
     </div>
     <div id="tracker-explanation-wrapper">${explanationHtml}</div>
   `;
+
+  const pinBtn = title.querySelector(".gl-pin-btn");
+  if (pinBtn) {
+    pinBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const setName = state.currentActiveSet;
+      const added = globalThis.addGoal?.(setName);
+      if (added) {
+        pinBtn.textContent = gt.pinnedBtn;
+        pinBtn.classList.add("gl-pin-done");
+        showToast(gt.pinToast.replace("{set}", setName));
+      } else if (globalThis.hasGoal?.(setName)) {
+        showToast(gt.alreadyPinnedToast.replace("{set}", setName));
+      }
+    });
+  }
 
   addToQueue(state.currentActiveSet + " Set", document.getElementById("tracker-set-price"));
 

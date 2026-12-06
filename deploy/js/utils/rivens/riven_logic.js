@@ -2,7 +2,7 @@ import { RIVEN_BASE_STATS, WEAPON_TYPE_IDX, RIVEN_WEIGHTS, RIVEN_DISPOSITION, re
 import { state } from "../../state.js";
 import { statUnit } from "./riven_stat_display.js";
 import { tipoDeArma, esFusionado, claveStat } from "./riven_cycling.js";
-import { pesoDeFusionado, fusionadosDeArma, pesosFinosDeArma, metaConPesosDeFamilia } from "../../services/rivens/riven_weights.service.js";
+import { pesoDeFusionado, fusionadosDeArma, pesosFinosDeArma, metaConPesosDeFamilia } from "./riven_weights.js";
 
 export function calculateRivenGrade(weaponData, statName, statValue, isNeg, buffCount, hasNeg) {
   if (!weaponData) return null;
@@ -250,8 +250,13 @@ export function esNegativaBuena(weapon, nombre, weaponType = weapon && weapon.t)
   const tipo = tipoDeArma(weaponType);
   const cn = claveStat(nombre, tipo);
   const nl = String(nombre || "").toLowerCase();
+  const igual = (b) => String(b).toLowerCase() === nl || (cn != null && claveStat(b, tipo) === cn);
+  const curse = (weapon && weapon.neg_tier && weapon.neg_tier.curse) || [];
+  if (Array.isArray(curse) && curse.some(igual)) return false;
+  const pesos = (weapon && weapon.dynamic_weights) || {};
+  if (Object.entries(pesos).some(([k, v]) => igual(k) && parseFloat(v) >= STAT_TIER_TOP)) return false;
   const buenas = Array.isArray(weapon && weapon.neg) ? weapon.neg : ((weapon && weapon.neg && weapon.neg.best) || []);
-  return buenas.some(b => String(b).toLowerCase() === nl || (cn != null && claveStat(b, tipo) === cn));
+  return buenas.some(igual);
 }
 
 function pesoDeNegativa(weapon, nombre, weaponType, weaponName) {

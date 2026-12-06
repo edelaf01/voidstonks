@@ -137,14 +137,17 @@ test("el cliente no tiene caché propia que tape al worker", () => {
   const body = serviceSrc.slice(serviceSrc.indexOf("export async function fetchLichWeapons"));
   assert.match(body, /const res = await getLichWeapons\(force\);/);
   assert.ok(
-    body.indexOf("getLichWeapons(force)") < body.indexOf("lastKnownGood()"),
+    body.indexOf("getLichWeapons(force)") < body.indexOf("lastKnownGood("),
     "se pregunta primero y solo se cae a la copia local si la petición falla",
   );
 });
 
 test("la copia de rescate no revive una rotación ya terminada", () => {
   const fn = serviceSrc.slice(serviceSrc.indexOf("async function lastKnownGood"));
-  assert.match(fn.slice(0, fn.indexOf("\n}")), /soonestEnd > serverNow\(\) \? vendors : \[\]/);
+  assert.match(
+    fn.slice(0, fn.indexOf("\n}")),
+    /soonestEnd > serverNow\(\)\s*\?\s*withMeta\(vendors,[^)]*\)\s*:\s*withMeta\(\[\],/,
+  );
 });
 
 test("el desvío a un worker local solo vale desde localhost y avisa", () => {
@@ -189,9 +192,11 @@ test("el refetch al rotar estrena URL para saltarse toda caché HTTP", () => {
 });
 
 test("el contador usa serverNow, no el reloj del sistema", () => {
-  assert.ok(!/\bDate\.now\(\)\s*[-<>]/.test(uiSrc), "el contador no debe medir con Date.now()");
-  assert.match(uiSrc, /const now = serverNow\(\)/);
-  assert.match(uiSrc, /isClockSynced\(\)/);
+  const fn = uiSrc.slice(uiSrc.indexOf("function startRotationTimers"));
+  const body = fn.slice(0, fn.indexOf("\n}"));
+  assert.ok(!/\bDate\.now\(\)\s*[-<>]|[-<>]\s*Date\.now\(\)/.test(body), "el contador no debe medir con Date.now()");
+  assert.match(body, /const now = serverNow\(\)/);
+  assert.match(body, /isClockSynced\(\)/);
 });
 
 test("el freno del refetch vive fuera del render", () => {
@@ -206,9 +211,13 @@ test("salir del apartado para el contador de rotación", () => {
 });
 
 test("todo dato ajeno pasa por escapeHTML antes de ir a innerHTML", () => {
-  for (const expr of ["escapeHTML(w.name)", "escapeHTML(w.wikiUrl)", "escapeHTML(meta.label)"]) {
+  for (const expr of ['farmLinkHtml(w.name, "weapon")', "escapeHTML(w.wikiUrl)", "escapeHTML(meta.label)"]) {
     assert.ok(uiSrc.includes(expr), `falta ${expr}`);
   }
+  const farmLinksSrc = read("../deploy/js/utils/farm_links.js");
+  assert.ok(farmLinksSrc.includes("return escapeHTML(label)"), "farmLinkHtml debe escapar el fallback");
+  assert.ok(farmLinksSrc.includes("${escapeHTML(target)}"), "farmLinkHtml debe escapar data-farm-target");
+  assert.ok(farmLinksSrc.includes(">${escapeHTML(label)}</button>"), "farmLinkHtml debe escapar el texto del enlace");
   assert.ok(!/\$\{w\.name\}/.test(uiSrc), "w.name sin escapar");
   assert.ok(!/\$\{w\.wikiUrl\}/.test(uiSrc), "w.wikiUrl sin escapar");
 });

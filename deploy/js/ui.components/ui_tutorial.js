@@ -1,5 +1,6 @@
 import { state } from "../state.js";
 import { TEXTS } from "../config.js";
+import { leePref, guardaPref } from "../services/ui_prefs.service.js";
 
 const STORAGE_KEY = "vs:tutorial:nav:v1";
 const AUTO_DELAY_MS = 2500;
@@ -44,17 +45,11 @@ function currentSteps() {
 }
 
 function hasSeen() {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return true;
-  }
+  return leePref(STORAGE_KEY, "1") === "1";
 }
 
 function markSeen() {
-  try {
-    localStorage.setItem(STORAGE_KEY, "1");
-  } catch {}
+  guardaPref(STORAGE_KEY, "1");
 }
 
 function hasOpenModal() {

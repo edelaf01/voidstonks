@@ -652,7 +652,7 @@ test("fetchRivenAverage rellena contenedor con meta y deja N/A sin meta", async 
   await fetchRivenAverage("Torid");
 
   assert.equal(mockElementsById["riven-avg-box"].style.display, "block");
-  assert.equal(mockElementsById["riven-unrolled-title"].innerText, "Sin Ciclos");
+  assert.equal(mockElementsById["riven-unrolled-title"].innerText, "Vendido sin rolar");
   assert.equal(mockElementsById["riven-unrolled-median"].innerText, "357");
   assert.equal(mockElementsById["riven-unrolled-min"].innerText, "150");
   assert.equal(mockElementsById["riven-unrolled-max"].innerText, "900");

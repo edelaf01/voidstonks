@@ -1,4 +1,5 @@
 // matches title strips by normalized correlation with shift to recognize screens without OCR
+import { sinAcentos } from "./ocr_words.js";
 
 export const COLS = 160, FILAS = 10;
 export const UMBRAL = 0.8, MARGEN = 0.15;
@@ -33,7 +34,7 @@ export function parecido(a, b) {
 }
 
 export function esTitulo(texto) {
-    return /[A-Z]{3,}\s*\/\s*[A-Z]{3,}|TRAD[I1L]NG\s*P[O0]ST/.test(String(texto || "").toUpperCase());
+    return /[A-Z]{3,}\s*\/\s*[A-Z]{3,}|TRAD[I1L]NG\s*P[O0]ST/.test(sinAcentos(String(texto || "")).toUpperCase());
 }
 
 export function creaCatalogo(entradas = []) {

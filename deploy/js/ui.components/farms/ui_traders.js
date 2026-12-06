@@ -8,7 +8,7 @@ import { farmLinkHtml } from "../../utils/farm_links.js";
 import { applyIcon } from "../../utils/wfm_assets.js";
 import { getPriceValue } from "../../services/market/prices.service.js";
 import { getSlug } from "../../utils/slugs.utils.js";
-import { getTraders } from "../../repositories/api.repository.js";
+import { fetchTradersData, loadTraderNames } from "../../services/farms/traders.service.js";
 
 const CACHE_MS = 5 * 60 * 1000;
 
@@ -28,8 +28,8 @@ async function loadTraders(force) {
   if (inflight) return inflight;
   inflight = (async () => {
     const [data, names] = await Promise.all([
-      getTraders(force).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-      loadNames(),
+      fetchTradersData(force),
+      loadTraderNames(),
     ]);
     const vault = data?.vault || null;
     const baro = data?.baro || null;
@@ -43,18 +43,6 @@ async function loadTraders(force) {
 }
 
 let resolvedNames = {};
-let namesPromise = null;
-
-function loadNames() {
-  namesPromise ??= fetch("assets/json/eventos_prime.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((e) => e?._nombres || {})
-    .catch(() => {
-      namesPromise = null;
-      return {};
-    });
-  return namesPromise;
-}
 
 function splitCamel(s) {
   return s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").trim();
@@ -315,7 +303,7 @@ function setItemHtml(name, icons, costs, sets, prog, t = TEXTS[state.currentLang
   const title = rotTag
     ? `<span class="tr-name-wrap"><span class="tr-item-name">${nameHtml}</span>${rotTag}</span>`
     : `<span class="tr-item-name">${nameHtml}</span>`;
-  return `<li class="tr-item tr-set tr-set--${status}"><details><summary class="tr-set-head">${icons || `<span class="tr-icons"><span class="tr-icon"></span></span>`}${title}<span class="tr-set-badge ${status}">${escapeHTML(badge)}</span><span class="tr-item-cost">${costs.join(" · ")}</span><span class="tr-set-bar"><i style="width:${pct}%"></i></span></summary><ul class="tr-set-parts">${cuerpo}</ul></details></li>`;
+  return `<li class="tr-item tr-set tr-set--${status}"><details><summary class="tr-set-head">${icons || `<span class="tr-icons"><span class="tr-icon"></span></span>`}${title}<span class="tr-set-badge tr-set-badge--${status}">${escapeHTML(badge)}</span><span class="tr-item-cost">${costs.join(" · ")}</span><span class="tr-set-bar"><i style="width:${pct}%"></i></span></summary><ul class="tr-set-parts">${cuerpo}</ul></details></li>`;
 }
 
 function groupHtml(label, items, costLabel, withCredits, opts) {
@@ -438,7 +426,7 @@ export async function renderTradersTab(force = false, auto = false) {
   const gen = ++renderGen;
   if (!auto) expiredRetries = 0;
   if (!cache || force) {
-    container.innerHTML = `<div class="tr-loading"><div class="spinner"></div>${escapeHTML(t.loading)}</div>`;
+    container.innerHTML = `<div class="tr-loading"><div class="spinner tr-spinner"></div>${escapeHTML(t.loading)}</div>`;
   }
   try {
     const data = await loadTraders(force);

@@ -504,15 +504,15 @@ function startRotationTimers(vendors, t) {
 
 const SUBVIEW_KEY = "vs_farms_subview_v1";
 
-const FARMS_SUBVIEWS = ["bounties", "weapons", "traders"];
+const FARMS_SUBVIEWS = ["goals", "bounties", "weapons", "traders"];
 
 export function getFarmsSubview() {
   const v = localStorage.getItem(SUBVIEW_KEY);
-  return FARMS_SUBVIEWS.includes(v) ? v : "bounties";
+  return FARMS_SUBVIEWS.includes(v) ? v : "goals";
 }
 
 export function setFarmsSubview(view) {
-  localStorage.setItem(SUBVIEW_KEY, FARMS_SUBVIEWS.includes(view) ? view : "bounties");
+  localStorage.setItem(SUBVIEW_KEY, FARMS_SUBVIEWS.includes(view) ? view : "goals");
 }
 
 export function stopRotationTimers() {

@@ -19,6 +19,7 @@ test("cada panel dice lo mismo que la insignia del modal", () => {
     mejor: { name: "Bronco Prime Barrel", value: { plat: 5.2 }, clear: true },
     mejores: { plat: new Set(["Bronco Prime Barrel"]), ducats: new Set(["Bronco Prime Barrel", "Paris Prime Lower Limb"]) },
     cerca: { name: "Hildryn Prime Systems Blueprint", left: 0, set: "Hildryn Prime" }, precioSet: 65, t,
+    inventario: { "Bronco Prime Barrel": 4 },
   });
   assert.deepEqual(p.map((x) => x.borde), ["", "valor", "duc", "set"]);
   assert.deepEqual(p.map((x) => x.bloques[0]), items.map((it) => ({ tipo: "titulo", texto: it.name.replace(" Prime", ""), tono: "blanco" })));
@@ -48,9 +49,9 @@ test("un ganador por poco va con la píldora sin rellenar y el set que solo acer
 });
 
 test("sin posición la fila va centrada y sin precio sale una interrogación", () => {
-  const p = panelesDeRecompensas([{ name: "A", ducats: 0 }, { name: "B", price: 3, ducats: 0 }], { anchoReferencia: 1920, t });
+  const p = panelesDeRecompensas([{ name: "A", ducats: 45 }, { name: "B", price: 3, ducats: 0 }], { anchoReferencia: 1920, t });
   assert.deepEqual(p.map((x) => +x.x.toFixed(3)), [0.437, 0.563]);
-  assert.deepEqual(p[0].bloques.at(-1), { tipo: "precio", plat: "?", ducados: "" });
+  assert.deepEqual(p[0].bloques.at(-1), { tipo: "precio", plat: "?", ducados: "45" });
 });
 
 test("el nombre de cada tarjeta lleva la imagen de la pieza", () => {
@@ -71,6 +72,6 @@ test("cada tarjeta dice cuántos sets completos tienes y cuántas tienes de cada
     [{ texto: "Handle", tono: "cian" }, { texto: "1", tono: "verde" }],
     [{ texto: "Ornament", tono: "gris" }, { texto: "3/2", tono: "verde" }],
   ]);
-  const sinSet = panelesDeRecompensas([{ name: "Forma Blueprint", ducats: 0 }], { anchoReferencia: 1920, t, inventario: {}, sets });
+  const sinSet = panelesDeRecompensas([{ name: "Forma Blueprint", ducats: 0 }], { anchoReferencia: 1920, t, inventario, sets });
   assert.deepEqual(sinSet[0].bloques.find((b) => b.tipo === "lista").filas, [[{ texto: "Tienes", tono: "gris" }, { texto: "0", tono: "apagado" }]]);
 });

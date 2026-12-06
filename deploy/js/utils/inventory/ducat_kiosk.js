@@ -11,7 +11,7 @@ export function parseVentaKiosco(lineas, resolver) {
         if (!limpia || /^TOTAL/i.test(limpia)) continue;
         const m = /^(?:(\d{1,3})\s*[xX×]\s*)?(.+?)(?:\s+(\d{1,4}))?$/.exec(limpia);
         if (!m) continue;
-        const palabras = m[2].split(/\s+/).filter((w) => /[A-Za-z]{2,}/.test(w));
+        const palabras = m[2].split(/\s+/).filter((w) => /[A-ZÁÉÍÓÚÜÑ]{2,}/i.test(w));
         if (!palabras.length) continue;
         const name = resolver(palabras);
         if (!name) continue;

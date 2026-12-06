@@ -1,6 +1,6 @@
 import { MobileScanner } from "./mobile_scanner.js";
 import { OCRRepository } from "../repositories/ocr.repository.js";
-import { OCRService } from "../services/scanner/ocr.service.js?v=264";
+import { OCRService } from "../services/scanner/ocr.service.js";
 import { escapeHTML, showToast } from "../ui.components/ui_components.js";
 import { TEXTS } from "../config.js";
 import { state } from "../state.js";
@@ -86,6 +86,8 @@ export class MobileDebugScanner extends MobileScanner {
             box-shadow: -10px 0 30px rgba(0,0,0,0.8); backdrop-filter: blur(20px);
             pointer-events: auto;
         `;
+        const es = state.currentLang === "es";
+        const gameLang = state.visionSettings.gameLang || "auto";
         //TODO considering making a separate html file for this so as to not use .innerHtml 
         dash.innerHTML = `
             <div style="background:linear-gradient(90deg, #00e5ff, #008cff); color:#000; padding:12px; font-weight:900; letter-spacing:1.5px; display:flex; justify-content:space-between; align-items:center;">
@@ -159,10 +161,11 @@ export class MobileDebugScanner extends MobileScanner {
                             </select>
                         </div>
                         <div>
-                            <label style="font-size:8px; color:#888;">IDIOMA</label>
-                            <select style="width:100%; background:#222; color:#fff; border:1px solid #444; font-size:9px; padding:2px;" onchange="globalThis.updateVisionSetting('ocrLang', this.value)">
-                                <option value="eng" ${state.visionSettings.ocrLang === 'eng' ? 'selected' : ''}>ENGLISH (Recomendado)</option>
-                                <option value="spa" ${state.visionSettings.ocrLang === 'spa' ? 'selected' : ''}>SPANISH</option>
+                            <label style="font-size:8px; color:#888;">${es ? "IDIOMA" : "LANGUAGE"}</label>
+                            <select style="width:100%; background:#222; color:#fff; border:1px solid #444; font-size:9px; padding:2px;" onchange="globalThis.updateVisionSetting('gameLang', this.value)">
+                                <option value="auto" ${gameLang === 'auto' ? 'selected' : ''}>${es ? 'Automático' : 'Auto'}</option>
+                                <option value="en" ${gameLang === 'en' ? 'selected' : ''}>${es ? 'Inglés' : 'English'}</option>
+                                <option value="es" ${gameLang === 'es' ? 'selected' : ''}>${es ? 'Español' : 'Spanish'}</option>
                             </select>
                         </div>
                     </div>

@@ -218,3 +218,9 @@ test("el panel deja elegir jugadores y refinamiento, y escribe el mismo estado q
     assert.match(src, /data-fr-ref[\s\S]*globalThis\.setRefinement\?\.\(b\.dataset\.frRef\)/);
     assert.match(src, /\+ juegoHtml\(t\)/, "en las dos vistas, no solo en la de sets");
 });
+
+test("sin reliquias en el inventario la vista por reliquia lo dice", () => {
+    assertBilingual(["picksNoRelics"]);
+    assert.match(picksSrc, /Object\.values\(getRelicCounts\(\)\)\.some\(\(n\) => n > 0\)/);
+    assert.match(picksSrc, /sinReliquias \? t\.picksNoRelics : t\.picksEmpty/);
+});

@@ -344,7 +344,7 @@ test("click con datos guardados abre modal sin peticiones y muestra resumen", as
   const resumen = cuerpo.children.find((c) => c.className === "reprice-resumen");
   assert.match(resumen.textContent, /1 desfasadas/);
   assert.match(resumen.textContent, /1 al día/);
-  assert.match(resumen.textContent, /1 cambiados hace menos de 2 h/);
+  assert.match(resumen.textContent, /1 órdenes cambiadas hace menos de 2 h \(en espera\)/);
 
   const lista = cuerpo.children.find((c) => c.className === "reprice-list");
   assert.equal(lista.children.length, 1);
@@ -536,7 +536,7 @@ test("toast de revisa con 429 contiene mensaje de freno", async () => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 
   assert.equal(toasts.length, 1);
-  assert.match(toasts[0], /pidió frenar/);
+  assert.match(toasts[0], /limitó las consultas/);
 });
 
 test("aplicar con 429 incluye aviso de freno en el toast", async () => {
@@ -572,5 +572,5 @@ test("aplicar con 429 incluye aviso de freno en el toast", async () => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 
   assert.equal(alTerminarLlamado, false);
-  assert.ok(toasts.some((t) => t.includes("pidió frenar")));
+  assert.ok(toasts.some((t) => t.includes("limitó las consultas")));
 });

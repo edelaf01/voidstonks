@@ -1,6 +1,7 @@
 import { state, TABS } from "../state.js";
 import { TEXTS, TIER_URLS } from "../config.js";
 import { buildSearchIndex, searchIndex } from "../utils/fuzzy_search.js";
+import { leePref, guardaPref } from "../services/ui_prefs.service.js";
 
 const MAX_PER_KIND = 6;
 const EMPTY_TABS_SHOWN = 9;
@@ -145,7 +146,7 @@ function rivenIndex() {
 
 function readRecents() {
   try {
-    const raw = localStorage.getItem(RECENTS_KEY);
+    const raw = leePref(RECENTS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -171,9 +172,7 @@ function recordRecent(r) {
   if (!r || !VALID_KINDS.has(r.kind) || !r.id || !r.label) return;
   const entry = { kind: r.kind, id: String(r.id), label: String(r.label) };
   const next = [entry, ...readRecents().filter((x) => !(x.kind === entry.kind && x.id === entry.id))].slice(0, MAX_RECENTS);
-  try {
-    localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
-  } catch {}
+  guardaPref(RECENTS_KEY, JSON.stringify(next));
 }
 
 function compute(query) {
