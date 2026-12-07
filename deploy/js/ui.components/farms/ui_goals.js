@@ -10,13 +10,13 @@ import {
 import { fetchAllFissures, fissuresUnavailable } from "../../services/farms/fissures.service.js";
 import { buildGoalsPlans } from "../../utils/inventory/goal_plan.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
-import { getRequiredCount } from "../../utils/ui_utils.js";
+import { getRequiredCount, getItemIcon } from "../../utils/ui_utils.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { seEstaMirando } from "../../utils/shell.js";
 
 const CONTAINER_ID = "goals-container";
-const DATALIST_ID = "goals-set-datalist";
+const PICKER_MAX_ITEMS = 12;
 const MAX_SOURCES = 3;
 
 const openGoals = new Set();
@@ -57,6 +57,176 @@ export function shortPartName(partName, setName, t) {
     return partName.slice(setName.length).trim() || t.blueprint;
   }
   return partName;
+}
+
+export function itemIconHtml(itemName, cls) {
+  const src = getItemIcon(itemName);
+  if (!src) return "";
+  return `<img class="${escapeHTML(cls)}" src="${escapeHTML(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.style.visibility='hidden'" />`;
+}
+
+export function goalProgressHtml(plan, t) {
+  const ownedSets = Math.max(0, Number(plan.ownedSets) || 0);
+  const ownedParts = Math.max(0, Number(plan.ownedParts) || 0);
+  const totalParts = Math.max(0, Number(plan.totalParts) || 0);
+  const setsLabel = ownedSets === 1
+    ? t.ownedSetsOne
+    : t.ownedSetsMany.replace("{n}", String(ownedSets));
+  const setsBadge = ownedSets > 0
+    ? `<span class="gl-sets-pill">${escapeHTML(setsLabel)}</span>`
+    : "";
+  const pct = totalParts > 0
+    ? Math.min(100, Math.max(0, Math.round((ownedParts / totalParts) * 100)))
+    : 0;
+  const frac = `${ownedParts}/${totalParts}`;
+  const aria = t.progressAria
+    .replace("{a}", String(ownedParts))
+    .replace("{b}", String(totalParts));
+  const bar = `<span class="gl-prog-wrap">`
+    + `<span class="gl-prog-bar" role="progressbar" aria-valuenow="${ownedParts}" aria-valuemin="0" aria-valuemax="${totalParts}" aria-label="${escapeHTML(aria)}">`
+    + `<span class="gl-prog-fill" style="width:${pct}%"></span>`
+    + `</span>`
+    + `<span class="gl-prog-num">${escapeHTML(frac)}</span>`
+    + `</span>`;
+  return `${setsBadge}${bar}`;
+}
+
+export function wirePrimeSetPicker({ wrap, input, dropdown, form, optPrefix = "gl-opt", maxItems = PICKER_MAX_ITEMS, onAdd }) {
+  if (!wrap || !input || !dropdown) return null;
+  let activeIndex = -1;
+  let shown = [];
+
+  const isHidden = () => dropdown.classList.contains("hidden");
+
+  const hide = () => {
+    dropdown.classList.add("hidden");
+    dropdown.innerHTML = "";
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    activeIndex = -1;
+    shown = [];
+  };
+
+  const setActive = (index) => {
+    activeIndex = index;
+    const items = dropdown.querySelectorAll(".dropdown-item");
+    items.forEach((item, i) => {
+      const active = i === activeIndex;
+      item.classList.toggle("is-active", active);
+      item.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    const current = items[activeIndex];
+    if (current) {
+      input.setAttribute("aria-activedescendant", current.id);
+      current.scrollIntoView({ block: "nearest" });
+    } else {
+      input.removeAttribute("aria-activedescendant");
+    }
+  };
+
+  const render = () => {
+    const q = input.value.trim().toLowerCase();
+    const pinned = new Set(getGoals(state.setsDatabase).map((g) => g.set));
+    const starts = [];
+    const contains = [];
+    for (const name of primeSetsList()) {
+      if (pinned.has(name)) continue;
+      const lower = name.toLowerCase();
+      if (!q || lower.startsWith(q)) starts.push(name);
+      else if (lower.includes(q)) contains.push(name);
+    }
+    shown = starts.concat(contains).slice(0, maxItems);
+    activeIndex = -1;
+    input.removeAttribute("aria-activedescendant");
+    if (shown.length > 0) {
+      dropdown.innerHTML = shown.map((name, i) =>
+        `<div class="dropdown-item" role="option" id="${escapeHTML(`${optPrefix}-${i}`)}" data-set="${escapeHTML(name)}" aria-selected="false">`
+        + `${itemIconHtml(name, "gl-dd-img")}`
+        + `<div class="gl-dd-body"><div class="gl-dd-title">${escapeHTML(name)}</div></div>`
+        + `</div>`
+      ).join("");
+    } else {
+      dropdown.innerHTML = `<div class="gl-dd-empty" role="option" aria-disabled="true">${escapeHTML(texts().panelNoMatches)}</div>`;
+    }
+    dropdown.classList.remove("hidden");
+    input.setAttribute("aria-expanded", "true");
+  };
+
+  const submitValue = (raw) => {
+    const ct = texts();
+    const match = resolvePrimeSet(raw, primeSetsList());
+    if (!match) {
+      if (String(raw || "").trim()) globalThis.showToast?.(ct.notFoundToast);
+      return;
+    }
+    if (onAdd) {
+      onAdd(match, ct);
+    } else {
+      const added = addGoal(match);
+      globalThis.showToast?.((added ? ct.pinToast : ct.alreadyPinnedToast).replace("{set}", match));
+    }
+    input.value = "";
+    hide();
+  };
+
+  input.addEventListener("focus", render);
+  input.addEventListener("click", () => {
+    if (isHidden()) render();
+  });
+  input.addEventListener("input", render);
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (isHidden()) render();
+      if (shown.length === 0) return;
+      e.preventDefault();
+      const next = e.key === "ArrowDown"
+        ? (activeIndex + 1) % shown.length
+        : (activeIndex <= 0 ? shown.length - 1 : activeIndex - 1);
+      setActive(next);
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      let chosen = activeIndex >= 0 ? shown[activeIndex] : "";
+      if (!chosen && !isHidden() && shown.length > 0 && input.value.trim()) {
+        chosen = shown[0];
+      }
+      submitValue(chosen || input.value);
+      return;
+    }
+    if (e.key === "Escape") {
+      if (!isHidden()) {
+        e.preventDefault();
+        e.stopPropagation();
+        hide();
+      } else {
+        input.blur();
+      }
+      return;
+    }
+    if (e.key === "Tab") {
+      hide();
+    }
+  });
+
+  dropdown.addEventListener("click", (e) => {
+    const item = e.target?.closest?.(".dropdown-item[data-set]");
+    if (!item) return;
+    e.preventDefault();
+    if (item.dataset.set) submitValue(item.dataset.set);
+  });
+
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitValue(input.value);
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!isHidden() && !wrap.contains(e.target)) hide();
+  });
+
+  return { hide, render };
 }
 
 function formatPct(chance) {
@@ -128,9 +298,11 @@ function relicRowHtml(setName, partName, r, t, ft) {
     : r.availability === "vaulted"
       ? `<span class="gl-tag-vaulted">${escapeHTML(t.vaulted)}</span>`
       : "";
-  const ownedHtml = (r.owned > 0 || !r.vaulted)
-    ? `<span class="fr-dim gl-owned">${escapeHTML(t.owned.replace("{n}", String(r.owned)))}</span>`
+  const tagCell = `<span class="gl-relic-tag">${availTag}</span>`;
+  const ownedText = (r.owned > 0 || !r.vaulted)
+    ? t.owned.replace("{n}", String(r.owned))
     : "";
+  const ownedCell = `<span class="fr-dim gl-owned">${escapeHTML(ownedText)}</span>`;
 
   let actionHtml = "";
   if (r.status === "ready" && r.fissure) {
@@ -165,7 +337,7 @@ function relicRowHtml(setName, partName, r, t, ft) {
 
   const rowCls = r.status === "ready" ? "gl-relic-ready" : r.status === "owned" ? "gl-relic-owned" : "gl-relic-none";
   return `<li class="gl-relic ${rowCls}">`
-    + `<div class="gl-relic-main">${relicBtnHtml(r)}${oddsHtml}${availTag}${ownedHtml}</div>`
+    + `<div class="gl-relic-main">${relicBtnHtml(r)}${oddsHtml}${tagCell}${ownedCell}</div>`
     + `<div class="gl-relic-act">${actionHtml}</div>`
     + `</li>`;
 }
@@ -208,21 +380,17 @@ function goalCardHtml(plan, sinFisuras, t, ft) {
           : `<div class="fr-dim gl-no-relics">${escapeHTML(t.noRelics)}</div>`;
         return `<div class="gl-part">`
           + `<div class="gl-part-head">${dotHtml(m.status, t)}`
+          + `${itemIconHtml(m.part, "gl-part-icon")}`
           + `<span class="gl-part-name">${escapeHTML(shortName)}</span>`
           + `<span class="fr-need">×${m.needed}</span></div>`
           + relicsHtml
           + `</div>`;
       }).join("");
 
-  const frac = `${plan.ownedParts}/${plan.totalParts}`;
-  const progress = plan.ownedSets > 0
-    ? `${plan.ownedSets === 1 ? t.ownedSetsOne : t.ownedSetsMany.replace("{n}", String(plan.ownedSets))} · ${frac}`
-    : frac;
-
   return `<details class="gl-goal${plan.complete ? " gl-goal-complete" : ""}" data-gl-set="${escapeHTML(plan.setName)}"${isOpen ? " open" : ""}>`
     + `<summary class="gl-goal-head">`
-    + `<span class="fr-set-name gl-goal-name">${escapeHTML(plan.setName)}</span>`
-    + `<span class="fr-set-prog gl-goal-prog">${escapeHTML(progress)}</span>`
+    + `<span class="gl-goal-title">${itemIconHtml(plan.setName, "gl-set-icon")}<span class="fr-set-name gl-goal-name">${escapeHTML(plan.setName)}</span></span>`
+    + `${goalProgressHtml(plan, t)}`
     + `<span class="gl-goal-status">${goalSummaryStatusHtml(plan, t)}</span>`
     + `<button type="button" class="gl-remove" data-gl-remove="${escapeHTML(plan.setName)}" aria-label="${removeLabel}" title="${removeLabel}">×</button>`
     + `</summary>`
@@ -252,45 +420,34 @@ function ensureShell(container, t) {
     + `<p class="gl-subtitle" data-gl="subtitle">${escapeHTML(t.subtitle)}</p>`
     + `</div>`
     + `<form class="gl-add-form" data-gl="form">`
-    + `<input type="text" class="wf-input gl-input" data-gl="input" list="${DATALIST_ID}" autocomplete="off"`
+    + `<div class="custom-dropdown-container gl-dd-wrap" data-gl="dd-wrap">`
+    + `<input type="text" class="wf-input gl-input" data-gl="input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="gl-set-dropdown" autocomplete="off" spellcheck="false"`
     + ` placeholder="${escapeHTML(t.addPlaceholder)}" aria-label="${escapeHTML(t.addAria)}" />`
-    + `<datalist id="${DATALIST_ID}"></datalist>`
+    + `<div id="gl-set-dropdown" class="custom-dropdown gl-dropdown hidden" data-gl="dropdown" role="listbox"></div>`
+    + `</div>`
     + `<button type="submit" class="gl-add-btn" data-gl="add-btn">${escapeHTML(t.addBtn)}</button>`
     + `</form>`
     + `<div data-gl="banner"></div>`
     + `<div class="gl-list" data-gl="list"></div>`
     + `</div>`;
 
-  const submitAdd = (input) => {
-    const ct = texts();
-    const candidates = primeSetsList();
-    const match = resolvePrimeSet(input.value, candidates);
-    if (!match) {
-      if (input.value.trim()) globalThis.showToast?.(ct.notFoundToast);
-      return;
-    }
-    const wasOpen = openGoals.has(match);
-    openGoals.add(match);
-    const added = addGoal(match);
-    input.value = "";
-    if (added) {
-      globalThis.showToast?.(ct.pinToast.replace("{set}", match));
-    } else {
-      if (!wasOpen) openGoals.delete(match);
-      globalThis.showToast?.(ct.alreadyPinnedToast.replace("{set}", match));
-    }
-  };
-
-  const form = container.querySelector('[data-gl="form"]');
-  const input = container.querySelector('[data-gl="input"]');
-  form?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (input) submitAdd(input);
-  });
-  input?.addEventListener("change", () => {
-    const candidates = primeSetsList();
-    const exact = candidates.find((s) => s.toLowerCase() === input.value.trim().toLowerCase());
-    if (exact) submitAdd(input);
+  wirePrimeSetPicker({
+    wrap: container.querySelector('[data-gl="dd-wrap"]'),
+    input: container.querySelector('[data-gl="input"]'),
+    dropdown: container.querySelector('[data-gl="dropdown"]'),
+    form: container.querySelector('[data-gl="form"]'),
+    optPrefix: "gl-opt",
+    onAdd: (match, ct) => {
+      const wasOpen = openGoals.has(match);
+      openGoals.add(match);
+      const added = addGoal(match);
+      if (added) {
+        globalThis.showToast?.(ct.pinToast.replace("{set}", match));
+      } else {
+        if (!wasOpen) openGoals.delete(match);
+        globalThis.showToast?.(ct.alreadyPinnedToast.replace("{set}", match));
+      }
+    },
   });
 
   const list = container.querySelector('[data-gl="list"]');
@@ -316,16 +473,6 @@ function ensureShell(container, t) {
       else openRelics.delete(el.dataset.glRelic);
     }
   }, true);
-}
-
-function updateDatalist(container, pinnedSet) {
-  const datalist = container.querySelector(`#${DATALIST_ID}`);
-  if (!datalist) return;
-  const opts = primeSetsList()
-    .filter((name) => !pinnedSet.has(name))
-    .map((name) => `<option value="${escapeHTML(name)}"></option>`)
-    .join("");
-  datalist.innerHTML = opts;
 }
 
 function scheduleRetry() {
@@ -411,7 +558,6 @@ export async function renderGoalsTab() {
   if (sinFisuras) scheduleRetry();
 
   const goals = getGoals(state.setsDatabase);
-  updateDatalist(container, new Set(goals.map((g) => g.set)));
 
   banner.innerHTML = sinFisuras
     ? `<p class="fr-nofis">${escapeHTML(ft.fissuresDown)}</p>`
