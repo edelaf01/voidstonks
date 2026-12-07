@@ -1,5 +1,24 @@
 {
  "generado": "2026-12-07",
+ "serie_hasta": "2026-12-07",
+ "globales": [
+  {
+   "tipo": "global_weekly",
+   "fecha": "2026-12-07",
+   "suben": 136,
+   "bajan": 154
+  },
+  {
+   "tipo": "global_prima",
+   "valor": 1.8,
+   "armas": 70
+  },
+  {
+   "tipo": "global_cara",
+   "arma": "keratinos",
+   "valor": 1022
+  }
+ ],
  "eventos": [
   {
    "weekly": "2026-12-07",
@@ -95,6 +114,58 @@
   {
    "weekly": "2026-12-01",
    "dias_tras_weekly": 0,
+   "arma": "latron prime",
+   "fecha": "2026-12-01",
+   "desde": "2026-11-17",
+   "tipo": "subida_venta",
+   "pct": 42,
+   "de": 48,
+   "a": 68,
+   "pop_de": 6.7,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-01",
+   "dias_tras_weekly": 0,
+   "arma": "ballistica prime",
+   "fecha": "2026-12-01",
+   "desde": "2026-11-17",
+   "tipo": "bajada_venta",
+   "pct": -33,
+   "de": 63,
+   "a": 42,
+   "pop_de": 3.1,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-01",
+   "dias_tras_weekly": 0,
+   "arma": "latron wraith",
+   "fecha": "2026-12-01",
+   "desde": "2026-11-17",
+   "tipo": "subida_venta",
+   "pct": 42,
+   "de": 48,
+   "a": 68,
+   "pop_de": 6.7,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-01",
+   "dias_tras_weekly": 0,
+   "arma": "larkspur prime",
+   "fecha": "2026-12-01",
+   "desde": "2026-11-17",
+   "tipo": "bajada_venta",
+   "pct": -31,
+   "de": 127,
+   "a": 88,
+   "pop_de": 4.9,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-01",
+   "dias_tras_weekly": 0,
    "arma": "akaten",
    "fecha": "2026-12-01",
    "desde": "2026-11-17",
@@ -122,6 +193,19 @@
    "weekly": "2026-12-01",
    "dias_tras_weekly": 0,
    "arma": "glaxion",
+   "fecha": "2026-12-01",
+   "desde": "2026-11-17",
+   "tipo": "bajada_venta",
+   "pct": -29,
+   "de": 78,
+   "a": 56,
+   "pop_de": 13.6,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-01",
+   "dias_tras_weekly": 0,
+   "arma": "glaxion vandal",
    "fecha": "2026-12-01",
    "desde": "2026-11-17",
    "tipo": "bajada_venta",
