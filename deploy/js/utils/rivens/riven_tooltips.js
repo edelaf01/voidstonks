@@ -51,10 +51,24 @@ export const RIVEN_TOOLTIPS = {
 
 const DATOS_WFM = new Set(["wfm", "potentialWeb"]);
 
-export function fechaWfmRivens(isEs) {
-  if (!WFM_RIVENS_HASTA) return "";
-  return new Date(`${WFM_RIVENS_HASTA}T12:00:00Z`)
+export function fechaWfmRivens(isEs, fecha) {
+  const raw = fecha && typeof fecha === "object" ? fecha.wfm_fecha : fecha;
+  const iso = (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw)) ? raw : WFM_RIVENS_HASTA;
+  if (!iso) return "";
+  return new Date(`${iso}T12:00:00Z`)
     .toLocaleDateString(isEs ? "es-ES" : "en-US", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+export function ultimaFechaWfm(...fuentes) {
+  let max = "";
+  for (const armas of fuentes) {
+    if (!armas || typeof armas !== "object") continue;
+    for (const w of Object.values(armas)) {
+      const f = w?.wfm_fecha;
+      if (typeof f === "string" && /^\d{4}-\d{2}-\d{2}$/.test(f) && f > max) max = f;
+    }
+  }
+  return max || WFM_RIVENS_HASTA;
 }
 
 export function rotuloBanda(fuente, isEs) {
@@ -82,18 +96,18 @@ export function rotuloConfianza(confianza, n, fecha, isEs) {
   return base + sim + dat;
 }
 
-export function notaWfmRivens(isEs) {
-  const fecha = fechaWfmRivens(isEs);
-  if (!fecha) return "";
+export function notaWfmRivens(isEs, fecha) {
+  const f = fechaWfmRivens(isEs, fecha);
+  if (!f) return "";
   return isEs
-    ? ` Datos del ${fecha}: desde entonces no se consultan las subastas de Warframe.Market.`
-    : ` Data from ${fecha}: Warframe.Market auctions are no longer queried since then.`;
+    ? ` Datos de anuncios de Warframe.Market del ${f}.`
+    : ` Warframe.Market listings data from ${f}.`;
 }
 
-export function getRivenTooltip(key, isEs) {
+export function getRivenTooltip(key, isEs, fecha) {
   const t = RIVEN_TOOLTIPS[key];
   if (!t) return "";
-  return (isEs ? t.es : t.en) + (DATOS_WFM.has(key) ? notaWfmRivens(isEs) : "");
+  return (isEs ? t.es : t.en) + (DATOS_WFM.has(key) ? notaWfmRivens(isEs, fecha) : "");
 }
 
 const RIVEN_METRIC_NAMES = {

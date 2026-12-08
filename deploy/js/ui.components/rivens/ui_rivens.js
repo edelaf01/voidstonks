@@ -13,8 +13,8 @@ import {
   stopCuriosidades,
 } from "./ui_riven_curiosidades.js";
 import { damageMeta } from "../../utils/damage_types.js";
-import { RIVEN_STATS, TEXTS, WORKER_URL, WFM_RIVENS_HASTA, canBeNegative } from "../../config.js";
-import { getRivenTooltip, getRivenMetricName, fechaWfmRivens, notaWfmRivens } from "../../utils/rivens/riven_tooltips.js";
+import { RIVEN_STATS, TEXTS, WORKER_URL, canBeNegative } from "../../config.js";
+import { getRivenTooltip, getRivenMetricName, fechaWfmRivens, notaWfmRivens, ultimaFechaWfm } from "../../utils/rivens/riven_tooltips.js";
 import { renderMetaStats, refreshCurrentRivenMetaStats, nivelesDeStats, etiquetaNivelStat } from "./ui_riven_meta_stats.js";
 import {
   buildAppraisalWarningsHtml,
@@ -353,7 +353,6 @@ async function fetchAndRenderHistory(weaponName) {
     }
 
     historyData.sort((a, b) => a.date.localeCompare(b.date));
-    if (WFM_RIVENS_HASTA) historyData.forEach(d => { if (d.date > WFM_RIVENS_HASTA) Object.assign(d, { wfm_avg_price: null, wfm_avg: null, wfm_market_sample: 0, volume: null }); });
 
     historial = { historyData, meta, weaponName };
 
@@ -530,7 +529,7 @@ export function renderHistoryWithRange() {
       datasets: [
         {
           type: "line",
-          label: WFM_RIVENS_HASTA ? `WFM (${isEs ? "hasta el" : "until"} ${fechaWfmRivens(isEs)})` : (isEs ? "WFM (Precio Base)" : "WFM (Base Price)"),
+          label: "WFM",
           data: wfmPrices,
           hidden: wfmOculto,
           borderColor: "#00e5ff",
@@ -2871,7 +2870,7 @@ export function updateSortHelpTooltip() {
 
   const base = tooltips[sortBy] ? (isEs ? tooltips[sortBy].es : tooltips[sortBy].en) : "";
   const wfmSort = sortBy === "price-wfm" || sortBy === "potential-web" || sortBy === "arbitrage";
-  const tip = base + (base && WFM_RIVENS_HASTA && wfmSort ? notaWfmRivens(isEs) : "");
+  const tip = base + (base && wfmSort ? notaWfmRivens(isEs, ultimaFechaWfm(state.rivenIndexData, globalThis.dynamicMetaStats)) : "");
   helpIcon.setAttribute("data-tooltip", tip);
 }
 
@@ -3172,6 +3171,7 @@ export async function initRivenMarketIndex() {
     if (loadingDiv) loadingDiv.classList.add("hidden");
     if (resultsDiv) resultsDiv.classList.remove("hidden");
 
+    updateSortHelpTooltip();
     filterRivenIndex();
   } catch (err) {
     console.error("Error loading Riven Market Index:", err);
@@ -3412,7 +3412,7 @@ export function renderRivenIndexList(items, countHtml = "") {
         const fields = [
           "de_unrolled", "de_rerolled", "pos", "neg", "top_positive", "top_negative",
           "official_median", "official_avg_price", "official_stddev", "popularity_pct",
-          "wfm_avg_price", "wfm_avg", "wfm_market_sample", "trend_7d_pct",
+          "wfm_avg_price", "wfm_avg", "wfm_market_sample", "wfm_fecha", "trend_7d_pct",
           "liquidity_score", "volatility_index", "rerolled_premium_ratio",
           "web_min", "web_max", "pos_tier", "neg_tier", "dynamic_weights"
         ];
@@ -3494,7 +3494,8 @@ export function renderRivenIndexList(items, countHtml = "") {
     const unrolledTooltip = getRivenTooltip("unrolled", isEs);
     const rerolledTooltip = getRivenTooltip("rerolled", isEs);
     const maxTooltip = getRivenTooltip("max", isEs);
-    const wfmTooltip = getRivenTooltip("wfm", isEs);
+    const wfmTooltip = getRivenTooltip("wfm", isEs, val.wfm_fecha);
+    const fechaWfm = fechaWfmRivens(isEs, val.wfm_fecha);
 
     let potentialHtml = "";
     if (unrolledMedian > 0) {
@@ -3522,7 +3523,7 @@ export function renderRivenIndexList(items, countHtml = "") {
         webBadgeStyle = "color: #00e5ff; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.2);";
       }
 
-      const webBadgeHtml = `<span class="index-price-diff index-extra" style="${webBadgeStyle}; cursor: help;" data-tooltip="${getRivenTooltip("potentialWeb", isEs)}">${getRivenMetricName("potentialWeb", isEs)}: ${webMult} <span class="info-icon" style="font-size: 0.65rem; margin-left: 2px;">ℹ</span></span>`;
+      const webBadgeHtml = `<span class="index-price-diff index-extra" style="${webBadgeStyle}; cursor: help;" data-tooltip="${getRivenTooltip("potentialWeb", isEs, val.wfm_fecha)}">${getRivenMetricName("potentialWeb", isEs)}: ${webMult} <span class="info-icon" style="font-size: 0.65rem; margin-left: 2px;">ℹ</span></span>`;
 
       potentialHtml = `<span class="potential-badges-row" style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; vertical-align: middle;">${realBadgeHtml}${webBadgeHtml}</span>`;
     } else {
@@ -3796,7 +3797,7 @@ export function renderRivenIndexList(items, countHtml = "") {
               <!-- Group 2: WEB DATA (WFM ACTIVE SHOWCASE) -->
               <div class="price-group-section wfm-web index-extra">
                 <div style="font-size: 10px; color: var(--wf-blue); font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid rgba(0, 229, 255, 0.15); padding-bottom: 2px; margin-bottom: 2px;">
-                  ${isEs ? "DATOS WEB (WFM)" : "WEB DATA (WFM)"}${WFM_RIVENS_HASTA ? ` · ${fechaWfmRivens(isEs)}` : ""}
+                  ${isEs ? "DATOS WEB (WFM)" : "WEB DATA (WFM)"}${fechaWfm ? ` · ${fechaWfm}` : ""}
                 </div>
                 <span class="index-card-price-span" data-tooltip="${wfmTooltip}" style="cursor: help; display: inline-flex; align-items: center; gap: 4px; height: 100%;">
                   <span class="price-label-small" style="color: #aaa;">${isEs ? "Media Web:" : "Web Avg:"}</span>

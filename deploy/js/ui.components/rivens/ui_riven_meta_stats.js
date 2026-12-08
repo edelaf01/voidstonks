@@ -141,7 +141,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
 
   const _finos = state.rivenStatWeights ? "f" : "nf";
   const _fam = extractFamilyName(String(weaponName || "")) || weaponName;
-  const cacheKey = `${_fam}_${weaponType}_${state.currentLang}_${meta._genericRecs ? "gen" : "real"}_${_finos}_${state.rivenNivelTirada ? "r" : "nr"}`;
+  const cacheKey = `${_fam}_${weaponType}_${state.currentLang}_${meta._genericRecs ? "gen" : "real"}_${_finos}_${state.rivenNivelTirada ? "r" : "nr"}_${meta.wfm_fecha || ""}`;
   if (container.dataset.lastRenderedKey === cacheKey) return;
 
   const isEs = state.currentLang === "es";
@@ -251,7 +251,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
         : "No official transactions recorded by Digital Extremes for this weapon this week due to low in-game trading volume.")
       : getRivenTooltip("unrolled", isEs);
 
-    const premiumTooltip = getRivenTooltip("wfm", isEs);
+    const premiumTooltip = getRivenTooltip("wfm", isEs, meta.wfm_fecha);
 
     const webMinVal = meta.web_min !== undefined ? meta.web_min : Math.round(wfmAvgVal * 0.25);
     const webMaxVal = meta.web_max !== undefined ? meta.web_max : 0;
@@ -274,9 +274,10 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
     const groupHeader = (txt) =>
       `<div style="font-size:10.5px; color:#8b93a1; text-transform:uppercase; font-weight:800; letter-spacing:0.06em; margin:10px 0 4px;">${txt}</div>`;
 
+    const fechaWfm = fechaWfmRivens(isEs, meta.wfm_fecha);
     const priceRows =
       row(isEs ? "Venta real · sin ciclar" : "Real sale · unrolled", officialPrice, baseTooltip, "real") +
-      row(`${isEs ? "Piden en WFM" : "Asking on WFM"}${fechaWfmRivens(isEs) ? ` (${fechaWfmRivens(isEs)})` : ""}`, `${wfmPrice}${sample !== "N/A" ? ` · ${sample}` : ""}`, premiumTooltip, "ask") +
+      row(`${isEs ? "Piden en WFM" : "Asking on WFM"}${fechaWfm ? ` (${fechaWfm})` : ""}`, `${wfmPrice}${sample !== "N/A" ? ` · ${sample}` : ""}`, premiumTooltip, "ask") +
       (rangeText ? row(isEs ? "Rango de lo que piden" : "Asking range", rangeText, premiumTooltip, "ask") : "") +
       (hasOfficial ? row(getRivenMetricName("risk", isEs), `<span style="color:${etiquetaVol.color}">${etiquetaVol.riesgo}</span>${nivelVol ? ` <span style="color:#666;font-weight:400;">σ${stddevVal}p</span>` : ""}`, etiquetaVol.tooltip) : "");
 
