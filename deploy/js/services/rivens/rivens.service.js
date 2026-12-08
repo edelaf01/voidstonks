@@ -2,7 +2,7 @@ import { WORKER_URL, TEXTS } from "../../config.js";
 import { state } from "../../state.js";
 import { dbHelper } from "../../repositories/storage.repository.js";
 import { getRivenSlug } from "../../utils/slugs.utils.js";
-import { fechaWfmRivens, notaWfmRivens } from "../../utils/rivens/riven_tooltips.js";
+import { fechaWfmRivens, notaWfmRivens, ultimaFechaWfm } from "../../utils/rivens/riven_tooltips.js";
 
 const EXCLUDED_COMPONENTS = new Set([
     "JAYAP", "KORB", "KROOSTRA", "KWATH", "LAKA", "PEYE", "SEEKALLA", "SHTUNG", "PLAGUE AKWIN", "PLAGUE BOKWIN",
@@ -321,10 +321,11 @@ export async function fetchRivenAverage(weaponName) {
 
     const isEs = state.currentLang === "es";
     const cols = (TEXTS[state.currentLang] || TEXTS.es).rivenCols;
-    const fechaWfm = fechaWfmRivens(isEs);
+    const fechaIso = ultimaFechaWfm(state.rivenIndexData, globalThis.dynamicMetaStats);
+    const fechaWfm = fechaWfmRivens(isEs, fechaIso);
     const webSub = fechaWfm ? cols.webSub.replace("{fecha}", fechaWfm) : (isEs ? "(activo)" : "(active)");
     const webInfo = fechaWfm
-      ? cols.webInfo + notaWfmRivens(isEs)
+      ? cols.webInfo + notaWfmRivens(isEs, fechaIso)
       : (isEs
         ? "Lo que piden los vendedores en warframe.market. Es precio pedido, no precio de venta."
         : "What sellers ask on warframe.market. It is an asking price, not a sale price.");

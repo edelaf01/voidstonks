@@ -338,16 +338,17 @@ export function renderMlChip(estCard, prec, bandQ, isEs, tasacion = null) {
   el.innerHTML = `${rotulo.corto}: ${pipsConfianza(nivel)}<b>${texto}</b>${alerta}${margen}${avisoHtml}`;
 }
 
-export function renderMarketChip(estCard, mk, isEs) {
+export function renderMarketChip(estCard, mk, isEs, wfmFecha = mk?.wfm_fecha) {
   const el = estCard.querySelector("[data-market-line]");
   if (!el || !mk) return;
   const col = { meta: "#4ade80", bubble: "#f87171", illiquid: "#60a5fa", mid: "#cbd5e1", nodata: "#9ca3af" }[mk.flag] || "#cbd5e1";
   el.style.display = "inline-flex"; el.style.color = col;
   el.dataset.tooltip = mk.advice;
+  const fechaWfm = fechaWfmRivens(isEs, wfmFecha);
   const extras = [
     mk.vol ? `${mk.vol} ${isEs ? "anuncios/día" : "listings/day"}` : null,
     (mk.refFiable && mk.ratio >= 2)
-      ? (isEs ? `piden ${mk.ratio}× lo que se paga` : `asking ${mk.ratio}× what gets paid`) + (fechaWfmRivens(isEs) ? ` (${fechaWfmRivens(isEs)})` : "") : null,
+      ? (isEs ? `piden ${mk.ratio}× lo que se paga` : `asking ${mk.ratio}× what gets paid`) + (fechaWfm ? ` (${fechaWfm})` : "") : null,
   ].filter(Boolean).join(" · ");
   el.innerHTML = `<span class="gsc-dot" style="background:${col}; box-shadow:0 0 6px ${col};"></span> <b>${mk.label}</b>${extras ? ` <span style="opacity:.85;">· ${extras}</span>` : ""}`;
 }
@@ -392,7 +393,7 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
       console.log(`[ML fusion] ${weaponName}: heur=${_h} ml=${_m} wMl=${_wMl.toFixed(2)} -> fair=${_fair} [${_low}-${_high}]`);
       renderMlChip(estCard, _prec, bandQ, isEs, t);
       try {
-        renderMarketChip(estCard, mk, isEs);
+        renderMarketChip(estCard, mk, isEs, _w.wfm_fecha);
       } catch (e) {
         console.warn("[ML] mercado:", e);
       }
