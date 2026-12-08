@@ -87,26 +87,41 @@ export function calculatePartExpectedRuns(partName, refinement = "radiant", squa
     return runs ?? runsForRarity("rare", "radiant", squadSize);
 }
 
-export function relicOpenEV(drops, { refinement = "radiant", squadSize = 1, valueOf } = {}) {
-    if (!Array.isArray(drops) || drops.length === 0) return 0;
+function openOutcomes(drops, { refinement = "radiant", squadSize = 1, valueOf } = {}) {
+    if (!Array.isArray(drops) || drops.length === 0) return [];
 
     const entries = drops.map((d) => {
         const rarity = rarityFromChance(d?.chance) ?? normalizeRarity(d?.rarity);
         return {
+            drop: d,
             value: Math.max(0, Number(valueOf ? valueOf(d) : d?.value) || 0),
             p: (rarity && DROP_RATES_BY_RARITY[rarity]?.[refinement]) || 0,
+            filler: false,
         };
     }).sort((a, b) => a.value - b.value);
 
     const listed = entries.reduce((sum, e) => sum + e.p, 0);
-    if (listed < 1) entries.unshift({ value: 0, p: 1 - listed });
+    if (listed < 1) entries.unshift({ drop: null, value: 0, p: 1 - listed, filler: true });
 
-    let ev = 0;
     let acc = 0;
+    const out = [];
     for (const e of entries) {
         const next = acc + e.p;
-        ev += e.value * (Math.pow(next, squadSize) - Math.pow(acc, squadSize));
+        const p = Math.pow(next, squadSize) - Math.pow(acc, squadSize);
         acc = next;
+        if (!e.filler) out.push({ drop: e.drop, value: e.value, p });
+    }
+    return out;
+}
+
+export function relicOpenBreakdown(drops, { refinement = "radiant", squadSize = 1, valueOf } = {}) {
+    return openOutcomes(drops, { refinement, squadSize, valueOf });
+}
+
+export function relicOpenEV(drops, { refinement = "radiant", squadSize = 1, valueOf } = {}) {
+    let ev = 0;
+    for (const e of openOutcomes(drops, { refinement, squadSize, valueOf })) {
+        ev += e.value * e.p;
     }
     return ev;
 }
