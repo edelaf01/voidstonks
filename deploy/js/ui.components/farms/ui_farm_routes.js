@@ -441,7 +441,9 @@ async function renderRoutesInto(raiz) {
                 return raw ? (Number.parseInt(raw, 10) || 0) : 0;
             },
         }),
-    }, Number.MAX_SAFE_INTEGER);
+    }, Number.MAX_SAFE_INTEGER)
+        .map((route) => ({ ...route, missing: route.missing.filter((m) => partState(m.relics[0]) !== "need") }))
+        .filter((route) => route.missing.length > 0);
 
     _allPicks = eligeReliquias({
         relicCounts,
@@ -485,7 +487,7 @@ async function renderRoutesInto(raiz) {
     startRoutesRefresh();
 
     if (esPicks) {
-        renderRelicPicks(container, _allPicks, t);
+        renderRelicPicks(container, _allPicks, t, fissures);
         return;
     }
     await applyFiltersAndRender(container, t);

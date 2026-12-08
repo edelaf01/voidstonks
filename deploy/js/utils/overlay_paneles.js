@@ -219,12 +219,56 @@ export function controlesReliquias(t, { refino, escuadra, era, objetivo = "sets"
   ];
 }
 
-export function panelReliquias(picks, era, t, { reliquiasEnApp = 1, refino = null, escuadra = null, objetivo = "sets", iconoDe = null } = {}) {
+const signo1 = (n, u) => {
+  const r = Math.round(n * 10) / 10 || 0;
+  return `${r < 0 ? "−" : "+"}${Math.abs(r).toFixed(1)}${u}`;
+};
+
+function filaPorQueAhora(pq, t) {
+  const celdas = [];
+  const pz = pq.piezas?.[0];
+  if (pz?.nombre) {
+    celdas.push({ texto: `${corta(pz.nombre)} ${Math.round((pz.prob || 0) * 100)}%`, tono: "blanco" });
+    const motivo = t.relicsWhyReason?.[pz.motivo];
+    if (motivo) celdas.push({ texto: motivo, tono: "gris" });
+  }
+  const refinos = pq.refinos || [];
+  const rad = refinos.find((r) => r.q === "Rad");
+  const sel = refinos.find((r) => r.elegido) || refinos.find((r) => r.q === pq.elegido);
+  const int = refinos.find((r) => r.q === "Intact");
+  const elegido = pq.elegido || sel?.q;
+  const u = pq.modo === "ducados" ? "d" : "p";
+  if (elegido && elegido !== "Rad" && Number.isFinite(rad?.neto) && Number.isFinite(sel?.neto) && t.relicsWhyRadNo) {
+    const d = rad.neto - sel.neto;
+    const clave = d > 0 && rad.sinTrazas && t.relicsWhyRadNoTraces ? t.relicsWhyRadNoTraces : t.relicsWhyRadNo;
+    celdas.push({ texto: plantilla(clave, { d: signo1(d, u) }), tono: "gris" });
+  } else if (elegido === "Rad" && Number.isFinite(rad?.neto) && Number.isFinite(int?.neto) && t.relicsWhyRadYes) {
+    celdas.push({ texto: plantilla(t.relicsWhyRadYes, { d: signo1(rad.neto - int.neto, u) }), tono: "oro" });
+  }
+  return celdas;
+}
+
+export function panelReliquias(picks, era, t, { reliquiasEnApp = 1, refino = null, escuadra = null, objetivo = "sets", iconoDe = null, ahora = null } = {}) {
   const sets = objetivo === "sets";
   const lista = sets ? unicasPorSet(picks || []) : (picks || []);
   const cuenta = sets && picks?.length ? plantilla(t.relicsUseful, { n: picks.length }) : "";
   const bloques = [{ tipo: "titulo", texto: [t.relicsTitle, era, cuenta].filter(Boolean).join(" · "), tono: "cian" }];
   if (escuadra) bloques.push(...controlesReliquias(t, { refino, escuadra, era, objetivo }));
+  if (ahora) {
+    bloques.push({
+      tipo: "lista",
+      filas: [[
+        { texto: t.relicsOpenNow, tono: "cian" },
+        { texto: `${ahora.id} ${t.relicsRefShort?.[ahora.refino] || ahora.refino}`, tono: "blanco" },
+        { texto: corta(ahora.nodo), tono: "gris" },
+        (ahora.modo ? ahora.modo === "ducados" : objetivo === "ducados") ? { texto: String(ahora.valor), tono: "ducado", icono: "ducado" } : { texto: String(ahora.valor), tono: "oro", icono: "plat" },
+      ]],
+    });
+    if (ahora.porQue) {
+      const filaPorQue = filaPorQueAhora(ahora.porQue, t);
+      if (filaPorQue.length) bloques.push({ tipo: "lista", filas: [filaPorQue] });
+    }
+  }
   if (!lista.length) {
     const texto = !reliquiasEnApp ? t.relicsEmpty : sets ? t.relicsNone : t.relicsNoValue;
     bloques.push({ tipo: "lista", filas: [[{ texto, tono: "gris" }]] });
