@@ -740,7 +740,7 @@ function renderEmptyShowcase(panel) {
       </div>
       
       <div style="font-size: 0.65rem; color: var(--label-color); text-transform: uppercase; letter-spacing: 0.5px;">
-        ${isEs ? "Armamento popular del mercado" : "Popular market weapons"}
+        ${isEs ? "Armas populares en el mercado" : "Popular market weapons"}
       </div>
     </div>`;
 
@@ -1300,7 +1300,7 @@ export function renderRivenCardHTML(container, data) {
   }
 
   const dotsHtml = Array.from({ length: 8 }).map((_, i) => `
-    <div class="rank-dot ${i < rank ? 'active' : ''}" data-index="${i}" style="cursor: pointer;" title="${isEs ? `Establecer rango a ${i + 1}` : `Set rank to ${i + 1}`}"></div>
+    <div class="rank-dot ${i < rank ? 'active' : ''}" data-index="${i}" style="cursor: pointer;" title="${isEs ? `Poner rango ${i + 1}` : `Set rank to ${i + 1}`}"></div>
   `).join("");
 
   const statsHtml = stats.map(s => {
@@ -1320,7 +1320,7 @@ export function renderRivenCardHTML(container, data) {
       }
     }
     return `
-      <div class="riven-stat-line ${isNeg ? 'negative' : 'positive'}" data-row-id="${rowId}" style="cursor: pointer; transition: all 0.2s;" title="${isEs ? "Haz clic para editar esta estadística" : "Click to edit this stat"}">
+      <div class="riven-stat-line ${isNeg ? 'negative' : 'positive'}" data-row-id="${rowId}" style="cursor: pointer; transition: all 0.2s;" title="${isEs ? "Haz clic para editar este stat" : "Click to edit this stat"}">
         ${isNeg ? '-' : '+'}${Math.abs(s.value).toFixed(1)}% ${cleanName}
       </div>
     `;
@@ -1336,7 +1336,7 @@ export function renderRivenCardHTML(container, data) {
     if (siblings.length > 1) {
       const suffix = title.substring(weaponName.length);
       titleHtml = `
-        <span class="riven-card-variant-selector" style="cursor: pointer; border-bottom: 1px dashed var(--wf-blue); color: var(--wf-blue); transition: all 0.2s; display: inline-block;" title="${isEs ? "Haz clic para cambiar variante de arma" : "Click to cycle weapon variant"}" onmouseover="this.style.color='#00e5ff'; this.style.textShadow='0 0 8px rgba(0, 229, 255, 0.4)';" onmouseout="this.style.color='var(--wf-blue)'; this.style.textShadow='none';">
+        <span class="riven-card-variant-selector" style="cursor: pointer; border-bottom: 1px dashed var(--wf-blue); color: var(--wf-blue); transition: all 0.2s; display: inline-block;" title="${isEs ? "Haz clic para cambiar la variante" : "Click to cycle weapon variant"}" onmouseover="this.style.color='#00e5ff'; this.style.textShadow='0 0 8px rgba(0, 229, 255, 0.4)';" onmouseout="this.style.color='var(--wf-blue)'; this.style.textShadow='none';">
           ${escapeHTML(weaponName)}
         </span>${escapeHTML(suffix)}
       `;
@@ -1347,7 +1347,7 @@ export function renderRivenCardHTML(container, data) {
     <div class="riven-card-dynamic">
       <!-- Cabecera del Mod -->
       <div class="riven-header">
-        <span class="riven-polarity" style="color: #a38baf; font-weight: 900; text-shadow: 0 0 5px rgba(163, 139, 175, 0.6); cursor: pointer;" title="${isEs ? "Haz clic para cambiar polaridad" : "Click to cycle polarity"}">${polaritySymbol}</span>
+        <span class="riven-polarity" style="color: #a38baf; font-weight: 900; text-shadow: 0 0 5px rgba(163, 139, 175, 0.6); cursor: pointer;" title="${isEs ? "Haz clic para cambiar la polaridad" : "Click to cycle polarity"}">${polaritySymbol}</span>
         <div class="riven-rank-dots">
           ${dotsHtml}
         </div>
@@ -1371,7 +1371,7 @@ export function renderRivenCardHTML(container, data) {
 
       <!-- Pie del Mod -->
       <div class="riven-footer">
-        <span class="riven-card-mr" style="cursor: pointer;" title="${isEs ? "Haz clic para cambiar Rango de Maestría" : "Click to cycle Mastery Rank"}">MR ${mr}</span>
+        <span class="riven-card-mr" style="cursor: pointer;" title="${isEs ? "Haz clic para cambiar el Rango de Maestría" : "Click to cycle Mastery Rank"}">MR ${mr}</span>
         <span class="riven-cycle-icon riven-card-rolls" style="cursor: pointer;" title="${isEs ? "Haz clic para añadir rolls (+10 con Shift)" : "Click to add rolls (+10 with Shift)"}">${isEs ? "Giros" : "Rolls"}: ${rolls}</span>
       </div>
     </div>
@@ -2244,7 +2244,7 @@ export function calculateModalGrade() {
       const isEs = state.currentLang === "es";
       resultsDiv.innerHTML = `
         <div style="text-align: center; padding: 25px; color: #888; border: 1px dashed rgba(255,255,255,0.06); border-radius: 8px; background: rgba(0,0,0,0.15); margin-top: 15px;">
-          ${isEs ? "Selecciona al menos 2 atributos positivos para calcular la tasación y grados del Riven." : "Select at least 2 positive attributes to calculate the Riven appraisal and grades."}
+          ${isEs ? "Elige al menos 2 stats positivos para calcular la tasación y el grado del riven." : "Pick at least 2 positive stats to calculate the riven appraisal and grades."}
         </div>
       `;
       return;
@@ -2533,7 +2533,7 @@ export function calculateModalGrade() {
               const simContainer = document.getElementById("similar-rivens-container");
               if (simContainer) {
                 simContainer.style.display = "block";
-                simContainer.innerHTML = `<div style="font-size:12px; color:#ff6666; text-align:center; padding:8px 0;">${state.currentLang === "es" ? "Error al buscar. Reintente." : "Error searching. Please retry."}</div>`;
+                simContainer.innerHTML = `<div style="font-size:12px; color:#ff6666; text-align:center; padding:8px 0;">${state.currentLang === "es" ? "Error al buscar. Inténtalo de nuevo." : "Search failed. Try again."}</div>`;
               }
             })
             .finally(() => {
@@ -2864,7 +2864,7 @@ export function updateSortHelpTooltip() {
     },
     kuva: {
       es: "Dónde compensa gastar kuva: armas con demanda real Y margen de subida al salir un buen roll. Si una de las dos falla, no sube aunque el potencial sea alto.",
-      en: "Where spending kuva pays off: weapons with real demand AND room to climb when a good roll lands. If either is missing, it will not rank high however high its potential."
+      en: "Where spending kuva pays off: weapons with real demand AND room to climb when a good roll lands. If either is missing, it won't rank high even if its potential is high."
     }
   };
 
@@ -3614,7 +3614,7 @@ export function renderRivenIndexList(items, countHtml = "") {
 
       const trendTooltip = isEs
         ? `Variación estimada del precio oficial en los últimos 7 días.`
-        : `Estimated official price variation in the last 7 days.`;
+        : `Estimated official price change over the last 7 days.`;
 
       trendHtml = `
         <span class="index-badge-trend" data-tooltip="${trendTooltip}" style="cursor: help; color: ${trendColor}; background: ${trendBg}; border: 1px solid ${trendBorder}; text-shadow: ${trendGlow}; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; display: inline-flex; align-items: center; gap: 4px;">
@@ -3730,7 +3730,7 @@ export function renderRivenIndexList(items, countHtml = "") {
               <div style="margin-bottom: 6px;">
                 <div style="font-size: 9px; color: #ef4444; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 4px;">
                   <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ef4444;"></span>
-                  ${isEs ? "PEORES NEGATIVOS (EVITAR - PENALIZAN PRECIO)" : "WORST NEGATIVES (AVOID - RUINS VALUE!)"}
+                  ${isEs ? "PEORES NEGATIVOS (EVITAR, BAJAN EL PRECIO)" : "WORST NEGATIVES (AVOID, HURTS VALUE)"}
                 </div>
                 <div>
                   ${worstNeg.map(s => `
