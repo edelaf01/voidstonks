@@ -954,6 +954,13 @@ export const TEXTS = {
       retry: "Reintentar",
       complete: "Completo",
     },
+    invasions: {
+      title: "Invasiones importantes",
+      sideAttacker: "Atacante",
+      sideDefender: "Defensor",
+      vs: "vs",
+      progress: "Progreso",
+    },
     lichWeapons: {
       tab: "Armas en rotación",
       title: "Armas en rotación",
@@ -2472,6 +2479,13 @@ export const TEXTS = {
       unavailable: "Data unavailable.",
       retry: "Retry",
       complete: "Complete",
+    },
+    invasions: {
+      title: "Important invasions",
+      sideAttacker: "Attacker",
+      sideDefender: "Defender",
+      vs: "vs",
+      progress: "Progress",
     },
     lichWeapons: {
       tab: "Weapon rotation",

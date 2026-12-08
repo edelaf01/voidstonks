@@ -1,4 +1,4 @@
-import { getActiveFissures, getArbitration } from "../../repositories/api.repository.js";
+import { getActiveFissures, getArbitration, getActiveInvasions } from "../../repositories/api.repository.js";
 import { serverNow, syncServerClock } from "../server_clock.service.js";
 
 // date header from edge cache is stale: clock syncs with one uncacheable call per session
@@ -237,4 +237,30 @@ export async function fetchActiveArbitration() {
         ) || null;
     }
     return cur && new Date(cur.expiry) > now ? [cur] : [];
+}
+
+const INVASIONS_TTL = 5 * 60 * 1000;
+let _invasionsCache = { data: null, ts: 0 };
+let _invasionsInflight = null;
+
+export async function fetchInvasions(force = false) {
+    if (!force && _invasionsCache.data && Date.now() - _invasionsCache.ts < INVASIONS_TTL) {
+        return _invasionsCache.data;
+    }
+    if (force || !_invasionsInflight) {
+        _invasionsInflight = (async () => {
+            try {
+                const res = await getActiveInvasions(force);
+                if (!res.ok) return [];
+                const payload = await res.json();
+                const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.data) ? payload.data : null);
+                if (!list) return [];
+                _invasionsCache = { data: list, ts: Date.now() };
+                return list;
+            } catch {
+                return [];
+            }
+        })().finally(() => { _invasionsInflight = null; });
+    }
+    return _invasionsInflight;
 }
