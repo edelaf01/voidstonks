@@ -347,22 +347,20 @@ export function sellSimVerdict(meta, st, { isMax, qty, liqRate }) {
     const dissolveValue = liqRate > 0 ? totalVosfor * liqRate : null;
 
     const unitNetR0 = Math.max(0, realizableR0(st) - EFFORT_PL);
-    const sellR0Value = totalCopies * unitNetR0;
+    const sellR0Value = isMax ? null : totalCopies * unitNetR0;
     const r5Market = hasR5Market(st);
     const fullSets = Math.floor(totalCopies / copiesMax);
     const remCopies = totalCopies % copiesMax;
     const unitNetMax = Math.max(0, realizableMax(st) - EFFORT_PL);
-    const mergeValue = r5Market ? fullSets * unitNetMax + remCopies * unitNetR0 : null;
+    const mergeValue = r5Market ? fullSets * unitNetMax + (isMax ? 0 : remCopies * unitNetR0) : null;
 
     let verdict = "pending";
-    const maxSell = Math.max(sellR0Value, mergeValue ?? 0);
+    const maxSell = Math.max(sellR0Value ?? 0, mergeValue ?? 0);
     if (maxSell <= 0 && (meta.vosfor || 0) <= 0) {
         verdict = "nodata";
     } else if (dissolveValue !== null) {
-        const opts = [
-            ["sell_r0", sellR0Value],
-            ["dissolve", dissolveValue],
-        ];
+        const opts = [["dissolve", dissolveValue]];
+        if (!isMax) opts.push(["sell_r0", sellR0Value]);
         if (mergeValue !== null && fullSets > 0) {
             opts.push(["sell_max", mergeValue]);
         }
@@ -433,7 +431,8 @@ export function arcaneVerdict(slug, arcanes, spend) {
     const sell21R0 = sellR0 * copiesMax;
     const dissolvePlat21 = ((meta.vosfor || 0) * copiesMax) * rate;
 
-    const r5RankBonus = sell21R0 > 0 && sellR5 > sell21R0
+    const canSellMax = hasR5Market(st);
+    const r5RankBonus = canSellMax && sell21R0 > 0 && sellR5 > 0
         ? Math.round(((sellR5 - sell21R0) / sell21R0) * 100)
         : 0;
 
@@ -441,7 +440,6 @@ export function arcaneVerdict(slug, arcanes, spend) {
     const SELL_HORIZON_DAYS = 14;
     const sellableR0 = Math.max(1, Math.min(copiesMax, Math.ceil(volDay * SELL_HORIZON_DAYS)));
 
-    const canSellMax = hasR5Market(st);
     const netSellMax = canSellMax ? sellR5 - EFFORT_PL : -Infinity;
     const netSellR0 = sellR0 > 0
         ? sellableR0 * (sellR0 - EFFORT_PL) + (copiesMax - sellableR0) * (meta.vosfor || 0) * rate

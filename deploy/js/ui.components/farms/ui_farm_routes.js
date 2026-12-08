@@ -25,6 +25,15 @@ import { resumenMisiones } from "../../utils/inventory/rendimiento_mision.js";
 import { resumenSuerte } from "../../utils/inventory/suerte_reliquias.js";
 
 const texts = () => FARM_ROUTES_TEXTS[state.currentLang === "es" ? "es" : "en"];
+const modeName = (raw) => TEXTS[state.currentLang]?.modes?.[String(raw || "").toLowerCase()] || raw;
+
+function formatOrdinal(n) {
+    if (state.currentLang === "es") return `${n}º`;
+    const mod100 = n % 100;
+    if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+    const suffix = { 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th";
+    return `${n}${suffix}`;
+}
 
 const REF_LABEL = (t, key) => ({
     intact: t.refIntact, exceptional: t.refExceptional, flawless: t.refFlawless, radiant: t.refRadiant,
@@ -67,7 +76,7 @@ function partLineHtml(m, t) {
         const f = m.fissure || best.fissures[0];
         action = relicPickerHtml(best.relic, best.relic, st.cls)
             + `<span class="fr-dim">×${best.owned}</span>${runs}`
-            + `<span class="fr-where">${escapeHTML(f.type)} · ${escapeHTML(f.node)}${f.eta ? ` · ${escapeHTML(f.eta)}` : ""}</span>`;
+            + `<span class="fr-where">${escapeHTML(modeName(f.type))} · ${escapeHTML(f.node)}${f.eta ? ` · ${escapeHTML(f.eta)}` : ""}</span>`;
     } else if (key === "wait") {
         action = relicPickerHtml(best.relic, best.relic, st.cls)
             + `<span class="fr-dim">×${best.owned}</span>${runs}`
@@ -113,7 +122,7 @@ function partLineHtml(m, t) {
 
 function routeHtml(route, t) {
     const done = route.totalParts - route.missingCount;
-    const nth = route.built > 0 ? ` <span class="fr-dim">${t.nth} ${route.built + 1}º ${t.set}</span>` : "";
+    const nth = route.built > 0 ? ` <span class="fr-dim">${t.nth} ${formatOrdinal(route.built + 1)} ${t.set}</span>` : "";
     const refino = route.bestRefinement
         ? `<span class="fr-bestref${route.bestRefinement === "intact" ? " is-cheap" : ""}"`
           + ` data-tooltip="${escapeHTML(t.bestForTitle || "")}">`
@@ -345,7 +354,7 @@ function sesionesHtml(t) {
                 const recHtml = m.recomendada !== null
                     ? `<span class="fr-value" title="${hint}">${escapeHTML(`${t.sessionsBestRounds}: ${m.recomendada}`)}</span>`
                     : `<span class="fr-dim">${escapeHTML(t.sessionsNoData)}</span>`;
-                return `<div class="fr-part"><span>${escapeHTML(m.mision)}</span>`
+                return `<div class="fr-part"><span>${escapeHTML(modeName(m.mision))}</span>`
                     + ` <span class="fr-value">${m.platH} ${t.perHour}</span>`
                     + ` <span class="fr-dim">${m.n} ${escapeHTML(t.sessionsRuns)}</span>`
                     + ` ${recHtml}</div>`;
@@ -368,7 +377,7 @@ function sesionesHtml(t) {
         const hora = Number.isFinite(s.inicio) ? new Date(s.inicio).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
         const partes = [];
         if (s.reliquia) partes.push(farmLinkHtml(s.reliquia, "relic"));
-        if (s.mision) partes.push(escapeHTML(s.mision));
+        if (s.mision) partes.push(escapeHTML(modeName(s.mision)));
         const nombreHtml = partes.join(" · ") || escapeHTML(hora);
         return `<div class="fr-part"><span class="fr-dim">${escapeHTML(hora)}</span> ${nombreHtml}`
             + ` <span class="fr-value">${Math.round(s.plat || 0)}<span class="plat-icon-inline"></span> · ${s.minutos} ${t.mins}</span></div>`;

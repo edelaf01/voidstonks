@@ -201,7 +201,7 @@ const PACK_SYNDICATES = {
     },
     steel_path_and_arbitrations: {
         id: "steel_path",
-        es: "Teshin (Camino de Acero & Arbitrajes)",
+        es: "Teshin (Camino de Acero & Arbitraciones)",
         en: "Teshin (Steel Path & Arbitrations)",
         icon: "pack_steel_path_and_arbitrations.webp",
         wikiIcon: "SteelArcaneCollection",
@@ -326,17 +326,31 @@ function arcaneImgHtml(slug, name) {
     return `<img src="${local1}" data-imgkey="${key}" onerror="this.onerror=null; this.src='assets/relic_contents/blueprint.webp';" class="vosfor-arc-img" alt="${escapeHTML(name || '')}" loading="lazy" />`;
 }
 
+const normSearch = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+function packMatchesQuery(pack, q) {
+    const syn = PACK_SYNDICATES[pack.id] || PACK_SYNDICATES.others;
+    return normSearch([pack.id, pack.es, pack.en, syn.id, syn.es, syn.en].filter(Boolean).join(" ")).includes(q);
+}
+
+function arcaneMatchesQuery(slug, q, includeOtherSyn = false) {
+    const meta = vosData?.arcanes?.[slug];
+    if (!meta) return false;
+    const parts = [slug, meta.es, meta.en];
+    if (includeOtherSyn) {
+        const os = getArcaneOtherSyndicate(slug);
+        parts.push(os.es, os.en);
+    }
+    return normSearch(parts.filter(Boolean).join(" ")).includes(q);
+}
+
 function sortedPackItems(pack) {
     let items = [...pack.items];
     if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        items = items.filter((s) => {
-            const meta = vosData.arcanes[s];
-            if (!meta) return false;
-            const nameEs = (meta.es || "").toLowerCase();
-            const nameEn = (meta.en || "").toLowerCase();
-            return s.includes(q) || nameEs.includes(q) || nameEn.includes(q);
-        });
+        const q = normSearch(searchQuery).trim();
+        if (!packMatchesQuery(pack, q)) {
+            items = items.filter((s) => arcaneMatchesQuery(s, q, pack.id === "others"));
+        }
     }
 
     const price = (s) => ARC_STATS.get(s)?.pe || 0;
@@ -750,6 +764,16 @@ function targetProbHtml(packsNeeded, rollProb, sameRarityCount, t) {
     `;
 }
 
+function targetRankLabel(copies, meta, t) {
+    const copiesMax = copiesForMaxRank(meta);
+    if (copies === copiesMax) {
+        const maxR = Math.min(meta?.maxRank ?? 5, 5);
+        return `(${(t.targetSimRankN || "Rank {r}").replace("{r}", maxR)})`;
+    }
+    if (copies === 1) return `(${t.targetSimRank0})`;
+    return "";
+}
+
 function updateTargetSimDOM() {
     const container = document.getElementById("vosfor-target-widget");
     if (!container || !vosData) {
@@ -779,8 +803,7 @@ function updateTargetSimDOM() {
 
     const targetArcName = targetMeta ? arcName(targetMeta) : "";
     const copyUnit = targetCopies === 1 ? t.targetSimCopy : t.targetSimCopies;
-    const copiesMax = copiesForMaxRank(targetMeta);
-    const rankLabel = targetCopies === copiesMax ? `(${t.targetSimRank5})` : targetCopies === 1 ? `(${t.targetSimRank0})` : "";
+    const rankLabel = targetRankLabel(targetCopies, targetMeta, t);
     const rarityLabel = (t.rarities || {})[targetRarity] || targetRarity;
     const st = ARC_STATS.get(targetArcSlug);
     const platOut = st ? Math.round(targetCopies * arcaneUnitValue(targetMeta, st)) : null;
@@ -789,9 +812,11 @@ function updateTargetSimDOM() {
         ? t.targetSimCustomExplanation
         : t.targetSimExplanation;
 
+    const wfmLink = targetArcSlug ? `<a href="https://warframe.market/items/${escapeHTML(targetArcSlug)}" target="_blank" rel="noopener noreferrer" class="vos-wfm-link--underline" title="${escapeHTML(t.viewOnWfm)}">${escapeHTML(targetArcName)}</a>` : escapeHTML(targetArcName);
+
     const explainText = (explainRaw || "")
         .replace("{qty}", targetCopies)
-        .replace("{arcane}", escapeHTML(targetArcName))
+        .replace("{arcane}", wfmLink)
         .replace("{rarity}", escapeHTML(rarityLabel))
         .replace("{pack}", escapeHTML(packName(curPack)))
         .replace("{packs}", packsNeeded.toLocaleString())
@@ -819,7 +844,7 @@ function updateTargetSimDOM() {
     if (valPlatNum) valPlatNum.textContent = platOut !== null ? platOut.toLocaleString() : "…";
 
     const explainBox = document.getElementById("target-explain-box");
-    if (explainBox) explainBox.innerHTML = `${explainText} ${escapeHTML(t.targetSimProbNote || "")}.`;
+    if (explainBox) explainBox.innerHTML = explainText;
 
     const probBox = document.getElementById("target-prob-box");
     if (probBox) probBox.innerHTML = targetProbHtml(packsNeeded, rollProb, sameRarityItems.length, t);
@@ -835,12 +860,14 @@ function buildTargetDropdownItems(el) {
     if (!vosData || !vosData.packs || el.dataset.built) return;
     const items = [];
     for (const p of sortedPacksByRate()) {
+        const syn = PACK_SYNDICATES[p.id] || PACK_SYNDICATES.others;
         for (const slug of p.items) {
             const meta = vosData.arcanes[slug];
             if (!meta) continue;
             const active = slug === targetArcSlug ? "active-sort-item" : "";
+            const searchKey = normSearch([slug, meta.es, meta.en, p.es, p.en, syn.es, syn.en].filter(Boolean).join(" "));
             items.push(`
-              <div class="dropdown-item ${active}" data-slug="${slug}" data-pack="${p.id}" data-search="${escapeHTML((arcName(meta) + " " + packName(p)).toLowerCase())}" onclick="globalThis.selectTargetArcane('${slug}', '${p.id}')">
+              <div class="dropdown-item ${active}" data-slug="${slug}" data-pack="${p.id}" data-search="${escapeHTML(searchKey)}" onclick="globalThis.selectTargetArcane('${slug}', '${p.id}')">
                 ${arcaneImgHtml(slug, arcName(meta))}
                 <div class="vos-dd-body">
                   <div class="vos-dd-title">${escapeHTML(arcName(meta))}</div>
@@ -867,7 +894,7 @@ export function hideTargetArcDropdown() {
 
 export function filterTargetArcDropdown(val) {
     showTargetArcDropdown();
-    const q = (val || "").toLowerCase().trim();
+    const q = normSearch(val).trim();
     const dropdown = document.getElementById("targetArcDropdown");
     if (!dropdown) return;
     dropdown.querySelectorAll(".dropdown-item").forEach((item) => {
@@ -971,10 +998,12 @@ function targetArcaneSimulatorCard() {
     const targetArcName = targetMeta ? arcName(targetMeta) : "";
 
     const copyUnit = targetCopies === 1 ? t.targetSimCopy : t.targetSimCopies;
-    const rankLabel = targetCopies === copiesMax ? `(${t.targetSimRank5})` : targetCopies === 1 ? `(${t.targetSimRank0})` : "";
+    const rankLabel = targetRankLabel(targetCopies, targetMeta, t);
     const rarityLabel = (t.rarities || {})[targetRarity] || targetRarity;
 
-    const explainRaw = t.targetSimExplanation || "";
+    const explainRaw = targetCustomPacks !== null
+        ? (t.targetSimCustomExplanation || "")
+        : (t.targetSimExplanation || "");
 
     const wfmLink = targetArcSlug ? `<a href="https://warframe.market/items/${escapeHTML(targetArcSlug)}" target="_blank" rel="noopener noreferrer" class="vos-wfm-link--underline" title="${escapeHTML(t.viewOnWfm)}">${escapeHTML(targetArcName)}</a>` : escapeHTML(targetArcName);
 
@@ -1037,11 +1066,12 @@ function targetArcaneSimulatorCard() {
         </div>
       </div>
       <div id="target-explain-box" class="vos-target-explain">
-        ${explainText} ${escapeHTML(t.targetSimProbNote || "")}.
+        ${explainText}
       </div>
       <div id="target-prob-box" class="vos-target-prob">
         ${targetProbHtml(packsNeeded, rollProb, sameRarityItems.length, t)}
       </div>
+      <div class="vos-sell-unit-note">${escapeHTML(t.targetSimProbNote || "")}.</div>
     </div>`;
 }
 
@@ -1144,7 +1174,7 @@ function updateSellSimDOM() {
         };
         const vd = verdictMap[m.sim.verdict] || verdictMap.pending;
 
-        const optMergeLabel = (t.sellSimOptMerge || "")
+        const optMergeLabel = (m.isMax ? (t.sellSimOptMax || t.sellSimOptMerge || "") : (t.sellSimOptMerge || ""))
             .replace("{rank}", m.maxRank)
             .replace("{copies}", m.sim.copiesMax);
 
@@ -1159,12 +1189,15 @@ function updateSellSimDOM() {
             .replace("{copies}", m.sim.copiesMax)
             .replace("{vosfor}", m.meta.vosfor);
 
-        box.innerHTML = `
-          <div class="vosfor-stat-cards">
+        const r0CardHtml = m.isMax ? "" : `
             <div class="vosfor-stat-card">
               <div class="vosfor-stat-card-label">${escapeHTML(t.sellSimOptR0)} (<span data-f="r0qty">${m.sim.totalCopies}× R0</span>)</div>
               <div class="vosfor-stat-card-val vos-text-best">${m.sim.sellR0Value > 0 ? `<span data-f="saler0">${Math.round(m.sim.sellR0Value)}</span>${PLAT}` : noMarket}</div>
-            </div>
+            </div>`;
+
+        box.innerHTML = `
+          <div class="vosfor-stat-cards">
+            ${r0CardHtml}
             <div class="vosfor-stat-card">
               <div class="vosfor-stat-card-label">${escapeHTML(optMergeLabel)}</div>
               <div class="vosfor-stat-card-val vos-text-best">${m.sim.mergeValue !== null && m.sim.mergeValue > 0 ? `<span data-f="salemerge">${Math.round(m.sim.mergeValue)}</span>${PLAT}` : noMarket}</div>
@@ -1191,8 +1224,10 @@ function updateSellSimDOM() {
         if (el) el.textContent = txt;
     };
     const rankLbl = m.isMax ? `R${m.maxRank}` : "R0";
-    set("r0qty", `${m.sim.totalCopies}× R0`);
-    set("saler0", Math.round(m.sim.sellR0Value));
+    if (!m.isMax && m.sim.sellR0Value !== null) {
+        set("r0qty", `${m.sim.totalCopies}× R0`);
+        set("saler0", Math.round(m.sim.sellR0Value));
+    }
     if (m.sim.mergeValue !== null) set("salemerge", Math.round(m.sim.mergeValue));
     set("tvos", m.sim.totalVosfor.toLocaleString());
     set("equiv", m.sim.dissolveValue !== null ? m.sim.dissolveValue.toFixed(1) : "…");
@@ -1274,8 +1309,9 @@ function buildSellDropdownItems(el) {
     el.innerHTML = allSlugs.map((slug) => {
         const am = vosData.arcanes[slug];
         const active = slug === sellArcSlug ? "active-sort-item" : "";
+        const searchKey = normSearch([slug, am.es, am.en].filter(Boolean).join(" "));
         return `
-          <div class="dropdown-item ${active}" data-search="${escapeHTML((arcName(am) + " " + slug).toLowerCase())}" onclick="globalThis.selectSellArcane('${slug}')">
+          <div class="dropdown-item ${active}" data-search="${escapeHTML(searchKey)}" onclick="globalThis.selectSellArcane('${slug}')">
             ${arcaneImgHtml(slug, arcName(am))}
             <div class="vos-dd-body">
               <div class="vos-dd-title">${escapeHTML(arcName(am))}</div>
@@ -1299,7 +1335,7 @@ export function hideSellArcDropdown() {
 
 export function filterSellArcDropdown(val) {
     showSellArcDropdown();
-    const q = (val || "").toLowerCase().trim();
+    const q = normSearch(val).trim();
     const dropdown = document.getElementById("sellArcDropdown");
     if (!dropdown) return;
     dropdown.querySelectorAll(".dropdown-item").forEach((item) => {
@@ -1424,16 +1460,13 @@ function searchResultsCard(spend) {
     const t = vosT();
     if (!searchQuery.trim() || !vosData || !vosData.arcanes) return "";
 
-    const q = searchQuery.toLowerCase().trim();
-    const matchingSlugs = Object.keys(vosData.arcanes).filter((slug) => {
-        const meta = vosData.arcanes[slug];
-        if (!meta) return false;
-        const nameEs = (meta.es || "").toLowerCase();
-        const nameEn = (meta.en || "").toLowerCase();
-        return slug.includes(q) || nameEs.includes(q) || nameEn.includes(q);
-    });
+    const q = normSearch(searchQuery).trim();
+    const matchingSlugs = Object.keys(vosData.arcanes).filter((slug) => arcaneMatchesQuery(slug, q));
 
     if (!matchingSlugs.length) {
+        const anyPackMatch = vosData.packs.some((p) => packMatchesQuery(p, q))
+            || (vosData.others?.length > 0 && sortedPackItems(othersPack(vosData)).length > 0);
+        if (anyPackMatch) return "";
         return vosState("noresults", {
             msg: (t.searchNoResults || "").replace("{q}", searchQuery),
             actionLabel: t.searchClear,
@@ -1447,7 +1480,7 @@ function searchResultsCard(spend) {
     <div class="vosfor-ranking-section vos-search-results">
       <div class="vosfor-ranking-header">
         <div class="vosfor-ranking-title vos-text-accent">
-          ${escapeHTML(t.searchResultsTitle)} (${matchingSlugs.length} ${escapeHTML(matchingSlugs.length === 1 ? t.targetSimCopy : t.targetSimCopies)})
+          ${escapeHTML(t.searchResultsTitle)} (${matchingSlugs.length} ${escapeHTML(matchingSlugs.length === 1 ? (t.arcane || t.arcanes) : t.arcanes)})
         </div>
       </div>
       <div class="vos-rows-box">${rows}</div>
@@ -2044,6 +2077,21 @@ function renderOpenPackBody(packId = expandedPack) {
 }
 
 export function toggleVosforPack(packId) {
+    if (activeTab !== "packs") {
+        expandedPack = packId;
+        setVosforTab("packs");
+        const pack = getPackById(packId);
+        if (pack) {
+            requestPackStats(pack, true).then(() => {
+                if (activeTab === "packs" && expandedPack === packId && !expandAllPacks && !searchQuery.trim()) {
+                    renderOpenPackBody(packId);
+                }
+            }).catch(console.error);
+        }
+        document.getElementById(`vosfor-pack-body-${packId}`)?.closest(".vos-pack")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
+    }
+
     const prevPackId = expandedPack;
     expandedPack = expandedPack === packId ? null : packId;
 
