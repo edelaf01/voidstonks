@@ -6,6 +6,21 @@ export const REFINEMENT_ORDER = ["intact", "exceptional", "flawless", "radiant"]
 
 export const MIN_PLAT_PER_TRACE = 0.05;
 
+export function refinoQueCompensa(ev, corte = 0) {
+  const umbral = Math.max(MIN_PLAT_PER_TRACE, corte || 0);
+  let best = "intact";
+  let mejorNeto = -Infinity;
+  for (const ref of REFINEMENT_ORDER) {
+    const coste = TRACE_COST[ref];
+    if (!coste) continue;
+    const gain = (ev[ref] || 0) - (ev.intact || 0);
+    if (gain / coste < umbral) continue;
+    const neto = gain - umbral * coste;
+    if (neto > mejorNeto) { mejorNeto = neto; best = ref; }
+  }
+  return best;
+}
+
 export function refinementValue(drops, opts = {}) {
   const { squadSize = 1 } = opts;
   // cannot destructure valueOf or inherited Object.prototype.valueOf passes typeof function
@@ -18,19 +33,12 @@ export function refinementValue(drops, opts = {}) {
   }
   if (!Object.values(ev).some((v) => v > 0)) return null;
 
-  let best = "intact";
-  let mejorPerTrace = 0;
-  for (const ref of REFINEMENT_ORDER) {
-    if (TRACE_COST[ref] === 0) continue;
-    const perTrace = (ev[ref] - ev.intact) / TRACE_COST[ref];
-    if (perTrace > mejorPerTrace) { mejorPerTrace = perTrace; best = ref; }
-  }
-
+  const best = refinoQueCompensa(ev);
   const gain = ev[best] - ev.intact;
   const traces = TRACE_COST[best];
+  const perTrace = traces ? gain / traces : 0;
   return {
-    ev, best, gain, traces,
-    perTrace: mejorPerTrace,
-    worth: best !== "intact" && mejorPerTrace >= MIN_PLAT_PER_TRACE,
+    ev, best, gain, traces, perTrace,
+    worth: best !== "intact",
   };
 }
