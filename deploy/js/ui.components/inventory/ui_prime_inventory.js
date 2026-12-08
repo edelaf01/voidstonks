@@ -186,13 +186,8 @@ export function decrementPrimeSet(setName) {
   const prevParts = new Map();
   let anyRemoved = false;
   allPossibleParts.forEach(p => {
-    const reqMatch = p.match(/(\d+)x$/);
-    let requiredCount = 1;
-    let partName = p;
-    if (reqMatch) {
-      requiredCount = Number.parseInt(reqMatch[1], 10);
-      partName = p.replace(/\s*\d+x$/, "").trim();
-    }
+    const partName = p.replace(/\s*\d+x$/, "").trim();
+    const requiredCount = getRequiredCount(setName, partName);
 
     if (state.primeInventory[partName]) {
       if (!prevParts.has(partName)) prevParts.set(partName, state.primeInventory[partName]);
@@ -274,11 +269,10 @@ export function renderPrimeInventory() {
   const entries = Object.entries(state.primeInventory);
   const groups = {};
   entries.forEach(([name, qty]) => {
+    if (!(qty > 0 || state.settings?.showEmptyPrime)) return;
     const setName = getSetName(name);
     if (!groups[setName]) groups[setName] = [];
-    if (qty > 0 || state.settings?.showEmptyPrime) {
-      groups[setName].push({ name, qty });
-    }
+    groups[setName].push({ name, qty });
   });
 
   let setNames = Object.keys(groups);
@@ -330,13 +324,13 @@ export function renderPrimeInventory() {
     });
 
     let farmablePieces = 0;
-    const ownedRelics = new Set((state.inventory || []).map(r => r.name.toUpperCase()));
+    const ownedRelics = new Set((state.inventory || []).map(r => (typeof r === "string" ? r : r.name).replace(/\s+Relic$/i, "").toUpperCase()));
     allPossibleParts.forEach(p => {
       const owned = state.primeInventory[p] || 0;
       const required = getRequiredCount(setName, p);
       if (owned < required) {
-        const relicsForPart = state.relicsDatabase[p] || [];
-        if (relicsForPart.some(r => ownedRelics.has(r.name.toUpperCase()))) farmablePieces++;
+        const relicsForPart = state.itemsDatabase?.[p] || [];
+        if (relicsForPart.some(r => ownedRelics.has(r.relic.replace(/\s+Relic$/i, "").toUpperCase()))) farmablePieces++;
       }
     });
 
@@ -536,9 +530,9 @@ export function renderPrimeInventory() {
                 </div>
 
                 <div class="inv-qty-controls-mini">
-                  <button class="inv-btn-small" data-action="modify-prime-part" data-part="${escapeHTML(partName)}" data-amount="-1"></button>
+                  <button class="inv-btn-small" data-action="modify-prime-part" data-part="${escapeHTML(partName)}" data-amount="-1" aria-label="${escapeHTML((invT.btnDecPart || "Remove 1 {part}").replace("{part}", partName))}">−</button>
                   <span class="qty-num" data-part="${escapeHTML(partName)}">${qty}</span>
-                  <button class="inv-btn-small" data-action="modify-prime-part" data-part="${escapeHTML(partName)}" data-amount="1">+</button>
+                  <button class="inv-btn-small" data-action="modify-prime-part" data-part="${escapeHTML(partName)}" data-amount="1" aria-label="${escapeHTML((invT.btnIncPart || "Add 1 {part}").replace("{part}", partName))}">+</button>
                 </div>
               </div>`;
             })
@@ -637,7 +631,7 @@ export async function updatePrimeTotalValue() {
         mktEl.classList.remove("price-loading-blink");
         mktEl.innerHTML = `
           <div style="display:flex; flex-direction:column; align-items:flex-end; gap:0; margin-top:2px;">
-            <span style="font-size:0.55em; opacity:0.5; line-height:1; letter-spacing:0.5px;">MARKET SET</span>
+            <span style="font-size:0.55em; opacity:0.5; line-height:1; letter-spacing:0.5px;">${escapeHTML(TEXTS[state.currentLang]?.inventory?.marketSetLabel || "MARKET SET")}</span>
             <span style="font-size:0.85em;">${price} <span class="plat-icon-inline"></span></span>
           </div>
         `;

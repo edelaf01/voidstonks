@@ -13,6 +13,16 @@ const FRENO_DESAFIO_MS = 30 * 60 * 1000;
 const FRENO_CAIDA_MS = 30000;
 const HEX24 = /^[a-f0-9]{24}$/i;
 const esSlug = (s) => typeof s === "string" && /^[a-z0-9_-]+$/i.test(s);
+const esUsuario = (s) => typeof s === "string" && s !== "." && s !== ".." && /^[A-Za-z0-9._-]{1,40}$/.test(s);
+const esEnteroEn = (v, min, max) => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+const VALIDADORES_EDICION = {
+  platinum: (v) => esEnteroEn(v, 1, 1000000),
+  quantity: (v) => esEnteroEn(v, 1, 999999),
+  visible: (v) => typeof v === "boolean",
+  perTrade: (v) => esEnteroEn(v, 1, 999999),
+  rank: (v) => esEnteroEn(v, 0, 20),
+  subtype: (v) => typeof v === "string" && v.length <= 40 && esSlug(v)
+};
 
 const respuesta = (status, datos) => ({ status, cuerpo: JSON.stringify(datos) });
 const fallo = (status, mensaje) => respuesta(status, { error: mensaje });
@@ -107,9 +117,13 @@ export function creaWfm({
     return mio;
   };
 
-  const pide = async (url, { metodo = "GET", plataforma = "pc", token = null, cuerpo, cabeceras = {}, limite = TIMEOUT_MS } = {}) => {
+  const descarta = (res) => Promise.resolve(res?.body?.cancel?.()).catch(() => {});
+
+  const pide = async (url, { metodo = "GET", plataforma = "pc", token = null, cuerpo, cabeceras = {}, limite = TIMEOUT_MS, signal } = {}) => {
+    if (signal?.aborted) throw signal.reason ?? new Error("aborted");
     if (ahora() < frenoHasta) return frenada();
     await turno();
+    if (signal?.aborted) throw signal.reason ?? new Error("aborted");
     if (ahora() < frenoHasta) return frenada();
     const headers = {
       "User-Agent": AGENTE,
@@ -123,29 +137,35 @@ export function creaWfm({
       headers.Authorization = `Bearer ${token}`;
     }
     if (cuerpo !== undefined) headers["Content-Type"] = "application/json";
-    const res = await fetch(url, { method: metodo, headers, body: cuerpo, signal: AbortSignal.timeout(limite) });
+    const tiempo = AbortSignal.timeout(limite);
+    const senal = signal ? AbortSignal.any([tiempo, signal]) : tiempo;
+    const res = await fetch(url, { method: metodo, headers, body: cuerpo, signal: senal });
     const freno = frenoDe(res);
     if (freno) frenoHasta = Math.max(frenoHasta, ahora() + freno);
     if (res.status === 403 && res.headers.get("cf-mitigated")) {
-      await res.body?.cancel().catch(() => {});
+      await descarta(res);
       return frenada();
     }
     return res;
   };
 
-  const jsonDe = async (url) => {
+  const jsonDe = async (url, signal) => {
     try {
-      const res = await pide(url);
-      return res.ok ? await res.json() : null;
+      const res = await pide(url, { signal });
+      if (!res.ok) {
+        await descarta(res);
+        return null;
+      }
+      return await res.json();
     } catch {
       return null;
     }
   };
 
-  const mercado = async (slug, rank = null, soloStats = false) => {
+  const mercado = async (slug, rank = null, soloStats = false, signal) => {
     const [stats, top] = await Promise.all([
-      jsonDe(`${V1}/items/${encodeURIComponent(slug)}/statistics`),
-      soloStats ? null : jsonDe(`${V2}/orders/item/${encodeURIComponent(slug)}/top`)
+      jsonDe(`${V1}/items/${encodeURIComponent(slug)}/statistics`, signal),
+      soloStats ? null : jsonDe(`${V2}/orders/item/${encodeURIComponent(slug)}/top`, signal)
     ]);
     return resumeMercado(stats, top, rank);
   };
@@ -164,6 +184,7 @@ export function creaWfm({
     if (vigente(catalogoFallidoEn, CATALOGO_FALLO_MS)) return catalogo?.items || null;
     try {
       const res = await pide(`${V2}/items`, { limite: CATALOGO_TIMEOUT_MS });
+      if (!res.ok) await descarta(res);
       const datos = res.ok ? await res.json() : null;
       if (Array.isArray(datos?.data)) {
         const items = datos.data
@@ -211,7 +232,10 @@ export function creaWfm({
       const m = texto.match(/JWT=([^;]+)/);
       if (m) token = m[1];
     }
-    if (!token) return fallo(502, "No token returned");
+    if (!token) {
+      await descarta(res);
+      return fallo(502, "No token returned");
+    }
     let ingameName = null;
     let userSlug = null;
     try {
@@ -257,6 +281,7 @@ export function creaWfm({
       ) {
         return fallo(400, "Missing credentials");
       }
+      if (!PLATAFORMAS.has(platform)) return fallo(400, "Invalid platform");
       const r = await entra(email, password, platform);
       if (credenciales && typeof datos.recordar === "boolean") {
         if (datos.recordar === false) {
@@ -293,7 +318,8 @@ export function creaWfm({
       if (credenciales) await credenciales.borra();
       return respuesta(200, { ok: true });
     },
-    wfm_logout: async ({ token }) => {
+    wfm_logout: async ({ metodo, token }) => {
+      if (metodo !== "POST") return fallo(405, "Method not allowed");
       if (!token) return respuesta(200, { ok: true });
       let revoked = false;
       try {
@@ -312,7 +338,7 @@ export function creaWfm({
         await res.text().catch(() => "");
       }
       if (params.user) {
-        if (!esSlug(params.user)) return fallo(400, "Invalid user");
+        if (!esUsuario(params.user)) return fallo(400, "Invalid user");
         const res = await pide(`${V2}/orders/user/${encodeURIComponent(params.user.toLowerCase())}`, { plataforma });
         return { status: estado(res.status), cuerpo: await res.text(), scope: "public" };
       }
@@ -363,11 +389,13 @@ export function creaWfm({
       if (cuerpo !== null && cuerpo !== "") {
         try {
           const parseado = JSON.parse(cuerpo);
-          if (parseado && typeof parseado === "object") payload = parseado;
+          if (!parseado || typeof parseado !== "object" || Array.isArray(parseado)) return fallo(400, "Invalid body");
+          payload = parseado;
         } catch {
           return fallo(400, "Invalid body");
         }
       }
+      if (payload.platform !== undefined && !PLATAFORMAS.has(payload.platform)) return fallo(400, "Invalid platform");
       let destino;
       let metodoHttp;
       let cuerpoEnvio;
@@ -376,15 +404,19 @@ export function creaWfm({
         destino = `${V2}/order/${id}`;
         metodoHttp = "PATCH";
         const patch = {};
-        for (const k of ["platinum", "quantity", "visible", "perTrade", "rank", "subtype"]) {
-          if (payload[k] !== undefined) patch[k] = payload[k];
+        for (const [k, valida] of Object.entries(VALIDADORES_EDICION)) {
+          if (payload[k] === undefined) continue;
+          if (!valida(payload[k])) return fallo(400, `Invalid ${k}`);
+          patch[k] = payload[k];
         }
         if (!Object.keys(patch).length) return fallo(400, "Nothing to update");
         cuerpoEnvio = JSON.stringify(patch);
       } else if (action === "close") {
+        const quantity = payload.quantity ?? 1;
+        if (!esEnteroEn(quantity, 1, 999999)) return fallo(400, "Invalid quantity");
         destino = `${V2}/order/${id}/close`;
         metodoHttp = "POST";
-        cuerpoEnvio = JSON.stringify({ quantity: payload.quantity ?? 1 });
+        cuerpoEnvio = JSON.stringify({ quantity });
       } else if (action === "delete") {
         destino = `${V2}/order/${id}`;
         metodoHttp = "DELETE";
@@ -449,7 +481,7 @@ export function creaWfm({
       const data = await mercado(slug, rank);
       return respuesta(200, data || {});
     },
-    wfm_market_batch: async ({ params }) => {
+    wfm_market_batch: async ({ params, signal }) => {
       const q = params.slugs;
       if (!q) return respuesta(200, {});
       const slugs = lista(q, 30);
@@ -457,10 +489,11 @@ export function creaWfm({
       const soloStats = params.solo === "stats";
       const out = {};
       for (const slug of slugs) {
-        const data = await mercado(slug, null, soloStats);
+        if (signal?.aborted) break;
+        const data = await mercado(slug, null, soloStats, signal);
         if (data) out[slug] = data;
       }
-      if (soloStats && !Object.keys(out).length && ahora() < frenoHasta) {
+      if (!signal?.aborted && soloStats && !Object.keys(out).length && ahora() < frenoHasta) {
         return fallo(429, "wfm_frenado");
       }
       return respuesta(200, out);
@@ -468,7 +501,7 @@ export function creaWfm({
   };
 
   return {
-    async ejecuta(tipo, peticion) {
+    async ejecuta(tipo, peticion, { signal } = {}) {
       const manejador = Object.hasOwn(manejadores, tipo) ? manejadores[tipo] : null;
       if (!manejador) return fallo(400, "Invalid type");
       const p = peticion && typeof peticion === "object" ? peticion : {};
@@ -478,7 +511,8 @@ export function creaWfm({
           params,
           metodo: p.metodo === "POST" ? "POST" : "GET",
           token: typeof p.token === "string" && p.token ? p.token : null,
-          cuerpo: typeof p.cuerpo === "string" ? p.cuerpo : null
+          cuerpo: typeof p.cuerpo === "string" ? p.cuerpo : null,
+          signal: signal ?? (p.signal instanceof AbortSignal ? p.signal : undefined)
         });
       } catch {
         return fallo(502, "network");

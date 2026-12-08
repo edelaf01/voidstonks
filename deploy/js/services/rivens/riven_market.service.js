@@ -626,6 +626,9 @@ export async function loadDynamicMetaStats() {
         if (globalThis.refreshCurrentRivenMetaStats) {
             globalThis.refreshCurrentRivenMetaStats();
         }
+        if (globalThis.refreshRivenMarketIndex) {
+            globalThis.refreshRivenMarketIndex();
+        }
         const weaponInput = document.getElementById("rivenWeaponInput");
         if (weaponInput?.value) {
             import("./rivens.service.js").then(({ fetchRivenAverage }) => {

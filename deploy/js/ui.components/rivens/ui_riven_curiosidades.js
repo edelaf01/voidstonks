@@ -14,7 +14,7 @@ const CURIO_TIPOS = {
   subida_venta: { es: "Se revaloriza", en: "Gaining value", clase: "curio-t-sube" },
   bajada_venta: { es: "Pierde valor", en: "Losing value", clase: "curio-t-baja" },
   volatil: { es: "Precios dispersos", en: "Scattered prices", clase: "curio-t-humo" },
-  global_weekly: { es: "Tabla de DE", en: "DE weekly", clase: "curio-t-global" },
+  global_weekly: { es: "Tabla semanal de DE", en: "DE weekly", clase: "curio-t-global" },
   global_prima: { es: "Dato del mercado", en: "Market fact", clase: "curio-t-global" },
   global_cara: { es: "La más cara", en: "Top price", clase: "curio-t-global" },
 };
@@ -24,14 +24,30 @@ export function _curioVisible(e) {
   return e.tipo.startsWith("global_") || (e.fuente === "de" && Number.isFinite(e.pct));
 }
 
+function _curioBaseDedup(lista) {
+  const vistos = new Set();
+  const out = [];
+  for (let i = 0; i < lista.length; i++) {
+    const e = lista[i];
+    const norm = e.arma ? { ...e, arma: extractFamilyName(String(e.arma)) } : e;
+    const key = norm.arma ? `${norm.tipo}|${norm.arma.toLowerCase()}` : `${norm.tipo}#${i}`;
+    if (vistos.has(key)) continue;
+    vistos.add(key);
+    out.push(norm);
+  }
+  return out;
+}
+
 export function _curioEventosDe(weaponName) {
   if (!_curioCache || !Array.isArray(_curioCache.eventos)) return [];
   const nl = String(weaponName || "").toLowerCase();
   const fam = extractFamilyName(String(weaponName || "")).toLowerCase();
-  return _curioCache.eventos.filter(e => {
+  return _curioBaseDedup(_curioCache.eventos.filter(e => {
+    if (!_curioVisible(e)) return false;
     const a = String(e.arma || "").toLowerCase();
-    return (a === nl || a === fam) && _curioVisible(e);
-  });
+    const ef = extractFamilyName(String(e.arma || "")).toLowerCase();
+    return a === nl || a === fam || ef === fam;
+  }));
 }
 
 function _curioNombre(bruto) {
@@ -49,24 +65,24 @@ export function _curioFrase(e, isEs) {
     case "global_weekly":
       return isEs
         ? `En la última tabla semanal de DE la mediana de venta de rivens sin ciclar subió en <b>${e.suben}</b> armas y bajó en <b>${e.bajan}</b>.`
-        : `In DE's latest weekly data the median sale of uncycled rivens rose for <b>${e.suben}</b> weapons and fell for <b>${e.bajan}</b>.`;
+        : `In DE's latest weekly data the median sale of unrolled rivens rose for <b>${e.suben}</b> weapons and fell for <b>${e.bajan}</b>.`;
     case "global_prima":
       return isEs
-        ? `Según las ventas de DE, un riven ya ciclado se paga de mediana <b>${e.valor}×</b> lo que uno sin ciclar del mismo arma (${e.armas} armas).`
-        : `In DE's sales data a rolled riven sells for a median <b>${e.valor}×</b> an uncycled one of the same weapon (${e.armas} weapons).`;
+        ? `Según las ventas de DE, un riven ya rerolleado se paga de mediana <b>${e.valor}×</b> lo que uno sin ciclar del mismo arma (${e.armas} armas).`
+        : `In DE's sales data a rerolled riven sells for a median <b>${e.valor}×</b> an unrolled one of the same weapon (${e.armas} weapons).`;
     case "global_cara":
       return isEs
         ? `${arma} tiene la mediana de venta sin ciclar más alta de la tabla semanal de DE: <b>${e.valor}p</b>.`
-        : `${arma} has the highest uncycled median sale in DE's weekly data: <b>${e.valor}p</b>.`;
+        : `${arma} has the highest unrolled median sale in DE's weekly data: <b>${e.valor}p</b>.`;
     case "subida_venta":
     case "bajada_venta":
       return isEs
         ? `En la tabla semanal de DE, la mediana de venta de un riven de ${arma} sin ciclar pasó de ${e.de}p a ${e.a}p (${pinta(e.pct)}).`
-        : `In DE's weekly data, the median sale of an uncycled ${arma} riven went from ${e.de}p to ${e.a}p (${pinta(e.pct)}).`;
+        : `In DE's weekly data, the median sale of an unrolled ${arma} riven went from ${e.de}p to ${e.a}p (${pinta(e.pct)}).`;
     case "volatil":
       return isEs
         ? `En la tabla semanal de DE, las ventas de ${arma} sin ciclar se dispersaron: la desviación subió a <b>${e.a}×</b> la mediana (antes ${e.de}×). Hubo ventas muy lejos del precio habitual.`
-        : `In DE's weekly data, uncycled ${arma} sales spread out: the deviation rose to <b>${e.a}×</b> the median (was ${e.de}×). Some sales landed far from the usual price.`;
+        : `In DE's weekly data, unrolled ${arma} sales spread out: the deviation rose to <b>${e.a}×</b> the median (was ${e.de}×). Some sales landed far from the usual price.`;
     default:
       return arma;
   }
@@ -110,7 +126,7 @@ function _curioPop(e, isEs) {
 function _curioNota(isEs) {
   const base = isEs
     ? "Mediana de venta sin ciclar según la tabla semanal de DE. Cambia de una semana a otra y con pocas ventas puede ser ruido; no es una predicción."
-    : "Median sale of uncycled rivens from DE's weekly table. It can move week to week and with few sales it may be noise; it is not a forecast.";
+    : "Median sale of unrolled rivens from DE's weekly table. It can move week to week and with few sales it may be noise; it is not a forecast.";
   const fecha = _curioFecha(_curioCache?.serie_hasta, isEs) || _curioFecha(_curioCache?.generado, isEs);
   if (!fecha) return base;
   return isEs ? `${base} Datos del ${fecha}.` : `${base} Data from ${fecha}.`;
@@ -118,8 +134,8 @@ function _curioNota(isEs) {
 
 function _curioLista() {
   if (!_curioCache) return [];
-  const g = (_curioCache.globales || []).filter(_curioVisible);
-  const ev = (_curioCache.eventos || []).filter(_curioVisible);
+  const g = _curioBaseDedup((_curioCache.globales || []).filter(_curioVisible));
+  const ev = _curioBaseDedup((_curioCache.eventos || []).filter(_curioVisible));
   const out = [];
   for (let i = 0; i < Math.max(g.length, ev.length); i++) {
     if (i < g.length) out.push(g[i]);
@@ -133,7 +149,7 @@ function _curioWeekly(e, isEs) {
   const d = e.dias_tras_weekly;
   if (d == null || d > 2) return "";
   const txt = d === 0
-    ? (isEs ? "el día del weekly" : "on weekly day")
+    ? (isEs ? "el día de la tabla semanal" : "on weekly day")
     : (isEs ? `${d}d tras el weekly` : `${d}d after weekly`);
   return `<span class="curio-weekly">${txt}</span>`;
 }

@@ -36,7 +36,8 @@ import { exposeGlobals } from "./utils/global_registry.js";
 import { readTabHash, writeTabHash, onTabHashChange } from "./utils/tab_hash.js";
 import { updateGuideLink } from "./ui.components/ui_hints.js";
 import { state, saveAppState, updateInventoryCount, TABS } from "./state.js";
-import { aplicarCtx } from "./utils/deeplinks.js";
+import { aplicarCtx, refreshDeeplinkTexts } from "./utils/deeplinks.js";
+import { getRelicStatus } from "./utils/ui_utils.js";
 import { renderFarmsTab, stopFarmsTimers } from "./ui.components/farms/ui_farms.js";
 import { renderFarmRoutes } from "./ui.components/farms/ui_farm_routes.js";
 import { renderInventory, updateInventoryPanelLabels } from "./ui.components/inventory/ui_inventory.js";
@@ -50,9 +51,6 @@ const iconPathCache = new Map();
 export function finishLoading() {
   const loadEl = document.getElementById("loading");
   if (loadEl) loadEl.style.display = "none";
-
-  const countEl = document.getElementById("relicCount");
-  if (countEl) countEl.innerText = `${state.allRelicNames.length} reliquias`;
 
   const modeRelic = document.getElementById("mode-relic");
   if (modeRelic && state.activeTab === "relic") modeRelic.classList.remove("hidden");
@@ -198,7 +196,6 @@ export function switchTab(mode) {
 export function changeLanguage(langCode) {
   if (langCode) state.currentLang = langCode;
 
-  localStorage.setItem("app_lang", state.currentLang);
   saveAppState();
 }
 
@@ -231,7 +228,7 @@ const setPlaceholder = (id, text) => {
 function syncInvToggle(mode) {
   const invBtn = document.getElementById("inv-toggle-btn");
   if (!invBtn) return;
-  const applies = ["relic", "set", "bounties"].includes(mode);
+  const applies = ["relic", "set", "bounties", "ducat"].includes(mode);
   invBtn.classList.remove("hidden");
   invBtn.style.display = "flex";
   invBtn.classList.toggle("is-not-here", !applies);
@@ -287,6 +284,7 @@ function updateDucatFilterLabels(t) {
   const d = t.ducanator || {};
   setText("ducat-desc", d.desc);
   setPlaceholder("ducat-search", d.searchPlaceholder);
+  document.getElementById("ducat-search-clear")?.setAttribute("aria-label", d.clearSearch || "Clear search");
   setText("ducat-owned-label", d.ownedOnly);
   setTooltip("ducat-owned-chip", d.ownedOnlyTitle);
   setText("ducat-sets-label", d.keepSets);
@@ -294,6 +292,7 @@ function updateDucatFilterLabels(t) {
 }
 
 function updateStaticTexts(t) {
+  document.documentElement.lang = state.currentLang;
   document.body.dataset.lang = state.currentLang;
 
   setText("txt-header-title", t.headerTitle);
@@ -307,6 +306,7 @@ function updateStaticTexts(t) {
   setText("txt-terms-link", t.termsLink);
   setText("lbl-update-title", t.updateModalTitle);
   setText("btn-update-gotit", t.updateModalGotIt);
+  setText("orokin-confirm-title", t.confirmTitle);
   setText("loadingText", t.loading);
   setText("loadingSub", t.loadingSub);
 
@@ -343,6 +343,7 @@ function updateStaticTexts(t) {
   setText("btn-add-pos", t.rivenAddPos);
   setText("btn-add-neg", t.rivenAddNeg);
   setText("lbl-grading-variants", t.rivenGradeVariants);
+  setText("lbl-grading-weapon", t.lblGradingWeapon);
   setText("riven-web-orders-label", t.rivenWebOrders);
 
   setText("txt-mod-preview", t.lblModPreview);
@@ -456,6 +457,10 @@ function triggerSideEffects(t) {
 
   renderSetTracker();
   if (state.activeTab === "bounties") renderFarmsTab();
+  if (state.activeTab === "relic") renderFarmRoutes().catch(console.error);
+  if (state.activeTab === "set" && Object.keys(state.itemsDatabase || {}).length) {
+    globalThis.searchSet?.();
+  }
 
   const relicInput = document.getElementById("relicInput");
   const tier = relicInput ? relicInput.value.split(" ")[0] : "";
@@ -467,19 +472,8 @@ function triggerSideEffects(t) {
   if (typeof renderInventory === "function") renderInventory();
   if (typeof renderPrimeInventory === "function") renderPrimeInventory();
 
-  if (ScannerHUD !== undefined) {
-    const badge = document.getElementById("hud-context-badge");
-    if (badge && t.scannerHUD) {
-      const context = badge.innerText;
-      const sh = t.scannerHUD;
-      let type = "IDLE";
-      if (context === sh.statusInventory) type = "INVENTORY";
-      else if (context === sh.statusKiosk) type = "DUCAT_KIOSK";
-      else if (context === sh.statusRelics) type = "RELICS";
-      else if (context === sh.statusReward) type = "REWARD";
-      else if (context === "MODS") type = "INVENTORY_MODS";
-      ScannerHUD.updateContext(type);
-    }
+  if (ScannerHUD && (ScannerHUD._ultimoTipo || state.squadRun)) {
+    ScannerHUD.updateContext(ScannerHUD._ultimoTipo || "IDLE");
   }
 
   const modal = document.getElementById("scan-success-modal");
@@ -491,13 +485,14 @@ function triggerSideEffects(t) {
 }
 
 export function updateUILabels() {
-  saveAppState();
   updateLangButtonVisuals(state.currentLang);
 
   const t = TEXTS[state.currentLang];
   if (!t) return;
 
   updateNavTabs(t);
+  refreshDeeplinkTexts();
+  syncInvToggle(state.activeTab);
   updateGuideLink(state.activeTab, state.currentLang);
   updateStaticTexts(t);
   updateInputsAndContent(t);
@@ -510,6 +505,7 @@ export function updateUILabels() {
     updateRivenSelects(t);
     m.updateIndexTranslations();
     if (state.rivenIndexData) m.filterRivenIndex();
+    globalThis.refreshCurrentRivenMetaStats?.();
   }).catch(console.error);
   applyArbTexts();
   renderLFGPresets();
@@ -744,12 +740,11 @@ function selectRelicFromPreview(relicName) {
     state.selectedRelic = relicName;
     manualRelicUpdate();
   }
-  const status = state.relicStatusDB ? state.relicStatusDB[relicName] : null;
-  let msg = `Navigated to ${relicName}`;
-  if (status) {
-    if (status === "vaulted") msg += " (VAULTED)";
-    else msg += " (ACTIVE)";
-  }
+  const clean = relicName.replace(/\s+Relic$/i, "");
+  const hasStatus = Boolean(state.relicStatusDB?.[relicName] || state.relicStatusDB?.[clean]);
+  const t = TEXTS[state.currentLang] || TEXTS.es;
+  let msg = (t.navigatedToRelic || "Navigated to {name}").replace("{name}", relicName);
+  if (hasStatus) msg += ` (${getRelicStatus(relicName).text})`;
   showToast(msg);
 };
 

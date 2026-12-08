@@ -263,19 +263,7 @@
     </section>
   </div>
 
-  <script>
-    (function () {
-      var lang = "es";
-      try { var s = JSON.parse(localStorage.getItem("voidStonks_save") || "{}"); if (s.lang === "es" || s.lang === "en") lang = s.lang; } catch (e) {}
-      function apply(l) {
-        lang = l; document.documentElement.lang = l;
-        document.querySelectorAll("[data-lang]").forEach(function (x) { x.classList.toggle("show", x.getAttribute("data-lang") === l); });
-        document.querySelectorAll("[data-set-lang]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-set-lang") === l); });
-      }
-      document.querySelectorAll("[data-set-lang]").forEach(function (b) { b.addEventListener("click", function () { apply(b.getAttribute("data-set-lang")); }); });
-      apply(lang);
-    })();
-  </script>
+  <script src="js/static_lang.js"></script>
 </body>
 
 </html>

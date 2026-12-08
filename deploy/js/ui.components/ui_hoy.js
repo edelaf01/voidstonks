@@ -6,6 +6,7 @@ import { serverNow } from "../services/server_clock.service.js";
 import { getFreshnessInfo } from "./ui_data_freshness.js";
 import { setIntervalVisible } from "../utils/intervalo_visible.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
+import { exposeGlobals } from "../utils/global_registry.js";
 
 const STORAGE_KEY = "voidstonks_hoy_collapsed";
 const MAX_LINES = 5;
@@ -52,40 +53,42 @@ function buildLines(data, t) {
       if (f.estado === "vender" && f.propio) {
         sellSeen.add(f.nombre.toLowerCase());
         const conf = t.conf?.[f.confianza] || f.confianza || "";
-        lines.push({ text: t.sell.replace("{n}", f.nombre).replace("{c}", conf), tab: "set" });
+        lines.push({ text: t.sell.replace("{n}", f.nombre).replace("{c}", conf), tab: "set", ctx: f.nombre });
       }
     }
     for (const u of data.urgentes || []) {
       if (u.motivo !== "resurgenciaProxima" && u.motivo !== "bajando") continue;
       if (!/\s+Set$/i.test(u.name)) continue;
-      const base = u.name.replace(/\s+Set$/i, "").toLowerCase();
+      const baseName = u.name.replace(/\s+Set$/i, "");
+      const base = baseName.toLowerCase();
       if (sellSeen.has(base)) continue;
       sellSeen.add(base);
       const confKey = u.motivo === "resurgenciaProxima" ? "alta" : "media";
       const conf = t.conf?.[confKey] || confKey;
-      lines.push({ text: t.sell.replace("{n}", u.name).replace("{c}", conf), tab: "set" });
+      lines.push({ text: t.sell.replace("{n}", u.name).replace("{c}", conf), tab: "set", ctx: baseName });
     }
     for (const f of data.sets || []) {
       if (f.estado === "comprar" && (f.propio || f.confianza === "alta")) {
         const text = Number.isFinite(f.pct)
           ? t.buy.replace("{n}", f.nombre).replace("{pct}", String(f.pct))
           : t.buyShort.replace("{n}", f.nombre);
-        lines.push({ text, tab: "set" });
+        lines.push({ text, tab: "set", ctx: f.nombre });
       }
     }
   }
   const baro = data.traders?.baro;
   if (baro?.activo && baro.fin) {
-    lines.push({ text: t.baro.replace("{t}", formatRestante(baro.fin)), tab: "bounties" });
+    lines.push({ text: t.baro.replace("{t}", formatRestante(baro.fin)), tab: "bounties", ctx: "traders" });
   }
   const varzia = data.traders?.varzia;
   if (varzia?.activo && varzia.fin) {
-    lines.push({ text: t.varzia.replace("{t}", formatRestante(varzia.fin)), tab: "bounties" });
+    lines.push({ text: t.varzia.replace("{t}", formatRestante(varzia.fin)), tab: "bounties", ctx: "traders" });
   }
   return lines.slice(0, MAX_LINES);
 }
 
 function renderHoy() {
+  if (!initialized) return;
   const card = document.getElementById("hoy-card");
   if (!card) return;
   const t = TEXTS[state.currentLang]?.hoy || TEXTS.es.hoy;
@@ -102,7 +105,7 @@ function renderHoy() {
     bodyInner = `<ul class="hoy-list">${lines
       .map(
         (l) =>
-          `<li class="hoy-row"><span class="hoy-text">${escapeHTML(l.text)}</span><button type="button" class="hoy-link" data-tab="${escapeHTML(l.tab)}">${escapeHTML((l.tab === "bounties" ? t.viewBounties : t.viewSet) || t.view)}</button></li>`,
+          `<li class="hoy-row"><span class="hoy-text">${escapeHTML(l.text)}</span><button type="button" class="hoy-link" data-tab="${escapeHTML(l.tab)}" data-ctx="${escapeHTML(l.ctx || "")}">${escapeHTML((l.tab === "bounties" ? t.viewBounties : t.viewSet) || t.view)}</button></li>`,
       )
       .join("")}</ul>`;
   }
@@ -146,7 +149,11 @@ export function initHoy() {
       return;
     }
     const link = e.target.closest(".hoy-link[data-tab]");
-    if (link) globalThis.switchTab?.(link.dataset.tab);
+    if (link) {
+      const { tab, ctx = "" } = link.dataset;
+      if (globalThis.navegarA) globalThis.navegarA({ tab, ctx });
+      else globalThis.switchTab?.(tab);
+    }
   });
 
   renderHoy();
@@ -156,3 +163,5 @@ export function initHoy() {
   refreshHoy();
   setIntervalVisible(refreshHoy, REFRESH_MS);
 }
+
+exposeGlobals({ renderHoy }, "ui.components/ui_hoy.js");

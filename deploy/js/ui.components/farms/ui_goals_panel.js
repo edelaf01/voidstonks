@@ -63,7 +63,7 @@ function rowHtml(plan, t) {
     ? ""
     : `<ul class="gp-missing">${plan.missing.map((m) => {
         const best = m.relics?.[0];
-        const count = m.needed > 1 ? ` x${m.needed}` : "";
+        const count = ` ×${m.needed}`;
         return `<li class="gp-part">`
           + `<span class="gp-part-label">${itemIconHtml(m.part, "gp-part-icon")}<span class="gp-part-name">${escapeHTML(shortPartName(m.part, plan.setName, t))}${count}</span></span>`
           + `${best ? relicHtml(best, t) : ""}</li>`;
@@ -148,7 +148,11 @@ function wire() {
       const btn = e.target?.closest?.("[data-gp-remove]");
       if (!btn) return;
       e.stopPropagation();
-      if (btn.dataset.gpRemove) removeGoal(btn.dataset.gpRemove);
+      const setName = btn.dataset.gpRemove;
+      if (!setName) return;
+      if (removeGoal(setName)) {
+        globalThis.showToast?.(texts().removedToast.replace("{set}", setName));
+      }
     });
     if (!document.getElementById("gp-search-input")) {
       const search = document.createElement("div");

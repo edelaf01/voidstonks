@@ -23,19 +23,16 @@ export function creaEligeFuente({ plataforma, env, juegoEnX11, listaFuentes }) {
   };
 
   return async function eligeFuente() {
-    let fuentes;
-    if (motor) {
-      fuentes = await listaFuentes();
-    } else {
-      const m = conXwayland && hayJuego(juegoEnX11) ? "x11" : "sistema";
-      fuentes = await pideFuentes(m);
+    const m = motor || (conXwayland && hayJuego(juegoEnX11) ? "x11" : "sistema");
+    const fuentes = motor ? await listaFuentes() : await pideFuentes(m);
+    const wf = fuentes?.find((f) => f.name === "Warframe");
+    if (!motor && (m === "x11" || !conXwayland || wf)) {
       console.log(`[captura] motor ${m}`);
       motor = m;
     }
     if (!fuentes?.length) return null;
-    const wf = fuentes.find((f) => f.name === "Warframe");
     if (wf) return wf;
-    if (motor === "sistema" && sesionWayland) {
+    if (m === "sistema" && sesionWayland) {
       return fuentes.find((f) => f.id.startsWith("screen:")) || fuentes[0];
     }
     return null;

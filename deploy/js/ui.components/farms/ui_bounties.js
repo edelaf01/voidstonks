@@ -50,54 +50,100 @@ const FACTION_CONFIG = {
   Entrati: { name: "Necralisk (Entrati)", color: "#ffaa00" },
 };
 
+function factionName(key, t) {
+  return t?.bountyFactions?.[key] || FACTION_CONFIG[key]?.name || key;
+}
+
+function challengeLabel(label, t) {
+  return t?.bountyChallenges?.[label] || label;
+}
+
+function translateMode(raw, t) {
+  return t?.vaniaModes?.[raw] || t?.modes?.[String(raw || "").toLowerCase()] || raw;
+}
+
+function formatTechType(m, t) {
+  const raw = m.factionKey === "The Hex"
+    ? (VANIA_NAMES[m.technicalType] || m.technicalType)
+    : m.technicalType;
+  return translateMode(raw, t);
+}
+
+function formatBountyTitle(m, t) {
+  const raw = String(m.type || "");
+  const bl = t?.bountyLabels || {};
+  if (/^coda bounty\s*\/\s*antivirus$/i.test(raw)) return bl.codaAntivirus || raw;
+  if (/^capture antivirus$/i.test(raw)) return bl.captureAntivirus || raw;
+  const allyMatch = /^(.+?)'s Bounty \((.+)\)$/.exec(raw);
+  if (allyMatch) {
+    const tpl = bl.allyBounty || "{ally}'s Bounty ({type})";
+    return tpl.replace("{ally}", allyMatch[1]).replace("{type}", translateMode(allyMatch[2], t));
+  }
+  const tierMatch = /^Bounty Tier (.+)$/.exec(raw);
+  if (tierMatch) {
+    const tpl = bl.bountyTier || "Bounty Tier {tier}";
+    return tpl.replace("{tier}", tierMatch[1]);
+  }
+  const nodeMatch = /^(.+?) \((.+)\)$/.exec(raw);
+  if (nodeMatch) {
+    const translated = translateMode(nodeMatch[1], t);
+    if (translated !== nodeMatch[1]) return `${translated} (${nodeMatch[2]})`;
+  }
+  return translateMode(raw, t);
+}
+
 function getTierColor(tier) {
   return TIER_COLORS[tier] ?? (tier >= 3 ? "#00ccff" : "#888");
 }
 
-function getLevelDisplay(m) {
+function getLevelDisplay(m, t) {
+  const bl = t?.bountyLabels || {};
+  const lvl = bl.lvl || "Lvl";
   if (m.isDual) {
     return `
       <div class="bounty-levels">
-        <span class="bounty-lvl">Lvl ${m.level}<b class="bounty-standing">+${m.standing}</b></span>
+        <span class="bounty-lvl">${escapeHTML(lvl)} ${m.level}<b class="bounty-standing">+${m.standing}</b></span>
         <span class="bounty-lvl-sep">|</span>
         <span class="bounty-lvl is-sp">SP ${m.levelSP}<b class="bounty-standing">+${m.standingSP}</b></span>
       </div>`;
   }
-  const tag = m.isSP ? "STEEL PATH" : "NORMAL PATH";
+  const tag = m.isSP ? (bl.steelPath || "STEEL PATH") : (bl.normalPath || "NORMAL PATH");
   return `
       <div class="bounty-levels">
-        <span class="bounty-lvl ${m.isSP ? "is-sp" : ""}">${tag} · Lvl ${m.level}<b class="bounty-standing">+${m.standing}</b></span>
+        <span class="bounty-lvl ${m.isSP ? "is-sp" : ""}">${escapeHTML(tag)} · ${escapeHTML(lvl)} ${m.level}<b class="bounty-standing">+${m.standing}</b></span>
       </div>`;
 }
 
-function getRewardsContent(m) {
+function getRewardsContent(m, t) {
   if (!m.detailedRewards) {
     const rewardListHtml = m.rewards.map((r) => `<li class="drop-item">${farmLinkHtml(r)}</li>`).join("");
     return `<ul class="drop-list">${rewardListHtml}</ul>`;
   }
+  const stageLbl = t?.bountyLabels?.stage || "STAGE";
   return m.detailedRewards.map((stage) => {
     const rows = stage.drops.map((d) => {
       const ayaClass = d.name.includes("Aya") ? "aya" : "";
       return `<div class="drop-row"><span class="drop-name ${ayaClass}">${farmLinkHtml(d.name)}</span><span class="drop-chance">${d.chance.toFixed(2)}%</span></div>`;
     }).join("");
-    return `<div class="stage-container"><div class="stage-header">STAGE ${stage.stage}</div><div class="stage-content">${rows}</div></div>`;
+    return `<div class="stage-container"><div class="stage-header">${escapeHTML(stageLbl)} ${stage.stage}</div><div class="stage-content">${rows}</div></div>`;
   }).join("");
 }
 
-function getTierBadgeHtml(m, tierColor) {
+function getTierBadgeHtml(m, tierColor, t) {
   if (m.hideTier) return "";
   const tierLabel = m.tier;
   const special = m.tier === 6 || m.tier === "NARMER";
-  const label = typeof tierLabel === "string" ? tierLabel : `TIER ${tierLabel}`;
+  const tierLbl = t?.bountyLabels?.tier || "TIER";
+  const label = typeof tierLabel === "string" ? tierLabel : `${tierLbl} ${tierLabel}`;
   return `<span class="tier-badge ${special ? "relic-special" : ""}" style="--tier-color:${tierColor};">${escapeHTML(label)}</span>`;
 }
 
 function getBountyMissionHtml(m, index, key, color, isOpt, t) {
   const uniqueId = `drops-${key}-${index}`.replaceAll(/\s+/g, "");
   const tierColor = getTierColor(m.tier);
-  const levelDisplay = getLevelDisplay(m);
-  const rewardsContent = getRewardsContent(m);
-  const tierBadgeHtml = getTierBadgeHtml(m, tierColor);
+  const levelDisplay = getLevelDisplay(m, t);
+  const rewardsContent = getRewardsContent(m, t);
+  const tierBadgeHtml = getTierBadgeHtml(m, tierColor, t);
   const spClass = m.isSP || m.isDual ? "is-sp" : "";
   const optimalClass = isOpt ? "optimal-farm" : "";
   const starTip = isOpt ? t.optimalPicker.unmarkTip : t.optimalPicker.markTip;
@@ -106,11 +152,10 @@ function getBountyMissionHtml(m, index, key, color, isOpt, t) {
         data-optkey="${escapeHTML(optimalKey(m))}" data-opt="${isOpt ? "1" : "0"}"
         title="${escapeHTML(starTip)}" aria-label="${escapeHTML(starTip)}">${isOpt ? "★" : "☆"}</button>`;
   const conditionHtml = m.condition
-    ? `<div class="bounty-condition"><span class="bounty-condition-tag">${escapeHTML(t.lblChallenge || "CHALLENGE")}</span>${escapeHTML(m.condition)}</div>`
+    ? `<div class="bounty-condition"><span class="bounty-condition-tag">${escapeHTML(t.lblChallenge || "CHALLENGE")}</span>${escapeHTML(challengeLabel(m.condition, t))}</div>`
     : "";
-  const techType = m.factionKey === "The Hex"
-    ? (VANIA_NAMES[m.technicalType] || m.technicalType)
-    : m.technicalType;
+  const techType = formatTechType(m, t);
+  const bountyTitle = formatBountyTitle(m, t);
 
   return `
     <div class="bounty-wrapper ${spClass} ${optimalClass}">
@@ -119,7 +164,7 @@ function getBountyMissionHtml(m, index, key, color, isOpt, t) {
                <div class="bounty-type">
                   <span class="bounty-tech">${escapeHTML(techType)}</span>
                   ${tierBadgeHtml}
-                  <span class="bounty-name">${escapeHTML(m.type)}</span>
+                  <span class="bounty-name">${escapeHTML(bountyTitle)}</span>
                 </div>
                 ${levelDisplay}
                 ${conditionHtml}
@@ -180,7 +225,7 @@ function buildTierOptionsHtml(factionKey, t, selected) {
 }
 
 function typeLabel(factionKey, type, t) {
-  if (factionKey === "The Hex" && VANIA_NAMES[type]) return VANIA_NAMES[type];
+  if (factionKey === "The Hex" && VANIA_NAMES[type]) return translateMode(VANIA_NAMES[type], t);
   return t.modes?.[type.toLowerCase()] || type;
 }
 
@@ -218,7 +263,7 @@ function buildChallengeBoxHtml(factionKey, t, selected = []) {
   const checkboxes = labels.map((label) => `
       <label class="lfg-checkbox-wrapper">
           <input type="checkbox" class="farm-alarm-chal" value="${escapeHTML(label)}" ${selected.includes(label) ? "checked" : ""}>
-          <span class="lfg-label">${escapeHTML(label)}</span>
+          <span class="lfg-label">${escapeHTML(challengeLabel(label, t))}</span>
       </label>`).join("");
   return `
       <div class="alarm-challenge-title">${escapeHTML(t.farmAlarms.challenges)}</div>
@@ -247,8 +292,8 @@ function renderAlarmPanel(t) {
   }
 
   const factionOptions = [`<option value="any">${escapeHTML(t.farmAlarms.anyFaction)}</option>`]
-    .concat(Object.entries(FACTION_CONFIG).map(
-      ([key, cfg]) => `<option value="${escapeHTML(key)}">${escapeHTML(cfg.name)}</option>`,
+    .concat(Object.keys(FACTION_CONFIG).map(
+      (key) => `<option value="${escapeHTML(key)}">${escapeHTML(factionName(key, t))}</option>`,
     )).join("");
 
   const tierOptions = buildTierOptionsHtml("any", t);
@@ -261,7 +306,7 @@ function renderAlarmPanel(t) {
     : bountyRules.map((r) => {
       const facName = r.faction === "any"
         ? t.farmAlarms.anyFaction
-        : (FACTION_CONFIG[r.faction]?.name || r.faction);
+        : factionName(r.faction, t);
       const color = FACTION_CONFIG[r.faction]?.color || "#888";
       const ruleType = r.type || "any";
       const typeTxt = ruleType === "any"
@@ -270,7 +315,7 @@ function renderAlarmPanel(t) {
       const chals = ruleChallenges(r);
       let chalTxt = "";
       if (chals.length > 0) {
-        const shown = chals.slice(0, 2).join(", ");
+        const shown = chals.slice(0, 2).map((c) => challengeLabel(c, t)).join(", ");
         chalTxt = ` · ${shown}${chals.length > 2 ? ` +${chals.length - 2}` : ""}`;
       }
       return `
@@ -312,9 +357,9 @@ function handleAlarmHits(hits) {
   const t = TEXTS[state.currentLang];
   if (!hits || hits.length === 0) return;
   const lines = hits.slice(0, 4).map(({ item }) => {
-    const facName = FACTION_CONFIG[item.factionKey]?.name || item.factionKey;
+    const facName = factionName(item.factionKey, t);
     const tierTxt = typeof item.tier === "string" ? item.tier : `T${item.tier}`;
-    return `${facName}: ${item.type} (${tierTxt})`;
+    return `${facName}: ${formatBountyTitle(item, t)} (${tierTxt})`;
   });
   const more = hits.length > 4 ? ` +${hits.length - 4}` : "";
   const body = lines.join("\n") + more;
@@ -473,13 +518,13 @@ function buildHeaderHtml(t) {
   `;
 }
 
-function buildChipbarHtml(groups, viewPrefs) {
+function buildChipbarHtml(groups, viewPrefs, t) {
   const chips = Object.keys(groups).map((key) => {
     const cfg = FACTION_CONFIG[key] || { name: key, color: "#fff" };
     const hidden = viewPrefs.hiddenFactions.includes(key);
     return `
         <button type="button" class="farm-chip ${hidden ? "off" : ""}" data-faction="${escapeHTML(key)}" style="--chip-color:${cfg.color};">
-            ${escapeHTML(cfg.name)} <span class="chip-count">${groups[key].length}</span>
+            ${escapeHTML(factionName(key, t))} <span class="chip-count">${groups[key].length}</span>
         </button>`;
   }).join("");
   return chips ? `<div class="farm-chipbar">${chips}</div>` : "";
@@ -548,7 +593,7 @@ export async function renderBountiesTab(force = false) {
           <div class="no-fissures-msg">
             <span class="warning-icon">ℹ</span>
             <div>
-              <strong>${t.msgNoBountiesTitle || "No optimal missions active."}</strong><br>
+              <strong>${escapeHTML(state.showAllFarms ? (t.msgNoBountiesAllTitle || t.msgNoBountiesTitle) : (t.msgNoBountiesTitle || "No optimal missions active."))}</strong><br>
               <small>${escapeHTML(t.msgNoBountiesEmpty)}</small>
             </div>
           </div>`;
@@ -573,7 +618,7 @@ export async function renderBountiesTab(force = false) {
   });
 
   const expiryTimes = [];
-  let html = headerHTML + buildChipbarHtml(groups, viewPrefs);
+  let html = headerHTML + buildChipbarHtml(groups, viewPrefs, t);
 
   for (const [key, missions] of Object.entries(groups)) {
     if (viewPrefs.hiddenFactions.includes(key)) continue;
@@ -596,7 +641,7 @@ export async function renderBountiesTab(force = false) {
     html += `
         <div class="faction-group ${isCollapsed ? "collapsed" : ""}" data-faction="${escapeHTML(key)}">
             <div class="faction-header faction-header-btn" style="border-left-color: ${config.color};" role="button" tabindex="0">
-                <span class="faction-name" style="color: ${config.color};">${config.name}
+                <span class="faction-name" style="color: ${config.color};">${escapeHTML(factionName(key, t))}
                   <span class="faction-count">${missions.length}</span>
                   <span class="faction-top-standing">+${topStanding}</span>
                 </span>

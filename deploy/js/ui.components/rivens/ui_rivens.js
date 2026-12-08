@@ -13,9 +13,9 @@ import {
   stopCuriosidades,
 } from "./ui_riven_curiosidades.js";
 import { damageMeta } from "../../utils/damage_types.js";
-import { RIVEN_STATS, TEXTS, WORKER_URL, WFM_RIVENS_HASTA, canBeNegative } from "../../config.js";
-import { getRivenTooltip, getRivenMetricName, fechaWfmRivens } from "../../utils/rivens/riven_tooltips.js";
-import { renderMetaStats, refreshCurrentRivenMetaStats, nivelesDeStats } from "./ui_riven_meta_stats.js";
+import { RIVEN_STATS, TEXTS, WORKER_URL, canBeNegative } from "../../config.js";
+import { getRivenTooltip, getRivenMetricName, fechaWfmRivens, notaWfmRivens, ultimaFechaWfm } from "../../utils/rivens/riven_tooltips.js";
+import { renderMetaStats, refreshCurrentRivenMetaStats, nivelesDeStats, etiquetaNivelStat } from "./ui_riven_meta_stats.js";
 import {
   buildAppraisalWarningsHtml,
   buildAppraisalCardHTML,
@@ -353,7 +353,6 @@ async function fetchAndRenderHistory(weaponName) {
     }
 
     historyData.sort((a, b) => a.date.localeCompare(b.date));
-    if (WFM_RIVENS_HASTA) historyData.forEach(d => { if (d.date > WFM_RIVENS_HASTA) Object.assign(d, { wfm_avg_price: null, wfm_avg: null, wfm_market_sample: 0, volume: null }); });
 
     historial = { historyData, meta, weaponName };
 
@@ -453,8 +452,8 @@ export function renderHistoryWithRange() {
         <thead>
           <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.15); color: #c59afc; font-weight: bold; text-transform: uppercase;">
             <th style="padding: 4px; text-align: left;">${isEs ? "Fecha" : "Date"}</th>
-            <th style="padding: 4px;">${isEs ? "Base Real (DE)" : "DE Real (Unrolled)"}</th>
-            <th style="padding: 4px;">${isEs ? "Ciclos Real" : "DE Rolled"}</th>
+            <th style="padding: 4px;">${isEs ? "Sin ciclar (DE)" : "Unrolled (DE)"}</th>
+            <th style="padding: 4px;">${isEs ? "Rerolleado (DE)" : "Rerolled (DE)"}</th>
             <th style="padding: 4px;">${isEs ? "WFM Base" : "WFM Base"}</th>
             <th style="padding: 4px;">${isEs ? "Muestras" : "Orders"}</th>
           </tr>
@@ -530,7 +529,7 @@ export function renderHistoryWithRange() {
       datasets: [
         {
           type: "line",
-          label: WFM_RIVENS_HASTA ? `WFM (${isEs ? "hasta el" : "until"} ${fechaWfmRivens(isEs)})` : (isEs ? "WFM (Precio Base)" : "WFM (Base Price)"),
+          label: "WFM",
           data: wfmPrices,
           hidden: wfmOculto,
           borderColor: "#00e5ff",
@@ -543,7 +542,7 @@ export function renderHistoryWithRange() {
         },
         {
           type: "line",
-          label: isEs ? "Mediana Rerolled" : "Rerolled Median",
+          label: isEs ? "Mediana Rerolleado (DE)" : "Rerolled Median (DE)",
           data: rolledMedians,
           borderColor: "#9b59b6",
           backgroundColor: "rgba(155, 89, 182, 0.04)",
@@ -555,7 +554,7 @@ export function renderHistoryWithRange() {
         },
         {
           type: "line",
-          label: isEs ? "Mediana Juego (Oficial)" : "Official Median (Game)",
+          label: isEs ? "Mediana Sin ciclar (DE)" : "Unrolled Median (DE)",
           data: officialMedians,
           borderColor: "#ffca28",
           backgroundColor: "transparent",
@@ -1962,6 +1961,7 @@ export function selectRivenWeapon(name) {
 export function openRivenMarket() {
   const inputVal = document.getElementById("rivenWeaponInput")?.value.trim();
   if (!inputVal) return showToast(TEXTS[state.currentLang]?.errNoWeapon || "Pick a weapon first.");
+  if (!state.weaponMap?.[inputVal]) return showToast(TEXTS[state.currentLang]?.errNoWeapon || "Pick a weapon first.");
 
   let url = `https://warframe.market/auctions/search?type=riven&weapon_url_name=${getRivenSlug(inputVal)}&polarity=any&sort_by=price_asc`;
 
@@ -2868,7 +2868,9 @@ export function updateSortHelpTooltip() {
     }
   };
 
-  const tip = tooltips[sortBy] ? (isEs ? tooltips[sortBy].es : tooltips[sortBy].en) : "";
+  const base = tooltips[sortBy] ? (isEs ? tooltips[sortBy].es : tooltips[sortBy].en) : "";
+  const wfmSort = sortBy === "price-wfm" || sortBy === "potential-web" || sortBy === "arbitrage";
+  const tip = base + (base && wfmSort ? notaWfmRivens(isEs, ultimaFechaWfm(state.rivenIndexData, globalThis.dynamicMetaStats)) : "");
   helpIcon.setAttribute("data-tooltip", tip);
 }
 
@@ -2876,7 +2878,7 @@ export function updateIndexTranslations() {
   const isEs = state.currentLang === "es";
 
   const title = document.getElementById("lbl-index-title");
-  if (title) title.innerText = isEs ? "TENDENCIAS GLOBALES DE RIVEN" : "RIVEN MARKET INDEX";
+  if (title) title.innerText = isEs ? "ÍNDICE DEL MERCADO DE RIVENS" : "RIVEN MARKET INDEX";
 
   const searchInput = document.getElementById("indexSearchInput");
   if (searchInput) searchInput.placeholder = isEs ? "Buscar arma..." : "Search weapon...";
@@ -3169,6 +3171,7 @@ export async function initRivenMarketIndex() {
     if (loadingDiv) loadingDiv.classList.add("hidden");
     if (resultsDiv) resultsDiv.classList.remove("hidden");
 
+    updateSortHelpTooltip();
     filterRivenIndex();
   } catch (err) {
     console.error("Error loading Riven Market Index:", err);
@@ -3177,6 +3180,13 @@ export async function initRivenMarketIndex() {
     }
   } finally {
     isIndexLoading = false;
+  }
+}
+
+export function refreshRivenMarketIndex() {
+  if (state.rivenIndexData && !isIndexLoading) {
+    state.rivenIndexData = null;
+    initRivenMarketIndex();
   }
 }
 
@@ -3269,8 +3279,8 @@ export function filterRivenIndex(resetPagination = true) {
     let scoreB = 0;
 
     if (sortBy === "popularity") {
-      scoreA = dataA.popularity_pct ?? dataA.liquidity_score ?? 0;
-      scoreB = dataB.popularity_pct ?? dataB.liquidity_score ?? 0;
+      scoreA = dataA.popularity_pct || 0;
+      scoreB = dataB.popularity_pct || 0;
     } else if (sortBy === "price-official") {
       scoreA = getUnrolledMedian(dataA);
       scoreB = getUnrolledMedian(dataB);
@@ -3295,8 +3305,8 @@ export function filterRivenIndex(resetPagination = true) {
       const volMultiplierA = realVolumeA >= 3 ? 1.0 : (realVolumeA > 0 ? 0.4 : 0.05);
       const volMultiplierB = realVolumeB >= 3 ? 1.0 : (realVolumeB > 0 ? 0.4 : 0.05);
 
-      scoreA = calculateRealPotential(dataA) * (dataA.popularity_pct ?? dataA.liquidity_score ?? 0.1) * volMultiplierA;
-      scoreB = calculateRealPotential(dataB) * (dataB.popularity_pct ?? dataB.liquidity_score ?? 0.1) * volMultiplierB;
+      scoreA = calculateRealPotential(dataA) * (dataA.popularity_pct || 0) * volMultiplierA;
+      scoreB = calculateRealPotential(dataB) * (dataB.popularity_pct || 0) * volMultiplierB;
     }
 
     if ((scoreA > 0) !== (scoreB > 0)) return scoreA > 0 ? -1 : 1;
@@ -3402,7 +3412,7 @@ export function renderRivenIndexList(items, countHtml = "") {
         const fields = [
           "de_unrolled", "de_rerolled", "pos", "neg", "top_positive", "top_negative",
           "official_median", "official_avg_price", "official_stddev", "popularity_pct",
-          "wfm_avg_price", "wfm_avg", "wfm_market_sample", "trend_7d_pct",
+          "wfm_avg_price", "wfm_avg", "wfm_market_sample", "wfm_fecha", "trend_7d_pct",
           "liquidity_score", "volatility_index", "rerolled_premium_ratio",
           "web_min", "web_max", "pos_tier", "neg_tier", "dynamic_weights"
         ];
@@ -3436,20 +3446,8 @@ export function renderRivenIndexList(items, countHtml = "") {
               </div>`;
     }).join("");
 
-    let resolvedPop = val.popularity_pct || val.liquidity_score;
-    if (!resolvedPop) {
-      const activeMeta = getMetaStats(activeRenderingName, state.weaponMap[activeRenderingName]?.t);
-      if (activeMeta && (activeMeta.popularity_pct || activeMeta.liquidity_score)) {
-        resolvedPop = activeMeta.popularity_pct || activeMeta.liquidity_score;
-      }
-    }
-    if (!resolvedPop) {
-      const baseMeta = getMetaStats(name, state.weaponMap[name]?.t);
-      if (baseMeta && (baseMeta.popularity_pct || baseMeta.liquidity_score)) {
-        resolvedPop = baseMeta.popularity_pct || baseMeta.liquidity_score;
-      }
-    }
-    const popVal = resolvedPop != null ? `${Math.round(resolvedPop)}/100` : (isEs ? "sin datos" : "no data");
+    const resolvedPop = val.popularity_pct || 0;
+    const popVal = resolvedPop > 0 ? `${Math.round(resolvedPop)}/100` : (isEs ? "sin datos" : "no data");
 
     const wfmAvgVal = val.wfm_avg_price || val.wfm_avg || 0;
     const hasWfm = wfmAvgVal > 0;
@@ -3496,7 +3494,8 @@ export function renderRivenIndexList(items, countHtml = "") {
     const unrolledTooltip = getRivenTooltip("unrolled", isEs);
     const rerolledTooltip = getRivenTooltip("rerolled", isEs);
     const maxTooltip = getRivenTooltip("max", isEs);
-    const wfmTooltip = getRivenTooltip("wfm", isEs);
+    const wfmTooltip = getRivenTooltip("wfm", isEs, val.wfm_fecha);
+    const fechaWfm = fechaWfmRivens(isEs, val.wfm_fecha);
 
     let potentialHtml = "";
     if (unrolledMedian > 0) {
@@ -3524,7 +3523,7 @@ export function renderRivenIndexList(items, countHtml = "") {
         webBadgeStyle = "color: #00e5ff; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.2);";
       }
 
-      const webBadgeHtml = `<span class="index-price-diff index-extra" style="${webBadgeStyle}; cursor: help;" data-tooltip="${getRivenTooltip("potentialWeb", isEs)}">${getRivenMetricName("potentialWeb", isEs)}: ${webMult} <span class="info-icon" style="font-size: 0.65rem; margin-left: 2px;">ℹ</span></span>`;
+      const webBadgeHtml = `<span class="index-price-diff index-extra" style="${webBadgeStyle}; cursor: help;" data-tooltip="${getRivenTooltip("potentialWeb", isEs, val.wfm_fecha)}">${getRivenMetricName("potentialWeb", isEs)}: ${webMult} <span class="info-icon" style="font-size: 0.65rem; margin-left: 2px;">ℹ</span></span>`;
 
       potentialHtml = `<span class="potential-badges-row" style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; vertical-align: middle;">${realBadgeHtml}${webBadgeHtml}</span>`;
     } else {
@@ -3650,7 +3649,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${bestPos.length > 0 ? bestPos.map(s => `
                     <span style="background: rgba(0, 255, 120, 0.15); border: 1px solid rgba(0, 255, 120, 0.45); color: #00ff78; text-shadow: 0 0 6px rgba(0, 255, 120, 0.5); box-shadow: 0 0 8px rgba(0, 255, 120, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: bold;">
-                      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">BEST</span>+ ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${etiquetaNivelStat("best", isEs)}</span>+ ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("") : `<span style="font-size: 0.75rem; color: var(--label-color);">N/A</span>`}
                 </div>
@@ -3666,7 +3665,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${midPos.map(s => `
                     <span style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.18); color: #eab308; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: 500;">
-                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">MID</span>+ ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">${etiquetaNivelStat("mid", isEs)}</span>+ ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("")}
                 </div>
@@ -3704,7 +3703,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${bestNeg.length > 0 ? bestNeg.map(s => `
                     <span style="background: rgba(0, 229, 255, 0.15); border: 1px solid rgba(0, 229, 255, 0.45); color: #00e5ff; text-shadow: 0 0 6px rgba(0, 229, 255, 0.5); box-shadow: 0 0 8px rgba(0, 229, 255, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: bold;">
-                      <span style="font-size: 9px; background: #00e5ff; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">BEST</span>- ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: #00e5ff; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${etiquetaNivelStat("best", isEs)}</span>- ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("") : `<span style="font-size: 0.75rem; color: var(--label-color);">N/A</span>`}
                 </div>
@@ -3720,7 +3719,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${midNeg.map(s => `
                     <span style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.18); color: #eab308; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: 500;">
-                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">MID</span>- ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">${etiquetaNivelStat("mid", isEs)}</span>- ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("")}
                 </div>
@@ -3779,12 +3778,12 @@ export function renderRivenIndexList(items, countHtml = "") {
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                   <span class="index-card-price-span" data-tooltip="${unrolledTooltip}" style="cursor: help; display: inline-flex; align-items: center; gap: 4px;">
-                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Base/Unrolled:" : "Base/Unrolled:"}</span>
+                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Sin ciclar:" : "Unrolled:"}</span>
                     <span class="price-value-small" style="${unrolledPriceColor} font-weight: bold;">${unrolledPriceText}</span>
                   </span>
                   <span style="color: rgba(255,255,255,0.08); font-size: 10px;">|</span>
                   <span class="index-card-price-span" data-tooltip="${rerolledTooltip}" style="cursor: help; display: inline-flex; align-items: center; gap: 4px;">
-                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Rerolled:" : "Rerolled:"}</span>
+                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Rerolleado:" : "Rerolled:"}</span>
                     <span class="price-value-small" style="${rerolledPriceColor} font-weight: bold;">${rerolledPriceText}</span>
                   </span>
                   <span style="color: rgba(255,255,255,0.08); font-size: 10px;">|</span>
@@ -3798,7 +3797,7 @@ export function renderRivenIndexList(items, countHtml = "") {
               <!-- Group 2: WEB DATA (WFM ACTIVE SHOWCASE) -->
               <div class="price-group-section wfm-web index-extra">
                 <div style="font-size: 10px; color: var(--wf-blue); font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid rgba(0, 229, 255, 0.15); padding-bottom: 2px; margin-bottom: 2px;">
-                  ${isEs ? "DATOS WEB (WFM)" : "WEB DATA (WFM)"}${WFM_RIVENS_HASTA ? ` · ${fechaWfmRivens(isEs)}` : ""}
+                  ${isEs ? "DATOS WEB (WFM)" : "WEB DATA (WFM)"}${fechaWfm ? ` · ${fechaWfm}` : ""}
                 </div>
                 <span class="index-card-price-span" data-tooltip="${wfmTooltip}" style="cursor: help; display: inline-flex; align-items: center; gap: 4px; height: 100%;">
                   <span class="price-label-small" style="color: #aaa;">${isEs ? "Media Web:" : "Web Avg:"}</span>
@@ -3886,6 +3885,7 @@ Object.assign(globalThis, {
   renderCuriosidades,
   renderCuriosidadesArma,
   initRivenMarketIndex,
+  refreshRivenMarketIndex,
   filterRivenIndex,
   toggleRivenIndexDetails,
   updateIndexTranslations,

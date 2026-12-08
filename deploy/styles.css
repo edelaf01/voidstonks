@@ -699,6 +699,12 @@ body {
   border: 1px solid rgba(255, 77, 77, 0.3);
 }
 
+.relic-status-tag.aya {
+  background: rgba(165, 69, 224, 0.15);
+  color: var(--wf-aya);
+  border: 1px solid rgba(165, 69, 224, 0.4);
+}
+
 .ducat-tag {
   color: var(--wf-gold-text);
   font-weight: 600;
@@ -7110,6 +7116,9 @@ body[data-lang="en"] .header-guide-cta .lang-en {
 .duc-row.is-fund {
   border-left-color: rgba(197, 168, 86, 0.5);
 }
+.duc-row.is-zero {
+  opacity: 0.55;
+}
 .duc-row:hover {
   background: rgba(197, 168, 86, 0.08);
 }
@@ -7148,6 +7157,10 @@ body[data-lang="en"] .header-guide-cta .lang-en {
   color: #0f1115;
   background: var(--wf-gold-text);
   border-radius: 7px;
+}
+.duc-qty.is-zero {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ddd;
 }
 .duc-name-text {
   min-width: 0;

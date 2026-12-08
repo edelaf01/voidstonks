@@ -3,7 +3,7 @@ import { TEXTS } from "../../config.js";
 import { escapeHTML, showToast } from "../ui_components.js";
 import { getIndexFilterPrefs, saveIndexFilterPrefs } from "../../services/rivens/riven_index.service.js";
 import {
-    INDEX_FILTER_DEFAULTS, observedTypes, whyIndexEmpty,
+    INDEX_FILTER_DEFAULTS, WEAPON_TYPE_LABELS_ES, observedTypes, whyIndexEmpty,
 } from "../../utils/rivens/riven_index_filter.js";
 
 const T = {
@@ -18,7 +18,7 @@ const T = {
         emptyPlain: "Nada encaja con estos filtros",
         emptyPlainHint: "Quítalos con «Quitar filtros» y prueba de uno en uno.",
         priceHelp: "Sobre el precio que se PAGA de verdad (ventas cerradas), no el que se pide en WFM.",
-        dataHelp: "El índice lista todas las armas para poder buscarlas, y las que aún no tienen mercado salen a cero.",
+        dataHelp: "El índice lista todas las armas para poder buscarlas; las que aún no tienen mercado salen como N/A o sin datos.",
     },
     en: {
         anyType: "Any weapon",
@@ -31,7 +31,7 @@ const T = {
         emptyPlain: "Nothing matches these filters",
         emptyPlainHint: "Use «Clear filters» and add them back one at a time.",
         priceHelp: "Against the price actually PAID (closed sales), not the one asked on WFM.",
-        dataHelp: "The index lists every weapon so you can search it; those without market data yet show as zero.",
+        dataHelp: "The index lists every weapon so you can search it; those without market data yet show as N/A or no data.",
     },
 };
 
@@ -63,7 +63,7 @@ export function renderIndexFilters(host, names, weaponMap, onChange) {
 
     host.innerHTML = `
       <select data-rif="type" class="wf-input riven-index-filter" aria-label="${escapeHTML(t.anyType)}">
-        ${optionsHtml([["", t.anyType], ...tiposVistos.map((x) => [x, x])], prefs.type)}
+        ${optionsHtml([["", t.anyType], ...tiposVistos.map((x) => [x, state.currentLang === "es" ? (WEAPON_TYPE_LABELS_ES[x] || x) : x])], prefs.type)}
       </select>
       <input type="number" data-rif="maxPrice" class="wf-input riven-index-filter riven-index-price"
              min="0" step="10" inputmode="numeric" value="${prefs.maxPrice || ""}"
@@ -85,9 +85,13 @@ export function renderIndexFilters(host, names, weaponMap, onChange) {
         onChange?.(getIndexFilterPrefs(tiposVistos));
     };
 
-    host.addEventListener("change", (e) => {
-        if (e.target.closest("[data-rif]")) guardar();
-    });
+    host._rifGuardar = guardar;
+    if (!host.dataset.rifChangeBound) {
+        host.dataset.rifChangeBound = "1";
+        host.addEventListener("change", (e) => {
+            if (e.target.closest("[data-rif]")) host._rifGuardar?.();
+        });
+    }
     let debounce;
     host.querySelector('[data-rif="maxPrice"]')?.addEventListener("input", () => {
         clearTimeout(debounce);

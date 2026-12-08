@@ -45,16 +45,17 @@ export function showToast(message, options = {}) {
   const container = document.getElementById("toast-container");
   if (!container) return;
 
+  const opts = typeof options === "string" ? { type: options } : (options || {});
   const {
     action = null,
     tag = null,
     onClose = null,
     type = "info",
     html = false
-  } = options || {};
+  } = opts;
   const actionLabel = action?.label ?? action?.text;
   const actionClick = action?.onClick ?? action?.callback;
-  const duration = options?.duration ?? (actionLabel ? 8000 : 6000);
+  const duration = opts.duration ?? (actionLabel ? 8000 : 6000);
 
   if (tag && activeToasts.has(tag)) {
     const old = activeToasts.get(tag);
@@ -64,7 +65,7 @@ export function showToast(message, options = {}) {
 
   const toast = document.createElement("div");
   toast.className = `wf-toast ${type}`;
-  const icon = type === "error" ? "⚠️" : (type === "success" ? "✓" : "ℹ");
+  const icon = type === "error" || type === "warning" ? "⚠️" : (type === "success" ? "✓" : "ℹ");
   const closeLabel = TEXTS[state.currentLang]?.toastClose || TEXTS.en?.toastClose || "Close";
 
   toast.innerHTML = `
@@ -155,6 +156,7 @@ export function showToast(message, options = {}) {
 
 export function showCustomConfirm(message, onConfirm) {
   const modal = document.getElementById("orokin-confirm-modal");
+  const titleEl = document.getElementById("orokin-confirm-title");
   const msgEl = document.getElementById("orokin-confirm-msg");
   const confirmBtn = document.getElementById("orokin-btn-confirm");
   const cancelBtn = document.getElementById("orokin-btn-cancel");
@@ -162,6 +164,7 @@ export function showCustomConfirm(message, onConfirm) {
   if (!modal || !msgEl || !confirmBtn) return;
 
   const t = TEXTS[state.currentLang];
+  if (titleEl) titleEl.innerText = t.confirmTitle || "CONFIRMATION";
   msgEl.innerText = message;
   confirmBtn.innerText = t.btnConfirm || "CONFIRM";
   if (cancelBtn) cancelBtn.innerText = t.btnCancel || "CANCEL";

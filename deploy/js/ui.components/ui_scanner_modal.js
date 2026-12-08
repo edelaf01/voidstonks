@@ -320,7 +320,7 @@ export const ScannerModal = {
             set: (t.valWhySet || "").replace("{set}", best.value.set || "")
                 .replace("{premium}", String(Math.round(best.value.premium))),
             ducats: t.valWhyDuc || "",
-            sell: t.valWhySell || "",
+            sell: (t.valWhySell || "").replace("{plat}", num),
         }[best.value.route] || "";
         const tip = `${why}${best.clear ? "" : ` ${t.valWhyTight || ""}`}`.trim();
         return `<div class="best-badge value${best.clear ? "" : " tight"}" data-tooltip="${escapeHTML(tip)}">`
@@ -339,7 +339,7 @@ export const ScannerModal = {
         const sinLectura = !item.crafted && !item.ownedRead;
         const statusColor = item.crafted ? "#888" : (sinLectura ? "#e0932f" : "#00ff78");
         const statusText = item.crafted
-            ? "CRAFTED"
+            ? (t.lblCrafted || "CRAFTED")
             : (sinLectura ? (t.lblUnread || "?") : `${item.owned} ${t.lblSeen.toUpperCase()}`);
         const statusTitle = item.crafted
             ? (t.lblSeenTitle || "")
@@ -436,9 +436,12 @@ globalThis.copyScanResultsToClipboard = () => {
     if (filtered.length > 0) {
         const text = filtered.map((i) => chatLine(i.name, i.price || 0))
             .join(", ") + " - voidstonks";
-        navigator.clipboard.writeText(text).then(() => {
-            showToast(TEXTS[state.currentLang].rewardScanner.toastCopied || "Copied to clipboard");
-        });
+        ClipboardService.copy(text).then((via) => {
+            const t = TEXTS[state.currentLang].rewardScanner;
+            showToast(via === "queued"
+                ? (t.toastCopyQueued || "Copied to clipboard")
+                : (t.toastCopied || "Copied to clipboard"));
+        }).catch(console.warn);
     } else {
         showToast(state.currentLang === "es" ? "No hay ítems comerciables para copiar" : "No tradeable items to copy");
     }

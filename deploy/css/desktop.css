@@ -121,7 +121,7 @@ html[data-shell="desktop"] #ds-permisos {
 }
 
 @media (min-width: 900px) {
-  html[data-shell="desktop"]:has(body:is(.theme-relic, .theme-set, .theme-bounties) #inventory-container.open) {
+  html[data-shell="desktop"]:has(body:is(.theme-relic, .theme-set, .theme-bounties, .theme-ducat) #inventory-container.open) {
     --ds-inv: var(--ds-inv-ancho);
   }
 
@@ -487,7 +487,8 @@ html[data-shell="desktop"] #ds-permisos {
     display: none !important;
   }
 
-  html[data-shell="desktop"] body:not(:is(.theme-relic, .theme-set, .theme-bounties)) :is(#inventory-container, #best-missions-container),
+  html[data-shell="desktop"] body:not(:is(.theme-relic, .theme-set, .theme-bounties, .theme-ducat)) #inventory-container,
+  html[data-shell="desktop"] body:not(:is(.theme-relic, .theme-set, .theme-bounties)) #best-missions-container,
   html[data-shell="desktop"]:has(#ds-eelog.open) #best-missions-container #mission-toggle-btn {
     display: none !important;
   }
