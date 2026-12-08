@@ -35,9 +35,8 @@ export function rewardValue(item, deps = {}) {
   let premium = 0;
   let setGain = 0;
   if (completo) {
-    const partsApart = parts.reduce(
-      (s, p) => s + saleValue(Number(getPrice(p))) * (getRequiredCount(help.set, p) || 1), 0);
-    premium = Math.max(0, saleValue(getPrice(`${help.set} Set`)) - partsApart);
+    const partsApart = parts.reduce((s, p) => s + (Number(getPrice(p)) || 0) * (getRequiredCount(help.set, p) || 1), 0);
+    premium = Math.max(0, (Number(getPrice(`${help.set} Set`)) || 0) - partsApart);
     setGain = premium * closenessWeight(help.left + 1);
   }
 
