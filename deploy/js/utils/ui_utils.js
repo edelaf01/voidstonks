@@ -202,3 +202,10 @@ export function etiquetaProgresoSet(p) {
   if (p.sets > 0) return (t.setSets || "x{n} sets").replace("{n}", p.sets);
   return (t.setPiezas || "{a}/{b}").replace("{a}", p.tengo).replace("{b}", p.total);
 }
+
+export function getRelicStatus(relicName) {
+  const clean = typeof relicName === "string" ? relicName.replace(/\s+Relic$/i, "") : "";
+  const key = state.relicStatusDB?.[relicName] || state.relicStatusDB?.[clean] || "vaulted";
+  const t = TEXTS[state.currentLang] || TEXTS.en;
+  return { key, text: t[key] || t.vaulted || "VAULTED" };
+}

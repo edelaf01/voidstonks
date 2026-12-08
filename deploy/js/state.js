@@ -1,7 +1,7 @@
 import { rawState, get, set, subscribe } from "./store/state.store.js";
 import { exposeGlobals } from "./utils/global_registry.js";
 
-export const TABS = ["relic", "set", "riven", "lfg", "bounties", "vosfor", "ducat", "eelog", "orders"];
+export const TABS = ["relic", "set", "riven", "lfg", "bounties", "vosfor", "ducat", "orders"];
 
 const INV_TIERS = ["ALL", "LITH", "MESO", "NEO", "AXI", "REQUIEM"];
 const INV_GOALS = ["sets", "plat", "ducats", "ratio", "recent"];
@@ -154,7 +154,7 @@ export function loadAppState() {
   try {
     const data = JSON.parse(saved);
 
-    state.currentLang = data.lang || "es";
+    state.currentLang = data.lang || detectLang();
     if (TABS.includes(data.activeTab)) state.activeTab = data.activeTab;
     if (INV_TIERS.includes(data.invFilterTier)) state.invFilterTier = data.invFilterTier;
     if (INV_GOALS.includes(data.invGoal)) state.invGoal = data.invGoal;
@@ -189,6 +189,7 @@ export function loadAppState() {
     domValues.username = data.username || "";
     domValues.mr = data.mr || 0;
     domValues.lfgActivity = data.lfgActivity || "eidolon";
+    state.lfgActivity = domValues.lfgActivity;
   } catch (e) {
     console.warn("Error cargando save:", e);
   }

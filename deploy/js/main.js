@@ -66,6 +66,8 @@ const startLiveSession = () => cargaEscaner().then((m) => m.startLiveSession());
 const stopLiveSession = () => escanerVivo?.then((m) => m.stopLiveSession());
 const conRivens = (nombre) => (...args) => cargaRivens().then((m) => m[nombre](...args));
 
+let appLoaded = false;
+
 document.addEventListener("DOMContentLoaded", async () => {
   const urlParams = new URLSearchParams(globalThis.location.search);
   if (urlParams.get("clip")) {
@@ -73,6 +75,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
   const { domValues } = loadAppState();
+  appLoaded = true;
   hydrateDOM(domValues);
   updateProfitLabel();
   checkUpdates();
@@ -88,8 +91,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   initPiP();
   initVosforTab().catch(console.error);
 
-  const langSelect = document.getElementById("langSelect");
-  if (langSelect) langSelect.value = state.currentLang;
   changeLanguage();
   initTabRouting();
   switchTab(tabFromUrl() || state.activeTab || "relic");
@@ -167,7 +168,7 @@ function setupScannerDrawer() {
 }
 
 function handleClipboardAction(msg) {
-  globalThis.history.replaceAllState(
+  globalThis.history.replaceState(
     {},
     document.title,
     globalThis.location.pathname,
@@ -206,7 +207,7 @@ async function loadAsyncData() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) saveAppState();
+  if (document.hidden && appLoaded) saveAppState();
 });
 
 let activeScannerInstance = null;
