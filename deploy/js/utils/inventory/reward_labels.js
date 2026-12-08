@@ -73,7 +73,7 @@ export function panelesDeRecompensas(items, { anchoReferencia, mejor = null, mej
     if (duc) porque.push({ texto: t.tagBestDuc, tipo: "duc" });
     if (porque.length) bloques.push({ tipo: "chips", chips: porque });
 
-    if (it.crafted) bloques.push({ tipo: "estado", texto: "Crafted", tono: "apagado" });
+    if (it.crafted) bloques.push({ tipo: "estado", texto: t.lblCrafted || "Crafted", tono: "apagado" });
     else if (!it.ownedRead) bloques.push({ tipo: "estado", texto: t.lblUnread, tono: "naranja" });
     else bloques.push({ tipo: "estado", texto: `${it.owned} ${t.lblSeen}`, tono: "verde" });
 

@@ -2,8 +2,8 @@ import { loadVosforData, requestAllPacks, requestPackStats, bestBalancedPackRate
 import { filaArcano, esContextoArcanos } from "../utils/inventory/arcanos_disolucion.js";
 import { DEBUG_ACTIVO } from "../utils/debug_log.js";
 import { state, saveAppState } from "../state.js";
-import { applyRewardCommit, undoRewardCommit, pickManualReward, aplicaTradeo } from "../utils/inventory/reward_commit.js";
-import { esPantallaRecordada, huellaPantalla, memoriaPantalla } from "../utils/inventory/reward_ledger.js";
+import { applyRewardCommit, undoRewardCommit, aplicaTradeo } from "../utils/inventory/reward_commit.js";
+import { pendingManualAdds, ultimaEleccion } from "./reward_sync.js";
 import { showToast } from "../ui.components/ui_components.js";
 import { TEXTS, DROP_CHANCES } from "../config.js";
 import { warmupPrices } from "../services/inventory/inventory.service.js";
@@ -61,7 +61,7 @@ globalThis.toggleScannerDebug = () => {
   const dbgPanel = document.getElementById("live-debug-snapshot");
   if (dbgPanel) dbgPanel.style.display = DEBUG_MODE ? "block" : "none";
 
-  showToast(DEBUG_MODE ? "Debug mode ON" : "Debug mode OFF");
+  showToast(DEBUG_MODE ? (sh().toastDebugOn || "Debug mode ON") : (sh().toastDebugOff || "Debug mode OFF"));
 };
 
 const sh = () => TEXTS[state.currentLang]?.scannerHUD || {};
@@ -518,48 +518,6 @@ globalThis.showTrackConfirm = (relicName) => {
   });
 };
 
-//TODO no pip at the moment drop it off maybe
-globalThis.syncRewardFromGame = (itemName, owned) => {
-    if (!itemName || typeof owned !== "number" || owned <= 0) return false;
-    if (state.primeInventory[itemName] === owned) return true;
-    state.primeInventory[itemName] = owned;
-    saveAppState();
-    globalThis.inventarioCambiado?.();
-    return true;
-};
-
-const pendingManualAdds = [];
-const ultimaEleccion = memoriaPantalla(() => localStorage, "vs_reward_ultima_eleccion");
-
-globalThis.selectRewardToInventory = (itemName) => {
-  const modal = globalThis.ScannerModal;
-  const willSyncInClose = state.autoSyncRewards && modal && modal.currentResults && !modal.isHistoric;
-
-  const recordada = modal?.selectedItem == null && esPantallaRecordada(modal?.currentResults, ultimaEleccion.lee())
-    ? ultimaEleccion.lee().item : null;
-  const { inventario, pendientes, cambio } = pickManualReward(
-    state.primeInventory, pendingManualAdds, modal?.selectedItem ?? recordada, itemName, !willSyncInClose);
-  if (!cambio) return;
-  state.primeInventory = inventario;
-  pendingManualAdds.length = 0;
-  pendingManualAdds.push(...pendientes);
-  if (modal?.currentResults?.length) ultimaEleccion.guarda({ huella: huellaPantalla(modal.currentResults), item: itemName, t: Date.now() });
-
-  if (modal) modal.selectedItem = itemName;
-  globalThis.selectedScanItem = itemName;
-
-  const t = TEXTS[state.currentLang].rewardScanner;
-  const msg = t.rewardSelectedConfirmation
-    ? t.rewardSelectedConfirmation.replace("{item}", itemName)
-    : `Seleccionado: ${itemName}`;
-  showToast(msg);
-
-  if (!willSyncInClose) {
-    saveAppState();
-    globalThis.inventarioCambiado?.();
-  }
-};
-
 function commitMissionCompleteRewards(items, gastada = null) {
   ultimaEleccion.guarda(null);
   avisa("recompensas-confirmadas", { items, gastada });
@@ -621,7 +579,7 @@ function avisaConDeshacer(texto, tag, deshacer) {
   });
 }
 
-exposeGlobals({ commitMissionCompleteRewards, gastaReliquiaAbierta, toggleDebugRecorder, exportDebugRecorder }, "scanner/live_scanner.js");
+exposeGlobals({ commitMissionCompleteRewards, gastaReliquiaAbierta, toggleDebugRecorder, exportDebugRecorder, refreshDebugRecorderLabels: pintaGrabadora }, "scanner/live_scanner.js");
 
 globalThis.saveLiveInventory = () => {
   const sh = TEXTS[state.currentLang].scannerHUD;
