@@ -33,7 +33,7 @@ export function bibliotecasSteam({ home = os.homedir(), leer = fs.readFileSync, 
 export function rutaEELog({ env = process.env, plataforma = process.platform, stat = fs.statSync, ...deps } = {}) {
   if (env.VOIDSTONKS_EELOG) return env.VOIDSTONKS_EELOG;
   const cands = plataforma === "win32"
-    ? [path.join(env.LOCALAPPDATA || "", "Warframe", "EE.log")]
+    ? [path.join(env.LOCALAPPDATA || path.join(deps.home || os.homedir(), "AppData", "Local"), "Warframe", "EE.log")]
     : bibliotecasSteam(deps).map((lib) => path.join(lib, ...DENTRO_DEL_PREFIJO));
   let mejor = "", cuando = -1;
   for (const c of cands) {
@@ -79,9 +79,22 @@ export function creaLectorEELog({ cola = 0, buscaRuta = rutaEELog, stat = fs.sta
     get ruta() { return ruta; },
     tick() {
       const eventos = [];
-      if (!ruta) ruta = buscaRuta();
+      const previa = ruta;
       let info = null;
-      try { if (ruta) info = stat(ruta); } catch { info = null; }
+      if (ruta) {
+        try { info = stat(ruta); } catch { info = null; }
+      }
+      if (!info) {
+        const nueva = buscaRuta();
+        if (nueva !== ruta) {
+          ruta = nueva;
+          s = new Seguidor();
+          if (ruta) {
+            try { info = stat(ruta); } catch { info = null; }
+          }
+        }
+      }
+      if (ruta !== previa) eventos.push(["ruta", ruta]);
       if (!info) {
         if (!falta) { eventos.push(["falta", ruta]); falta = true; }
         s = new Seguidor(0);
