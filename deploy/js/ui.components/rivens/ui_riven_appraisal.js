@@ -132,28 +132,28 @@ export function buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, 
   let warningHtml = "";
   if (appraisal.comboName) {
     const title = isEs
-      ? `SINERGIA ELEMENTAL (${appraisal.comboName})`
-      : `ELEMENTAL SYNERGY (${appraisal.comboName})`;
+      ? `Sinergia elemental (${appraisal.comboName})`
+      : `Elemental synergy (${appraisal.comboName})`;
     const desc = isEs
-      ? `La combinación de elementos aumenta el valor comercial al liberar espacio de modulación.`
-      : `The element combination increases market value by freeing up mod space.`;
+      ? `Esta combinación de elementos sube el precio porque libera un slot de mod.`
+      : `This element combo raises the price because it frees up a mod slot.`;
     warningHtml = `<details class="gsc-flag green"><summary>${title}</summary><div>${desc}</div></details>`;
   } else if (desirabilityMultiplier < 0.5) {
     const _sinNeg = !stats.some(s => s.value < 0);
     warningHtml = _sinNeg
       ? `<div class="gsc-flag-line amber">${isEs ? "Sin negativa: stats más débiles (no godroll)" : "No negative: weaker stats (not a godroll)"}</div>`
-      : `<div class="gsc-flag-line red">${isEs ? "Penalización fuerte: stats poco buscados" : "Heavy Penalty: Unpopular Stats"}</div>`;
+      : `<div class="gsc-flag-line red">${isEs ? "Penalización fuerte: stats poco buscados" : "Heavy penalty: unpopular stats"}</div>`;
   } else if (desirabilityMultiplier > 0.8) {
-    warningHtml = `<div class="gsc-flag-line green">${isEs ? "Coincide con Stats Meta" : "Meta Stats Match"}</div>`;
+    warningHtml = `<div class="gsc-flag-line green">${isEs ? "Coincide con stats meta" : "Matches meta stats"}</div>`;
   }
 
   if (priceCalculated >= 8000) {
     const riskTitle = isEs
-      ? "RIESGO DE PLATINO ILÍCITO / FRAUDULENTO"
-      : "ILLEGAL / BOGUS PLATINUM RISK";
+      ? "Riesgo de platino ilícito o fraudulento"
+      : "Risk of dirty or fraudulent platinum";
     const riskDesc = isEs
-      ? "Las transacciones de Rivens que superan los 8.000 de platino conllevan un riesgo extremo in-game. Ventas récord tan elevadas a menudo reflejan traspasos fraudulentos o lavado de platino. El comercio en este rango se realiza bajo tu propio riesgo debido a la alta probabilidad de recibir Platinum 'sucio/falso' que resulte en suspensión de cuenta."
-      : "Riven trades exceeding 8,000 platinum carry extreme in-game risks. Record prices in this range often reflect fraudulent transfers or platinum laundering. Trading in this high tier is done strictly at your own risk due to a high likelihood of receiving 'fake/dirty' platinum leading to account suspension.";
+      ? "Los trades de rivens por encima de 8.000 de platino tienen mucho riesgo en el juego. Precios tan altos suelen ser traspasos fraudulentos o blanqueo de platino. Si haces tratos en este rango, es bajo tu propia responsabilidad: es muy probable recibir platino sucio o falso y acabar con la cuenta suspendida."
+      : "Riven trades over 8,000 platinum are very risky in-game. Prices this high often come from fraudulent transfers or platinum laundering. Trade in this range at your own risk: there is a high chance of getting dirty or fake platinum, which can get your account suspended.";
     warningHtml += `<details class="gsc-flag red"><summary>${riskTitle}</summary><div>${riskDesc}</div></details>`;
   }
   return warningHtml;
@@ -195,7 +195,7 @@ export function buildAppraisalCardHTML({ tier, tierColor, priceCalculated, minPr
     <div class="gsc-chips">
       <span class="gsc-chip" data-stat-score data-tooltip="${isEs ? "¿Son estos los stats que los compradores buscan en esta arma? S = combo muy buscado · F = stats que nadie quiere. Solo mira QUÉ stats son, no sus números." : "Are these the stats buyers want on this weapon? S = highly wanted combo · F = stats nobody wants. Only looks at WHICH stats, not their numbers."}" style="cursor: help;">${isEs ? "Stats buscados" : "Wanted stats"}: ${pendiente} <span class="gsc-info">i</span></span>
       <span class="gsc-chip" data-roll-score data-tooltip="${isEs ? "¿Cómo de altos salieron los números dentro de lo posible para cada stat? S = casi perfectos · F = por los mínimos. No mira si los stats son buenos, solo cuánto rolaron." : "How high did the numbers land within what's possible for each stat? S = near perfect · F = rock bottom. Ignores whether the stats are good, only how well they rolled."}" style="cursor: help;">${isEs ? "Nivel del roll" : "Roll strength"}: ${pendiente} <span class="gsc-info">i</span></span>
-      <span class="gsc-chip" data-tooltip="${isEs ? "Cuánto se negocia esta arma: 0 = casi nadie, 100 = de las más buscadas. Indica interés, no garantiza venta ni precio." : "How much this weapon is traded: 0 = hardly anyone, 100 = among the most sought. It shows interest; it does not guarantee a sale or a price."}" style="cursor: help;">${isEs ? "Demanda" : "Demand"}: <b>${demanda == null ? (isEs ? "sin datos" : "no data") : `${demanda}/100`}</b> <span class="gsc-info">i</span></span>
+      <span class="gsc-chip" data-tooltip="${isEs ? "Cuánto se negocia esta arma: 0 = casi nadie, 100 = de las más buscadas. Indica interés, no garantiza venta ni precio." : "How much this weapon is traded: 0 = hardly anyone, 100 = one of the most wanted. It shows interest; it doesn't guarantee a sale or a price."}" style="cursor: help;">${isEs ? "Demanda" : "Demand"}: <b>${demanda == null ? (isEs ? "sin datos" : "no data") : `${demanda}/100`}</b> <span class="gsc-info">i</span></span>
       <span class="gsc-chip" data-tooltip="${isEs ? "Lo que se paga de verdad por un riven cualquiera de esta arma: la mediana de las ventas reales del juego, sin timos ni gangas. Es el punto de partida antes de valorar tus stats." : "What people actually pay for any riven of this weapon: the median of real in-game sales, excluding scams and fire sales. The starting point before your stats are valued."}" style="cursor: help;">${isEs ? "Precio típico" : "Typical price"}: <b>${precioTipico == null ? (isEs ? "sin datos" : "no data") : `${precioTipico}${PLAT}`}</b> <span class="gsc-info">i</span></span>
       <span class="gsc-chip" data-market-line style="display:none;"></span>
       <span class="gsc-chip" data-comp-line style="display:none;"></span>
@@ -279,7 +279,7 @@ export function buildStatsTable(stats, weaponData, buffCount, hasNeg, isEs, { me
   leyenda.className = "tas-leyenda";
   let leyendaHtml = `<span>${isEs ? "Barra: derecha = mejor para ti" : "Bar: right = better for you"}</span>`;
   if (hayEstimadaGenerica) {
-    leyendaHtml += `<span>${isEs ? "~ Calidad estimada por tipo de arma, sin datos propios" : "~ Quality estimated from weapon type, no own data"}</span>`;
+    leyendaHtml += `<span>${isEs ? "~ Calidad estimada por tipo de arma, sin datos propios" : "~ Quality estimated from weapon type, no data for this weapon"}</span>`;
   }
   if (hayFusionado) {
     leyendaHtml += `<span>${isEs ? "Fusionado: calidad y tramos provisionales" : "Spliced: quality and roll bands are provisional"}</span>`;
@@ -458,7 +458,7 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
             if (_cEl) {
               _cEl.style.display = "inline-flex"; _cEl.style.color = "#4ade80"; _cEl.style.cursor = "pointer";
               _cEl.title = isEs
-                ? `Ahora mismo hay ${anchor.n} rivens a la venta con este mismo combo de stats. Los más baratos piden ~${anchor.price} platino (lo habitual es ${anchor.median} platino). Tu tasación se ajusta a estos precios reales del mercado. Toca para ver los listados.`
+                ? `Ahora mismo hay ${anchor.n} rivens a la venta con este mismo combo de stats. Los más baratos piden ~${anchor.price} platino (lo habitual es ${anchor.median} platino). Tu tasación se ajusta a estos precios reales del mercado. Toca para ver los anuncios.`
                 : `Right now there are ${anchor.n} rivens for sale with this exact stat combo. The cheapest ask ~${anchor.price} platinum (typical ask is ${anchor.median} platinum). Your appraisal is adjusted to these real market prices. Tap to see the listings.`;
               _cEl.innerHTML = `${isEs ? "En venta ahora" : "On sale now"}: <b>${isEs ? "desde" : "from"} ~${anchor.price}${PLAT}</b> <span style="opacity:.6;">(${anchor.n} ${isEs ? "iguales" : "same"}) ${isEs ? "· toca para ver" : "· tap to view"}</span>`;
               onTap(_cEl, () => {
