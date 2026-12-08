@@ -8,8 +8,9 @@ import {
 } from "../../utils/rivens/riven_cycling.js";
 
 // same NEG OK list as the scanner HUD, or the card and the cycling target disagree
-export const NEG_INOFENSIVOS = ["Zoom", "Recoil", "Ammo Maximum", "Status Duration", "Magazine Capacity",
-    "Finisher Damage", "Impact", "Puncture"];
+export const NEG_INOFENSIVOS = ["Zoom", "Recoil", "Impact Damage", "Puncture Damage",
+    "Ammo Maximum", "Magazine Capacity", "Reload Speed", "Projectile Speed", "Slash Damage",
+    "Finisher Damage", "Heavy Attack Efficiency"];
 
 // unknown cycles count as already cycled: most are past the tenth where price is fixed
 const CICLOS_SI_NO_SE_SABE = 9;
@@ -231,7 +232,7 @@ export function objetivoDelArma(meta, tipo, { best, mid, pesos }) {
     const typeIdx = tipoDeArma(tipo);
     const m = meta || {};
     const queridos = new Set([...best, ...mid, ...(m.pos || []), ...(m.midPos || [])].map((s) => claveStat(s, typeIdx)));
-    const negOk = [...(m.neg || []), ...NEG_INOFENSIVOS].filter((s) => !queridos.has(claveStat(s, typeIdx)));
+    const negOk = [...(m.neg || []), ...(m.neg_tier?.buff || []), ...NEG_INOFENSIVOS].filter((s) => !queridos.has(claveStat(s, typeIdx)));
     return { buscados: best, negOk, pesos };
 }
 

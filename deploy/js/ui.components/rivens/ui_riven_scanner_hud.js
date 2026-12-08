@@ -286,7 +286,7 @@ export const RivenScannerHUD = {
             const brick = (Array.isArray(meta.pos) && meta.pos.some(match)) || (Array.isArray(meta.midPos) && meta.midPos.some(match));
             if (brick) return { label: "BRICK", color: "#ff4d4d" };
             const harmless = (Array.isArray(meta.neg) && meta.neg.some(match))
-                || NEG_INOFENSIVOS.some(t => nl.includes(t.toLowerCase()));
+                || NEG_INOFENSIVOS.some(match);
             if (harmless) return { label: "NEG OK", color: "#00d18f" };
             return { label: "NEG", color: "#ff8c00" };
         }

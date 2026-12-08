@@ -14,8 +14,8 @@ import {
 } from "./ui_riven_curiosidades.js";
 import { damageMeta } from "../../utils/damage_types.js";
 import { RIVEN_STATS, TEXTS, WORKER_URL, WFM_RIVENS_HASTA, canBeNegative } from "../../config.js";
-import { getRivenTooltip, getRivenMetricName, fechaWfmRivens } from "../../utils/rivens/riven_tooltips.js";
-import { renderMetaStats, refreshCurrentRivenMetaStats, nivelesDeStats } from "./ui_riven_meta_stats.js";
+import { getRivenTooltip, getRivenMetricName, fechaWfmRivens, notaWfmRivens } from "../../utils/rivens/riven_tooltips.js";
+import { renderMetaStats, refreshCurrentRivenMetaStats, nivelesDeStats, etiquetaNivelStat } from "./ui_riven_meta_stats.js";
 import {
   buildAppraisalWarningsHtml,
   buildAppraisalCardHTML,
@@ -2869,7 +2869,9 @@ export function updateSortHelpTooltip() {
     }
   };
 
-  const tip = tooltips[sortBy] ? (isEs ? tooltips[sortBy].es : tooltips[sortBy].en) : "";
+  const base = tooltips[sortBy] ? (isEs ? tooltips[sortBy].es : tooltips[sortBy].en) : "";
+  const wfmSort = sortBy === "price-wfm" || sortBy === "potential-web" || sortBy === "arbitrage";
+  const tip = base + (base && WFM_RIVENS_HASTA && wfmSort ? notaWfmRivens(isEs) : "");
   helpIcon.setAttribute("data-tooltip", tip);
 }
 
@@ -3646,7 +3648,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${bestPos.length > 0 ? bestPos.map(s => `
                     <span style="background: rgba(0, 255, 120, 0.15); border: 1px solid rgba(0, 255, 120, 0.45); color: #00ff78; text-shadow: 0 0 6px rgba(0, 255, 120, 0.5); box-shadow: 0 0 8px rgba(0, 255, 120, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: bold;">
-                      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${isEs ? "MEJOR" : "BEST"}</span>+ ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${etiquetaNivelStat("best", isEs)}</span>+ ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("") : `<span style="font-size: 0.75rem; color: var(--label-color);">N/A</span>`}
                 </div>
@@ -3662,7 +3664,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${midPos.map(s => `
                     <span style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.18); color: #eab308; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: 500;">
-                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">${isEs ? "MEDIO" : "MID"}</span>+ ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">${etiquetaNivelStat("mid", isEs)}</span>+ ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("")}
                 </div>
@@ -3700,7 +3702,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${bestNeg.length > 0 ? bestNeg.map(s => `
                     <span style="background: rgba(0, 229, 255, 0.15); border: 1px solid rgba(0, 229, 255, 0.45); color: #00e5ff; text-shadow: 0 0 6px rgba(0, 229, 255, 0.5); box-shadow: 0 0 8px rgba(0, 229, 255, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: bold;">
-                      <span style="font-size: 9px; background: #00e5ff; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${isEs ? "MEJOR" : "BEST"}</span>- ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: #00e5ff; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${etiquetaNivelStat("best", isEs)}</span>- ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("") : `<span style="font-size: 0.75rem; color: var(--label-color);">N/A</span>`}
                 </div>
@@ -3716,7 +3718,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${midNeg.map(s => `
                     <span style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.18); color: #eab308; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: 500;">
-                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">${isEs ? "MEDIO" : "MID"}</span>- ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">${etiquetaNivelStat("mid", isEs)}</span>- ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("")}
                 </div>
