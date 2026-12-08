@@ -3,7 +3,7 @@ import { TEXTS } from "../../config.js";
 import { escapeHTML, showToast } from "../ui_components.js";
 import { getIndexFilterPrefs, saveIndexFilterPrefs } from "../../services/rivens/riven_index.service.js";
 import {
-    INDEX_FILTER_DEFAULTS, observedTypes, whyIndexEmpty,
+    INDEX_FILTER_DEFAULTS, WEAPON_TYPE_LABELS_ES, observedTypes, whyIndexEmpty,
 } from "../../utils/rivens/riven_index_filter.js";
 
 const T = {
@@ -63,7 +63,7 @@ export function renderIndexFilters(host, names, weaponMap, onChange) {
 
     host.innerHTML = `
       <select data-rif="type" class="wf-input riven-index-filter" aria-label="${escapeHTML(t.anyType)}">
-        ${optionsHtml([["", t.anyType], ...tiposVistos.map((x) => [x, x])], prefs.type)}
+        ${optionsHtml([["", t.anyType], ...tiposVistos.map((x) => [x, state.currentLang === "es" ? (WEAPON_TYPE_LABELS_ES[x] || x) : x])], prefs.type)}
       </select>
       <input type="number" data-rif="maxPrice" class="wf-input riven-index-filter riven-index-price"
              min="0" step="10" inputmode="numeric" value="${prefs.maxPrice || ""}"

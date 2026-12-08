@@ -4,7 +4,7 @@ import { WFM_RIVENS_HASTA } from "../../config.js";
 
 export const RIVEN_TOOLTIPS = {
   trend: {
-    es: "Popularidad de la arma en el mercado, de 0 a 100. Alto = mucha gente la trata; bajo = arma olvidada, puede costar colocarla.",
+    es: "Popularidad del arma en el mercado, de 0 a 100. Alto = mucha gente la trata; bajo = arma olvidada, puede costar colocarla.",
     en: "Popularity of this weapon in the market, 0 to 100. High = widely traded; low = forgotten weapon, may be hard to sell."
   },
   unrolled: {
@@ -24,8 +24,8 @@ export const RIVEN_TOOLTIPS = {
     en: "Average of what sellers ASK on Warframe.Market. It is not what gets paid: asking prices run an order of magnitude above the real sales Digital Extremes publishes. Use it to size up the competition, never to set your price."
   },
   potentialReal: {
-    es: "Puntuación para comparar armas, no un precio: 1 = rerollearla no gana nada. Sube con lo que se paga de más por un riven ya rerolleado, con lo que varían las ventas, con el techo pagado por un godroll y con la popularidad. Solo usa ventas reales de Digital Extremes.",
-    en: "A score to compare weapons, not a price: 1 = rerolling gains nothing. It rises with the extra paid for a rerolled riven, how much sales vary, the top price paid for a godroll and popularity. Uses real Digital Extremes sales only."
+    es: "Puntuación para comparar armas, no un precio. La escala parte de 1 y combina el margen que se paga de más por un riven ya rerolleado, lo que varían las ventas, el techo pagado por un godroll y la popularidad del arma. Solo usa ventas reales de Digital Extremes.",
+    en: "A score to compare weapons, not a price. The scale starts at 1 and combines the extra paid for a rerolled riven, how much sales vary, the top price paid for a godroll and the weapon's popularity. Uses real Digital Extremes sales only."
   },
   potentialWeb: {
     es: "La misma puntuación con lo que PIDEN en Warframe.Market: parte de cuántas veces el precio sin rerollear piden de media y pesa más cuantas más ofertas y popularidad tenga. Sale muy por encima de la real porque nadie paga el escaparate: dice hasta dónde aspira la gente, no lo que vas a cobrar.",

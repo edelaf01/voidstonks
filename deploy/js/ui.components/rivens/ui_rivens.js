@@ -1962,6 +1962,7 @@ export function selectRivenWeapon(name) {
 export function openRivenMarket() {
   const inputVal = document.getElementById("rivenWeaponInput")?.value.trim();
   if (!inputVal) return showToast(TEXTS[state.currentLang]?.errNoWeapon || "Pick a weapon first.");
+  if (!state.weaponMap?.[inputVal]) return showToast(TEXTS[state.currentLang]?.errNoWeapon || "Pick a weapon first.");
 
   let url = `https://warframe.market/auctions/search?type=riven&weapon_url_name=${getRivenSlug(inputVal)}&polarity=any&sort_by=price_asc`;
 
@@ -2876,7 +2877,7 @@ export function updateIndexTranslations() {
   const isEs = state.currentLang === "es";
 
   const title = document.getElementById("lbl-index-title");
-  if (title) title.innerText = isEs ? "TENDENCIAS GLOBALES DE RIVEN" : "RIVEN MARKET INDEX";
+  if (title) title.innerText = isEs ? "ÍNDICE DEL MERCADO DE RIVENS" : "RIVEN MARKET INDEX";
 
   const searchInput = document.getElementById("indexSearchInput");
   if (searchInput) searchInput.placeholder = isEs ? "Buscar arma..." : "Search weapon...";
@@ -3180,6 +3181,13 @@ export async function initRivenMarketIndex() {
   }
 }
 
+export function refreshRivenMarketIndex() {
+  if (state.rivenIndexData && !isIndexLoading) {
+    state.rivenIndexData = null;
+    initRivenMarketIndex();
+  }
+}
+
 export function filterRivenIndex(resetPagination = true) {
   if (resetPagination) {
     indexRenderLimit = 30;
@@ -3269,8 +3277,8 @@ export function filterRivenIndex(resetPagination = true) {
     let scoreB = 0;
 
     if (sortBy === "popularity") {
-      scoreA = dataA.popularity_pct ?? dataA.liquidity_score ?? 0;
-      scoreB = dataB.popularity_pct ?? dataB.liquidity_score ?? 0;
+      scoreA = dataA.popularity_pct || 0;
+      scoreB = dataB.popularity_pct || 0;
     } else if (sortBy === "price-official") {
       scoreA = getUnrolledMedian(dataA);
       scoreB = getUnrolledMedian(dataB);
@@ -3295,8 +3303,8 @@ export function filterRivenIndex(resetPagination = true) {
       const volMultiplierA = realVolumeA >= 3 ? 1.0 : (realVolumeA > 0 ? 0.4 : 0.05);
       const volMultiplierB = realVolumeB >= 3 ? 1.0 : (realVolumeB > 0 ? 0.4 : 0.05);
 
-      scoreA = calculateRealPotential(dataA) * (dataA.popularity_pct ?? dataA.liquidity_score ?? 0.1) * volMultiplierA;
-      scoreB = calculateRealPotential(dataB) * (dataB.popularity_pct ?? dataB.liquidity_score ?? 0.1) * volMultiplierB;
+      scoreA = calculateRealPotential(dataA) * (dataA.popularity_pct || 0) * volMultiplierA;
+      scoreB = calculateRealPotential(dataB) * (dataB.popularity_pct || 0) * volMultiplierB;
     }
 
     if ((scoreA > 0) !== (scoreB > 0)) return scoreA > 0 ? -1 : 1;
@@ -3436,20 +3444,8 @@ export function renderRivenIndexList(items, countHtml = "") {
               </div>`;
     }).join("");
 
-    let resolvedPop = val.popularity_pct || val.liquidity_score;
-    if (!resolvedPop) {
-      const activeMeta = getMetaStats(activeRenderingName, state.weaponMap[activeRenderingName]?.t);
-      if (activeMeta && (activeMeta.popularity_pct || activeMeta.liquidity_score)) {
-        resolvedPop = activeMeta.popularity_pct || activeMeta.liquidity_score;
-      }
-    }
-    if (!resolvedPop) {
-      const baseMeta = getMetaStats(name, state.weaponMap[name]?.t);
-      if (baseMeta && (baseMeta.popularity_pct || baseMeta.liquidity_score)) {
-        resolvedPop = baseMeta.popularity_pct || baseMeta.liquidity_score;
-      }
-    }
-    const popVal = resolvedPop != null ? `${Math.round(resolvedPop)}/100` : (isEs ? "sin datos" : "no data");
+    const resolvedPop = val.popularity_pct || 0;
+    const popVal = resolvedPop > 0 ? `${Math.round(resolvedPop)}/100` : (isEs ? "sin datos" : "no data");
 
     const wfmAvgVal = val.wfm_avg_price || val.wfm_avg || 0;
     const hasWfm = wfmAvgVal > 0;
@@ -3650,7 +3646,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${bestPos.length > 0 ? bestPos.map(s => `
                     <span style="background: rgba(0, 255, 120, 0.15); border: 1px solid rgba(0, 255, 120, 0.45); color: #00ff78; text-shadow: 0 0 6px rgba(0, 255, 120, 0.5); box-shadow: 0 0 8px rgba(0, 255, 120, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: bold;">
-                      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">BEST</span>+ ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${isEs ? "MEJOR" : "BEST"}</span>+ ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("") : `<span style="font-size: 0.75rem; color: var(--label-color);">N/A</span>`}
                 </div>
@@ -3666,7 +3662,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${midPos.map(s => `
                     <span style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.18); color: #eab308; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: 500;">
-                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">MID</span>+ ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">${isEs ? "MEDIO" : "MID"}</span>+ ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("")}
                 </div>
@@ -3704,7 +3700,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${bestNeg.length > 0 ? bestNeg.map(s => `
                     <span style="background: rgba(0, 229, 255, 0.15); border: 1px solid rgba(0, 229, 255, 0.45); color: #00e5ff; text-shadow: 0 0 6px rgba(0, 229, 255, 0.5); box-shadow: 0 0 8px rgba(0, 229, 255, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: bold;">
-                      <span style="font-size: 9px; background: #00e5ff; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">BEST</span>- ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: #00e5ff; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${isEs ? "MEJOR" : "BEST"}</span>- ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("") : `<span style="font-size: 0.75rem; color: var(--label-color);">N/A</span>`}
                 </div>
@@ -3720,7 +3716,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${midNeg.map(s => `
                     <span style="background: rgba(234, 179, 8, 0.08); border: 1px solid rgba(234, 179, 8, 0.18); color: #eab308; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: 500;">
-                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">MID</span>- ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: rgba(234, 179, 8, 0.18); color: #eab308; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 700; text-transform: uppercase;">${isEs ? "MEDIO" : "MID"}</span>- ${escapeHTML(getLocalizedStatName(s))}
                     </span>
                   `).join("")}
                 </div>
@@ -3779,12 +3775,12 @@ export function renderRivenIndexList(items, countHtml = "") {
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                   <span class="index-card-price-span" data-tooltip="${unrolledTooltip}" style="cursor: help; display: inline-flex; align-items: center; gap: 4px;">
-                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Base/Unrolled:" : "Base/Unrolled:"}</span>
+                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Sin ciclar:" : "Base/Unrolled:"}</span>
                     <span class="price-value-small" style="${unrolledPriceColor} font-weight: bold;">${unrolledPriceText}</span>
                   </span>
                   <span style="color: rgba(255,255,255,0.08); font-size: 10px;">|</span>
                   <span class="index-card-price-span" data-tooltip="${rerolledTooltip}" style="cursor: help; display: inline-flex; align-items: center; gap: 4px;">
-                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Rerolled:" : "Rerolled:"}</span>
+                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Rerolleado:" : "Rerolled:"}</span>
                     <span class="price-value-small" style="${rerolledPriceColor} font-weight: bold;">${rerolledPriceText}</span>
                   </span>
                   <span style="color: rgba(255,255,255,0.08); font-size: 10px;">|</span>
@@ -3886,6 +3882,7 @@ Object.assign(globalThis, {
   renderCuriosidades,
   renderCuriosidadesArma,
   initRivenMarketIndex,
+  refreshRivenMarketIndex,
   filterRivenIndex,
   toggleRivenIndexDetails,
   updateIndexTranslations,
