@@ -82,14 +82,18 @@ export function rotuloConfianza(confianza, n, fecha, isEs) {
   return base + sim + dat;
 }
 
+export function notaWfmRivens(isEs) {
+  const fecha = fechaWfmRivens(isEs);
+  if (!fecha) return "";
+  return isEs
+    ? ` Datos del ${fecha}: desde entonces no se consultan las subastas de Warframe.Market.`
+    : ` Data from ${fecha}: Warframe.Market auctions are no longer queried since then.`;
+}
+
 export function getRivenTooltip(key, isEs) {
   const t = RIVEN_TOOLTIPS[key];
   if (!t) return "";
-  const fecha = DATOS_WFM.has(key) ? fechaWfmRivens(isEs) : "";
-  const nota = !fecha ? ""
-    : isEs ? ` Datos del ${fecha}: desde entonces no se consultan las subastas de Warframe.Market.`
-    : ` Data from ${fecha}: Warframe.Market auctions are no longer queried since then.`;
-  return (isEs ? t.es : t.en) + nota;
+  return (isEs ? t.es : t.en) + (DATOS_WFM.has(key) ? notaWfmRivens(isEs) : "");
 }
 
 const RIVEN_METRIC_NAMES = {

@@ -18,7 +18,7 @@ const T = {
         emptyPlain: "Nada encaja con estos filtros",
         emptyPlainHint: "Quítalos con «Quitar filtros» y prueba de uno en uno.",
         priceHelp: "Sobre el precio que se PAGA de verdad (ventas cerradas), no el que se pide en WFM.",
-        dataHelp: "El índice lista todas las armas para poder buscarlas, y las que aún no tienen mercado salen a cero.",
+        dataHelp: "El índice lista todas las armas para poder buscarlas; las que aún no tienen mercado salen como N/A o sin datos.",
     },
     en: {
         anyType: "Any weapon",
@@ -31,7 +31,7 @@ const T = {
         emptyPlain: "Nothing matches these filters",
         emptyPlainHint: "Use «Clear filters» and add them back one at a time.",
         priceHelp: "Against the price actually PAID (closed sales), not the one asked on WFM.",
-        dataHelp: "The index lists every weapon so you can search it; those without market data yet show as zero.",
+        dataHelp: "The index lists every weapon so you can search it; those without market data yet show as N/A or no data.",
     },
 };
 
@@ -85,9 +85,13 @@ export function renderIndexFilters(host, names, weaponMap, onChange) {
         onChange?.(getIndexFilterPrefs(tiposVistos));
     };
 
-    host.addEventListener("change", (e) => {
-        if (e.target.closest("[data-rif]")) guardar();
-    });
+    host._rifGuardar = guardar;
+    if (!host.dataset.rifChangeBound) {
+        host.dataset.rifChangeBound = "1";
+        host.addEventListener("change", (e) => {
+            if (e.target.closest("[data-rif]")) host._rifGuardar?.();
+        });
+    }
     let debounce;
     host.querySelector('[data-rif="maxPrice"]')?.addEventListener("input", () => {
         clearTimeout(debounce);

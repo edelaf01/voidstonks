@@ -24,14 +24,30 @@ export function _curioVisible(e) {
   return e.tipo.startsWith("global_") || (e.fuente === "de" && Number.isFinite(e.pct));
 }
 
+function _curioBaseDedup(lista) {
+  const vistos = new Set();
+  const out = [];
+  for (let i = 0; i < lista.length; i++) {
+    const e = lista[i];
+    const norm = e.arma ? { ...e, arma: extractFamilyName(String(e.arma)) } : e;
+    const key = norm.arma ? `${norm.tipo}|${norm.arma.toLowerCase()}` : `${norm.tipo}#${i}`;
+    if (vistos.has(key)) continue;
+    vistos.add(key);
+    out.push(norm);
+  }
+  return out;
+}
+
 export function _curioEventosDe(weaponName) {
   if (!_curioCache || !Array.isArray(_curioCache.eventos)) return [];
   const nl = String(weaponName || "").toLowerCase();
   const fam = extractFamilyName(String(weaponName || "")).toLowerCase();
-  return _curioCache.eventos.filter(e => {
+  return _curioBaseDedup(_curioCache.eventos.filter(e => {
+    if (!_curioVisible(e)) return false;
     const a = String(e.arma || "").toLowerCase();
-    return (a === nl || a === fam) && _curioVisible(e);
-  });
+    const ef = extractFamilyName(String(e.arma || "")).toLowerCase();
+    return a === nl || a === fam || ef === fam;
+  }));
 }
 
 function _curioNombre(bruto) {
@@ -118,8 +134,8 @@ function _curioNota(isEs) {
 
 function _curioLista() {
   if (!_curioCache) return [];
-  const g = (_curioCache.globales || []).filter(_curioVisible);
-  const ev = (_curioCache.eventos || []).filter(_curioVisible);
+  const g = _curioBaseDedup((_curioCache.globales || []).filter(_curioVisible));
+  const ev = _curioBaseDedup((_curioCache.eventos || []).filter(_curioVisible));
   const out = [];
   for (let i = 0; i < Math.max(g.length, ev.length); i++) {
     if (i < g.length) out.push(g[i]);
