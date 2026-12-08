@@ -11,8 +11,10 @@ import {
   getSetName,
   getRequiredCount,
   calculateTotalFullSets,
+  getRelicStatus,
   DEFAULT_WEAPON_SVG,
 } from "../../utils/ui_utils.js";
+import { isTouchPointer } from "../../utils/tap.js";
 import {
   generateDotsHtml,
 } from "../ui_tooltips.js";
@@ -360,7 +362,7 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
       </div>
       <div class="actions-col-wrapper">
         <a href="https://warframe.market/items/${getSlug(itemName)}" target="_blank" class="market-btn-mini" title="Warframe Market">
-          MARKET
+          ${escapeHTML(TEXTS[state.currentLang]?.inventory?.marketPriceBtn || "MARKET PRICE")}
         </a>
         <button class="mini-action-btn" data-action="modify-prime-part" data-part="${escapeHTML(itemName)}" data-amount="1">
           +1
@@ -399,8 +401,7 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
         }
 
         const tier = info.tier || info.relic.split(" ")[0];
-        const stKey = state.relicStatusDB[info.relic] || "vaulted";
-        const stTxt = TEXTS[state.currentLang][stKey];
+        const { key: stKey, text: stTxt } = getRelicStatus(info.relic);
 
         let tooltipAttr = `data-tooltip-relic="${info.relic}"`;
 
@@ -435,11 +436,7 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
           state.selectedRelic = info.relic;
           document.getElementById("relicInput").value = info.relic;
 
-          const refSelect = document.getElementById("refinement");
-          if (refSelect) {
-            if (rc === "rare" || rc === "uncommon") refSelect.value = "Rad";
-            else refSelect.value = "Intact";
-          }
+          globalThis.setRefinement?.(rc === "rare" || rc === "uncommon" ? "Rad" : "Intact");
 
           globalThis.navegarA({ tab: "relic", ctx: info.relic });
         };
@@ -523,12 +520,12 @@ setTimeout(() => {
     trackerContainer.addEventListener("dragleave", (e) => {
       if (trackerContainer.contains(e.relatedTarget)) return;
       trackerContainer.classList.remove("drag-hover");
-      setHint("dropHint");
+      setHint(isTouchPointer() ? "dropHintTouch" : "dropHint");
     });
     trackerContainer.addEventListener("drop", (e) => {
       e.preventDefault();
       trackerContainer.classList.remove("drag-hover");
-      setHint("dropHint");
+      setHint(isTouchPointer() ? "dropHintTouch" : "dropHint");
       const itemName = e.dataTransfer.getData("text/plain");
       if (itemName) trackSetFromPart(itemName);
     });

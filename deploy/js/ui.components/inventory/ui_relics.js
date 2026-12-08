@@ -8,11 +8,11 @@ import {
   getItemIcon,
   getSetName,
   getRequiredCount,
+  getRelicStatus,
 } from "../../utils/ui_utils.js";
 import {
   generateDotsHtml,
   generateSetProgressTooltip,
-  getRelicDropTooltip,
 } from "../ui_tooltips.js";
 // same specifier (?v=1.1) as ui.js/main.js: another one loads a second module instance
 import { updateRecommendedMissions } from "../farms/ui_fissures.js?v=1.1";
@@ -159,7 +159,6 @@ export function manualRelicUpdate() {
     if (state.selectedRelic && state.relicsDatabase[state.selectedRelic]) {
       container.classList.remove("hidden");
       syncCtxHash("relic", state.selectedRelic);
-      renderRelicStatusBadge(state.selectedRelic);
       renderRelicInvCounter();
       const items = [...state.relicsDatabase[state.selectedRelic]].sort(
         (a, b) => b.chance - a.chance
@@ -202,21 +201,6 @@ export function renderRelicInvCounter() {
   }
 }
 
-function renderRelicStatusBadge(relicName) {
-  const statusBadge = document.getElementById("relic-status-badge");
-  if (!statusBadge) return;
-  const status = state.relicStatusDB[relicName] || "vaulted";
-  const t = TEXTS[state.currentLang];
-  statusBadge.className = `badge ${status}`;
-  statusBadge.style.display = "inline-block";
-  if (status === "active" || status === "aya") {
-    statusBadge.innerText = status === "aya" ? "AYA (RESURGENCE)" : (t.active || "ACTIVE");
-    statusBadge.dataset.tooltipHtml = getRelicDropTooltip(relicName);
-  } else {
-    statusBadge.innerText = t.vaulted || "VAULTED";
-    statusBadge.dataset.tooltip = t.vaulted;
-  }
-}
 const LONG_PRESS_MS = 400;
 const MOVE_CANCEL_PX = 10;
 
@@ -250,7 +234,7 @@ function initLongPressDrag(listDiv) {
     timer = null;
     row?.classList.remove("is-lifted");
     tracker()?.classList.remove("drag-hover");
-    if (dragging) hint("dropHint");
+    if (dragging) hint(isTouchPointer() ? "dropHintTouch" : "dropHint");
     dragging = false;
     row = null;
     itemName = "";
@@ -283,7 +267,7 @@ function initLongPressDrag(listDiv) {
     e.preventDefault();
     const over = overTracker(t);
     tracker()?.classList.toggle("drag-hover", over);
-    hint(over ? "dropActive" : "dropHint");
+    hint(over ? "dropActive" : (isTouchPointer() ? "dropHintTouch" : "dropHint"));
   }, { passive: false });
 
   listDiv.addEventListener("touchend", (e) => {
@@ -454,7 +438,7 @@ export function renderRelicsForPartInline(partName, container) {
   const relics = state.itemsDatabase[partName] || [];
   container.innerHTML = "";
   if (relics.length === 0) {
-    container.innerHTML = `<div class="vaulted-msg">Vaulted</div>`;
+    container.innerHTML = `<div class="vaulted-msg">${escapeHTML(TEXTS[state.currentLang]?.vaulted || "VAULTED")}</div>`;
     return;
   }
   const grid = document.createElement("div");
@@ -470,12 +454,10 @@ export function renderRelicsForPartInline(partName, container) {
 
       const relicEraImg = `<span class="relic-era-icon ${tier}" style="flex-shrink:0; transform:scale(1.3); margin: 4px;"></span>`;
 
-      const vaultStatus = state.relicStatusDB ? state.relicStatusDB[info.relic] : null;
-      const t = TEXTS[state.currentLang];
-      const isVaulted = vaultStatus === "vaulted";
-      const statusClass = isVaulted ? "vaulted" : "active";
-      const statusText = isVaulted ? (t.vaulted || "VAULTED") : (t.active || "ACTIVE");
-      const vaultHtml = `<span class="status-badge ${statusClass}" style="font-size:0.65em; padding:2px 6px; border-radius:4px;">${statusText}</span>`;
+      const t = TEXTS[state.currentLang] || TEXTS.en;
+      const status = getRelicStatus(info.relic);
+      const vaultHtml = `<span class="status-badge ${status.key}" style="font-size:0.65em; padding:2px 6px; border-radius:4px;">${escapeHTML(status.text)}</span>`;
+      const dropLabel = (t.rarityDrop || "{r} Drop").replace("{r}", t[rc] || rc);
       btn.style.height = "auto";
       btn.style.minHeight = "min-content";
 
@@ -493,7 +475,7 @@ export function renderRelicsForPartInline(partName, container) {
           ${vaultHtml}
         </div>
         <div style="margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.1); width:100%; text-align:center;">
-          <span style="font-size:0.7em; font-weight:bold; opacity:0.6; text-transform:uppercase;">${rc} Drop</span>
+          <span style="font-size:0.7em; font-weight:bold; opacity:0.6; text-transform:uppercase;">${escapeHTML(dropLabel)}</span>
         </div>
       `;
       btn.onclick = (e) => {

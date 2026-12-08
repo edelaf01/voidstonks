@@ -65,6 +65,7 @@ export function renderDucanatorView(list, opts = {}) {
   let fundableDucats = 0;
   let fundableParts = 0;
   let keepPlat = 0;
+  let keepParts = 0;
   const fundRows = [];
   const keepRows = [];
   const setRows = [];
@@ -82,6 +83,7 @@ export function renderDucanatorView(list, opts = {}) {
         fundableParts += r.sobran;
       } else {
         keepPlat += r.plat * r.qty;
+        keepParts += r.qty;
       }
     }
     const effTxt = r.eff === Infinity ? "∞" : r.eff.toFixed(1);
@@ -94,13 +96,13 @@ export function renderDucanatorView(list, opts = {}) {
       ? `<img src="${icon}" class="duc-img item-icon-small" loading="lazy" onerror="this.style.visibility='hidden'">`
       : `<span class="duc-img duc-img-empty"></span>`;
     const visibles = shouldFund && !paraSet ? r.sobran : r.qty;
-    const qtyHtml = visibles > 1 ? `<span class="duc-qty">×${visibles}</span>` : "";
+    const qtyHtml = visibles !== 1 ? `<span class="duc-qty${visibles === 0 ? " is-zero" : ""}">×${visibles}</span>` : "";
     const guardaHtml = r.guardas > 0 && shouldFund
       ? `<span class="duc-keep-note">${escapeHTML((dt.keepsForSet || "keeps {n} for the set").replace("{n}", r.guardas))}</span>`
       : "";
 
     const html = `
-      <div class="duc-row${shouldFund ? " is-fund" : ""}">
+      <div class="duc-row${shouldFund ? " is-fund" : ""}${r.qty === 0 ? " is-zero" : ""}">
         <div class="duc-name-col">
           <span class="duc-img-wrap">${iconHtml}${qtyHtml}</span>
           <div class="duc-name-text">
@@ -150,7 +152,7 @@ export function renderDucanatorView(list, opts = {}) {
         </div>
         <div class="duc-stat duc-stat-plat">
           <span class="duc-stat-val">${keepPlat.toLocaleString()}<span class="plat-icon-inline"></span></span>
-          <span class="duc-stat-label">${escapeHTML(dt.keepSection || "Better to sell")} · ${keepRows.length}</span>
+          <span class="duc-stat-label">${escapeHTML(dt.keepSection || "Better to sell")} · ${keepParts}</span>
         </div>
       </div>
       ${rows.length === 0

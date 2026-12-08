@@ -94,7 +94,8 @@ function statsHtml(w, t) {
 
 function categoryLabel(w, t) {
   const cat = t.lichWeapons.categories[w.category] || w.category || "";
-  const sub = w.type && w.type !== w.category ? ` · ${w.type}` : "";
+  const rawSub = w.type && w.type !== w.category ? (t.lichWeapons.types?.[w.type] || w.type) : "";
+  const sub = rawSub && rawSub !== cat ? ` · ${rawSub}` : "";
   return `${cat}${sub}`;
 }
 
