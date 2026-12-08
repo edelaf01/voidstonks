@@ -14,7 +14,7 @@ const CURIO_TIPOS = {
   subida_venta: { es: "Se revaloriza", en: "Gaining value", clase: "curio-t-sube" },
   bajada_venta: { es: "Pierde valor", en: "Losing value", clase: "curio-t-baja" },
   volatil: { es: "Precios dispersos", en: "Scattered prices", clase: "curio-t-humo" },
-  global_weekly: { es: "Tabla de DE", en: "DE weekly", clase: "curio-t-global" },
+  global_weekly: { es: "Tabla semanal de DE", en: "DE weekly", clase: "curio-t-global" },
   global_prima: { es: "Dato del mercado", en: "Market fact", clase: "curio-t-global" },
   global_cara: { es: "La más cara", en: "Top price", clase: "curio-t-global" },
 };
@@ -133,7 +133,7 @@ function _curioWeekly(e, isEs) {
   const d = e.dias_tras_weekly;
   if (d == null || d > 2) return "";
   const txt = d === 0
-    ? (isEs ? "el día del weekly" : "on weekly day")
+    ? (isEs ? "el día de la tabla semanal" : "on weekly day")
     : (isEs ? `${d}d tras el weekly` : `${d}d after weekly`);
   return `<span class="curio-weekly">${txt}</span>`;
 }
