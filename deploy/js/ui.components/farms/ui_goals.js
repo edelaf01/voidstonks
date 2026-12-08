@@ -1,4 +1,5 @@
 import { state } from "../../state.js";
+import { TEXTS } from "../../config.js";
 import { GOALS_TEXTS } from "../../assets/goals_texts.js";
 import { FARM_ROUTES_TEXTS } from "../../assets/farm_routes_texts.js";
 import {
@@ -31,6 +32,7 @@ let eventsWired = false;
 const langKey = () => (state.currentLang === "es" ? "es" : "en");
 const texts = () => GOALS_TEXTS[langKey()];
 const routeTexts = () => FARM_ROUTES_TEXTS[langKey()];
+const modeName = (raw) => TEXTS[state.currentLang]?.modes?.[String(raw || "").toLowerCase()] || raw;
 
 export function primeSetsList() {
   return Object.keys(state.setsDatabase || {})
@@ -263,7 +265,7 @@ function relicBtnHtml(r) {
 
 function formatSourceLine(s, t, ft) {
   const details = [];
-  if (s.mission) details.push(s.mission);
+  if (s.mission) details.push(modeName(s.mission));
   if (s.rotation && s.rotation !== "default") details.push(`${ft.rot} ${s.rotation}`);
   const pct = formatPct(s.chance);
   if (pct) details.push(pct);
@@ -277,7 +279,7 @@ function formatOpenLine(r, t) {
   if (r.fissure) {
     const parts = [
       t.eraActive.replace("{era}", r.era),
-      r.fissure.type,
+      modeName(r.fissure.type),
       r.fissure.node,
       r.fissure.eta,
     ].filter(Boolean);
@@ -307,7 +309,7 @@ function relicRowHtml(setName, partName, r, t, ft) {
   let actionHtml = "";
   if (r.status === "ready" && r.fissure) {
     const f = r.fissure;
-    const where = [f.type, f.node, f.eta].filter(Boolean).join(" · ");
+    const where = [modeName(f.type), f.node, f.eta].filter(Boolean).join(" · ");
     actionHtml = `<span class="fr-where gl-fissure-now">${escapeHTML(where)}</span>`;
   } else if (r.status === "owned") {
     actionHtml = `<span class="fr-where fr-dim">${escapeHTML(t.noEraFissure.replace("{era}", r.era))}</span>`;

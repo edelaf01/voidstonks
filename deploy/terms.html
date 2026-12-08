@@ -63,7 +63,7 @@
       <p>These terms and the Service itself may change or be discontinued at any time without notice. Continued use after changes means you accept them.</p>
 
       <h2>7. Contact</h2>
-      <p>Questions about these terms? See the <a href="contact.html">Contact</a> page.</p>
+      <p>There is currently no public contact channel for questions about these terms.</p>
     </section>
 
     <section data-lang="es">
@@ -90,23 +90,11 @@
       <p>Estos términos y el propio Servicio pueden cambiar o discontinuarse en cualquier momento sin previo aviso. El uso continuado tras los cambios implica que los aceptas.</p>
 
       <h2>7. Contacto</h2>
-      <p>¿Dudas sobre estos términos? Consulta la página de <a href="contact.html">Contacto</a>.</p>
+      <p>Ahora mismo no hay ningún canal de contacto público para dudas sobre estos términos.</p>
     </section>
   </div>
 
-  <script>
-    (function () {
-      var lang = "en";
-      try { var s = JSON.parse(localStorage.getItem("voidStonks_save") || "{}"); if (s.lang === "es" || s.lang === "en") lang = s.lang; } catch (e) {}
-      function apply(l) {
-        lang = l; document.documentElement.lang = l;
-        document.querySelectorAll("[data-lang]").forEach(function (x) { x.classList.toggle("show", x.getAttribute("data-lang") === l); });
-        document.querySelectorAll("[data-set-lang]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-set-lang") === l); });
-      }
-      document.querySelectorAll("[data-set-lang]").forEach(function (b) { b.addEventListener("click", function () { apply(b.getAttribute("data-set-lang")); }); });
-      apply(lang);
-    })();
-  </script>
+  <script src="js/static_lang.js"></script>
 </body>
 
 </html>

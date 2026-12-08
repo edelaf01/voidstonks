@@ -105,20 +105,32 @@ function cargaX11() {
     return f.XFetchName(d, w, nombre) ? texto(nombre[0]) === TITULO_WARFRAME : false;
   };
 
-  const hijosDeRaiz = (d) => {
+  const hijosDe = (d, w) => {
     const r = [0], p = [0], hijos = [null], n = [0];
-    if (!f.XQueryTree(d, f.XDefaultRootWindow(d), r, p, hijos, n) || !hijos[0]) return [];
+    if (!f.XQueryTree(d, w, r, p, hijos, n) || !hijos[0]) return [];
     const lista = n[0] ? koffi.decode(hijos[0], "unsigned long", n[0]) : [];
     f.XFree(hijos[0]);
     return lista;
   };
+  function* ventanas(d, root, maxProfundidad = 3) {
+    let nivel = hijosDe(d, root);
+    for (let p = 1; p <= maxProfundidad && nivel.length; p++) {
+      for (const w of nivel) yield w;
+      if (p === maxProfundidad) break;
+      const siguiente = [];
+      for (const w of nivel) {
+        for (const h of hijosDe(d, w)) siguiente.push(h);
+      }
+      nivel = siguiente;
+    }
+  }
   let vista = 0;
 
   return {
     ventanaDelJuego() {
       return conDisplay((d) => {
         const root = f.XDefaultRootWindow(d);
-        for (const w of hijosDeRaiz(d)) {
+        for (const w of ventanas(d, root)) {
           if (!esWarframe(d, w)) continue;
           const a = {};
           if (!f.XGetWindowAttributes(d, w, a) || a.map_state !== 2) continue;
@@ -135,7 +147,8 @@ function cargaX11() {
         if (vista && esWarframe(d, vista) && f.XGetWindowAttributes(d, vista, a) && a.map_state === 2) return "visible";
         vista = 0;
         let hay = false;
-        for (const w of hijosDeRaiz(d)) {
+        const root = f.XDefaultRootWindow(d);
+        for (const w of ventanas(d, root)) {
           if (!esWarframe(d, w)) continue;
           hay = true;
           const b = {};
@@ -151,10 +164,10 @@ function cargaX11() {
       const w = ventanaDeAsa(asa);
       const buf = Buffer.alloc(Math.max(8, rects.length * 8));
       rects.forEach((r, i) => {
-        buf.writeInt16LE(Math.max(-32768, Math.min(32767, r.x)), i * 8);
-        buf.writeInt16LE(Math.max(-32768, Math.min(32767, r.y)), i * 8 + 2);
-        buf.writeUInt16LE(Math.max(0, Math.min(65535, r.width)), i * 8 + 4);
-        buf.writeUInt16LE(Math.max(0, Math.min(65535, r.height)), i * 8 + 6);
+        buf.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(r.x))), i * 8);
+        buf.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(r.y))), i * 8 + 2);
+        buf.writeUInt16LE(Math.max(0, Math.min(65535, Math.round(r.width))), i * 8 + 4);
+        buf.writeUInt16LE(Math.max(0, Math.min(65535, Math.round(r.height))), i * 8 + 6);
       });
       return conDisplay((d) => {
         const SHAPE_INPUT = 2, SHAPE_SET = 0, UNSORTED = 0;

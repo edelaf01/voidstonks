@@ -34,6 +34,7 @@ export function creaCredenciales({
   borraFichero = (r) => rm(r, { force: true })
 }) {
   const borra = () => borraFichero(ruta).catch(() => {});
+  let secuencia = 0;
   return {
     disponible: () => cifrado.disponible(),
     async lee() {
@@ -44,8 +45,14 @@ export function creaCredenciales({
       } catch {
         return null;
       }
+      let texto;
       try {
-        const d = JSON.parse(cifrado.descifra(bruto));
+        texto = cifrado.descifra(bruto);
+      } catch {
+        return null;
+      }
+      try {
+        const d = JSON.parse(texto);
         if (validas(d)) return { email: d.email, password: d.password, platform: d.platform, nombre: d.nombre };
       } catch { }
       await borra();
@@ -54,10 +61,15 @@ export function creaCredenciales({
     async guarda({ email, password, platform, nombre = null }) {
       const d = { email, password, platform, nombre: typeof nombre === "string" ? nombre.slice(0, 64) : null };
       if (!cifrado.disponible() || !validas(d)) return false;
-      const temporal = `${ruta}.tmp`;
-      await borraFichero(temporal).catch(() => {});
-      await escribeFichero(temporal, cifrado.cifra(JSON.stringify(d)), { mode: 0o600 });
-      await renombra(temporal, ruta);
+      const cifrados = cifrado.cifra(JSON.stringify(d));
+      const temporal = `${ruta}.${process.pid}.${++secuencia}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+      try {
+        await escribeFichero(temporal, cifrados, { mode: 0o600 });
+        await renombra(temporal, ruta);
+      } catch (err) {
+        await borraFichero(temporal).catch(() => {});
+        throw err;
+      }
       return true;
     },
     borra

@@ -30,6 +30,8 @@ import {
   addAlarmRule,
   removeAlarmRule,
   restoreAlarmRule,
+  notificationState,
+  requestNotifyPermission,
   ARBY_TIER_ORDER,
 } from "../../services/farms/alerts.service.js";
 import { escapeHTML, showToast } from "../ui_components.js";
@@ -111,6 +113,31 @@ function updateFissurePanelTexts() {
   }
 }
 
+function renderFissureAlarmToggles(t) {
+  const prefs = getAlarmPrefs();
+  const notif = notificationState();
+  let browserRow;
+  if (notif === "granted") {
+    browserRow = `<span class="alarm-notif-status ok">✓ ${escapeHTML(t.farmAlarms.browserOn)}</span>`;
+  } else if (notif === "denied") {
+    browserRow = `<span class="alarm-notif-status bad">${escapeHTML(t.farmAlarms.browserBlocked)}</span>`;
+  } else if (notif === "unsupported") {
+    browserRow = `<span class="alarm-notif-status bad">${escapeHTML(t.farmAlarms.browserUnsupported)}</span>`;
+  } else {
+    browserRow = `<button type="button" class="dashed-btn alarm-notif-btn" id="fissure-alarm-notif-btn">${escapeHTML(t.farmAlarms.browserBtn)}</button>`;
+  }
+  return `
+      <label class="lfg-checkbox-wrapper">
+          <input type="checkbox" id="fissure-alarm-enable" ${prefs.enabled ? "checked" : ""}>
+          <span class="lfg-label">${escapeHTML(t.farmAlarms.enable)}</span>
+      </label>
+      <label class="lfg-checkbox-wrapper">
+          <input type="checkbox" id="fissure-alarm-sound" ${prefs.sound ? "checked" : ""}>
+          <span class="lfg-label">${escapeHTML(t.farmAlarms.sound)}</span>
+      </label>
+      ${browserRow}`;
+}
+
 function renderFissureFiltersPanel(prefs) {
   const t = TEXTS[state.currentLang];
   const observed = getObservedMissionTypes();
@@ -156,6 +183,7 @@ function renderFissureFiltersPanel(prefs) {
         </div>
         <div class="fissure-filters-section fissure-alarm-section">
             <span class="fissure-filters-title">🔔 ${escapeHTML(t.fissureAlarms.title)}</span>
+            <div class="alarm-toggles" id="fissure-alarm-toggles">${renderFissureAlarmToggles(t)}</div>
             <div class="alarm-builder">
                 <select id="fissure-alarm-tier" class="alarm-select" aria-label="${escapeHTML(t.fissureAlarms.tier)}">
                     <option value="any">${escapeHTML(t.fissureAlarms.anyTier)}</option>
@@ -169,7 +197,7 @@ function renderFissureFiltersPanel(prefs) {
                 </select>
                 <select id="fissure-alarm-planet" class="alarm-select" aria-label="${escapeHTML(t.fissureAlarms.planet)}">
                     <option value="any">${escapeHTML(t.fissureAlarms.anyPlanet)}</option>
-                    ${FISSURE_PLANETS.map((p) => `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`).join("")}
+                    ${FISSURE_PLANETS.map((p) => `<option value="${escapeHTML(p)}">${escapeHTML(t.planets?.[p] || p)}</option>`).join("")}
                 </select>
                 <select id="fissure-alarm-source" class="alarm-select" aria-label="${escapeHTML(t.fissureAlarms.source)}">
                     <option value="any">${escapeHTML(t.fissureAlarms.srcAny)}</option>
@@ -223,7 +251,7 @@ function renderFissureAlarmRules(t) {
       parts = [
         (r.tier || "any") === "any" ? t.fissureAlarms.anyTier : r.tier,
         (r.type || "any") === "any" ? t.fissureAlarms.anyType : (t.modes[r.type.toLowerCase()] || r.type),
-        (r.planet || "any") === "any" ? t.fissureAlarms.anyPlanet : r.planet,
+        (r.planet || "any") === "any" ? t.fissureAlarms.anyPlanet : (t.planets?.[r.planet] || r.planet),
       ];
       const source = r.source || "any";
       if (source !== "any") parts.push(source === "railjack" ? t.fissureAlarms.srcRailjack : t.fissureAlarms.srcNormal);
@@ -382,6 +410,15 @@ function buildFissurePanelShell(missionDiv) {
     filtersPanel.addEventListener("click", (e) => {
       const tt = TEXTS[state.currentLang];
       const rulesBox = document.getElementById("fissure-alarm-rules");
+      const refreshToggles = () => {
+        const togglesBox = document.getElementById("fissure-alarm-toggles");
+        if (togglesBox) togglesBox.innerHTML = renderFissureAlarmToggles(TEXTS[state.currentLang]);
+      };
+
+      if (e.target.id === "fissure-alarm-notif-btn") {
+        requestNotifyPermission().then(refreshToggles);
+        return;
+      }
 
       if (e.target.id === "fissure-alarm-add") {
         const added = addAlarmRule({
@@ -404,6 +441,7 @@ function buildFissurePanelShell(missionDiv) {
         }
         startFissureAlarmWatcher();
         if (rulesBox) rulesBox.innerHTML = renderFissureAlarmRules(tt);
+        refreshToggles();
         return;
       }
 
@@ -425,6 +463,7 @@ function buildFissurePanelShell(missionDiv) {
         }
         startArbitrationAlarmWatcher();
         if (rulesBox) rulesBox.innerHTML = renderFissureAlarmRules(tt);
+        refreshToggles();
         return;
       }
 
@@ -477,6 +516,22 @@ function buildFissurePanelShell(missionDiv) {
     });
     filtersPanel.addEventListener("change", (e) => {
       if (!e.target.matches("input[type=checkbox]")) return;
+      if (e.target.id === "fissure-alarm-enable") {
+        const prefs = getAlarmPrefs();
+        prefs.enabled = e.target.checked;
+        saveAlarmPrefs(prefs);
+        if (prefs.enabled) {
+          startFissureAlarmWatcher();
+          startArbitrationAlarmWatcher();
+        }
+        return;
+      }
+      if (e.target.id === "fissure-alarm-sound") {
+        const prefs = getAlarmPrefs();
+        prefs.sound = e.target.checked;
+        saveAlarmPrefs(prefs);
+        return;
+      }
       if (e.target.id === "fissure-pref-railjack") {
         const rjSection = document.getElementById("fissure-rj-types-section");
         if (rjSection) rjSection.style.display = e.target.checked ? "" : "none";

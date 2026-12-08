@@ -106,7 +106,7 @@ const GUIDE_SECTION = {
   relic: "relic", set: "set", riven: "riven",
   bounties: "farms", lfg: "farms",
   vosfor: "vosfor", ducat: "ducat",
-  orders: "context", eelog: "context",
+  orders: "context",
 };
 
 export function updateGuideLink(tab, lang) {

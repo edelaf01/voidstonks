@@ -230,11 +230,13 @@ document.addEventListener("vs:tab", (e) => {
 globalThis.addEventListener?.("popstate", syncShareBtn);
 globalThis.addEventListener?.("hashchange", syncShareBtn);
 
-state.subscribe("currentLang", () => {
+export function refreshDeeplinkTexts() {
   aplicarTextosCompartir();
   if (chip && !chip.classList.contains("hidden") && pila.length) {
     chip.textContent = textos().back.replace("{tab}", etiqueta(pila[pila.length - 1].tab));
   }
-});
+}
+
+state.subscribe("currentLang", refreshDeeplinkTexts);
 
 exposeGlobals({ navegarA }, "utils/deeplinks.js");

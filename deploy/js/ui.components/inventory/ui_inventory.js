@@ -10,6 +10,7 @@ import { inventorySignature } from "../../utils/inventory/inventory_signature.js
 import { goalMetaHtml, renderInvGoalChips, relicRuns, compareByGoalSets } from "./ui_inventory_goals.js";
 import { calculateRelicValue } from "../../services/inventory/relics.service.js";
 import { carcasaActiva } from "../../utils/shell.js";
+import { getRelicStatus } from "../../utils/ui_utils.js";
 import {
   renderPrimeInventory,
   modifyPrimePart,
@@ -33,6 +34,9 @@ export function inventarioCambiado() {
   renderRelicInvCounter();
   renderInventory();
   renderPrimeInventory();
+  if (state.activeTab === "ducat") globalThis.renderDucanatorTab?.();
+  if (state.currentActiveSet) globalThis.renderSetTracker?.();
+  if (state.activeTab === "set") globalThis.searchSet?.();
   globalThis.scheduleFarmRoutesRefresh?.();
   globalThis.scheduleGoalsRefresh?.();
 }
@@ -82,7 +86,8 @@ export async function renderInventory() {
 
   const goal = state.invGoal || "sets";
   const newHash = inventorySignature(state.inventory) + state.invSearchVal + state.invFilterTier
-    + goal + state.invOnlyActive + state.currentLang + JSON.stringify(state.primeInventory);
+    + goal + state.invOnlyActive + state.currentLang + (state.refinement || "") + (state.squadSize || 4)
+    + JSON.stringify(state.primeInventory);
   if (newHash === lastInventoryHash && list.children.length > 0) {
     return;
   }
@@ -98,7 +103,7 @@ export async function renderInventory() {
     return;
   }
 
-  list.innerHTML = `<div style="padding:40px; text-align:center; color:#00E5FF; font-weight:bold; letter-spacing:1px; animation: pulse 1s infinite alternate;">LOADING INVENTORY...</div>`;
+  list.innerHTML = `<div style="padding:40px; text-align:center; color:#00E5FF; font-weight:bold; letter-spacing:1px; animation: pulse 1s infinite alternate;">${escapeHTML(TEXTS[state.currentLang]?.inventory?.loading || "LOADING INVENTORY...")}</div>`;
 
   globalThis.relicRenderId = (globalThis.relicRenderId || 0) + 1;
   const currentRenderId = globalThis.relicRenderId;
@@ -155,9 +160,9 @@ export async function renderInventory() {
         if (!valA) return 1;
         if (!valB) return -1;
 
-        if (goal === "plat") return valB.intact - valA.intact;
+        if (goal === "plat") return valB.plat - valA.plat;
         if (goal === "ducats") return valB.ducats - valA.ducats;
-        if (goal === "ratio") return ducatRatio(valB.ducats, valB.intact) - ducatRatio(valA.ducats, valA.intact);
+        if (goal === "ratio") return ducatRatio(valB.ducats, valB.plat) - ducatRatio(valA.ducats, valA.plat);
         return 0;
       });
     }
@@ -167,7 +172,7 @@ export async function renderInventory() {
     filtered.forEach((item) => {
       const itemName = typeof item === "string" ? item : (typeof item?.name === "string" ? item.name : "");
       const count = Math.max(1, Number.parseInt(item?.count, 10) || 1);
-      const isVaulted = state.relicStatusDB[itemName] === "vaulted";
+      const status = getRelicStatus(itemName);
       const safeId = itemName.replaceAll(/[^a-zA-Z0-9]/g, "");
 
       const row = document.createElement("div");
@@ -178,7 +183,7 @@ export async function renderInventory() {
             <div class="inv-name-group" data-action="select-relic-from-inv" data-relic="${escapeHTML(itemName)}">
                 <div class="inv-name">${escapeHTML(itemName)}</div>
                 <div class="inv-meta">
-                   <span class="relic-status-tag ${isVaulted ? "vaulted" : "active"}">${isVaulted ? (TEXTS[state.currentLang].vaulted || "VAULTED") : (TEXTS[state.currentLang].active || "ACTIVE")}</span>
+                   <span class="relic-status-tag ${status.key}">${escapeHTML(status.text)}</span>
                    <span id="duc-${safeId}" class="ducat-tag">... <span class="ducat-icon-inline"></span></span>
                    <span id="ratio-${safeId}" class="ratio-tag" title="${escapeHTML((TEXTS[state.currentLang].ducanator || {}).effTitle || "Ducados por platino")}">...</span>
                 </div>
@@ -225,12 +230,12 @@ async function triggerPriceFetch(relicList) {
     const safeId = rName.replaceAll(/[^a-zA-Z0-9]/g, "");
     const priceEl = document.getElementById(`price-${safeId}`);
     if (!priceEl) return;
-    priceEl.innerHTML = `${stats.intact}<span class="plat-icon-inline"></span>`;
+    priceEl.innerHTML = `${stats.plat}<span class="plat-icon-inline"></span>`;
     priceEl.classList.remove("price-loading");
     const ducEl = document.getElementById(`duc-${safeId}`);
     const ratioEl = document.getElementById(`ratio-${safeId}`);
     if (ducEl) ducEl.innerHTML = `${stats.ducats} <span class="ducat-icon-inline"></span>`;
-    if (ratioEl) ratioEl.innerHTML = formatDucatRatio(stats.ducats, stats.intact);
+    if (ratioEl) ratioEl.innerHTML = formatDucatRatio(stats.ducats, stats.plat);
   });
 }
 
@@ -332,6 +337,8 @@ export function updateInventoryPanelLabels() {
   };
   label(".export-btn .btn-text", t.btnExport);
   label(".import-btn .btn-text", t.btnImport);
+  label('.inv-tier-btn[data-tier="ALL"]', t.tierAll);
+  label('.inv-tier-btn[data-tier="REQUIEM"]', t.tierReq);
 
   const title = (sel, text) => {
     const el = document.querySelector(sel);

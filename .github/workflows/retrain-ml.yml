@@ -69,6 +69,7 @@ jobs:
         run: |
           git config user.email "actions@github.com"
           git config user.name "ML Retrain Bot"
+          git checkout -- deploy/assets/ml/price_bands.json
           git add deploy/assets/ml/ \
                   scripts-actu/ML-rivenvaluation/metrics_history.json
           if git diff --staged --quiet; then

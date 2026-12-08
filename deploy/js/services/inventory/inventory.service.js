@@ -14,6 +14,13 @@ export function getTendenciasAge() {
     return edadMs(tendenciasActualizadas);
 }
 
+function registraTendencias(doc) {
+    if (doc?.updated && doc.updated !== tendenciasActualizadas) {
+        tendenciasActualizadas = doc.updated;
+        globalThis.refreshDataFreshness?.();
+    }
+}
+
 function collectInventorySlugs() {
     const itemsToCheck = new Set();
     const getSetName = (fullName) => {
@@ -87,6 +94,7 @@ export function tendenciaDeSets(dias, ahora = Date.now()) {
 
 export async function ventaUrgente() {
     const doc = await fetchTendencias();
+    registraTendencias(doc);
     const mapa = doc?.t;
     if (!mapa) return [];
     const hoy = Date.now();
@@ -106,6 +114,7 @@ export async function ventaUrgente() {
 
 export async function cicloVault(ahora = Date.now()) {
     const doc = await fetchTendencias();
+    registraTendencias(doc);
     const mapa = doc?.t;
     if (!mapa) return [];
     const hoy = new Date(ahora).toISOString().slice(0, 10);
@@ -156,7 +165,7 @@ export async function finVarzia(ahora = Date.now()) {
 export async function momentoSets(ahora = Date.now()) {
     const [doc, { historial, eventos }] = await Promise.all([fetchTendencias(), cargaMomentoDatos(), cargaVaultEstimado()]);
     const mapa = doc?.t;
-    if (doc?.updated) tendenciasActualizadas = doc.updated;
+    registraTendencias(doc);
     if (!mapa || !eventos) return [];
     const filas = [];
     for (const [nombre, parts] of Object.entries(state.setsDatabase || {})) {

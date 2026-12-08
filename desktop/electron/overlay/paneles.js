@@ -88,12 +88,14 @@ export function zonasEnPixeles(rects, escala = 1) {
     }));
 }
 
-export function coloca(paneles, anchos, { ancho, alto }, mismoAncho = false) {
+export function coloca(paneles, anchos, { ancho, alto }, mismoAncho = false, altos = []) {
   const maximo = ancho * 0.34;
   const ws = anchos.map((w) => Math.min(w, maximo));
   const comun = Math.max(0, ...ws);
+  const hs = altos.map((h) => Math.max(0, Number(h) || 0));
+  const altoComun = Math.max(0, ...hs);
   const xs = paneles.map((p) => (Number(p.x) || 0) * ancho).sort((a, b) => a - b);
-  const hueco = Math.min(Infinity, ...xs.slice(1).map((x, i) => x - xs[i] - 8));
+  const hueco = Math.max(1, Math.min(Infinity, ...xs.slice(1).map((x, i) => x - xs[i] - 8)));
   return paneles.map((p, i) => {
     const tope = Math.min(maximo, (Number(p.anchoMax) || 1) * ancho);
     const w = mismoAncho ? Math.min(maximo, hueco, Math.max(comun, ancho / 10)) : Math.min(tope, Math.max(ws[i], (Number(p.anchoMin) || 0) * ancho));
@@ -102,6 +104,8 @@ export function coloca(paneles, anchos, { ancho, alto }, mismoAncho = false) {
     if (anclaje === "derecha") x -= w;
     else if (anclaje === "centro") x -= w / 2;
     x = Math.max(0, Math.min(x, ancho - w));
-    return { left: Math.round(x), top: Math.round((Number(p.y) || 0) * alto), width: Math.ceil(w) };
+    const h = mismoAncho ? altoComun : (hs[i] || 0);
+    const y = Math.max(0, Math.min((Number(p.y) || 0) * alto, alto - h));
+    return { left: Math.round(x), top: Math.round(y), width: Math.ceil(w) };
   });
 }

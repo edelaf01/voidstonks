@@ -204,9 +204,9 @@ export function setHistoryBlock(title) {
 export async function marcarVarzia(title, raiz) {
     const v = (await eventosPrime())?._varzia;
     if (!v?.n?.includes(title) || !(Date.parse(v.fin) > Date.now())) return;
-    const t = TEXTS[state.currentLang]?.setTab || {};
+    const ayaTxt = TEXTS[state.currentLang]?.aya || "AYA (Varzia)";
     raiz.querySelectorAll(".status-badge.vaulted").forEach((b) => {
-        b.classList.replace("vaulted", "varzia");
-        b.textContent = t.varziaTag || "VARZIA";
+        b.classList.replace("vaulted", "aya");
+        b.textContent = ayaTxt;
     });
 }

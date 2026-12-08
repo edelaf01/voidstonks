@@ -52,7 +52,9 @@ const LOCALIZED_STAT_NAMES_MAP = {
   "Damage to Scaldra": "Daño a Scaldra",
   "Heavy Attack Wind Up Speed": "Vel. Carga Ataque Pesado",
   "Parry Angle": "Ángulo de Bloqueo",
-  "Slam Attack Damage": "Daño de Ataque Terrestre"
+  "Slam Attack Damage": "Daño de Ataque Terrestre",
+  "Projectile Speed": "Vel. Proyectil",
+  "Chance To Gain Extra Combo Count": "Prob. de combo extra"
 };
 
 export function getLocalizedStatName(nameEn) {

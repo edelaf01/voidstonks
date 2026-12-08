@@ -3,7 +3,7 @@ import { TEXTS } from "../config.js";
 import { escapeHTML } from "../utils/escape_html.js";
 import { getSlug } from "../utils/slugs.utils.js";
 import { getPriceValue } from "../services/market/prices.service.js";
-import { getItemIcon, getRequiredCount, calculateTotalFullSets } from "../utils/ui_utils.js";
+import { getItemIcon, getRequiredCount, calculateTotalFullSets, getRelicStatus } from "../utils/ui_utils.js";
 
 export function generateDotsHtml(owned, required) {
   const lblOwned = TEXTS[state.currentLang]?.lblOwned || "obtenidos";
@@ -45,7 +45,7 @@ export function generateSetProgressTooltip(setName) {
   if (itemNames.length === 0) return "";
 
   const totalFullSets = calculateTotalFullSets(setName);
-  const setSuffix = state.currentLang === "es" ? "Sets" : (totalFullSets === 1 ? "Set" : "Sets");
+  const setSuffix = totalFullSets === 1 ? "Set" : "Sets";
   const setBadge = totalFullSets > 0 ? `<span style="color:var(--wf-gold-text); margin-left:8px; font-weight:normal; font-size:0.8em; background:rgba(221,169,56,0.15); border:1px solid rgba(221,169,56,0.3); padding:2px 6px; border-radius:4px; text-transform:uppercase;">(${totalFullSets} ${setSuffix})</span>` : "";
 
   let html = `<div class="set-progress-tooltip-inner" style="background:#1a1e24; border:1px solid var(--wf-orokin); border-radius:6px; padding:10px; min-width:220px; box-shadow: 0 4px 12px rgba(0,0,0,0.5);">`;
@@ -133,10 +133,12 @@ export function getRelicDropTooltip(tierName) {
   }
 
   if (sources.length > 0) {
-    html += `<div style='margin:12px 0 6px 0; font-weight:800; color:#aaa; font-size:0.95em; text-transform:uppercase;'>Farming Sources (${sources.length})</div>`;
+    const srcTitle = (tKeys.farmingSources || "Farming Sources ({n})").replace("{n}", sources.length);
+    html += `<div style='margin:12px 0 6px 0; font-weight:800; color:#aaa; font-size:0.95em; text-transform:uppercase;'>${escapeHTML(srcTitle)}</div>`;
     html += buildGroupedSourcesHtml(sources);
   } else {
-    html += `<div style="color:#888; font-style:italic; font-size:0.85em; margin-top:8px;">${TEXTS[state.currentLang].vaulted || "Vaulted"}</div>`;
+    const status = getRelicStatus(tierName);
+    html += `<div style="color:#888; font-style:italic; font-size:0.85em; margin-top:8px;">${escapeHTML(status.text)}</div>`;
   }
 
   return html;

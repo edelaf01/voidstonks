@@ -64,11 +64,11 @@
 
       <h2 id="g-context">General</h2>
       <h3>Navigation</h3>
-      <p>The row of icons at the top switches between the tabs: Relic, Set, Riven, Farms, LFG and Vosfor. Each tab has its own colour. The app stores your current tab, language and saved items locally in the browser. No account or login is required.</p>
+      <p>The row of icons at the top switches between the tabs: Relic, Set, Riven, Farms, LFG, Vosfor and Ducats. On mobile only four fit; the rest sit behind the "More" button, which lists each one with a short description. Each tab has its own colour. The app stores your current tab, language and saved items locally in the browser. No account or login is required.</p>
       <h3>Language</h3>
       <p>The selector in the header switches the interface between Spanish and English. These information pages have a separate EN/ES button at the top.</p>
       <h3>Prices</h3>
-      <p>Prices come from Warframe.market. For most of the app (relics, sets, inventory) the shown price is the average of the three cheapest current sell listings, so it is not thrown off by a single lowball order, but it does follow live listings. Two tabs go further: the Vosfor tab weighs each arcane by how much it actually trades, so an arcane with a dead market barely counts, and the Riven tab also uses a month of price history. All values are estimates; use the refresh control (↻) to check the live value before trading.</p>
+      <p>Prices come from Warframe.market. For most of the app (relics, sets, inventory) the shown price is the average of the three cheapest current sell listings, so it is not thrown off by a single lowball order, but it does follow live listings. Two tabs go further: the Vosfor tab weighs each arcane by how much it actually trades, so an arcane with a dead market barely counts, and the Riven tab uses historical sale data and archived Warframe.market listings. All values are estimates; always verify live prices on Warframe.market before trading.</p>
       <h3>Data</h3>
       <p>No login is used and no personal data leaves the browser. The scanner processes the screen locally on your device. Details are in the <a href="privacy.html">Privacy Policy</a>.</p>
 
@@ -86,7 +86,7 @@
       <p>The switch at the top flips to the <strong>by relic</strong> view: of the ones you already own, which get you closer to more sets in a single crack. A relic with three rewards you need beats one with a single useful drop, because almost any result helps. It has its own filters: one search box covering relic, set and part name, plus era, sort order and "only ones I can crack now".</p>
       <p>The refinement and squad selectors match the numbers to how you actually play. Cracking in a squad of four raises each part's odds a lot (four relics get opened and the group keeps the best reward), so solo estimates are much longer.</p>
       <h3>Inventory panel</h3>
-      <p>The Relic, Set and Farms tabs share an inventory panel where you store the parts you own. The app uses it to track what you still need and to price your parts in bulk. Suggested routes are there too, so you can check them while going through your parts.</p>
+      <p>The Relic, Set, Farms and Ducats tabs share an inventory panel where you store the parts you own. The app uses it to track what you still need and to price your parts in bulk. Suggested routes are there too, so you can check them while going through your parts.</p>
 
       <h2 id="g-set">2. Prime Set tab</h2>
       <h3>Search a set</h3>
@@ -98,11 +98,11 @@
 
       <h2 id="g-riven">3. Riven tab</h2>
       <h3>Riven appraiser</h3>
-      <p>Enter the weapon and the Riven's stats (positives and negative) to get an estimated platinum range. The estimate uses live listings for that weapon and a trained model. The result is placed on the weapon's price curve rather than reduced to a single number. For the full methodology, see <a href="riven-appraisal.html">how a Riven is appraised</a>.</p>
+      <p>Enter the weapon and the Riven's stats (positives and negative) to get an estimated platinum range. The estimate uses historical market data for that weapon (Warframe.market riven listings are frozen as of October 2026) and a trained model. The result is placed on the weapon's price curve rather than reduced to a single number. For the full methodology, see <a href="riven-appraisal.html">how a Riven is appraised</a>.</p>
       <h3>Meta stats and grade</h3>
       <p>The tab shows which stats the community values for each weapon and grades your roll against them. Mid-tier positives also affect the price, so the grade reflects a continuous value, not only good or bad.</p>
       <h3>History and market flag</h3>
-      <p>It shows one month of price history and a badge indicating whether the current asks are inflated, below the historical median, or illiquid.</p>
+      <p>It shows price history and a badge indicating whether historical asks were inflated, below the median, or illiquid.</p>
       <h3>Riven scanner</h3>
       <p>Instead of typing stats, the scanner can read the weapon and stats from the in-game Riven screen (see the scanner section).</p>
 
@@ -122,9 +122,6 @@
       <h3>Target simulator</h3>
       <p>Estimates how much Vosfor you need and the probability of pulling a specific arcane, to compare grinding packs against buying it directly.</p>
 
-      <h3>Syncing and failed reads</h3>
-      <p>With auto-sync on, closing the reward window matches your counts to what the game shows. When it cannot read a card's "N Owned" tag, that part is flagged <strong>UNREAD</strong> and left alone: whatever you had saved stays. The two numbers on each card come from different places: "in game" is what the OCR read, "saved" is what the app holds.</p>
-
       <h2 id="g-ducat">6. Ducats tab</h2>
       <h3>Trade or sell</h3>
       <p>Compares, part by part, the ducat value against the platinum value of your Prime parts: what to take to Baro Ki'Teer and what is worth selling on the market instead. It needs to know what you own, so add parts from the Set tab or scan your inventory first.</p>
@@ -136,6 +133,8 @@
       <p>Open the scanner and share the Warframe window when the browser asks. Processing is done locally on your device. On the Sell/Inventory screen the scanner detects the item grid automatically.</p>
       <h3>How reading works</h3>
       <p>The scanner reads each item's name and quantity. A single frame can misread a small digit, so it reads several frames and keeps the most frequent value per item. Keep the same screen steady for a few seconds for an accurate result.</p>
+      <h3>Syncing and failed reads</h3>
+      <p>With auto-sync on, closing the reward window matches your counts to what the game shows. When it cannot read a card's "N Owned" tag, that part is flagged <strong>UNREAD</strong> and left alone: whatever you had saved stays. The two numbers on each card come from different places: "in game" is what the OCR read, "saved" is what the app holds.</p>
       <h3>Riven scanning</h3>
       <p>On the Riven reroll screen the scanner reads the weapon and stats directly into the appraiser.</p>
       <p class="muted">The scanner only needs to be open while pricing. Closing it frees the memory used by the vision libraries. Read more about <a href="scanner.html">the scanner that runs in the browser</a>.</p>
@@ -167,7 +166,7 @@
       <h3>Idioma</h3>
       <p>El selector de la cabecera cambia la interfaz entre español e inglés. Estas páginas de información tienen un botón EN/ES aparte, arriba.</p>
       <h3>Precios</h3>
-      <p>Los precios vienen de Warframe.market. En la mayoría de la app (relics, sets, inventario) el precio mostrado es la media de los tres listings de venta más baratos, así que no se descuadra por una sola orden tirada, pero sí sigue los listings en vivo. Dos pestañas van más allá: la de Vosfor pondera cada arcano por cuánto se comercia de verdad, de modo que un arcano con mercado muerto apenas cuenta, y la de Riven usa además un mes de historial de precios. Todos los valores son estimaciones; usa el refresco (↻) para comprobar el valor en vivo antes de comerciar.</p>
+      <p>Los precios vienen de Warframe.market. En la mayoría de la app (reliquias, sets, inventario) el precio mostrado es la media de los tres listings de venta más baratos, así que no se descuadra por una sola orden tirada, pero sí sigue los listings en vivo. Dos pestañas van más allá: la de Vosfor pondera cada arcano por cuánto se comercia de verdad, de modo que un arcano con mercado muerto apenas cuenta, y la de Riven usa historial de ventas y anuncios archivados de Warframe.market. Todos los valores son estimaciones; verifica siempre los precios en vivo en Warframe.market antes de comerciar.</p>
       <h3>Datos</h3>
       <p>No se usa login y ningún dato personal sale del navegador. El escáner procesa la pantalla localmente en tu dispositivo. Los detalles están en la <a href="privacy.html">Política de Privacidad</a>.</p>
 
@@ -175,7 +174,7 @@
       <h3>Buscar una reliquia</h3>
       <p>Escribe el nombre de una reliquia (por ejemplo "Meso F2") para listar sus seis recompensas posibles, cada una con su valor de mercado actual y su rareza de drop (Común, Poco común, Raro).</p>
       <h3>Rentabilidad</h3>
-      <p>La pestaña muestra el valor esperado de correr la reliquia, para comparar reliquias antes de gastar Trazas Void en refinarlas. Las recompensas con poca liquidez se marcan, para que un raro que no se vende no infle el valor de la reliquia.</p>
+      <p>La pestaña muestra el valor esperado de correr la reliquia, para comparar reliquias antes de gastar Vestigios del Vacío en refinarlas. Las recompensas con poca liquidez se marcan, para que un raro que no se vende no infle el valor de la reliquia.</p>
       <h3>Rutas aconsejadas</h3>
       <p>Debajo del buscador tienes tus sets Prime a medias, con la reliquia concreta que abrir para cada pieza que falta y en qué fisura. Pulsa una reliquia y su contenido se despliega ahí mismo, sin cambiar de pestaña.</p>
       <p><strong>Antes necesita saber qué tienes.</strong> Escanea tu inventario con el escáner en vivo o añade las reliquias y las piezas a mano desde el panel de inventario. Hasta entonces no hay nada que cruzar y el panel sale vacío.</p>
@@ -185,7 +184,7 @@
       <p>El conmutador de arriba cambia a la vista <strong>por reliquia</strong>: de las que ya tienes, cuáles te acercan a más sets de una sola apertura. Una reliquia con tres recompensas que te sirven vale más que una con una sola, porque casi cualquier resultado te aporta. Tiene sus propios filtros: una búsqueda que mira a la vez reliquia, set y pieza, más era, orden y «solo las que puedo abrir ahora».</p>
       <p>Los selectores de refinamiento y escuadra ajustan los cálculos a cómo juegas de verdad. Abrir en escuadra de cuatro sube mucho la probabilidad de cada pieza (se abren cuatro reliquias y el grupo se queda con la mejor recompensa), así que en solitario los tiempos estimados se disparan.</p>
       <h3>Panel de inventario</h3>
-      <p>Las pestañas Reliquia, Set y Farms comparten un panel de inventario donde guardas las piezas que tienes. La app lo usa para saber qué te falta y para tasar tus piezas en lote. Las rutas aconsejadas también están ahí, para consultarlas mientras repasas tus piezas.</p>
+      <p>Las pestañas Reliquia, Set, Farms y Ducados comparten un panel de inventario donde guardas las piezas que tienes. La app lo usa para saber qué te falta y para tasar tus piezas en lote. Las rutas aconsejadas también están ahí, para consultarlas mientras repasas tus piezas.</p>
 
       <h2 id="e-set">2. Pestaña Set Prime</h2>
       <h3>Buscar un set</h3>
@@ -197,11 +196,11 @@
 
       <h2 id="e-riven">3. Pestaña Riven</h2>
       <h3>Tasador de Rivens</h3>
-      <p>Introduce el arma y las estadísticas del Riven (positivos y negativo) para obtener un rango estimado en platino. La estimación usa los listings en vivo de esa arma y un modelo entrenado. El resultado se sitúa sobre la curva de precios del arma en vez de reducirse a un único número. Para la metodología completa, mira <a href="riven-appraisal.html">cómo se tasa un Riven</a>.</p>
+      <p>Introduce el arma y las estadísticas del Riven (positivos y negativo) para obtener un rango estimado en platino. La estimación usa el historial de mercado de esa arma (los anuncios de rivens de Warframe.market están congelados desde octubre de 2026) y un modelo entrenado. El resultado se sitúa sobre la curva de precios del arma en vez de reducirse a un único número. Para la metodología completa, mira <a href="riven-appraisal.html">cómo se tasa un Riven</a>.</p>
       <h3>Estadísticas meta y grado</h3>
       <p>La pestaña muestra qué stats valora la comunidad para cada arma y puntúa tu roll frente a ellas. Los positivos de gama media también afectan al precio, así que el grado refleja un valor continuo, no solo bueno o malo.</p>
       <h3>Historial e indicador de mercado</h3>
-      <p>Muestra un mes de historial de precios y una insignia que indica si los asks actuales están inflados, por debajo de la mediana histórica, o ilíquidos.</p>
+      <p>Muestra historial de precios y una insignia que indica si los anuncios históricos estaban inflados, por debajo de la mediana o ilíquidos.</p>
       <h3>Escáner de Riven</h3>
       <p>En lugar de teclear las stats, el escáner puede leer el arma y las stats desde la pantalla de Riven del juego (ver la sección del escáner).</p>
 
@@ -221,9 +220,6 @@
       <h3>Simulador de objetivo</h3>
       <p>Estima cuánto Vosfor necesitas y la probabilidad de sacar un arcano concreto, para comparar grindear packs con comprarlo directamente.</p>
 
-      <h3>Sincronización y lecturas fallidas</h3>
-      <p>Con la sincronización automática puesta, al cerrar la ventana de recompensas la app iguala tus cantidades a lo que dice el juego. Cuando no consigue leer la etiqueta «N Owned» de una tarjeta, esa pieza sale marcada como <strong>SIN LEER</strong> y no se toca: se queda lo que ya tenías guardado. Los dos números de cada tarjeta vienen de sitios distintos: «en juego» es lo leído por OCR y «guardadas» lo que tiene la app.</p>
-
       <h2 id="e-ducat">6. Pestaña Ducados</h2>
       <h3>Fundir o vender</h3>
       <p>Compara, pieza a pieza, el valor en ducados frente al valor en platino de tus partes Prime: qué conviene llevarle a Baro Ki'Teer y qué sale más a cuenta vender en el mercado. Necesita saber qué tienes, así que primero añade piezas desde la pestaña Set o escanea tu inventario.</p>
@@ -235,6 +231,8 @@
       <p>Abre el escáner y comparte la ventana de Warframe cuando el navegador lo pida. El procesado se hace localmente en tu dispositivo. En la pantalla de Venta/Inventario el escáner detecta la rejilla de objetos automáticamente.</p>
       <h3>Cómo funciona la lectura</h3>
       <p>El escáner lee el nombre y la cantidad de cada objeto. Un solo frame puede leer mal un dígito pequeño, así que lee varios frames y se queda con el valor más frecuente por objeto. Mantén la misma pantalla quieta unos segundos para un resultado preciso.</p>
+      <h3>Sincronización y lecturas fallidas</h3>
+      <p>Con la sincronización automática puesta, al cerrar la ventana de recompensas la app iguala tus cantidades a lo que dice el juego. Cuando no consigue leer la etiqueta «N Owned» de una tarjeta, esa pieza sale marcada como <strong>SIN LEER</strong> y no se toca: se queda lo que ya tenías guardado. Los dos números de cada tarjeta vienen de sitios distintos: «en juego» es lo leído por OCR y «guardadas» lo que tiene la app.</p>
       <h3>Escaneo de Riven</h3>
       <p>En la pantalla de reroll de Riven el escáner lee el arma y las stats directamente en el tasador.</p>
       <p class="muted">El escáner solo necesita estar abierto mientras tasas. Al cerrarlo se libera la memoria que usan las librerías de visión. Lee más sobre <a href="scanner.html">el escáner que funciona en el navegador</a>.</p>
@@ -243,24 +241,7 @@
     </section>
   </div>
 
-  <script>
-    (function () {
-      var lang = "en";
-      try { var s = JSON.parse(localStorage.getItem("voidStonks_save") || "{}"); if (s.lang === "es" || s.lang === "en") lang = s.lang; } catch (e) {}
-      function apply(l) {
-        lang = l; document.documentElement.lang = l;
-        document.querySelectorAll("[data-lang]").forEach(function (x) { x.classList.toggle("show", x.getAttribute("data-lang") === l); });
-        document.querySelectorAll("[data-set-lang]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-set-lang") === l); });
-      }
-      document.querySelectorAll("[data-set-lang]").forEach(function (b) { b.addEventListener("click", function () { apply(b.getAttribute("data-set-lang")); }); });
-      apply(lang);
-
-      if (location.hash) {
-        var destino = document.getElementById(location.hash.slice(1));
-        if (destino) destino.scrollIntoView();
-      }
-    })();
-  </script>
+  <script src="js/static_lang.js"></script>
 </body>
 
 </html>

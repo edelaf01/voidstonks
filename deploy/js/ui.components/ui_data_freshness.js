@@ -4,6 +4,7 @@ import { ensurePriceSnapshot, getSnapshotAge } from "../services/market/prices.s
 import { ensureArcanePricesUpdated, getArcanePricesAge } from "./ui_vosfor.js?v=3.0";
 import { getTendenciasAge } from "../services/inventory/inventory.service.js";
 import { formatDataAge } from "../utils/edad_datos.js";
+import { exposeGlobals } from "../utils/global_registry.js";
 
 const PRICES_WARN_MS = 12 * 60 * 60 * 1000;
 const ARCANE_WARN_MS = 172800000;
@@ -40,12 +41,19 @@ export function renderDataFreshness() {
   chip.classList.remove("hidden");
 }
 
+function onSourceUpdated() {
+  renderDataFreshness();
+  globalThis.renderHoy?.();
+}
+
 export function initDataFreshness() {
   if (initialized) return;
   initialized = true;
   renderDataFreshness();
   state.subscribe("currentLang", renderDataFreshness);
-  ensurePriceSnapshot().then(renderDataFreshness).catch(() => {});
-  ensureArcanePricesUpdated().then(renderDataFreshness).catch(() => {});
+  ensurePriceSnapshot().then(onSourceUpdated).catch(() => {});
+  ensureArcanePricesUpdated().then(onSourceUpdated).catch(() => {});
   setInterval(renderDataFreshness, REFRESH_MS);
 }
+
+exposeGlobals({ refreshDataFreshness: onSourceUpdated }, "ui.components/ui_data_freshness.js");

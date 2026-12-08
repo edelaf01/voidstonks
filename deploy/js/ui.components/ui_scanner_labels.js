@@ -17,6 +17,13 @@ export function updateScannerLabels(t) {
     setText("btn-recalibrate", sh.btnRecalibrate);
     setText("lbl-ocr-debug", sh.lblDebugSnapshot);
     setText("btn-copy-debug-log", sh.btnCopyLog);
+    if (typeof globalThis.refreshDebugRecorderLabels === "function") {
+      globalThis.refreshDebugRecorderLabels();
+    } else {
+      const rec = document.getElementById("btn-debug-record");
+      if (rec) rec.innerText = rec.classList.contains("is-recording") ? (sh.btnRecordOn || "RECORDING") : (sh.btnRecord || "RECORD");
+      setText("btn-debug-export", (sh.btnExport || "ZIP ({n})").replace("{n}", "0"));
+    }
     setText("lbl-detected-items", sh.lblDetected);
     setText("lbl-scan-empty-state", sh.lblEmpty);
 
@@ -38,6 +45,8 @@ export function updateScannerLabels(t) {
     setTitle("btn-auto-scan", sh.titleAutoScan);
     setTitle("btn-clear-session", sh.titleClearSession);
     setTitle("btn-reset-grid", sh.titleResetGrid);
+    setTitle("btn-debug-record", sh.titleRecord);
+    setTitle("btn-debug-export", sh.titleExport);
   }
 
   const histLabel = document.querySelector("#btn-scan-history .history-btn-label");
