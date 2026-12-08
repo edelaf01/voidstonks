@@ -1,3 +1,5 @@
+import { state } from "../../state.js";
+import { TEXTS } from "../../config.js";
 import { filterRelicPicks } from "../../utils/inventory/relic_picks.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
 import { getPartShortName } from "../inventory/ui_set_tracker.js";
@@ -83,7 +85,7 @@ export function pickHtml(p, t) {
         escapeHTML((t.picksMins || "").replace("{n}", String(p.minutes)))}</span>` : ""}
         ${p.ready ? "" : `<span class="fr-waiting" data-tooltip="${escapeHTML(t.legendWait)}">${escapeHTML(t.waiting)}</span>`}
       </div>
-      ${p.fissure ? `<div class="fr-pick-where"><span class="fr-where">${escapeHTML(p.fissure.type)} · ${
+      ${p.fissure ? `<div class="fr-pick-where"><span class="fr-where">${escapeHTML(TEXTS[state.currentLang]?.modes?.[String(p.fissure.type || "").toLowerCase()] || p.fissure.type)} · ${
         escapeHTML(p.fissure.node)}${p.fissure.eta ? ` · ${escapeHTML(p.fissure.eta)}` : ""}</span></div>` : ""}
       <div class="fr-pick-parts">${p.parts.map((part) => partHtml(part, t)).join("")}</div>
     </div>`;

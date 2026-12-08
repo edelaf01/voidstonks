@@ -54,7 +54,7 @@ function getTechType(uName, nodeKey, title = "", jobId = "") {
 function getMissionName(job, techType, faction, isLich, nodeKey, allyKey) {
     const displayType = faction === "The Hex" ? (VANIA_NAMES[techType] || techType) : techType;
     if (faction === "The Hex") {
-        if (isLich) return "Coda bounty/ antivirus";
+        if (isLich) return "Coda Bounty / Antivirus";
         if (techType === "Capture") return "Capture Antivirus";
         const allyName = ALLY_MAP[allyKey];
         if (allyName) return `${allyName}'s Bounty (${displayType})`;

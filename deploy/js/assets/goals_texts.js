@@ -29,7 +29,7 @@ export const GOALS_TEXTS = {
     buyVarzia: "Comprar / Varzia",
     varzia: "Varzia",
     buyVarziaHint: "Reliquia en la bóveda (Vaulted): puedes comprar la reliquia o la pieza en warframe.market, o esperar a que vuelva con Varzia.",
-    varziaHint: "Disponible ahora en Prime Resurgence con Varzia a cambio de Aya.",
+    varziaHint: "Disponible ahora en Resurgencia Prime con Varzia a cambio de Aya.",
     noSources: "Sin fuente activa conocida.",
     noRelics: "Sin reliquias registradas para esta pieza.",
     blueprint: "Plano",

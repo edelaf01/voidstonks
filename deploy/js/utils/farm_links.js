@@ -33,6 +33,19 @@ export function resolveWeaponName(raw) {
   return null;
 }
 
+export function resolveSetName(raw) {
+  if (typeof raw !== "string") return null;
+  const needle = raw.trim().replace(/\s+Set$/i, "");
+  const db = state.setsDatabase;
+  if (!needle || !db || typeof db !== "object") return null;
+  if (Object.hasOwn(db, needle)) return needle;
+  const lower = needle.toLowerCase();
+  for (const key of Object.keys(db)) {
+    if (key.toLowerCase() === lower) return key;
+  }
+  return null;
+}
+
 export function farmLinkHtml(label, kind = "auto") {
   let resolvedKind = null;
   let target = null;
@@ -40,13 +53,17 @@ export function farmLinkHtml(label, kind = "auto") {
     target = parseRelicName(label);
     if (target) resolvedKind = "relic";
   }
+  if (!target && kind === "set") {
+    target = resolveSetName(label);
+    if (target) resolvedKind = "set";
+  }
   if (!target && (kind === "weapon" || kind === "auto")) {
     target = resolveWeaponName(label);
     if (target) resolvedKind = "weapon";
   }
   if (!target) return escapeHTML(label);
   const texts = TEXTS[state.currentLang]?.farmLinks || TEXTS.en.farmLinks;
-  const title = resolvedKind === "relic" ? texts.openRelic : texts.openRiven;
+  const title = resolvedKind === "relic" ? texts.openRelic : resolvedKind === "set" ? texts.openSet : texts.openRiven;
   const extraAttrs =
     resolvedKind === "relic"
       ? ` data-tooltip-relic="${escapeHTML(target)}" aria-label="${escapeHTML(`${title}: ${label}`)}"`
@@ -71,7 +88,7 @@ export function initFarmLinks() {
     if (globalThis.getSelection?.()?.toString()) return;
     const kind = btn.dataset.farmKind;
     const target = btn.dataset.farmTarget;
-    const tab = kind === "relic" ? "relic" : kind === "weapon" ? "riven" : null;
+    const tab = kind === "relic" ? "relic" : kind === "weapon" ? "riven" : kind === "set" ? "set" : null;
     if (!tab || !target) return;
     e.preventDefault();
     e.stopPropagation();

@@ -339,8 +339,8 @@ function varziaHtml(vault, t) {
     .map((it) => ({ ...it, ducats: it.ducats ?? it.credits }));
   const groups =
     groupHtml(t.rotation, packs, t.regalAya, false, { coin: "regal-aya", icons: packFrames, tiles: true, itemClass: "tr-pack" }) +
-    groupHtml(t.yourWarframes, inv.filter(isTraderFrame), t.regalAya, false, { coin: "regal-aya", icons: selfIcon, sets: selfIcon, rotating, t }) +
-    groupHtml(t.yourWeapons, inv.filter(isTraderWeapon), t.regalAya, false, { coin: "regal-aya", icons: selfIcon, sets: selfIcon, rotating, t, linkKind: "weapon" }) +
+    groupHtml(t.yourWarframes, inv.filter(isTraderFrame), t.regalAya, false, { coin: "regal-aya", icons: selfIcon, sets: selfIcon, rotating, t, linkKind: "set" }) +
+    groupHtml(t.yourWeapons, inv.filter(isTraderWeapon), t.regalAya, false, { coin: "regal-aya", icons: selfIcon, sets: selfIcon, rotating, t, linkKind: "set" }) +
     groupHtml(t.relics, relics, t.aya, false, { coin: "aya", iconsHtml: relicTierHtml, linkKind: "relic" });
   const next = nextVaultRotation(vault, now);
   const nextHtml = next

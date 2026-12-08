@@ -68,7 +68,7 @@ export function updateLFGUI() {
   } else if (act === "eidolon") {
     container.innerHTML = `
             <div style="margin-bottom:10px;">
-                <label style="font-size:0.8em; color:#888; margin-bottom:5px; display:block;">Pace / Ritmo <span data-tooltip="${escapeHTML(tips.rotation || "Rotation info")
+                <label style="font-size:0.8em; color:#888; margin-bottom:5px; display:block;">${escapeHTML(t.lblLfgPace || "Pace")} <span data-tooltip="${escapeHTML(tips.rotation || "Rotation info")
       }">(?)</span></label>
                 <select id="lfg-eidolon-runs" class="wf-input" onchange="generateLFGMessage()">
                     <option value="3x3">${escapeHTML(roles.run3x3)}</option>
@@ -99,7 +99,7 @@ export function updateLFGUI() {
             ${createInfo(tips.arbi)}
             <select id="lfg-arbi-type" class="wf-input" onchange="generateLFGMessage()">
                 <option value="Meta">${escapeHTML(roles.meta)}</option>
-                <option value="Normal">${escapeHTML(roles.casual)}</option>
+                <option value="Casual">${escapeHTML(roles.casual)}</option>
             </select>`;
   } else if (act === "circuit") {
     container.innerHTML = `
@@ -131,8 +131,8 @@ export function updateLFGUI() {
             ${createInfo(tips.kuva)}
             <select id="lfg-kuva-type" class="wf-input" onchange="generateLFGMessage()">
                 <option value="Survival">${escapeHTML(roles.kuvaSurvival || "Survival")}</option>
-                <option value="Flood">Flood</option>
-                <option value="Siphon">Siphon</option>
+                <option value="Flood">${escapeHTML(roles.kuvaFlood || "Flood")}</option>
+                <option value="Siphon">${escapeHTML(roles.kuvaSiphon || "Siphon")}</option>
             </select>`;
   } else if (act === "sirius" || act === "orion") {
     container.innerHTML = createInfo(tips.jadeConstellation);
@@ -234,11 +234,23 @@ export function generateLFGMessage() {
     let msg = `H ${activityName}`;
 
     const optionsContainer = document.getElementById("lfg-dynamic-options");
+    const roleKeys = {
+      DPS: "dps",
+      Lures: "lure",
+      Support: "support",
+      Tank: "tank",
+      CC: "cc",
+      Nuke: "nuke",
+      Speed: "speed",
+      Pilot: "pilot",
+      Gunner: "gunner",
+    };
+    const roleTexts = t.lfgRoles || {};
     const getRoles = () => {
       if (!optionsContainer) return [];
       return Array.from(
         optionsContainer.querySelectorAll(".lfg-role:checked"),
-      ).map((c) => c.value);
+      ).map((c) => roleTexts[roleKeys[c.value]] || c.value);
     };
 
     if (act === "eidolon") {
@@ -273,7 +285,9 @@ export function generateLFGMessage() {
     } else if (act === "arbi") {
       const arbiTypeEl = document.getElementById("lfg-arbi-type");
       if (arbiTypeEl) {
-        msg = `H ${arbiTypeEl.value} ${activityName}`;
+        const arbiVal = arbiTypeEl.value;
+        const arbiLabel = roleTexts[arbiVal.toLowerCase()] || arbiVal;
+        msg = `H ${arbiLabel} ${activityName}`;
       }
     } else if (act === "circuit") {
       const modeEl = document.getElementById("lfg-circuit-mode");
@@ -290,7 +304,8 @@ export function generateLFGMessage() {
     } else if (act === "kuva") {
       const typeEl = document.getElementById("lfg-kuva-type");
       const type = typeEl ? typeEl.value : "Survival";
-      msg = `H ${activityName} ${type}`;
+      const kuvaMap = { Survival: roleTexts.kuvaSurvival, Flood: roleTexts.kuvaFlood, Siphon: roleTexts.kuvaSiphon };
+      msg = `H ${activityName} ${kuvaMap[type] || type}`;
     } else if (act === "icebind" || act === "exploiter") {
       const roles = getRoles();
       if (roles.length > 0) msg += ` LF ${roles.join("/")}`;
@@ -344,6 +359,7 @@ export function toggleLfgDropdown() {
 
 export function selectLfgOption(value, text) {
   document.getElementById("lfgActivity").value = value;
+  state.lfgActivity = value;
   const label = TEXTS[state.currentLang]?.lfgOpts?.[value] || text;
   document.getElementById("lfgSelectedText").innerText = label;
   document.getElementById("lfgDropdown").classList.add("hidden");
@@ -433,9 +449,13 @@ const loadTradePreset = function (index) {
   if (!p) return;
   const input = document.getElementById("trade-msg-input");
   if (input) input.value = p.text;
-  navigator.clipboard
-    .writeText(p.text)
-    .then(() => showToast(TEXTS[state.currentLang].tradePresets?.copied || "Copied!"))
+  ClipboardService.copy(p.text)
+    .then((via) => {
+      const t = TEXTS[state.currentLang];
+      showToast(via === "queued"
+        ? (t.clipboard?.queued || "It will be copied when you come back to the tab")
+        : (t.tradePresets?.copied || t.clipboard?.copied || "Copied!"));
+    })
     .catch((err) => console.error("Error al copiar: ", err));
 };
 
@@ -480,12 +500,13 @@ export function renderLFGPresets() {
     html += emptyHintHtml(t.empty, t.emptyHint);
   } else {
     html += `<div class="presets-list">`;
+    const opts = TEXTS[state.currentLang]?.lfgOpts || {};
     state.lfgPresets.forEach((p, index) => {
       html += `
                 <div class="preset-chip" data-action="load-lfg-preset" data-index="${index}">
                     <span class="p-name">${escapeHTML(p.name)}</span>
                     <span class="p-act">${escapeHTML(
-        p.activity.toUpperCase(),
+        opts[p.activity] || p.activity.toUpperCase(),
       )}</span>
                     <button class="p-del" data-action="delete-lfg-preset" data-index="${index}">×</button>
                 </div>
@@ -540,6 +561,7 @@ const loadLFGPreset = function (index) {
   if (!p) return;
 
   document.getElementById("lfgActivity").value = p.activity;
+  state.lfgActivity = p.activity;
 
   const t = TEXTS[state.currentLang];
   const actName = t.lfgOpts[p.activity] || p.activity;
@@ -562,7 +584,7 @@ const loadLFGPreset = function (index) {
   if (p.specificData) {
     Object.entries(p.specificData.selects || {}).forEach(([id, value]) => {
       const el = document.getElementById(id);
-      if (el) el.value = value;
+      if (el) el.value = id === "lfg-arbi-type" && value === "Normal" ? "Casual" : value;
     });
     if (p.specificData.runs) {
       const el = document.getElementById("lfg-eidolon-runs");
@@ -570,7 +592,7 @@ const loadLFGPreset = function (index) {
     }
     if (p.specificData.arbiType) {
       const el = document.getElementById("lfg-arbi-type");
-      if (el) el.value = p.specificData.arbiType;
+      if (el) el.value = p.specificData.arbiType === "Normal" ? "Casual" : p.specificData.arbiType;
     }
     if (p.specificData.elite !== undefined) {
       const el = document.getElementById("lfg-eda-elite");
@@ -583,6 +605,7 @@ const loadLFGPreset = function (index) {
   }
 
   generateLFGMessage();
+  saveAppState();
   showToast((TEXTS[state.currentLang]?.lfgPresets?.loaded || 'Preset "{name}" loaded')
     .replace("{name}", p.name));
 };
