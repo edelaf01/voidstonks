@@ -35,8 +35,8 @@ function pinta({ grupo, paneles, mismoAncho }) {
   el.classList.toggle("igual", !!mismoAncho);
   el.innerHTML = paneles.map(htmlPanel).join("");
   const nodos = [...el.children];
-  const anchos = nodos.map((n) => n.getBoundingClientRect().width);
-  coloca(paneles, anchos, vista(), mismoAncho).forEach((pos, i) => {
+  const rects = nodos.map((n) => n.getBoundingClientRect());
+  coloca(paneles, rects.map((r) => r.width), vista(), mismoAncho, rects.map((r) => r.height)).forEach((pos, i) => {
     Object.assign(nodos[i].style, { left: `${pos.left}px`, top: `${pos.top}px`, width: `${pos.width}px` });
     nodos[i].classList.add("listo");
   });
@@ -48,12 +48,14 @@ function pinta({ grupo, paneles, mismoAncho }) {
     n.addEventListener("pointerenter", () => avisaRaton(true));
     n.addEventListener("pointerleave", () => avisaRaton(false));
   }
-  if (!el.querySelector(".panel.interactivo:hover")) avisaRaton(false);
+  if (!capa.querySelector(".panel.interactivo:hover")) avisaRaton(false);
   avisaZonas();
 }
 
 capa.addEventListener("error", (e) => {
-  if (e.target instanceof HTMLImageElement) e.target.remove();
+  if (!(e.target instanceof HTMLImageElement)) return;
+  e.target.remove();
+  avisaZonas();
 }, true);
 
 capa.addEventListener("click", (e) => {
@@ -65,6 +67,7 @@ capa.addEventListener("click", (e) => {
 const ultimos = new Map();
 
 globalThis.overlay.alRecibir((msg) => {
+  if (msg.idioma === "es" || msg.idioma === "en") document.documentElement.lang = msg.idioma;
   if (msg.tipo === "grupo") {
     ultimos.set(msg.grupo, msg);
     pinta(msg);
@@ -75,6 +78,9 @@ globalThis.overlay.alRecibir((msg) => {
     avisaZonas();
   }
 });
+
+addEventListener("blur", () => avisaRaton(false));
+document.addEventListener("pointerleave", () => avisaRaton(false));
 
 addEventListener("resize", () => {
   escala();

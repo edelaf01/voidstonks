@@ -64,7 +64,13 @@ export function creaManejador({ raizApp, raizOverlay, puerto }) {
       res.writeHead(405, { Allow: "GET, HEAD" }).end();
       return;
     }
-    const ruta = new URL(req.url, `http://${hostValido}`).pathname;
+    let ruta;
+    try {
+      ruta = new URL(req.url, `http://${hostValido}`).pathname;
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
     const fichero = ruta.startsWith(PREFIJO_OVERLAY)
       ? resuelveFichero(raizOverlay, ruta.slice(PREFIJO_OVERLAY.length))
       : resuelveFichero(raizApp, ruta);
@@ -86,24 +92,31 @@ export function creaManejador({ raizApp, raizOverlay, puerto }) {
   };
 }
 
+const SIN_IPV6 = new Set(["EADDRNOTAVAIL", "EAFNOSUPPORT", "EPROTONOSUPPORT"]);
+
 function escucha(servidor, puerto, host) {
   return new Promise((resolve) => {
-    const fallo = () => resolve(false);
+    const fallo = (err) => resolve(err?.code || "ERROR");
     servidor.once("error", fallo);
     servidor.listen(puerto, host, () => {
       servidor.off("error", fallo);
-      resolve(true);
+      resolve(null);
     });
   });
 }
 
-export async function arrancaServidor({ raizApp, raizOverlay, desde = PRIMER_PUERTO, hasta = ULTIMO_PUERTO }) {
+export async function arrancaServidor({ raizApp, raizOverlay, desde = PRIMER_PUERTO, hasta = ULTIMO_PUERTO, idioma = "es" }) {
   for (let puerto = desde; puerto <= hasta; puerto++) {
     const manejador = creaManejador({ raizApp, raizOverlay, puerto });
     const v4 = http.createServer(manejador);
-    if (!(await escucha(v4, puerto, "127.0.0.1"))) continue;
+    if (await escucha(v4, puerto, "127.0.0.1")) continue;
     const v6 = http.createServer(manejador);
-    const conV6 = await escucha(v6, puerto, "::1");
+    const errV6 = await escucha(v6, puerto, "::1");
+    if (errV6 && !SIN_IPV6.has(errV6)) {
+      await new Promise((r) => v4.close(r));
+      continue;
+    }
+    const conV6 = !errV6;
     return {
       puerto,
       origen: `http://${HOST}:${puerto}`,
@@ -113,5 +126,8 @@ export async function arrancaServidor({ raizApp, raizOverlay, desde = PRIMER_PUE
       },
     };
   }
-  throw new Error(`Los puertos ${desde}-${hasta} están ocupados.`);
+  const es = String(idioma || "").toLowerCase().startsWith("es");
+  throw new Error(es
+    ? `Los puertos ${desde}-${hasta} están ocupados.`
+    : `Ports ${desde}-${hasta} are in use.`);
 }

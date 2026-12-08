@@ -21,6 +21,7 @@ const DESARROLLO = !app.isPackaged;
 const PERMITIDOS = new Set(["clipboard-sanitized-write", "notifications", "media", "display-capture", "fullscreen"]);
 
 app.setName("VoidStonks");
+if (process.platform === "win32") app.setAppUserModelId("com.voidstonks.app");
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
 app.commandLine.appendSwitch("disable-background-timer-throttling");
 app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
@@ -56,8 +57,12 @@ app.on("window-all-closed", () => app.quit());
 app.whenReady().then(async () => {
   if (!unica) return;
   Menu.setApplicationMenu(null);
-  const servidor = await arrancaServidor({ raizApp: raizApp(), raizOverlay: path.join(RAIZ_PAQUETE, "overlay") });
+  const servidor = await arrancaServidor({ raizApp: raizApp(), raizOverlay: path.join(RAIZ_PAQUETE, "overlay"), idioma: app.getLocale() });
   const { origen } = servidor;
+  const idiomaDe = (idioma) => {
+    if (idioma === "es" || idioma === "en") return idioma;
+    return String(app.getLocale() || "").toLowerCase().startsWith("es") ? "es" : "en";
+  };
   const permisos = creaPermisos(path.join(app.getPath("userData"), "permisos.json"));
   const credenciales = creaCredenciales({ ruta: path.join(app.getPath("userData"), "wfm-credenciales.bin"), cifrado: cifradoDeElectron(safeStorage) });
   const wfm = creaWfm({ fetch: globalThis.fetch, rutaCatalogo: path.join(app.getPath("userData"), "wfm-catalogo.json"), credenciales });
@@ -78,10 +83,14 @@ app.whenReady().then(async () => {
     cb(PERMITIDOS.has(permiso) && origenDe(detalles?.requestingUrl) === origen && !(permiso === "media" && detalles?.mediaTypes?.includes("audio")));
   });
   session.defaultSession.setPermissionCheckHandler((_wc, permiso, origenPeticion, detalles) =>
-    PERMITIDOS.has(permiso) && origenPeticion === origen && !(permiso === "media" && detalles?.mediaType === "audio")
+    PERMITIDOS.has(permiso) && origenDe(origenPeticion) === origen && !(permiso === "media" && detalles?.mediaType === "audio")
   );
   const eligeFuente = creaEligeFuente({ plataforma: process.platform, env: process.env, juegoEnX11: () => !!ventanaDelJuego(), listaFuentes: () => desktopCapturer.getSources({ types: ["window", "screen"], thumbnailSize: { width: 0, height: 0 } }) });
-  session.defaultSession.setDisplayMediaRequestHandler(async (_peticion, responde) => {
+  session.defaultSession.setDisplayMediaRequestHandler(async (peticion, responde) => {
+    if (origenDe(peticion?.securityOrigin || peticion?.frame?.url) !== origen) {
+      responde({});
+      return;
+    }
     try {
       const fuente = await eligeFuente();
       responde(fuente ? { video: fuente } : {});
@@ -104,35 +113,44 @@ app.whenReady().then(async () => {
     };
   });
 
-  ipcMain.handle("vs:permisos", async (e, nuevos) => {
+  let colaPermisos = Promise.resolve();
+  ipcMain.handle("vs:permisos", (e, nuevos, idioma) => {
     if (!esDeLaApp(e) || !nuevos || typeof nuevos !== "object") return false;
-    const solicitados = PERMISOS_CONOCIDOS.filter((id) => nuevos[id] === true && !permisos.concedido(id));
-    const aGuardar = { ...nuevos };
-    if (solicitados.length > 0) {
-      const es = String(app.getLocale() || "").startsWith("es");
-      const etiquetas = {
-        eelog: ["Leer el registro del juego (EE.log)", "Read the game log (EE.log)"],
-        clip: ["Copiar con el juego delante", "Copy while the game has focus"],
-        overlay: ["Etiquetas encima del juego", "Labels over the game"],
-      };
-      const lista = solicitados.map((id) => `• ${etiquetas[id]?.[es ? 0 : 1] || id}`).join("\n");
-      const res = await dialog.showMessageBox(principal, {
-        type: "question",
-        buttons: es ? ["Permitir", "Cancelar"] : ["Allow", "Cancel"],
-        defaultId: 1,
-        cancelId: 1,
-        title: "VoidStonks",
-        message: es ? "¿Conceder los siguientes permisos?" : "Grant the following permissions?",
-        detail: lista,
-      });
-      if (res.response !== 0) {
-        for (const id of solicitados) aGuardar[id] = false;
+    const tarea = colaPermisos.then(async () => {
+      const solicitados = PERMISOS_CONOCIDOS.filter((id) => nuevos[id] === true && !permisos.concedido(id));
+      if (solicitados.length > 0) {
+        if (!principal || principal.isDestroyed()) return false;
+        const es = idiomaDe(idioma) === "es";
+        const etiquetas = {
+          eelog: ["Leer el registro del juego (EE.log)", "Read the game log (EE.log)"],
+          clip: ["Copiar con el juego delante", "Copy while the game has focus"],
+          overlay: ["Etiquetas encima del juego", "Labels over the game"],
+        };
+        const lista = solicitados.map((id) => `• ${etiquetas[id]?.[es ? 0 : 1] || id}`).join("\n");
+        const res = await dialog.showMessageBox(principal, {
+          type: "question",
+          buttons: es ? ["Permitir", "Cancelar"] : ["Allow", "Cancel"],
+          defaultId: 1,
+          cancelId: 1,
+          title: "VoidStonks",
+          message: es ? "¿Conceder los siguientes permisos?" : "Grant the following permissions?",
+          detail: lista,
+        });
+        if (res.response !== 0) return false;
       }
-    }
-    const ok = permisos.guardar(aGuardar);
-    if (!permisos.concedido("overlay")) overlay.quitaTodos();
-    if (!permisos.concedido("eelog")) paraTodosLosSeguidores();
-    return ok;
+      let ok = false;
+      try {
+        ok = permisos.guardar(nuevos);
+      } catch (err) {
+        console.error("[permisos]", err);
+        return false;
+      }
+      if (!permisos.concedido("overlay")) overlay.quitaTodos();
+      if (!permisos.concedido("eelog")) paraTodosLosSeguidores();
+      return ok;
+    });
+    colaPermisos = tarea.catch(() => {});
+    return tarea;
   });
 
   ipcMain.handle("vs:copiar", (e, texto) => {
@@ -141,12 +159,17 @@ app.whenReady().then(async () => {
     return true;
   });
 
-  ipcMain.handle("vs:paneles", (e, datos) => {
+  ipcMain.handle("vs:paneles", (e, datos, idioma) => {
     if (!esDeLaApp(e) || !permisos.concedido("overlay") || !peticionValida(datos)) return false;
-    return overlay.paneles(datos);
+    return overlay.paneles(datos, idiomaDe(idioma));
   });
 
-  ipcMain.handle("vs:wfm", (e, tipo, peticion) => esDeLaApp(e) && typeof tipo === "string" && peticion && typeof peticion === "object" ? wfm.ejecuta(tipo, peticion) : null);
+  let abortaWfm = new AbortController();
+  const reiniciaWfm = () => {
+    abortaWfm.abort();
+    abortaWfm = new AbortController();
+  };
+  ipcMain.handle("vs:wfm", (e, tipo, peticion) => esDeLaApp(e) && typeof tipo === "string" && peticion && typeof peticion === "object" ? wfm.ejecuta(tipo, peticion, { signal: abortaWfm.signal }) : null);
 
   const seguidores = new Map();
   const paraSeguidor = (id) => {
@@ -169,13 +192,17 @@ app.whenReady().then(async () => {
     }, 500));
   });
 
-  ipcMain.on("vs:eelog-parar", (e) => paraSeguidor(e.sender.id));
+  ipcMain.on("vs:eelog-parar", (e) => {
+    if (esDeLaApp(e)) paraSeguidor(e.sender.id);
+  });
 
   const vigia = creaVigiaDelJuego({ estado: estadoDelJuego });
   ipcMain.on("vs:juego-seguir", (e) => {
     if (esDeLaApp(e)) vigia.sigue(e.sender);
   });
-  ipcMain.on("vs:juego-parar", (e) => vigia.para(e.sender.id));
+  ipcMain.on("vs:juego-parar", (e) => {
+    if (esDeLaApp(e)) vigia.para(e.sender.id);
+  });
 
   principal = new BrowserWindow({
     width: 1440,
@@ -201,15 +228,18 @@ app.whenReady().then(async () => {
   const zoom = creaZoom(path.join(app.getPath("userData"), "zoom.json"), { porDefecto: zoomPorDefecto(screen.getPrimaryDisplay().size.width) });
   wc.on("did-finish-load", () => wc.setZoomFactor(zoom.get()));
   principal.once("ready-to-show", () => principal.show());
-  principal.on("closed", () => {
+  const limpiaPrincipal = () => {
+    paraTodosLosSeguidores();
+    vigia.paraTodos();
+    reiniciaWfm();
     overlay.cierra();
+  };
+  principal.on("closed", () => {
+    limpiaPrincipal();
     principal = null;
   });
-  wc.on("did-navigate", () => {
-    paraSeguidor(wc.id);
-    vigia.para(wc.id);
-    overlay.cierra();
-  });
+  wc.on("did-navigate", limpiaPrincipal);
+  wc.on("render-process-gone", limpiaPrincipal);
   wc.on("before-input-event", (_e, input) => {
     if (input.type !== "keyDown") return;
     if (input.key === "F12") wc.toggleDevTools();
@@ -220,19 +250,25 @@ app.whenReady().then(async () => {
       else if (input.key === "0") wc.setZoomFactor(zoom.reinicia());
     }
   });
+  const abreExterno = (url) => {
+    try {
+      const { protocol } = new URL(url);
+      if (protocol === "http:" || protocol === "https:") shell.openExternal(url).catch((err) => console.error("[externo]", err));
+    } catch { }
+  };
   wc.setWindowOpenHandler(({ url }) => {
-    if (origenDe(url) === origen) return { action: "allow", overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: "#0e1014" } };
-    if (/^https?:/.test(url)) shell.openExternal(url);
+    abreExterno(url);
     return { action: "deny" };
   });
   wc.on("will-navigate", (e, url) => {
     if (origenDe(url) === origen) return;
     e.preventDefault();
-    if (/^https?:/.test(url)) shell.openExternal(url);
+    abreExterno(url);
   });
   app.on("before-quit", () => {
     paraTodosLosSeguidores();
     vigia.paraTodos();
+    abortaWfm.abort();
     overlay.cierra();
     servidor.cerrar();
   });
