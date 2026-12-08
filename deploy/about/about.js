@@ -250,6 +250,7 @@
       demoRivenRolled: "Rolled median (WFM)",
       demoRivenDeMedian: "DE trade median",
       demoRivenSamples: "listings",
+      demoRivenWanted: "Stats players look for",
       demoRivenPosPick: "Pick up to 3 positive stats",
       demoRivenNegPick: "Optional negative stat",
       demoRivenMetaSummaryNone: "Click stats above to see if a roll matches what players usually look for on this weapon.",
@@ -504,6 +505,7 @@
       demoRivenRolled: "Ciclado (WFM)",
       demoRivenDeMedian: "Mediana oficial DE",
       demoRivenSamples: "anuncios",
+      demoRivenWanted: "Stats que busca la gente",
       demoRivenPosPick: "Elige hasta 3 stats positivas",
       demoRivenNegPick: "Stat negativa opcional",
       demoRivenMetaSummaryNone: "Marca stats arriba para ver si tu tirada encaja con lo que se suele buscar en esta arma.",
@@ -766,6 +768,122 @@
     if (className) el.className = className;
     if (text !== undefined) el.textContent = text;
     return el;
+  }
+
+  function primeIconPath(itemName) {
+    if (!itemName) return "";
+    const originalName = String(itemName)
+      .toLowerCase()
+      .trim()
+      .replace(/^\d+x\s+/, "");
+
+    if (originalName === "forma blueprint") {
+      return "/assets/relic_contents/forma.webp";
+    }
+    if (originalName === "silva & aegis prime") {
+      return "/assets/relic_contents/silva__aegis_prime.webp";
+    }
+    if (originalName === "kavasa prime" || originalName === "kavasa prime collar") {
+      return "/assets/relic_contents/kavasa_prime_kubrow_collar.webp";
+    }
+
+    const baseSlug = originalName
+      .replace(" set", "")
+      .replaceAll(/\s+&\s+/g, "__")
+      .replaceAll(/[\s-]+/g, "_")
+      .replaceAll(/[^a-z0-9_]/g, "");
+
+    const pPrefix = originalName.includes("prime") ? "prime_" : "";
+    const basePath = `/assets/relic_contents/${pPrefix}`;
+
+    if (originalName.includes("systems")) {
+      const isArchwing = ["amesha", "odonata", "elytron", "itzal"].some((aw) => originalName.includes(aw));
+      return `${basePath}systems${isArchwing ? "_archwing" : ""}.webp`;
+    }
+
+    if (/limb(?!o)/.test(originalName)) {
+      return `${basePath}blade.webp`;
+    }
+
+    if (originalName.includes("string")) {
+      return `${basePath}stock.webp`;
+    }
+
+    if (
+      originalName.includes("grip") ||
+      originalName.includes("pouch") ||
+      originalName.includes("band")
+    ) {
+      return `${basePath}grip.webp`;
+    }
+
+    const partMappings = [
+      ["neuroptics", ["neuroptics"]],
+      ["cerebrum", ["cerebrum"]],
+      ["carapace", ["carapace"]],
+      ["harness", ["harness"]],
+      ["wings", ["wings"]],
+      ["barrel", ["barrel"]],
+      ["receiver", ["receiver"]],
+      ["stock", ["stock", "motor"]],
+      ["link", ["link", "chain", "buckle"]],
+      ["blade", ["blade", "stars"]],
+      ["hilt", ["hilt", "handle", "ornament", "tip", "guard"]],
+      ["disc", ["disc"]],
+      ["boot", ["boot"]],
+      ["gauntlet", ["gauntlet"]],
+      ["head", ["head"]],
+      ["chassis", ["chassis"]],
+    ];
+
+    const match = partMappings.find(([, keywords]) => keywords.some((k) => originalName.includes(k)));
+    if (match) {
+      return `${basePath}${match[0]}.webp`;
+    }
+
+    if (originalName.includes("blueprint") || originalName.endsWith(" bp")) {
+      const setSlug = baseSlug.replace(/(_blueprint|_bp)$/, "");
+      return `/assets/relic_contents/${setSlug}.webp`;
+    }
+
+    return `/assets/relic_contents/${baseSlug}.webp`;
+  }
+
+  function weaponIconPath(name) {
+    if (!name) return "";
+    const raw = String(name);
+    if (raw.toUpperCase().includes("PRIME")) {
+      return primeIconPath(raw);
+    }
+    const baseName = raw.replace(/\s*\([^)]*\)\s*$/, "").trim();
+    let slug = baseName.toLowerCase();
+    if (slug.includes("&")) {
+      slug = slug.replace(/\s*&\s*/g, "__");
+    }
+    slug = slug
+      .replaceAll(/[\s-]+/g, "_")
+      .replaceAll(/[^a-z0-9_]/g, "");
+    if (!baseName.includes("&")) {
+      slug = slug.replaceAll(/_+/g, "_");
+    }
+    return slug ? `/assets/relic_contents/${slug}.webp` : "";
+  }
+
+  function createThumb(src, className) {
+    const img = createEl("img", className || "demo-thumb");
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    if (!src) {
+      img.classList.add("is-missing");
+      return img;
+    }
+    img.onerror = () => {
+      img.onerror = null;
+      img.classList.add("is-missing");
+    };
+    img.src = src;
+    return img;
   }
 
   function animateCounter(el, target, suffix) {
@@ -1448,10 +1566,13 @@
     const baseName = (parentSet || itemName).replace(/\s+Set$/i, "");
 
     const top = createEl("div", "result-top");
+    const head = createEl("div", "result-head");
+    head.appendChild(createThumb(primeIconPath(itemName), "demo-thumb"));
     const info = createEl("div");
     info.appendChild(createEl("h4", "result-name", itemName));
     info.appendChild(createEl("p", "result-sub", isSet ? dict.demoPrimeSetKind : dict.demoPrimePartKind));
-    top.appendChild(info);
+    head.appendChild(info);
+    top.appendChild(head);
 
     const badge = createEl("div", "price-badge");
     if (typeof mainPrice === "number" && mainPrice > 0) {
@@ -1496,7 +1617,8 @@
       const ul = createEl("ul", "parts-list");
       parts.forEach((part) => {
         const li = createEl("li", "parts-row");
-        li.appendChild(createEl("span", "", part));
+        li.appendChild(createThumb(primeIconPath(part), "demo-thumb demo-thumb-sm"));
+        li.appendChild(createEl("span", "parts-name", part));
         li.appendChild(createEl("span", "parts-price", formatPlat(appState.pricesMap[getPrimeSlug(part)])));
         ul.appendChild(li);
       });
@@ -1716,13 +1838,16 @@
     const rolled = Array.isArray(wfmEntry?.tirado) ? wfmEntry.tirado : null;
 
     const top = createEl("div", "result-top");
+    const head = createEl("div", "result-head");
+    head.appendChild(createThumb(weaponIconPath(weapon), "demo-thumb"));
     const info = createEl("div");
     info.appendChild(createEl("h4", "result-name", weapon));
     if (unrolled || rolled) {
       const totalN = (unrolled?.[0] || 0) + (rolled?.[0] || 0);
       info.appendChild(createEl("p", "result-sub", `${formatNumber(totalN)} ${dict.demoRivenSamples}`));
     }
-    top.appendChild(info);
+    head.appendChild(info);
+    top.appendChild(head);
     box.appendChild(top);
 
     if (meta || wfmEntry) {
@@ -1746,6 +1871,15 @@
       const metaNeg = Array.isArray(meta?.neg) ? meta.neg : [];
       const posChoices = Array.from(new Set([...metaPos, ...EXTRA_POS_STATS])).slice(0, 8);
       const negChoices = Array.from(new Set([...metaNeg, ...EXTRA_NEG_STATS])).slice(0, 6);
+
+      if (metaPos.length) {
+        box.appendChild(createEl("span", "stat-section-label", dict.demoRivenWanted));
+        const wantWrap = createEl("div", "want-chips");
+        metaPos.forEach((stat) => {
+          wantWrap.appendChild(createEl("span", "want-chip", stat));
+        });
+        box.appendChild(wantWrap);
+      }
 
       box.appendChild(createEl("span", "stat-section-label", dict.demoRivenPosPick));
       const posWrap = createEl("div", "stat-chips");
