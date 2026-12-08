@@ -12,6 +12,7 @@ import { PaddleRepository } from "../repositories/paddle.repository.js";
 import { getItemIcon } from "../utils/ui_utils.js";
 import { applyBestCameraConstraints } from "../services/scanner/vision.service.js";
 import { scanRewardPhoto, scanRewardBurst } from "../utils/vision/reward_photo_ocr.js";
+import { syncRewardFromGame, selectRewardToInventory } from "./reward_sync.js";
 
 const HOWTO_KEY_MOBILE = "vs_scanner_howto_seen";
 
@@ -238,7 +239,7 @@ export class MobileScanner {
     const progressPanel = document.createElement("div"); progressPanel.id = "scanner-progress-panel";
     progressPanel.style.cssText = "position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:220px; padding:20px; background:rgba(8,12,18,0.92); backdrop-filter:blur(12px); border:1px solid rgba(0,229,255,0.4); border-radius:16px; z-index:100022; display:none; flex-direction:column; align-items:center; gap:12px; pointer-events:none; box-shadow:0 10px 40px rgba(0,0,0,0.6);";
     progressPanel.innerHTML = `
-      <div id="scanner-progress-label" style="color:#00e5ff; font-weight:900; font-size:13px; letter-spacing:1px; text-align:center;">CAPTURANDO...</div>
+      <div id="scanner-progress-label" style="color:#00e5ff; font-weight:900; font-size:13px; letter-spacing:1px; text-align:center;">${escapeHTML(t.camCapturing)}</div>
       <div style="width:100%; height:6px; background:rgba(255,255,255,0.12); border-radius:3px; overflow:hidden;">
         <div id="scanner-progress-bar" style="width:10%; height:100%; background:#00e5ff; border-radius:3px; transition:width 0.3s ease-out;"></div>
       </div>
@@ -330,9 +331,9 @@ export class MobileScanner {
       if (!this.discoveryActive) return;
       let delay = 90;
       try {
-        const worker3 = OCRRepository.workers ? OCRRepository.workers[2] : null;
+        const worker = OCRRepository.workers?.[1] || OCRRepository.workers?.[0] || null;
         const video = this.video;
-        if (!worker3 || this.isProcessing || this.photoEl || !video || video.videoWidth < 50) {
+        if (!worker || this.isProcessing || this.photoEl || !video || video.videoWidth < 50) {
           this.discoveryTimer = setTimeout(tick, 250);
           return;
         }
@@ -362,7 +363,7 @@ export class MobileScanner {
 
         const sharp = OpenCVEngine.isReady ? OpenCVEngine.sharpness(cvs) : 999;
         if (sharp < (s.sharpnessMin ?? 45)) {
-          this.setVisionStatus("📷 ENFOCA / MANTÉN FIRME", "#f1c40f");
+          this.setVisionStatus(this.t.camFocusHold, "#f1c40f");
           if (guide) { guide.style.borderColor = "rgba(241,196,15,0.7)"; guide.style.boxShadow = "none"; }
           this.discoveryTimer = setTimeout(tick, 80);
           return;
@@ -370,7 +371,7 @@ export class MobileScanner {
 
         const glare = OpenCVEngine.isReady ? OpenCVEngine.glareLevel(cvs) : 0;
         const glareHigh = glare > (s.glareMax ?? 0.12);
-        this.setVisionStatus(glareHigh ? "⚠️ REFLEJO: CAMBIA EL ÁNGULO" : `● BUSCANDO (foco ${Math.round(sharp)})`, glareHigh ? "#e67e22" : "#00e5ff");
+        this.setVisionStatus(glareHigh ? this.t.camGlare : (this.t.camSearching || "● ({n})").replace("{n}", String(Math.round(sharp))), glareHigh ? "#e67e22" : "#00e5ff");
 
         const liveColor = this.visionCalib?.color || OpenCVEngine.detectAccentColor(cvs);
         if (liveColor) {
@@ -379,7 +380,7 @@ export class MobileScanner {
           OpenCVEngine.isolateAccentText(cvs, state.visionSettings);
         }
 
-        const { data } = await OCRRepository.recognize(worker3, cvs);
+        const { data } = await OCRRepository.recognize(worker, cvs);
         // strict ratio against garbage reads ("xata ris")
         const strong = OCRService.parseRewards(data).filter(r => (r.ratio ?? 1) >= 0.8);
         const confirmed = this._voteRewards(strong);
@@ -436,15 +437,17 @@ export class MobileScanner {
       if (!e) {
         const label = document.createElement("div");
         label.className = "premium-mobile-badge";
-        const price = getPriceValue(nameU, getSlug(nameU));
-        const owned = (state.primeInventory && state.primeInventory[nameU]) || 0;
-        const priceText = typeof price === "number" ? price : "-";
+        const owned = (state.primeInventory && state.primeInventory[it.name]) || 0;
         label.innerHTML = `
           <div class="pmb-name">${escapeHTML(nameU)}</div>
           <div class="pmb-data">
-            <div class="pmb-price"><span style="width:8px;height:8px;background:#f1c40f;border-radius:50%;display:inline-block;"></span> ${priceText}</div>
+            <div class="pmb-price"><span style="width:8px;height:8px;background:#f1c40f;border-radius:50%;display:inline-block;"></span> <span class="pmb-price-val">-</span></div>
             <div class="pmb-owned">INV: ${owned}</div>
           </div>`;
+        getPriceValue(it.name, getSlug(it.name)).then((p) => {
+          const valEl = label.querySelector(".pmb-price-val");
+          if (valEl && typeof p === "number") valEl.textContent = String(p);
+        }).catch(() => {});
         label.style.top = "50%";
         layer.appendChild(label);
         e = { el: label, x: targetX };
@@ -475,7 +478,7 @@ export class MobileScanner {
 
     const workers = OCRRepository.workers;
     if (!workers || workers.length === 0) {
-      showToast(this.t.toastEngineWait, "warning");
+      showToast(this.t.toastEngineWait, { type: "warning" });
       this.isProcessing = false;
       this.setVisionStatus(this.t.camReady, "#506070");
       this.showHint(true);
@@ -488,7 +491,7 @@ export class MobileScanner {
       const vw = srcEl.naturalWidth || srcEl.videoWidth || 0;
       const vh = srcEl.naturalHeight || srcEl.videoHeight || 0;
       if (vw < 50 || vh < 50) {
-        showToast(this.t.toastSourceNotReady, "warning");
+        showToast(this.t.toastSourceNotReady, { type: "warning" });
         this.isProcessing = false;
         this.setVisionStatus(this.t.camReady, "#506070");
         this.showHint(true);
@@ -568,7 +571,7 @@ export class MobileScanner {
     // pool starts with 1 worker; photo mode runs parallel preprocessors so the 2nd worker is needed here
     await OCRRepository.ensureSecondWorker().catch(() => {});
     if (!OCRRepository.workers || OCRRepository.workers.length === 0) {
-      showToast(this.t.toastEngineWait, "warning");
+      showToast(this.t.toastEngineWait, { type: "warning" });
       this.showScanProgress(null, null);
       return;
     }
@@ -756,7 +759,7 @@ export class MobileScanner {
       syncAll.innerText = `⟳ ${t.syncAllBtn}`;
       syncAll.style.cssText = "width:100%; margin-bottom:10px; background:rgba(0,255,120,0.12); border:1px solid rgba(0,255,120,0.3); color:#00ff78; font-size:11px; font-weight:900; padding:10px; border-radius:10px; cursor:pointer;";
       syncAll.onclick = () => {
-        const n = syncable.filter((it) => globalThis.syncRewardFromGame?.(it.name, it.owned)).length;
+        const n = syncable.filter((it) => syncRewardFromGame(it.name, it.owned)).length;
         showToast(n
           ? (t.syncAllDone || "{n}").replace("{n}", n)
           : (t.syncAllNone || ""));
@@ -806,7 +809,7 @@ export class MobileScanner {
           </div>
           <div class="mobile-card-actions">
             <button class="mobile-action-btn" data-add="${escapeHTML(it.name)}" data-owned="${it.owned || 0}">${escapeHTML(t.cardAdd)}</button>
-            <button class="mobile-action-btn" style="flex:0 0 35px;" onclick="globalThis.currentScanner.showPartPicker('${it.name.replaceAll("'", "\\'")}'), ${idx}">✎</button>
+            <button class="mobile-action-btn" style="flex:0 0 35px;" onclick="globalThis.currentScanner.showPartPicker('${it.name.replaceAll("'", "\\'")}', ${idx})">✎</button>
           </div>
         `;
         grid.appendChild(card);
@@ -819,11 +822,11 @@ export class MobileScanner {
       const name = btn.getAttribute("data-add");
       const gameOwned = parseInt(btn.getAttribute("data-owned"), 10) || 0;
 
-      const synced = gameOwned > 0 && globalThis.syncRewardFromGame?.(name, gameOwned);
+      const synced = gameOwned > 0 && syncRewardFromGame(name, gameOwned);
       if (synced) {
         showToast((t.syncedFromGame || "{item}: {n}").replace("{item}", name).replace("{n}", gameOwned));
       } else {
-        globalThis.selectRewardToInventory?.(name);
+        selectRewardToInventory(name);
       }
       btn.disabled = true;
       btn.innerText = `✓ ${t.cardAdded}`;
@@ -877,7 +880,7 @@ export class MobileScanner {
         btn.style.cssText = "background:rgba(255,255,255,0.05); padding:12px; border-radius:8px; color:#ccc;";
         btn.innerText = name;
         btn.onclick = () => {
-          globalThis.selectRewardToInventory(name);
+          selectRewardToInventory(name);
           picker.remove();
           const sheet = document.getElementById("scan-results-sheet");
           if (sheet) sheet.remove();

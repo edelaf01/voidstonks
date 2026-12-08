@@ -67,14 +67,16 @@ function pinta() {
     objetivo?.scrollIntoView?.({ block: "center" });
     coloca(objetivo, document.getElementById("coach-box"), document.getElementById("coach-hole"));
 
+    const visibles = PASOS_TOUR.filter((p) => !p.id || visible(document.getElementById(p.id)));
+    const idx = Math.max(0, visibles.indexOf(actual));
     const texto = document.getElementById("coach-text");
     if (texto) texto.innerText = t.pasos?.[actual.clave] || "";
     const cuenta = document.getElementById("coach-step");
-    if (cuenta) cuenta.innerText = `${paso + 1}/${PASOS_TOUR.length}`;
+    if (cuenta) cuenta.innerText = `${idx + 1}/${visibles.length}`;
 
     const botones = el.querySelectorAll(".coach-btn");
     if (botones[0]) botones[0].innerText = t.saltar || "Skip";
-    if (botones[1]) botones[1].innerText = siguientePaso(paso) === -1 ? (t.hecho || "Done") : (t.siguiente || "Next");
+    if (botones[1]) botones[1].innerText = idx + 1 >= visibles.length ? (t.hecho || "Done") : (t.siguiente || "Next");
     el.style.display = "block";
 }
 

@@ -198,7 +198,7 @@ class ScannerCalibration {
     const h = Math.abs(this.currentY - this.startY);
 
     if (w < 50 || h < 50) {
-      alert("Please draw a clear box around the inventory grid first.");
+      alert(globalThis.TEXTS?.[globalThis.state?.currentLang]?.calib?.errDrawBox || "Please draw a clear box around the inventory grid first.");
       return;
     }
 

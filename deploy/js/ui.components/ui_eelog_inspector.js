@@ -10,6 +10,18 @@ let panel = null;
 
 const en = () => state.currentLang === "en";
 
+const REFINOS = {
+  INTACT: ["Intacta", "Intact"],
+  EXCEPTIONAL: ["Excepcional", "Exceptional"],
+  FLAWLESS: ["Impecable", "Flawless"],
+  RADIANT: ["Radiante", "Radiant"],
+};
+
+const etiquetaRefinamiento = (r) => {
+  const par = REFINOS[String(r || "").toUpperCase()];
+  return par ? par[en() ? 1 : 0] : r;
+};
+
 function montar() {
   const el = document.createElement("aside");
   el.id = "ds-eelog";
@@ -29,6 +41,7 @@ function montar() {
   el.querySelector(".ds-eelog-cerrar").addEventListener("click", () => el.classList.remove("open"));
   document.body.appendChild(el);
   EELogLive.escuchar(pintar);
+  state.subscribe("currentLang", () => pintar(EELogLive));
   return el;
 }
 
@@ -41,7 +54,7 @@ function textoEvento(ev) {
     const ctx = ev.contexto ? ` <b class="ds-eelog-ctx">${ev.contexto}</b>` : "";
     return escapeHTML(nombrePantalla(ev.swf, state.currentLang)) + ctx;
   }
-  if (ev.tipo === "reliquia") return escapeHTML(`${en() ? "Relic" : "Reliquia"}: ${ev.nombre} [${ev.refinamiento}]`);
+  if (ev.tipo === "reliquia") return escapeHTML(`${en() ? "Relic" : "Reliquia"}: ${ev.nombre} [${etiquetaRefinamiento(ev.refinamiento)}]`);
   if (ev.tipo === "mision") {
     return escapeHTML(ev.fase === "empieza" ? `${en() ? "Mission" : "Misión"}: ${ev.nombre}` : (en() ? "Back to the ship" : "Vuelta a la nave"));
   }
@@ -86,7 +99,7 @@ function pintar(live) {
     || (en() ? "EE.log not found: is Warframe installed?" : "No se encuentra el EE.log: ¿está instalado Warframe?");
   panel.querySelector(".ds-eelog-pantalla").innerHTML = live.pantalla ? textoEvento(live.pantalla) : "-";
   panel.querySelector(".ds-eelog-reliquia").textContent = live.reliquia
-    ? `${live.reliquia.nombre} [${live.reliquia.refinamiento}]`
+    ? `${live.reliquia.nombre} [${etiquetaRefinamiento(live.reliquia.refinamiento)}]`
     : "-";
   panel.querySelector(".ds-eelog-modo").textContent = textoModo(live.modoEscaner());
   panel.querySelector(".ds-eelog-eventos").innerHTML = live.eventos.filter((ev) => ev.tipo !== "tarjeta").slice(-MAX_FILAS).reverse()
