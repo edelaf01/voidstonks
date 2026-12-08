@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, screen } from "electron";
+import { BrowserWindow, globalShortcut, ipcMain, screen } from "electron";
 import { firmaDe, rectEnDip } from "./paneles.js";
 import { ventanaDelJuego, sinGestor, zonasDeEntrada } from "./juego.js";
 
@@ -7,6 +7,8 @@ const RE_ACCION = /^[a-z]{1,16}:[A-Za-z0-9]{1,16}$/;
 const EN_WINDOWS = process.platform === "win32";
 const ESPERA_LISTO_MS = 5000;
 const CADA_VIGIA_MS = 1000;
+const ATAJO_MIN = "CommandOrControl+Alt+M";
+const ATAJO_CERRAR = "CommandOrControl+Alt+X";
 
 const mismoRect = (a, b) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 const acota = (n, min, max) => Math.max(min, Math.min(max, Math.round(n)));
@@ -45,7 +47,7 @@ function aDip(rect) {
 }
 
 function rectsValidos(rects) {
-  if (!Array.isArray(rects) || rects.length > 16) return [];
+  if (!Array.isArray(rects) || rects.length > 64) return [];
   return rects
     .filter((r) => [r?.x, r?.y, r?.width, r?.height].every(Number.isFinite))
     .map((r) => ({
@@ -64,9 +66,37 @@ export function creaOverlay({ url, preload, alAccion = () => {} }) {
   let seq = 0;
   let escuchando = false;
   let ultimoIdioma = null;
+  let ultimasZonas = [];
+  let atajosActivos = false;
   const grupos = new Map();
   const versiones = new Map();
   const deLaVentana = (e) => viva(ventana) && e.sender === ventana.webContents;
+  const enviaAtajo = (accion) => {
+    if (viva(ventana) && ventana.isVisible()) ventana.webContents.send("overlay:msg", { tipo: "atajo", accion });
+  };
+  const activaAtajos = () => {
+    if (atajosActivos) return;
+    try {
+      const okMin = globalShortcut.register(ATAJO_MIN, () => enviaAtajo("minimizar"));
+      const okCerrar = globalShortcut.register(ATAJO_CERRAR, () => enviaAtajo("cerrar"));
+      atajosActivos = okMin || okCerrar;
+    } catch {
+      atajosActivos = false;
+    }
+  };
+  const quitaAtajos = () => {
+    if (!atajosActivos) return;
+    atajosActivos = false;
+    try {
+      globalShortcut.unregister(ATAJO_MIN);
+      globalShortcut.unregister(ATAJO_CERRAR);
+    } catch {}
+  };
+  const aplicaZonas = () => {
+    if (EN_WINDOWS || !viva(ventana)) return;
+    const ok = zonasDeEntrada(ventana.getNativeWindowHandle(), ultimasZonas);
+    if (!ok && ultimasZonas.length) activaAtajos();
+  };
   const avanza = (grupo) => {
     const v = ++seq;
     versiones.set(grupo, v);
@@ -85,8 +115,11 @@ export function creaOverlay({ url, preload, alAccion = () => {} }) {
       return;
     }
     const bounds = aDip(juego);
-    if (!mismoRect(ventana.getBounds(), bounds)) ventana.setBounds(bounds);
-    if (!ventana.isVisible()) ventana.showInactive();
+    const movida = !mismoRect(ventana.getBounds(), bounds);
+    if (movida) ventana.setBounds(bounds);
+    const mostrada = !ventana.isVisible();
+    if (mostrada) ventana.showInactive();
+    if (movida || mostrada) aplicaZonas();
   };
 
   const alIpcAccion = (e, grupo, accion) => {
@@ -96,7 +129,9 @@ export function creaOverlay({ url, preload, alAccion = () => {} }) {
     if (EN_WINDOWS && deLaVentana(e)) ventana.setIgnoreMouseEvents(!dentro, { forward: true });
   };
   const alIpcZonas = (e, rects) => {
-    if (!EN_WINDOWS && deLaVentana(e)) zonasDeEntrada(ventana.getNativeWindowHandle(), rectsValidos(rects));
+    if (EN_WINDOWS || !deLaVentana(e)) return;
+    ultimasZonas = rectsValidos(rects);
+    aplicaZonas();
   };
   const registraIpc = () => {
     if (escuchando) return;
@@ -178,6 +213,8 @@ export function creaOverlay({ url, preload, alAccion = () => {} }) {
       if (ventana !== v) return;
       ventana = null;
       ultimoIdioma = null;
+      ultimasZonas = [];
+      quitaAtajos();
       paraVigia();
       for (const g of grupos.values()) clearTimeout(g.reloj);
       grupos.clear();
@@ -195,7 +232,11 @@ export function creaOverlay({ url, preload, alAccion = () => {} }) {
     if (!g) return;
     clearTimeout(g.reloj);
     grupos.delete(grupo);
-    if (!grupos.size) paraVigia();
+    if (!grupos.size) {
+      paraVigia();
+      ultimasZonas = [];
+      quitaAtajos();
+    }
     if (!ventana || ventana.isDestroyed()) return;
     if (!ventana.webContents.isDestroyed()) ventana.webContents.send("overlay:msg", { tipo: "quita", grupo });
     if (!grupos.size) ventana.hide();
@@ -214,6 +255,7 @@ export function creaOverlay({ url, preload, alAccion = () => {} }) {
       crea(bounds);
     } else if (!mismoRect(ventana.getBounds(), bounds)) {
       ventana.setBounds(bounds);
+      aplicaZonas();
     }
     const v = ventana;
     const ok = await lista;
@@ -232,7 +274,10 @@ export function creaOverlay({ url, preload, alAccion = () => {} }) {
     const reloj = p.duracionMs > 0 ? setTimeout(() => quita(p.grupo), p.duracionMs) : null;
     grupos.set(p.grupo, { firma, reloj });
     if (!vigia) vigia = setInterval(vigila, CADA_VIGIA_MS);
-    if (!v.isVisible()) v.showInactive();
+    if (!v.isVisible()) {
+      v.showInactive();
+      aplicaZonas();
+    }
     return true;
   }
 
@@ -249,6 +294,8 @@ export function creaOverlay({ url, preload, alAccion = () => {} }) {
     },
     cierra() {
       this.quitaTodos();
+      quitaAtajos();
+      ultimasZonas = [];
       quitaIpc();
       if (ventana && !ventana.isDestroyed()) ventana.destroy();
       ventana = null;
