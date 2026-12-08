@@ -152,7 +152,7 @@ export function renderEmptySetsShowcase(container, { append = false } = {}) {
       <div class="showcase-subheading">
         ${isEs
     ? "Selecciona un set Prime para ver sus componentes y precios"
-    : "Select a PRIME set to view its components and pricing"}
+    : "Select a Prime set to view its components and pricing"}
       </div>
 
       <div class="ticker-grid-expanded">

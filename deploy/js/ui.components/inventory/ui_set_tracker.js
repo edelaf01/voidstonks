@@ -22,13 +22,13 @@ const SIM_TEXTS = {
   es: {
     allPartsLabel: "este Set completo",
     radiantName: "Radiante",
-    flawlessName: "Fabulosa",
+    flawlessName: "Impecable",
     exceptionalName: "Excepcional",
     intactName: "Intacta",
-    radiant: "Radiante (100t)",
-    flawless: "Fabulosa (50t)",
-    exceptional: "Excepcional (25t)",
-    intact: "Intacta (0t)",
+    radiant: "Radiante (100 vest.)",
+    flawless: "Impecable (50 vest.)",
+    exceptional: "Excepcional (25 vest.)",
+    intact: "Intacta (0 vest.)",
     squad4: "4 jugadores",
     squad3: "3 jugadores",
     squad2: "2 jugadores",
@@ -545,11 +545,9 @@ export function renderSetTracker() {
     drawer.className = "tracker-drawer hidden";
 
     row.onclick = () => {
-      state.selectedTrackerPart = partName;
       const partSel = document.getElementById("tracker-part-sel");
       if (partSel) partSel.value = partName;
-      document.querySelectorAll(".tracker-item").forEach((r) => r.classList.remove("selected-tracker-part"));
-      row.classList.add("selected-tracker-part");
+      updateTrackerSim(null, null, partName);
 
       const isCurrentlyClosed = drawer.classList.contains("hidden");
       document
@@ -614,7 +612,7 @@ export function updateMacroTracker(setName) {
     dotsHtml += `</div>`;
 
     const badgeHtml = totalFullSets > 0
-      ? `<span style="color:#aaa; font-weight:bold; font-size:0.85em; margin-left:8px;">(${totalFullSets} sets)</span>`
+      ? `<span style="color:#aaa; font-weight:bold; font-size:0.85em; margin-left:8px;">(${totalFullSets} ${totalFullSets === 1 ? "set" : "sets"})</span>`
       : "";
 
     tracker.innerHTML = `${dotsHtml}${badgeHtml}`;

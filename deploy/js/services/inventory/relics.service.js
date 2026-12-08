@@ -1,4 +1,5 @@
 import { state } from "../../state.js";
+import { TEXTS } from "../../config.js";
 import { loadRelicsData } from "../../repositories/api.repository.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { getPriceValue } from "../../repositories/storage.repository.js";
@@ -200,7 +201,7 @@ export async function downloadRelics(antesDeProcesar) {
         globalThis.finishLoading?.();
     } catch (e) {
         console.error("Error crítico descarga:", e);
-        globalThis.showToast?.("Error de datos. Recarga la página.");
+        globalThis.showToast?.(TEXTS[state.currentLang]?.errDataReload || "Data error. Reload the page.");
         if (loadEl) loadEl.style.display = "none";
     }
 }
@@ -209,7 +210,7 @@ const DUCATS_BY_RARITY = { rare: 100, uncommon: 45, common: 15 };
 
 export async function calculateRelicValue(relicName) {
   const drops = state.relicsDatabase[relicName];
-  if (!drops) return { intact: 0, rad: 0, ducats: 0 };
+  if (!drops) return { intact: 0, rad: 0, plat: 0, ducats: 0 };
 
   const valued = await Promise.all(drops.map(async (d) => ({
     ...d,
@@ -217,12 +218,13 @@ export async function calculateRelicValue(relicName) {
     duc: d.ducats || DUCATS_BY_RARITY[rarityFromChance(d.chance)] || 15,
   })));
 
-  const { squadSize } = getPlayerOdds();
-  const ev = (refinement, valueOf) => relicOpenEV(valued, { refinement, squadSize, valueOf });
+  const { refinement, squadSize } = getPlayerOdds();
+  const ev = (ref, valueOf) => relicOpenEV(valued, { refinement: ref, squadSize, valueOf });
 
   return {
     intact: Number.parseFloat(ev("intact", (d) => d.plat).toFixed(1)),
     rad: Number.parseFloat(ev("radiant", (d) => d.plat).toFixed(1)),
-    ducats: Math.round(ev("intact", (d) => d.duc)),
+    plat: Number.parseFloat(ev(refinement, (d) => d.plat).toFixed(1)),
+    ducats: Math.round(ev(refinement, (d) => d.duc)),
   };
 }
