@@ -26,7 +26,7 @@ export const INDEX_FILTER_DEFAULTS = Object.freeze({
 });
 
 export const WEAPON_TYPE_LABELS_ES = {
-    "Arch-Gun": "Archcañón",
+    "Arch-Gun": "Arch-cañón",
     Bow: "Arco",
     "Dual Pistols": "Pistolas dobles",
     Launcher: "Lanzador",
@@ -35,7 +35,7 @@ export const WEAPON_TYPE_LABELS_ES = {
     Rifle: "Fusil",
     Shotgun: "Escopeta",
     Sniper: "Francotirador",
-    Throwing: "Arrojadizas",
+    Throwing: "Armas arrojadizas",
 };
 
 export function observedTypes(names, weaponMap) {

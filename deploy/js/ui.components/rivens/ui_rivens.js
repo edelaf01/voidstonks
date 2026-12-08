@@ -453,8 +453,8 @@ export function renderHistoryWithRange() {
         <thead>
           <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.15); color: #c59afc; font-weight: bold; text-transform: uppercase;">
             <th style="padding: 4px; text-align: left;">${isEs ? "Fecha" : "Date"}</th>
-            <th style="padding: 4px;">${isEs ? "Base Real (DE)" : "DE Real (Unrolled)"}</th>
-            <th style="padding: 4px;">${isEs ? "Ciclos Real" : "DE Rolled"}</th>
+            <th style="padding: 4px;">${isEs ? "Sin ciclar (DE)" : "Unrolled (DE)"}</th>
+            <th style="padding: 4px;">${isEs ? "Rerolleado (DE)" : "Rerolled (DE)"}</th>
             <th style="padding: 4px;">${isEs ? "WFM Base" : "WFM Base"}</th>
             <th style="padding: 4px;">${isEs ? "Muestras" : "Orders"}</th>
           </tr>
@@ -543,7 +543,7 @@ export function renderHistoryWithRange() {
         },
         {
           type: "line",
-          label: isEs ? "Mediana Rerolled" : "Rerolled Median",
+          label: isEs ? "Mediana Rerolleado (DE)" : "Rerolled Median (DE)",
           data: rolledMedians,
           borderColor: "#9b59b6",
           backgroundColor: "rgba(155, 89, 182, 0.04)",
@@ -555,7 +555,7 @@ export function renderHistoryWithRange() {
         },
         {
           type: "line",
-          label: isEs ? "Mediana Juego (Oficial)" : "Official Median (Game)",
+          label: isEs ? "Mediana Sin ciclar (DE)" : "Unrolled Median (DE)",
           data: officialMedians,
           borderColor: "#ffca28",
           backgroundColor: "transparent",
@@ -3777,7 +3777,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 </div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                   <span class="index-card-price-span" data-tooltip="${unrolledTooltip}" style="cursor: help; display: inline-flex; align-items: center; gap: 4px;">
-                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Sin ciclar:" : "Base/Unrolled:"}</span>
+                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Sin ciclar:" : "Unrolled:"}</span>
                     <span class="price-value-small" style="${unrolledPriceColor} font-weight: bold;">${unrolledPriceText}</span>
                   </span>
                   <span style="color: rgba(255,255,255,0.08); font-size: 10px;">|</span>

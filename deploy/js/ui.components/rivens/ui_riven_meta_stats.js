@@ -302,7 +302,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
     if (basePrice > 0 || wfmAvgValForTiers > 0) {
       const tiers = calculateHybridTiers(meta, state.currentWeaponHistory);
       const tierTip = isEs
-        ? "Valor estimado en platino según la calidad del roll: Basura (sin tocar/malo), Buen reroll (estadísticas decentes) y Godroll (combinación ideal)."
+        ? "Valor estimado en platino según la calidad del roll: Basura (sin ciclar/malo), Buen reroll (estadísticas decentes) y Godroll (combinación ideal)."
         : "Estimated platinum value by roll quality: Trash (unrolled/bad), Good reroll (decent stats) and Godroll (ideal combo).";
 
       const tierCard = (label, value, color, bg) =>
