@@ -8,7 +8,7 @@ export const RIVEN_TOOLTIPS = {
     en: "Popularity of this weapon in the market, 0 to 100. High = widely traded; low = forgotten weapon, may be hard to sell."
   },
   unrolled: {
-    es: "Lo que se paga por un riven de esta arma SIN REROLLEAR (0 rerolls), según ventas reales registradas por Digital Extremes. Es el precio de entrada: lo que costaría comprarlo para rerollearlo tú.",
+    es: "Lo que se paga por un riven de esta arma SIN CICLAR (0 ciclos), según ventas reales registradas por Digital Extremes. Es el precio de entrada: lo que costaría comprarlo para rerollearlo tú.",
     en: "What an UNROLLED riven for this weapon sells for (0 rerolls), from real sales recorded by Digital Extremes. This is the entry price: what it would cost you to buy one and reroll it yourself."
   },
   rerolled: {
@@ -28,8 +28,8 @@ export const RIVEN_TOOLTIPS = {
     en: "A score to compare weapons, not a price. The scale starts at 1 and combines the extra paid for a rerolled riven, how much sales vary, the top price paid for a godroll and the weapon's popularity. Uses real Digital Extremes sales only."
   },
   potentialWeb: {
-    es: "La misma puntuación con lo que PIDEN en Warframe.Market: parte de cuántas veces el precio sin rerollear piden de media y pesa más cuantas más ofertas y popularidad tenga. Sale muy por encima de la real porque nadie paga el escaparate: dice hasta dónde aspira la gente, no lo que vas a cobrar.",
-    en: "The same score from what sellers ASK on Warframe.Market: it starts from how many times the un-rerolled price they ask on average and weighs more with more listings and popularity. It runs far above the real one because nobody pays shop-window prices: it shows what people aim for, not what you will get."
+    es: "La misma puntuación con lo que PIDEN en Warframe.Market: parte de cuántas veces el precio sin ciclar piden de media y pesa más cuantas más ofertas y popularidad tenga. Sale muy por encima de la real porque nadie paga el escaparate: dice hasta dónde aspira la gente, no lo que vas a cobrar.",
+    en: "The same score from what sellers ASK on Warframe.Market: it starts from how many times the unrolled price they ask on average and weighs more with more listings and popularity. It runs far above the real one because nobody pays shop-window prices: it shows what people aim for, not what you will get."
   },
   potentialNA: {
     es: "No se puede calcular el potencial: Digital Extremes no publica ventas de esta variante, así que no hay precio base con el que comparar.",
@@ -40,8 +40,8 @@ export const RIVEN_TOOLTIPS = {
     en: "From 0 to 100: rough estimate of how easy it is to sell (indicative)."
   },
   reroll: {
-    es: "Cuánto más se paga por un riven ya rerolleado que por uno recién sacado. Si es alto, merece la pena rerollear antes de vender; si es bajo, véndelo tal cual.",
-    en: "How much more a rerolled riven fetches versus a fresh one. If it is high, rerolling before selling pays off; if it is low, sell it as is."
+    es: "Cuánto más se paga por un riven ya rerolleado que por uno sin ciclar. Si es alto, merece la pena rerollear antes de vender; si es bajo, véndelo tal cual.",
+    en: "How much more a rerolled riven fetches versus an unrolled one. If it is high, rerolling before selling pays off; if it is low, sell it as is."
   },
   variation: {
     es: "Cuánto ha subido o bajado el precio oficial en los últimos 7 días.",
