@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <title>Contact / Contacto - VoidStonks</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="How to contact VoidStonks: report a bug, suggest a feature or ask about the data. Cómo contactar con VoidStonks." />
+  <meta name="description" content="Contact status for VoidStonks, an unofficial solo Warframe hobby project. Información de contacto de VoidStonks." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://voidstonks.com/contact.html" />
   <link rel="icon" type="image/png" href="https://wiki.warframe.com/images/VoidTraces.png" />
@@ -52,19 +52,7 @@
     </section>
   </div>
 
-  <script>
-    (function () {
-      var lang = "en";
-      try { var s = JSON.parse(localStorage.getItem("voidStonks_save") || "{}"); if (s.lang === "es" || s.lang === "en") lang = s.lang; } catch (e) {}
-      function apply(l) {
-        lang = l; document.documentElement.lang = l;
-        document.querySelectorAll("[data-lang]").forEach(function (x) { x.classList.toggle("show", x.getAttribute("data-lang") === l); });
-        document.querySelectorAll("[data-set-lang]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-set-lang") === l); });
-      }
-      document.querySelectorAll("[data-set-lang]").forEach(function (b) { b.addEventListener("click", function () { apply(b.getAttribute("data-set-lang")); }); });
-      apply(lang);
-    })();
-  </script>
+  <script src="js/static_lang.js"></script>
 </body>
 
 </html>

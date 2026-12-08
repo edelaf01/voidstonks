@@ -825,7 +825,7 @@
                     <div>
                       <span id="riven-web-title" class="rv-avg-title">Pedido en WFM</span>
                       <span id="riven-web-info" class="info-icon" tabindex="0" data-tooltip="">ℹ</span>
-                      <span id="riven-web-subtitle" class="rv-avg-sub">(activo)</span>
+                      <span id="riven-web-subtitle" class="rv-avg-sub">histórico</span>
                     </div>
                     <div>
                       <div class="rv-avg-main"><span id="riven-web-avg">...</span><img src="assets/relic_contents/platinum.webp" alt=""></div>
@@ -852,7 +852,7 @@
                 <summary id="riven-disclaimer-toggle">Sobre estos precios</summary>
                 <p id="riven-disclaimer" class="riven-disclaimer">
                   Los precios de riven son orientativos: un mismo riven puede costar cualquier cosa.
-                  Tómalos como referencia del volumen real de venta, con datos de Digital Extremes
+                  Tómalos como referencia de los precios reales de venta, con datos de Digital Extremes
                   y de warframe.market.
                 </p>
               </details>
@@ -1142,7 +1142,7 @@
               <span class="ducat-search-icon" aria-hidden="true">⌕</span>
               <input type="text" id="ducat-search" class="ducat-search" autocomplete="off" oninput="globalThis.renderDucanatorTab()" />
               <button type="button" id="ducat-search-clear" class="ducat-search-clear hidden"
-                onclick="globalThis.clearDucatSearch()" aria-label="Clear">×</button>
+                onclick="globalThis.clearDucatSearch()" aria-label="Limpiar búsqueda">×</button>
             </div>
 
             <button type="button" id="ducat-owned-chip" class="ducat-chip active"
@@ -1160,10 +1160,6 @@
           <p id="ducat-desc" class="ducat-desc"></p>
         </div>
         <div id="ducat-content" class="fissures-scroll-area"></div>
-      </div>
-
-      <div id="mode-eelog" class="hidden">
-        <div id="eelog-parser-container"></div>
       </div>
     </div>
 
@@ -1482,7 +1478,7 @@
 
           <div class="form-group gr-head">
             <div class="gr-weapon">
-              <label class="gr-label">Arma</label>
+              <label id="lbl-grading-weapon" class="gr-label">Arma</label>
               <div id="g-weapon-name">
                 ...
               </div>

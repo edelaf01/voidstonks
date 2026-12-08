@@ -339,8 +339,8 @@ export const VANIA_NAMES = {
   "Mobile Defense": "Mobile Defense",
 };
 export const CHALLENGE_MAP = {
-  EntratiLabDefeatDoppelgangerChallenge: "Defeat grimoire mini boss",
-  ZarimanExterminateNoPowersChallenge: "Cant use abilities",
+  EntratiLabDefeatDoppelgangerChallenge: "Defeat Grimoire mini-boss",
+  ZarimanExterminateNoPowersChallenge: "Can't use abilities",
   ZarimanAssassinateKillAngelsHardChallenge: "Kill 3 Angels",
   ZarimanKillCorpusEasyChallenge: "Kill 100 Corpus",
   EntratiLabKillVialedEnemyChallenge: "Kill enemies doused with vitriol",
@@ -355,7 +355,7 @@ export const CHALLENGE_MAP = {
   VaniaHighKillEasy: "Kill enemies from above (10)",
   VaniaDestroyPropsNormal: "Destroy 30 crates/stationary items",
   DestroyProps: "Destroy Props",
-  VaniaInfestedCrossfire: "techrot emerges from below",
+  VaniaInfestedCrossfire: "Techrot emerges from below",
   ZarimanMobDefProtectShieldsChallenge:
     "Complete mission with objective not losing shields",
   ZarimanKillAsOperatorEasyChallenge: "Kill as Operator",
@@ -377,8 +377,8 @@ export const CHALLENGE_MAP = {
   EntratiLabRangedMechWeakpointChallenge: "Mech Weakpoints",
   EntratiLabKillFlyingMurmurChallenge: "Kill Flying Murmur",
   EntratiLabKillMurmurVeryHardChallenge: "Kill Murmur",
-  EntratiLabKillVoidRigHardChallenge: "Kill Necramech/S",
-  EntratiLabKillVoidRigEasyChallenge: "Kill Necramech/s",
+  EntratiLabKillVoidRigHardChallenge: "Kill Necramechs",
+  EntratiLabKillVoidRigEasyChallenge: "Kill Necramechs",
   EntratiLabLootCratesChallenge: "Destroy Crates",
   DestroyDemolystLimbs: "Destroy Demolyst Limbs",
   RangedMechWeakpoint: "Ranged Mech Weakpoint",
@@ -389,7 +389,7 @@ export const CHALLENGE_MAP = {
   ZarimanKillGrineerEasyChallenge: "Kill Grineer",
   ZarimanCorruptionCollectLargeOrbsHardChallenge: "Collect Orbs",
   ZarimanExterminateFastCompleteChallenge:
-    "Finish in < 6 min(fast for exterminate)",
+    "Finish in < 6 min (fast for exterminate)",
   ZarimanUseVoidRiftsEasyChallenge: "Use Lohk surges",
   ZarimanKillGrineerHardChallenge: "Kill Grineer",
   EntratiLabRangedMechWeakpointEasyChallenge: "Necramech Weakpoints",
