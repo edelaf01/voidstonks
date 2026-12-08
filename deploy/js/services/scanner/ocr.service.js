@@ -416,6 +416,8 @@ export const OCRService = {
 
         const allFirstTokens = new Set(this.cachedDbItems.map(item => item.searchWords[0]));
         const globalAnchors = validWords.filter(w => allFirstTokens.has(w.text)).sort((a, b) => a.x - b.x);
+        const grupos = globalAnchors.filter((a, i) => i === 0 || a.x - globalAnchors[i - 1].x > imgW * 0.05).length;
+        const columnas = ocrData.columnas?.length && grupos > ocrData.columnas.length ? undefined : ocrData.columnas;
 
         for (const dbItem of this.cachedDbItems) {
             const searchTokens = dbItem.searchWords;
@@ -427,7 +429,7 @@ export const OCRService = {
 
                 const sameLineTol = imgW * 0.008;
                 const fx = anchor.x / imgW;
-                const suya = ocrData.columnas?.find((c) => fx >= c.x0 && fx <= c.x1);
+                const suya = columnas?.find((c) => fx >= c.x0 && fx <= c.x1);
                 const nextLeft = nextAnchor ? Math.min(MARGIN_LEFT, (nextAnchor.x - anchor.x) * 0.25) : 0;
                 const enVentana = (w) => w.x >= (anchor.x - MARGIN_LEFT) && w.x <= maxRightX &&
                     (isStrip || (!(w.x < anchor.x && Math.abs(w.y - anchor.y) < sameLineTol)
@@ -490,10 +492,10 @@ export const OCRService = {
                 }
             }
         }
-        const pasoCol = ocrData.columnas?.length
-            ? [...ocrData.columnas].map((c) => (c.x1 - c.x0) * imgW).sort((a, b) => a - b)[ocrData.columnas.length >> 1]
+        const pasoCol = columnas?.length
+            ? [...columnas].map((c) => (c.x1 - c.x0) * imgW).sort((a, b) => a - b)[columnas.length >> 1]
             : pasoEntreTarjetas(itemMatches, imgW);
-        for (const z of zonasDeRotulo(ocrData.columnas, validWords, imgW, pasoCol)) {
+        for (const z of zonasDeRotulo(columnas, validWords, imgW, pasoCol)) {
             if (itemMatches.some((m) => m.x >= z.x0 && m.x <= z.x1)) continue;
             const dentro = crudas.filter((w) => w.x >= z.x0 && w.x <= z.x1);
             if (!dentro.length) continue;
@@ -504,7 +506,7 @@ export const OCRService = {
                     x: dentro.reduce((a, w) => a + w.x, 0) / dentro.length });
             }
         }
-        return this._consolidateMatches(itemMatches, imgW, ocrData.columnas);
+        return this._consolidateMatches(itemMatches, imgW, columnas);
     },
 
     _calculateMatchRatio(dbItem, localSoupText, localWords, penaltyWords = localWords) {
