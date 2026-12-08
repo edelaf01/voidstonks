@@ -54,3 +54,21 @@
 # bundle del modelo cambia con el reentreno de los lunes.
 /assets/ml/*
   Cache-Control: public, max-age=3600, must-revalidate
+
+/about/
+  Cache-Control: no-cache
+
+/about/index.html
+  Cache-Control: no-cache
+
+/about/*.js
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/about/*.css
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/assets/about/*.jpg
+  Cache-Control: public, max-age=86400
+
+/assets/about/*.webm
+  Cache-Control: public, max-age=86400

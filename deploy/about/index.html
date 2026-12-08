@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>VoidStonks: Warframe prices, rivens and relics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Free Warframe tool for web and desktop. Look up prime prices, estimate rivens, pick relics, scan your screen, calculate Vosfor and ducats, and track farms." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://voidstonks.com/about/" />
+  <link rel="icon" type="image/png" href="https://wiki.warframe.com/images/VoidTraces.png" />
+  <meta name="google-adsense-account" content="ca-pub-4559331797280612" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://voidstonks.com/about/" />
+  <meta property="og:title" content="VoidStonks: Warframe prices, rivens and relics" />
+  <meta property="og:description" content="Check prime prices, estimate riven values, pick relics, scan your screen and use an in-game overlay for Warframe." />
+  <meta property="og:image" content="https://wiki.warframe.com/images/Void_Projections_Icon.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="VoidStonks: Warframe prices, rivens and relics" />
+  <meta name="twitter:description" content="Check prime prices, estimate riven values, pick relics and scan your screen in Warframe." />
+  <link rel="stylesheet" href="about.css" />
+</head>
+
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipLink">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="VoidStonks">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">VOIDSTONKS</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Main navigation" data-i18n-attr="aria-label:navAria">
+        <a href="#features" data-i18n="navFeatures">What it does</a>
+        <a href="#demos" data-i18n="navDemos">Try it</a>
+        <a href="#compare" data-i18n="navCompare">Web or desktop</a>
+        <a href="#download" data-i18n="navDownload">Download</a>
+        <a href="#faq" data-i18n="navFaq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language" data-i18n-attr="aria-label:langAria">
+          <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <a class="btn btn-sm btn-primary header-cta" href="/" data-i18n="ctaWeb">Use in browser</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-glow" aria-hidden="true"></div>
+
+      <div class="container hero-inner">
+        <div class="hero-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span data-i18n="heroBadge">Free Warframe tool, web and desktop</span>
+        </div>
+
+        <h1 id="hero-title" class="hero-title" data-i18n="heroTitle">Warframe prime prices, rivens and relics</h1>
+        <p class="hero-subtitle" data-i18n="heroSubtitle">Look up warframe.market prices, get an estimate on a riven roll, figure out which relic to crack next, or scan your screen for prime parts and fissure rewards.</p>
+
+        <div class="hero-ctas">
+          <a class="btn btn-primary btn-lg" href="/">
+            <span data-i18n="ctaWeb">Use in browser</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+          </a>
+          <a class="btn btn-gold btn-lg" href="https://github.com/edelaf01/voidstonks/releases/latest" target="_blank" rel="noopener noreferrer">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span data-i18n="ctaDesktop">Download desktop app</span>
+          </a>
+        </div>
+
+        <div class="metrics-grid" aria-label="Live data counts" data-i18n-attr="aria-label:metricsAria">
+          <article class="metric-card">
+            <div class="metric-head">
+              <span class="metric-label" data-i18n="metricPricesLabel">Items with prices</span>
+              <span class="metric-status" id="status-prices" data-i18n="statusLoading">Loading</span>
+            </div>
+            <p class="metric-value" id="counter-prices">1,600+</p>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-head">
+              <span class="metric-label" data-i18n="metricSetsLabel">Prime sets</span>
+              <span class="metric-status" id="status-sets" data-i18n="statusLoading">Loading</span>
+            </div>
+            <p class="metric-value" id="counter-sets">170+</p>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-head">
+              <span class="metric-label" data-i18n="metricRivensLabel">Weapons with riven stats</span>
+              <span class="metric-status" id="status-rivens" data-i18n="statusLoading">Loading</span>
+            </div>
+            <p class="metric-value" id="counter-rivens">420+</p>
+          </article>
+
+          <article class="metric-card">
+            <div class="metric-head">
+              <span class="metric-label" data-i18n="metricFissuresLabel">Active fissures</span>
+              <span class="metric-status" id="status-fissures" data-i18n="statusLoading">Loading</span>
+            </div>
+            <p class="metric-value" id="counter-fissures">12+</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section reveal" aria-labelledby="features-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="featuresEyebrow">Inside the app</p>
+          <h2 id="features-title" class="section-title" data-i18n="featuresTitle">What VoidStonks does</h2>
+          <p class="section-lead" data-i18n="featuresLead">Here is what each tab looks like. VoidStonks does not hook into Warframe or read game memory, and it only sees the screen you share with it.</p>
+        </div>
+
+        <div class="feature-tabs" role="tablist" aria-label="App sections" data-i18n-attr="aria-label:featuresTabsAria">
+          <button type="button" class="tab-btn is-active" role="tab" id="tab-scanner" aria-selected="true" aria-controls="panel-feature" data-tab="scanner" data-i18n="tabScanner">Scanner</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-rivens" aria-selected="false" aria-controls="panel-feature" data-tab="rivens" data-i18n="tabRivens">Rivens</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-relics" aria-selected="false" aria-controls="panel-feature" data-tab="relics" data-i18n="tabRelics">Relics &amp; sets</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-inventory" aria-selected="false" aria-controls="panel-feature" data-tab="inventory" data-i18n="tabInventory">Inventory</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-farms" aria-selected="false" aria-controls="panel-feature" data-tab="farms" data-i18n="tabFarms">Farms &amp; traders</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-tools" aria-selected="false" aria-controls="panel-feature" data-tab="tools" data-i18n="tabTools">Vosfor, ducats &amp; LFG</button>
+        </div>
+
+        <div id="panel-feature" class="feature-stage" role="tabpanel" aria-labelledby="tab-scanner">
+          <div class="feature-copy">
+            <h3 id="feature-heading" class="feature-heading"></h3>
+            <p id="feature-desc" class="feature-desc"></p>
+            <ul id="feature-bullets" class="feature-bullets"></ul>
+
+            <div class="slide-picker-wrap">
+              <span class="slide-picker-label" data-i18n="carouselSelect">Screenshots in this tab</span>
+              <div id="slide-picker" class="slide-picker" role="group" aria-label="Screenshots in this tab" data-i18n-attr="aria-label:carouselSelect"></div>
+            </div>
+          </div>
+
+          <div class="carousel-shell" aria-roledescription="carousel" aria-label="Screenshots" data-i18n-attr="aria-label:carouselAria">
+            <div class="carousel-viewport" id="carousel-viewport"></div>
+
+            <div class="carousel-bar">
+              <p id="carousel-caption" class="carousel-caption"></p>
+              <div class="carousel-controls">
+                <span id="carousel-counter" class="carousel-counter" aria-live="polite">1 / 4</span>
+                <button type="button" class="icon-btn" id="carousel-prev" aria-label="Previous screenshot" data-i18n-attr="aria-label:prevCapture">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <button type="button" class="icon-btn" id="carousel-next" aria-label="Next screenshot" data-i18n-attr="aria-label:nextCapture">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demos" class="section section-alt reveal" aria-labelledby="demos-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="demosEyebrow">Try it</p>
+          <h2 id="demos-title" class="section-title" data-i18n="demosTitle">Test the price and riven lookups</h2>
+          <p class="section-lead" data-i18n="demosLead">These two boxes pull from the same warframe.market prices and weapon data the app uses.</p>
+        </div>
+
+        <div class="demos-grid">
+          <article class="demo-card demo-card-prime" aria-labelledby="demo-prime-title">
+            <div class="demo-card-head">
+              <span class="demo-tag demo-tag-cyan" data-i18n="demoPrimeTag">warframe.market prices</span>
+              <h3 id="demo-prime-title" class="demo-title" data-i18n="demoPrimeTitle">Prime price lookup</h3>
+              <p class="demo-sub" data-i18n="demoPrimeSub">Look up a prime set or part and compare the full set price against the parts on their own.</p>
+            </div>
+
+            <div class="combo-wrap">
+              <label class="field-label" for="prime-search-input" data-i18n="demoPrimeInputLabel">Prime set or part</label>
+              <div class="combo-box">
+                <input id="prime-search-input" class="text-input" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="prime-listbox" placeholder="Saryn Prime Set, Wisp Prime..." data-i18n-attr="placeholder:demoPrimePlaceholder" />
+                <button type="button" id="prime-clear-btn" class="clear-btn" hidden aria-label="Clear search" data-i18n-attr="aria-label:clearSearch">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+              <ul id="prime-listbox" class="listbox" role="listbox" hidden></ul>
+            </div>
+
+            <div class="quick-chips" id="prime-quick-chips" aria-label="Examples" data-i18n-attr="aria-label:quickExamples">
+              <button type="button" class="chip" data-prime-pick="Saryn Prime Set">Saryn Prime Set</button>
+              <button type="button" class="chip" data-prime-pick="Wisp Prime Set">Wisp Prime Set</button>
+              <button type="button" class="chip" data-prime-pick="Glaive Prime Set">Glaive Prime Set</button>
+              <button type="button" class="chip" data-prime-pick="Gauss Prime Set">Gauss Prime Set</button>
+            </div>
+
+            <div id="prime-result" class="demo-result" aria-live="polite">
+              <p class="demo-empty" data-i18n="demoPrimeEmpty">Pick one above or type a prime name to see current plat prices.</p>
+            </div>
+          </article>
+
+          <article class="demo-card demo-card-riven" aria-labelledby="demo-riven-title">
+            <div class="demo-card-head">
+              <span class="demo-tag demo-tag-riven" data-i18n="demoRivenTag">WFM &amp; DE trade data</span>
+              <h3 id="demo-riven-title" class="demo-title" data-i18n="demoRivenTitle">Riven stat check</h3>
+              <p class="demo-sub" data-i18n="demoRivenSub">Check unrolled and rolled medians for a weapon and test which stats players actually want on it.</p>
+            </div>
+
+            <div class="combo-wrap">
+              <label class="field-label" for="riven-search-input" data-i18n="demoRivenInputLabel">Weapon</label>
+              <div class="combo-box">
+                <input id="riven-search-input" class="text-input" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="riven-listbox" placeholder="Torid, Burston, Magistar..." data-i18n-attr="placeholder:demoRivenPlaceholder" />
+                <button type="button" id="riven-clear-btn" class="clear-btn" hidden aria-label="Clear search" data-i18n-attr="aria-label:clearSearch">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+              </div>
+              <ul id="riven-listbox" class="listbox" role="listbox" hidden></ul>
+            </div>
+
+            <div class="quick-chips" id="riven-quick-chips" aria-label="Common weapons" data-i18n-attr="aria-label:popularWeapons">
+              <button type="button" class="chip" data-riven-pick="Torid">Torid</button>
+              <button type="button" class="chip" data-riven-pick="Burston">Burston</button>
+              <button type="button" class="chip" data-riven-pick="Magistar">Magistar</button>
+              <button type="button" class="chip" data-riven-pick="Glaive">Glaive</button>
+              <button type="button" class="chip" data-riven-pick="Dual Toxocyst">Dual Toxocyst</button>
+            </div>
+
+            <div id="riven-result" class="demo-result" aria-live="polite">
+              <p class="demo-empty" data-i18n="demoRivenEmpty">Pick a weapon to check median prices and wanted stats.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="compare" class="section reveal" aria-labelledby="compare-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="compareEyebrow">Versions</p>
+          <h2 id="compare-title" class="section-title" data-i18n="compareTitle">Web vs desktop</h2>
+          <p class="section-lead" data-i18n="compareLead">Use voidstonks.com in any browser on PC, console or phone. The desktop app adds the in-game overlay, automatic screen scanning, EE.log reading and warframe.market login for your orders.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="compare-table" id="compare-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="cmpColFeature">Feature</th>
+                <th scope="col" data-i18n="cmpColWeb">Web (voidstonks.com)</th>
+                <th scope="col" data-i18n="cmpColDesktop">Desktop app</th>
+              </tr>
+            </thead>
+            <tbody id="compare-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="section section-alt reveal" aria-labelledby="download-title">
+      <div class="container">
+        <div class="download-panel">
+          <div class="download-main">
+            <p class="eyebrow eyebrow-gold" data-i18n="dlEyebrow">Desktop app</p>
+            <h2 id="download-title" class="section-title" data-i18n="dlTitle">Use it as an overlay while you play</h2>
+            <p class="download-desc" data-i18n="dlDesc">It has everything from the website, plus the in-game overlay and automatic screen scanning. You can also log in to warframe.market from the app to see and manage your orders. The app talks to warframe.market directly, so your login never goes through VoidStonks servers.</p>
+
+            <div class="download-actions">
+              <a class="btn btn-gold btn-xl" href="https://github.com/edelaf01/voidstonks/releases/latest" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span data-i18n="dlBtn">Download on GitHub</span>
+              </a>
+              <a class="btn btn-ghost btn-lg" href="https://github.com/edelaf01/voidstonks" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+                <span data-i18n="dlRepoBtn">Source code on GitHub</span>
+              </a>
+            </div>
+            <p class="download-note" data-i18n="dlSourceNote">Grab the Windows installer or the Linux AppImage from the GitHub releases page.</p>
+          </div>
+
+          <div class="req-grid">
+            <article class="req-card">
+              <h3 class="req-title" data-i18n="reqWinTitle">Windows</h3>
+              <ul class="req-list">
+                <li data-i18n="reqWin1">Windows 10 or 11 (64-bit) with the .exe installer</li>
+                <li data-i18n="reqWin2">Set Warframe to Borderless Fullscreen so the overlay shows on top of the game</li>
+                <li data-i18n="reqWin3">Finds EE.log automatically and copies chat messages while Warframe is in focus</li>
+              </ul>
+            </article>
+
+            <article class="req-card">
+              <h3 class="req-title" data-i18n="reqLinuxTitle">Linux (X11 / XWayland)</h3>
+              <ul class="req-list">
+                <li data-i18n="reqLinux1">AppImage build on GitHub releases</li>
+                <li data-i18n="reqLinux2">Needs X11 or XWayland to track the Warframe window and draw the overlay</li>
+                <li data-i18n="reqLinux3">Works with Warframe on Steam and Proton</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section reveal" aria-labelledby="story-title">
+      <div class="container story-grid">
+        <article class="story-card">
+          <p class="eyebrow" data-i18n="storyEyebrow">About</p>
+          <h2 id="story-title" class="section-title" data-i18n="storyTitle">Why I built this</h2>
+          <p class="story-text" data-i18n="storyP1">VoidStonks is a free side project I built for my own Warframe sessions. It started as a quick helper for recruitment chat messages, then snowballed into the trading and farming tabs you see now.</p>
+          <p class="story-text" data-i18n="storyP2">Warframe trading usually means juggling five browser tabs at once, and it gets old fast. It is even worse when you are new and have no idea what a prime part or a riven roll is worth. I wanted one place to look that stuff up.</p>
+        </article>
+
+        <article class="story-card">
+          <p class="eyebrow" data-i18n="trustEyebrow">Data &amp; privacy</p>
+          <h2 class="section-title" data-i18n="trustTitle">Your data and where prices come from</h2>
+          <p class="story-text" data-i18n="trustP1">On the web you do not need an account, and your inventory stays in your browser. Screen scanning runs locally on your machine and never uploads screenshots. In the desktop app, logging in to warframe.market connects straight to warframe.market so your login never touches VoidStonks servers.</p>
+          <p class="story-text" data-i18n="trustP2">Prime and arcane prices come from warframe.market snapshots, and relic math uses the game's drop tables. Riven numbers are estimates based on Digital Extremes weekly trade stats and warframe.market listings. Markets move fast in Warframe, so still check live listings before a big trade.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-alt reveal" aria-labelledby="faq-title">
+      <div class="container faq-container">
+        <div class="section-head">
+          <p class="eyebrow" data-i18n="faqEyebrow">FAQ</p>
+          <h2 id="faq-title" class="section-title" data-i18n="faqTitle">Common questions</h2>
+        </div>
+
+        <div id="faq-list" class="faq-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <a class="brand" href="/" aria-label="VoidStonks">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">VOIDSTONKS</span>
+        </a>
+
+        <nav class="footer-links" aria-label="Footer links" data-i18n-attr="aria-label:footerNavAria">
+          <a href="/" data-i18n="footerApp">Web app</a>
+          <a href="/guide.html" data-i18n="footerGuide">Guide</a>
+          <a href="/riven-appraisal.html" data-i18n="footerRivenGuide">How rivens are priced</a>
+          <a href="/scanner.html" data-i18n="footerScanner">Browser scanner</a>
+          <a href="/privacy.html" data-i18n="footerPrivacy">Privacy</a>
+          <a href="/terms.html" data-i18n="footerTerms">Terms</a>
+          <a href="/contact.html" data-i18n="footerContact">Contact</a>
+          <a href="https://github.com/edelaf01/voidstonks" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+      </div>
+
+      <p class="footer-disclaimer" data-i18n="footerDisclaimer">VoidStonks is not affiliated with, endorsed or sponsored by Digital Extremes Ltd. Warframe™ is a trademark of Digital Extremes Ltd.</p>
+    </div>
+  </footer>
+
+  <script defer src="about.js"></script>
+</body>
+
+</html>
