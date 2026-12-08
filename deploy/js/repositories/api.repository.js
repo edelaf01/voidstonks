@@ -217,6 +217,10 @@ export async function getArbitration(force = false) {
     return fetchRotating("type=arbitration", { force });
 }
 
+export async function getActiveInvasions(force = false) {
+    return fetchRotating("type=invasions", { force });
+}
+
 export async function getLichWeapons(force = false) {
     return fetchRotating("type=lich_weapons&v=2", { force });
 }
