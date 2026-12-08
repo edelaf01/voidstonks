@@ -25,7 +25,7 @@ export const GOALS_TEXTS = {
     openLabel: "Abrir:",
     eraActive: "{era} activa",
     noEraFissure: "Sin fisura {era} ahora",
-    vaulted: "Vaulted",
+    vaulted: "En bóveda",
     buyVarzia: "Comprar / Varzia",
     varzia: "Varzia",
     buyVarziaHint: "Reliquia en la bóveda (Vaulted): puedes comprar la reliquia o la pieza en warframe.market, o esperar a que vuelva con Varzia.",
