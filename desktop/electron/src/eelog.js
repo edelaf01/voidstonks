@@ -88,7 +88,7 @@ export function creaLectorEELog({ cola = 0, buscaRuta = rutaEELog, stat = fs.sta
         const nueva = buscaRuta();
         if (nueva !== ruta) {
           ruta = nueva;
-          s = new Seguidor();
+          s = new Seguidor(falta ? 0 : -1);
           if (ruta) {
             try { info = stat(ruta); } catch { info = null; }
           }

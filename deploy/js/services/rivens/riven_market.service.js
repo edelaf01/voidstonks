@@ -626,7 +626,7 @@ export async function loadDynamicMetaStats() {
         if (globalThis.refreshCurrentRivenMetaStats) {
             globalThis.refreshCurrentRivenMetaStats();
         }
-        if (globalThis.refreshRivenMarketIndex) {
+        if ((cacheValid || fetchedFromWorker) && globalThis.refreshRivenMarketIndex) {
             globalThis.refreshRivenMarketIndex();
         }
         const weaponInput = document.getElementById("rivenWeaponInput");

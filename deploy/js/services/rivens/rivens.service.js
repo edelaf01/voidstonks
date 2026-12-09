@@ -355,7 +355,7 @@ export async function fetchRivenAverage(weaponName) {
     if (webOrdersEl) webOrdersEl.innerText = "...";
 
     try {
-        const { getMetaStats } = await import("./riven_market.service.js");
+        const { getMetaStats } = await import("./riven_market.service.js?v=1.9");
         const meta = getMetaStats(weaponName);
 
         if (meta) {
