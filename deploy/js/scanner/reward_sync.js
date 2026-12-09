@@ -36,7 +36,6 @@ export function selectRewardToInventory(itemName, modalArg) {
   }
 
   if (activeModal) activeModal.selectedItem = itemName;
-  globalThis.selectedScanItem = itemName;
 
   const t = TEXTS[state.currentLang].rewardScanner;
   const msg = t.rewardSelectedConfirmation

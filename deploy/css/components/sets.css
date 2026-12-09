@@ -147,7 +147,7 @@
     border-color: var(--wf-orokin);
 }
 
-.status-badge.aya {
+.status-badge.status-aya {
     background: rgba(165, 69, 224, 0.15);
     color: var(--wf-aya);
     border-color: #6a2a4b;

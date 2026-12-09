@@ -240,27 +240,27 @@ function formatPct(chance) {
 function dotHtml(status, t) {
   if (status === "complete") {
     const label = escapeHTML(t.dotComplete);
-    return `<span class="fr-state" role="img" aria-label="${label}" data-tooltip="${label}"></span>`;
+    return `<span class="gl-state" role="img" aria-label="${label}" data-tooltip="${label}"></span>`;
   }
   if (status === "ready") {
     const label = escapeHTML(t.dotReady);
-    return `<span class="fr-state" role="img" aria-label="${label}" data-tooltip="${label}"></span>`;
+    return `<span class="gl-state" role="img" aria-label="${label}" data-tooltip="${label}"></span>`;
   }
   if (status === "owned") {
     const label = escapeHTML(t.dotOwned);
-    return `<span class="fr-state wait" role="img" aria-label="${label}" data-tooltip="${label}"></span>`;
+    return `<span class="gl-state gl-wait" role="img" aria-label="${label}" data-tooltip="${label}"></span>`;
   }
   const label = escapeHTML(t.dotNone);
-  return `<span class="fr-state gl-dot-none" role="img" aria-label="${label}" data-tooltip="${label}"></span>`;
+  return `<span class="gl-state gl-dot-none" role="img" aria-label="${label}" data-tooltip="${label}"></span>`;
 }
 
 function relicBtnHtml(r) {
-  const cls = r.status === "ready" ? "ready" : r.status === "owned" ? "wait" : "gl-go-none";
+  const cls = r.status === "ready" ? "gl-ready" : r.status === "owned" ? "gl-wait" : "gl-go-none";
   const eraCls = escapeHTML(String(r.era || r.relic.split(" ")[0]).toLowerCase());
-  return `<button type="button" class="fr-go ${cls}"`
+  return `<button type="button" class="gl-go ${cls}"`
     + ` data-action="select-relic-from-inv" data-relic="${escapeHTML(`${r.relic} Relic`)}"`
     + ` data-tooltip-relic="${escapeHTML(r.relic)}">`
-    + `<span class="relic-era-icon ${eraCls}"></span>${escapeHTML(r.relic)}</button>`;
+    + `<span class="relic-era-icon gl-era-icon ${eraCls}"></span>${escapeHTML(r.relic)}</button>`;
 }
 
 function formatSourceLine(s, t, ft) {
@@ -272,7 +272,7 @@ function formatSourceLine(s, t, ft) {
   const meta = details.length ? ` (${details.join(", ")})` : "";
   const time = Number.isFinite(s.minutes) ? ` ${ft.approx}${s.minutes} ${ft.mins}` : "";
   return `<div class="gl-more-line"><span class="gl-more-k">${escapeHTML(t.getLabel)}</span> `
-    + `${escapeHTML(`${s.location || ""}${meta}`)}<span class="fr-dim">${escapeHTML(time)}</span></div>`;
+    + `${escapeHTML(`${s.location || ""}${meta}`)}<span class="gl-dim">${escapeHTML(time)}</span></div>`;
 }
 
 function formatOpenLine(r, t) {
@@ -287,7 +287,7 @@ function formatOpenLine(r, t) {
       + `<span class="gl-open-live">${escapeHTML(parts.join(" · "))}</span></div>`;
   }
   return `<div class="gl-more-line"><span class="gl-more-k">${escapeHTML(t.openLabel)}</span> `
-    + `<span class="fr-dim">${escapeHTML(t.noEraFissure.replace("{era}", r.era))}</span></div>`;
+    + `<span class="gl-dim">${escapeHTML(t.noEraFissure.replace("{era}", r.era))}</span></div>`;
 }
 
 function relicRowHtml(setName, partName, r, t, ft) {
@@ -304,15 +304,15 @@ function relicRowHtml(setName, partName, r, t, ft) {
   const ownedText = (r.owned > 0 || !r.vaulted)
     ? t.owned.replace("{n}", String(r.owned))
     : "";
-  const ownedCell = `<span class="fr-dim gl-owned">${escapeHTML(ownedText)}</span>`;
+  const ownedCell = `<span class="gl-dim gl-owned">${escapeHTML(ownedText)}</span>`;
 
   let actionHtml = "";
   if (r.status === "ready" && r.fissure) {
     const f = r.fissure;
     const where = [modeName(f.type), f.node, f.eta].filter(Boolean).join(" · ");
-    actionHtml = `<span class="fr-where gl-fissure-now">${escapeHTML(where)}</span>`;
+    actionHtml = `<span class="gl-where gl-fissure-now">${escapeHTML(where)}</span>`;
   } else if (r.status === "owned") {
-    actionHtml = `<span class="fr-where fr-dim">${escapeHTML(t.noEraFissure.replace("{era}", r.era))}</span>`;
+    actionHtml = `<span class="gl-where gl-dim">${escapeHTML(t.noEraFissure.replace("{era}", r.era))}</span>`;
   } else {
     const relicKey = `${setName}::${partName}::${r.relic}`;
     const isOpen = openRelics.has(relicKey);
@@ -328,7 +328,7 @@ function relicRowHtml(setName, partName, r, t, ft) {
       const top = r.sources.slice(0, MAX_SOURCES);
       const getHtml = top.length
         ? top.map((s) => formatSourceLine(s, t, ft)).join("")
-        : `<div class="gl-more-line fr-dim">${escapeHTML(t.noSources)}</div>`;
+        : `<div class="gl-more-line gl-dim">${escapeHTML(t.noSources)}</div>`;
       bodyHtml = `${getHtml}${formatOpenLine(r, t)}`;
     }
     actionHtml = `<details class="gl-relic-more" data-gl-relic="${escapeHTML(relicKey)}"${isOpen ? " open" : ""}>`
@@ -350,19 +350,19 @@ function fissuresBarHtml(fissuresByEra, sinFisuras, t) {
   const content = active.length
     ? active.map(([era, count]) => `${escapeHTML(era)} ${count}`).join(" · ")
     : escapeHTML(t.noFissuresNow);
-  return `<span class="gl-fissures-sum"><span class="fr-dim">${escapeHTML(t.fissuresLabel)}</span> ${content}</span>`;
+  return `<span class="gl-fissures-sum"><span class="gl-dim">${escapeHTML(t.fissuresLabel)}</span> ${content}</span>`;
 }
 
 function goalSummaryStatusHtml(plan, t) {
   if (plan.complete) {
-    return `${dotHtml("complete", t)}<span class="fr-badge gl-complete-badge">${escapeHTML(t.complete)}</span>`;
+    return `${dotHtml("complete", t)}<span class="gl-badge gl-complete-badge">${escapeHTML(t.complete)}</span>`;
   }
   const text = plan.readyRelicCount === 1
     ? t.openNowOne
     : plan.readyRelicCount > 1
       ? t.openNowMany.replace("{n}", String(plan.readyRelicCount))
       : t.openNowZero;
-  const cls = plan.readyRelicCount > 0 ? "gl-ready-txt" : "fr-dim";
+  const cls = plan.readyRelicCount > 0 ? "gl-ready-txt" : "gl-dim";
   return `${dotHtml(plan.status, t)}<span class="${cls}">${escapeHTML(text)}</span>`;
 }
 
@@ -370,7 +370,7 @@ function goalCardHtml(plan, sinFisuras, t, ft) {
   const isOpen = openGoals.has(plan.setName);
   const removeLabel = escapeHTML(t.removeAria.replace("{set}", plan.setName));
   const detailBody = plan.complete
-    ? `<p class="fr-dim gl-done-msg">${escapeHTML(t.completeDetail)}</p>`
+    ? `<p class="gl-dim gl-done-msg">${escapeHTML(t.completeDetail)}</p>`
     : `<div class="gl-detail-head">`
       + `<span class="gl-detail-name">${escapeHTML(plan.setName)}</span>`
       + fissuresBarHtml(plan.fissuresByEra, sinFisuras, t)
@@ -379,19 +379,19 @@ function goalCardHtml(plan, sinFisuras, t, ft) {
         const shortName = shortPartName(m.part, plan.setName, t);
         const relicsHtml = m.relics.length
           ? `<ul class="gl-relics">${m.relics.map((r) => relicRowHtml(plan.setName, m.part, r, t, ft)).join("")}</ul>`
-          : `<div class="fr-dim gl-no-relics">${escapeHTML(t.noRelics)}</div>`;
+          : `<div class="gl-dim gl-no-relics">${escapeHTML(t.noRelics)}</div>`;
         return `<div class="gl-part">`
           + `<div class="gl-part-head">${dotHtml(m.status, t)}`
           + `${itemIconHtml(m.part, "gl-part-icon")}`
           + `<span class="gl-part-name">${escapeHTML(shortName)}</span>`
-          + `<span class="fr-need">×${m.needed}</span></div>`
+          + `<span class="gl-need">×${m.needed}</span></div>`
           + relicsHtml
           + `</div>`;
       }).join("");
 
   return `<details class="gl-goal${plan.complete ? " gl-goal-complete" : ""}" data-gl-set="${escapeHTML(plan.setName)}"${isOpen ? " open" : ""}>`
     + `<summary class="gl-goal-head">`
-    + `<span class="gl-goal-title">${itemIconHtml(plan.setName, "gl-set-icon")}<span class="fr-set-name gl-goal-name">${escapeHTML(plan.setName)}</span></span>`
+    + `<span class="gl-goal-title">${itemIconHtml(plan.setName, "gl-set-icon")}<span class="gl-set-name gl-goal-name">${escapeHTML(plan.setName)}</span></span>`
     + `${goalProgressHtml(plan, t)}`
     + `<span class="gl-goal-status">${goalSummaryStatusHtml(plan, t)}</span>`
     + `<button type="button" class="gl-remove" data-gl-remove="${escapeHTML(plan.setName)}" aria-label="${removeLabel}" title="${removeLabel}">×</button>`
@@ -562,12 +562,12 @@ export async function renderGoalsTab() {
   const goals = getGoals(state.setsDatabase);
 
   banner.innerHTML = sinFisuras
-    ? `<p class="fr-nofis">${escapeHTML(ft.fissuresDown)}</p>`
+    ? `<p class="gl-nofis">${escapeHTML(ft.fissuresDown)}</p>`
     : "";
 
   if (goals.length === 0) {
     list.innerHTML = `<div class="fr-empty gl-empty">${escapeHTML(t.empty)}`
-      + `<br><span class="fr-dim">${escapeHTML(t.emptyHint)}</span></div>`;
+      + `<br><span class="gl-dim">${escapeHTML(t.emptyHint)}</span></div>`;
     startGoalsRefresh();
     return;
   }
@@ -585,7 +585,7 @@ export async function renderGoalsTab() {
 
   if (plans.length === 0) {
     list.innerHTML = `<div class="fr-empty gl-empty">${escapeHTML(t.empty)}`
-      + `<br><span class="fr-dim">${escapeHTML(t.emptyHint)}</span></div>`;
+      + `<br><span class="gl-dim">${escapeHTML(t.emptyHint)}</span></div>`;
   } else {
     list.innerHTML = plans.map((p) => goalCardHtml(p, sinFisuras, t, ft)).join("");
   }

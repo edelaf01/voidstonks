@@ -420,7 +420,7 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
             </div>
             <div class="chip-footer">
                 <span class="rarity-text ${rc}">${escapeHTML(rl)}</span>
-                <span class="status-badge ${stKey}" ${tooltipAttr}>${escapeHTML(
+                <span class="status-badge ${stKey === "aya" ? "status-aya" : stKey}" ${tooltipAttr}>${escapeHTML(
           stTxt,
         )}</span>
             </div>`;

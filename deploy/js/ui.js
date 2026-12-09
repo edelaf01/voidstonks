@@ -614,7 +614,7 @@ export function setupGlobalClickListeners() {
         const btn = document.getElementById(btnId);
         if (panel?.classList.contains("open")) {
           if (!panel.contains(target) && !btn?.contains(target)) {
-            panel.classList.remove("open");
+            panel.classList.remove("open", "gp-open");
           }
         }
       };
