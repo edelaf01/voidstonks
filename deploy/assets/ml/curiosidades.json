@@ -1,6 +1,6 @@
 {
- "generado": "2026-12-08",
- "serie_hasta": "2026-12-08",
+ "generado": "2026-12-09",
+ "serie_hasta": "2026-12-09",
  "globales": [
   {
    "tipo": "global_weekly",
@@ -76,6 +76,19 @@
   {
    "weekly": "2026-12-01",
    "dias_tras_weekly": 0,
+   "arma": "amanata",
+   "fecha": "2026-12-01",
+   "desde": "2026-11-17",
+   "tipo": "volatil",
+   "pct": 192,
+   "de": 0.59,
+   "a": 1.7,
+   "pop_de": 7.6,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-01",
+   "dias_tras_weekly": 0,
    "arma": "batoten",
    "fecha": "2026-12-01",
    "desde": "2026-11-17",
@@ -102,19 +115,6 @@
   {
    "weekly": "2026-12-01",
    "dias_tras_weekly": 0,
-   "arma": "ballistica prime",
-   "fecha": "2026-12-01",
-   "desde": "2026-11-17",
-   "tipo": "bajada_venta",
-   "pct": -33,
-   "de": 63,
-   "a": 42,
-   "pop_de": 3.1,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-01",
-   "dias_tras_weekly": 0,
    "arma": "latron wraith",
    "fecha": "2026-12-01",
    "desde": "2026-11-17",
@@ -128,19 +128,6 @@
   {
    "weekly": "2026-12-01",
    "dias_tras_weekly": 0,
-   "arma": "ballistica",
-   "fecha": "2026-12-01",
-   "desde": "2026-11-17",
-   "tipo": "bajada_venta",
-   "pct": -33,
-   "de": 63,
-   "a": 42,
-   "pop_de": 3.1,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-01",
-   "dias_tras_weekly": 0,
    "arma": "latron prime",
    "fecha": "2026-12-01",
    "desde": "2026-11-17",
@@ -149,32 +136,6 @@
    "de": 48,
    "a": 68,
    "pop_de": 6.7,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-01",
-   "dias_tras_weekly": 0,
-   "arma": "kuva bramma",
-   "fecha": "2026-12-01",
-   "desde": "2026-11-17",
-   "tipo": "bajada_venta",
-   "pct": -29,
-   "de": 71,
-   "a": 50,
-   "pop_de": 10.9,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-01",
-   "dias_tras_weekly": 0,
-   "arma": "akaten",
-   "fecha": "2026-12-01",
-   "desde": "2026-11-17",
-   "tipo": "subida_venta",
-   "pct": 29,
-   "de": 125,
-   "a": 162,
-   "pop_de": 5.5,
    "fuente": "de"
   },
   {
@@ -206,14 +167,14 @@
   {
    "weekly": "2026-12-01",
    "dias_tras_weekly": 0,
-   "arma": "amanata",
+   "arma": "kuva bramma",
    "fecha": "2026-12-01",
    "desde": "2026-11-17",
-   "tipo": "volatil",
-   "pct": 192,
-   "de": 0.59,
-   "a": 1.7,
-   "pop_de": 7.6,
+   "tipo": "bajada_venta",
+   "pct": -29,
+   "de": 71,
+   "a": 50,
+   "pop_de": 10.9,
    "fuente": "de"
   },
   {
@@ -240,6 +201,45 @@
    "de": 127,
    "a": 88,
    "pop_de": 4.9,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-01",
+   "dias_tras_weekly": 0,
+   "arma": "akaten",
+   "fecha": "2026-12-01",
+   "desde": "2026-11-17",
+   "tipo": "subida_venta",
+   "pct": 29,
+   "de": 125,
+   "a": 162,
+   "pop_de": 5.5,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-01",
+   "dias_tras_weekly": 0,
+   "arma": "ballistica prime",
+   "fecha": "2026-12-01",
+   "desde": "2026-11-17",
+   "tipo": "bajada_venta",
+   "pct": -33,
+   "de": 63,
+   "a": 42,
+   "pop_de": 3.1,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-01",
+   "dias_tras_weekly": 0,
+   "arma": "ballistica",
+   "fecha": "2026-12-01",
+   "desde": "2026-11-17",
+   "tipo": "bajada_venta",
+   "pct": -33,
+   "de": 63,
+   "a": 42,
+   "pop_de": 3.1,
    "fuente": "de"
   }
  ]
