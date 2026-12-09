@@ -2,6 +2,7 @@ import { esEscritorio, carcasaActiva } from "../utils/shell.js";
 import {
   enLanzador, capacidadesNativas, copiarNativo, activaOverlay, mostrarPaneles, quitarPaneles,
   quitarTodosAlSalir, estrenaAutoCopia, duracionRecompensas, leePanelesOcultos, guardaPanelesOcultos, conDepuracion,
+  buscarActualizacionNativa, abrirReleasesNativo,
 } from "../services/desktop.service.js";
 import { ClipboardService } from "../services/clipboard.service.js";
 import { EELogLive } from "../services/scanner/eelog_live.service.js";
@@ -149,6 +150,22 @@ async function montarNativas(grupo) {
   document.querySelector("#ds-status .ds-updates")?.after(enlace);
 
   if (caps.pendientes?.length) permisos();
+
+  buscarActualizacionNativa().then((info) => {
+    if (!info?.version) return;
+    const es = state.currentLang === "es";
+    showToast(
+      es ? `Nueva versión disponible: v${info.version}` : `New version available: v${info.version}`,
+      {
+        tag: "desktop-update",
+        duration: 20000,
+        action: {
+          label: es ? "Descargar" : "Download",
+          onClick: () => abrirReleasesNativo(),
+        },
+      },
+    );
+  }).catch(() => {});
 }
 
 function montarEstado() {

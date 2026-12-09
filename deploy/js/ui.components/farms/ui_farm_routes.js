@@ -1,7 +1,7 @@
 import { state } from "../../state.js";
 import { FARM_ROUTES_TEXTS } from "../../assets/farm_routes_texts.js";
 import { buildFarmRoutes } from "../../utils/inventory/relic_route.js";
-import { rankRelicPicks } from "../../utils/inventory/relic_picks.js";
+import { eligeReliquias } from "../../utils/inventory/relic_objetivos.js";
 import { renderRelicPicks } from "./ui_relic_picks.js";
 import { refinementValue } from "../../utils/inventory/refinement_value.js";
 import { getRequiredCount, getSetName } from "../../utils/ui_utils.js";
@@ -441,9 +441,11 @@ async function renderRoutesInto(raiz) {
                 return raw ? (Number.parseInt(raw, 10) || 0) : 0;
             },
         }),
-    }, Number.MAX_SAFE_INTEGER);
+    }, Number.MAX_SAFE_INTEGER)
+        .map((route) => ({ ...route, missing: route.missing.filter((m) => partState(m.relics[0]) !== "need") }))
+        .filter((route) => route.missing.length > 0);
 
-    _allPicks = rankRelicPicks({
+    _allPicks = eligeReliquias({
         relicCounts,
         relicsDatabase: state.relicsDatabase,
         fissures,
@@ -455,9 +457,9 @@ async function renderRoutesInto(raiz) {
         primeInventory: state.primeInventory,
         getSetName,
         getRequiredCount,
-        dropChances: DROP_CHANCES[state.refinement] || DROP_CHANCES.Rad,
         squadSize,
-    }, Number.MAX_SAFE_INTEGER);
+        tablas: DROP_CHANCES,
+    }, { objetivo: "sets", refino: DROP_CHANCES[state.refinement] ? state.refinement : "Rad" });
 
     const prefs = getFarmRoutesPrefs();
     const body = raiz.querySelector('[data-fr="body"]');
@@ -485,7 +487,7 @@ async function renderRoutesInto(raiz) {
     startRoutesRefresh();
 
     if (esPicks) {
-        renderRelicPicks(container, _allPicks, t);
+        renderRelicPicks(container, _allPicks, t, fissures);
         return;
     }
     await applyFiltersAndRender(container, t);

@@ -143,6 +143,36 @@ describe("parseRewards: frames sintéticos multilínea", () => {
     ]);
     assert.deepEqual(names(res), ["Akbolto Prime Receiver", "Quassus Prime Blueprint"]);
   });
+
+  test("columnas de menos que cartas no recortan el rótulo", () => {
+    const db = [
+      "Dual Kamas Prime Blueprint", "Dual Kamas Prime Blade",
+      "Daikyu Prime String", "Daikyu Prime Blueprint",
+      "Sevagoth Prime Systems Blueprint", "Sevagoth Prime Blueprint", "Sevagoth Prime Neuroptics Blueprint",
+      "Xaku Prime Systems Blueprint", "Xaku Prime Blueprint",
+    ];
+    const tok = (text, x0, y0) => ({ text, bbox: { x0, y0, x1: x0 + text.length * 9, y1: y0 + 18 } });
+    const words = [
+      tok("Crafted", 327, 28), tok("4Owned", 572, 29), tok("5Owned", 814, 29), tok("4Owned", 1057, 29),
+      tok("Dual", 360, 215), tok("Kamas", 417, 215), tok("Prime", 473, 215),
+      tok("Sevagoth", 812, 215), tok("Prime", 889, 215), tok("Systems", 966, 215),
+      tok("Xaku", 1074, 215), tok("Prime", 1139, 215), tok("Systems", 1203, 215),
+      tok("Blueprint", 396, 235), tok("Daikyu", 592, 235), tok("Prime", 654, 235), tok("String", 717, 235),
+      tok("Blueprint", 884, 236), tok("Blueprint", 1126, 236),
+    ];
+    const columnas = [{ x0: 0.3, x1: 0.45 }, { x0: 0.45, x1: 0.6 }];
+    state.itemsDatabase = Object.fromEntries(db.map((n) => [n, [{ ducats: 15 }]]));
+    OCRService.cachedDbItems = [];
+    OCRService.knownParts = new Set();
+    OCRService.initMatcherData();
+    const res = OCRService.parseRewards({ words, imageW: IMG_W, columnas });
+    assert.deepEqual(names(res), [
+      "Dual Kamas Prime Blueprint",
+      "Daikyu Prime String",
+      "Sevagoth Prime Systems Blueprint",
+      "Xaku Prime Systems Blueprint",
+    ]);
+  });
 });
 
 describe("parseRewards: pool aleatoria de objetos (fisuras)", () => {

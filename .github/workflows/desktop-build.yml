@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
     paths:
       - 'deploy/**'
       - 'desktop/electron/**'
@@ -62,8 +64,10 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Versión de la release
-        if: github.event_name == 'release'
-        run: echo "VERSION_RELEASE=--config.extraMetadata.version=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+        if: github.event_name == 'release' || github.ref_type == 'tag'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        run: echo "VERSION_RELEASE=--config.extraMetadata.version=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
 
       - name: Empaquetar
         working-directory: desktop/electron
@@ -76,7 +80,7 @@ jobs:
           retention-days: 30
 
   publicar:
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -90,4 +94,18 @@ jobs:
       - name: Subir los instalables a la release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" instalables/* --clobber --repo "$GITHUB_REPOSITORY"
+          RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        run: |
+          ok=0
+          for i in $(seq 1 12); do
+            if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              ok=1
+              break
+            fi
+            sleep 10
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "La release $RELEASE_TAG no existe." >&2
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" instalables/* --clobber --repo "$GITHUB_REPOSITORY"

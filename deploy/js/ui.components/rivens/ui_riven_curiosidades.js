@@ -68,7 +68,7 @@ export function _curioFrase(e, isEs) {
         : `In DE's latest weekly data the median sale of unrolled rivens rose for <b>${e.suben}</b> weapons and fell for <b>${e.bajan}</b>.`;
     case "global_prima":
       return isEs
-        ? `Según las ventas de DE, un riven ya rerolleado se paga de mediana <b>${e.valor}×</b> lo que uno sin ciclar del mismo arma (${e.armas} armas).`
+        ? `Según las ventas de DE, un riven rerolleado se paga de mediana <b>${e.valor}×</b> lo que uno sin ciclar de la misma arma (${e.armas} armas).`
         : `In DE's sales data a rerolled riven sells for a median <b>${e.valor}×</b> an unrolled one of the same weapon (${e.armas} weapons).`;
     case "global_cara":
       return isEs
@@ -119,7 +119,7 @@ function _curioTramo(e, isEs) {
 function _curioPop(e, isEs) {
   if (!Number.isFinite(e.pop_de) || e.pop_de < 4) return "";
   const txt = isEs ? "Muy rerolleada en DE (arma meta)" : "Heavily rerolled in DE (meta weapon)";
-  const tip = isEs ? "popularidad de rerolls en DE" : "reroll popularity in DE";
+  const tip = isEs ? "Popularidad de rerolls en DE" : "Reroll popularity in DE";
   return `<span class="curio-chip curio-t-pincha" title="${tip}">${txt}</span>`;
 }
 

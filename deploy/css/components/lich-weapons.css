@@ -47,6 +47,126 @@
     white-space: nowrap;
 }
 
+#invasions-banner {
+    margin: -6px 5px 14px;
+    padding: 8px 12px;
+    background: var(--wf-card);
+    border: 1px solid color-mix(in srgb, var(--wf-orokin) 40%, var(--wf-border-ctl));
+    border-left: 3px solid var(--wf-orokin);
+    border-radius: var(--radius-box);
+}
+
+.invasions-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--wf-orokin);
+}
+
+.invasions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.invasions-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 5px;
+    border-top: 1px solid var(--wf-border-box);
+    font-size: 0.78rem;
+}
+
+.invasions-row:first-child {
+    padding-top: 0;
+    border-top: none;
+}
+
+.invasions-node {
+    font-weight: 700;
+    color: #e8eaed;
+    white-space: nowrap;
+}
+
+.invasions-sides {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.invasions-side {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border-radius: var(--radius-ctl);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--wf-border-box);
+    color: var(--label-color);
+    font-size: 0.75rem;
+}
+
+.invasions-side--hot {
+    color: var(--wf-orokin);
+    border-color: color-mix(in srgb, var(--wf-orokin) 55%, transparent);
+    background: color-mix(in srgb, var(--wf-orokin) 12%, transparent);
+    font-weight: 700;
+}
+
+.invasions-faction {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    opacity: 0.8;
+}
+
+.invasions-vs {
+    font-size: 0.68rem;
+    color: var(--label-color);
+    text-transform: uppercase;
+}
+
+.invasions-prog {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.invasions-bar {
+    width: 64px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.invasions-bar-fill {
+    height: 100%;
+    background: var(--wf-orokin);
+    border-radius: 999px;
+}
+
+.invasions-pct,
+.invasions-eta {
+    font-size: 0.7rem;
+    color: var(--label-color);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .lw-header {
     padding: 0 5px 10px 10px;
     border-left: 3px solid var(--wf-blue);

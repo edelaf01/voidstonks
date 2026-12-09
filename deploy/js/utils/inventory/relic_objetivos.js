@@ -2,6 +2,7 @@ import { rankRelicPicks, mejorRefinamiento, progresoDe, closenessWeight, tierOfR
 import { relicSetValue, partDropChance } from "./relic_set_value.js";
 import { relicOpenEV, REFINEMENT_KEYS } from "./relic_drop_odds.utils.js";
 import { rewardValue } from "./reward_value.js";
+import { refinoQueCompensa as refinoQueCompensaBase } from "./refinement_value.js";
 
 export const OBJETIVOS = ["valor", "sets", "plat", "ducados"];
 
@@ -76,8 +77,9 @@ export function porVestigio(evs) {
 }
 
 export function refinoQueCompensa(evs, vestigio, corte) {
-  const candidatos = REFINOS_POR_COSTE.filter((r) => VESTIGIOS[r] && vestigio.por[r] > 0 && vestigio.por[r] >= corte);
-  return candidatos.length ? candidatos.reduce((a, b) => (evs[b] > evs[a] ? b : a)) : "Intact";
+  const lower = Object.fromEntries(Object.entries(REFINEMENT_KEYS).map(([k, v]) => [v, evs?.[k]]));
+  const best = refinoQueCompensaBase(lower, corte);
+  return Object.entries(REFINEMENT_KEYS).find(([, v]) => v === best)?.[0] || "Intact";
 }
 
 const mediana = (xs) => {

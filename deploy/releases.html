@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Releases - VoidStonks</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Download VoidStonks desktop releases for Windows (.exe) and Linux (.AppImage) and view release notes." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://voidstonks.com/releases.html" />
+  <link rel="icon" type="image/png" href="https://wiki.warframe.com/images/VoidTraces.png" />
+  <meta name="google-adsense-account" content="ca-pub-4559331797280612" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://voidstonks.com/releases.html" />
+  <meta property="og:title" content="Releases - VoidStonks" />
+  <meta property="og:description" content="Download VoidStonks desktop builds for Windows and Linux and read release notes." />
+  <meta property="og:image" content="https://wiki.warframe.com/images/Void_Projections_Icon.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Releases - VoidStonks" />
+  <meta name="twitter:description" content="Download VoidStonks desktop builds for Windows and Linux and read release notes." />
+  <link rel="stylesheet" href="about/about.css" />
+  <style>
+    .releases-hero {
+      padding: clamp(44px, 7vw, 76px) 0 clamp(32px, 5vw, 48px);
+      background: radial-gradient(1200px 560px at 50% -10%, #122130 0%, var(--bg) 70%);
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .releases-hero-title {
+      margin: 0 auto 14px;
+      font-size: clamp(2rem, 4.4vw, 3rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      background: linear-gradient(180deg, #ffffff 0%, #d3f6ff 58%, var(--accent) 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .releases-hero-sub {
+      margin: 0 auto;
+      max-width: 62ch;
+      color: var(--text);
+      font-size: clamp(0.98rem, 1.4vw, 1.08rem);
+    }
+    .releases-section {
+      padding: clamp(32px, 5vw, 56px) 0 clamp(56px, 8vw, 96px);
+    }
+    .releases-container {
+      max-width: 900px;
+    }
+    .release-latest {
+      background: linear-gradient(180deg, rgba(18, 28, 40, 0.96) 0%, var(--panel) 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: clamp(22px, 4vw, 34px);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+    }
+    .release-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .release-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .release-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .release-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+    .release-badge-latest {
+      background: var(--accent-dim);
+      color: var(--accent);
+      border: 1px solid var(--border-strong);
+    }
+    .release-badge-pre {
+      background: rgba(162, 53, 226, 0.2);
+      color: #e6c6ff;
+      border: 1px solid rgba(162, 53, 226, 0.55);
+    }
+    .release-version {
+      margin: 0;
+      color: var(--text-strong);
+      font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .release-date {
+      color: var(--muted);
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .release-downloads {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 20px 0;
+    }
+    .release-size {
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0.82;
+    }
+    .release-notes {
+      border-top: 1px solid var(--border);
+      padding-top: 18px;
+      margin-top: 18px;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .release-notes h3,
+    .release-notes h4 {
+      margin: 18px 0 8px;
+      color: var(--text-strong);
+      line-height: 1.3;
+    }
+    .release-notes h3:first-child,
+    .release-notes h4:first-child {
+      margin-top: 0;
+    }
+    .release-notes h3 {
+      font-size: 1.06rem;
+      color: var(--accent);
+    }
+    .release-notes h4 {
+      font-size: 0.98rem;
+    }
+    .release-notes p {
+      margin: 0 0 10px;
+    }
+    .release-notes p:last-child,
+    .release-notes ul:last-child,
+    .release-notes pre:last-child {
+      margin-bottom: 0;
+    }
+    .release-notes ul {
+      margin: 0 0 12px;
+      padding-left: 20px;
+    }
+    .release-notes li {
+      margin: 4px 0;
+    }
+    .release-notes code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: rgba(0, 0, 0, 0.36);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: #e6f7ff;
+    }
+    .release-notes pre {
+      margin: 0 0 12px;
+      padding: 12px 14px;
+      overflow-x: auto;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .release-notes pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+    .older-heading {
+      margin: 44px 0 18px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text-strong);
+    }
+    .older-list {
+      display: grid;
+      gap: 16px;
+    }
+    .release-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: clamp(18px, 3vw, 24px);
+    }
+    .release-card .release-version {
+      font-size: 1.18rem;
+    }
+    .release-card-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .release-state {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(28px, 5vw, 44px);
+      text-align: center;
+    }
+    .release-state h2 {
+      margin: 0 0 10px;
+      font-size: 1.35rem;
+      color: var(--text-strong);
+    }
+    .release-state p {
+      margin: 0 auto 20px;
+      max-width: 52ch;
+      color: var(--muted);
+    }
+    .release-state-actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .release-muted {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipLink">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="VoidStonks">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">VOIDSTONKS</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Main navigation" data-i18n-attr="aria-label:navAria">
+        <a href="/" data-i18n="navApp">Web app</a>
+        <a href="/about/" data-i18n="navAbout">About</a>
+        <a href="/guide.html" data-i18n="navGuide">Guide</a>
+        <a href="https://github.com/edelaf01/voidstonks/releases" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language" data-i18n-attr="aria-label:langAria">
+          <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <a class="btn btn-sm btn-primary header-cta" href="/" data-i18n="ctaWeb">Use in browser</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="releases-hero" aria-labelledby="releases-title">
+      <div class="container">
+        <p class="eyebrow eyebrow-gold" data-i18n="heroEyebrow">Desktop app</p>
+        <h1 id="releases-title" class="releases-hero-title" data-i18n="heroTitle">Desktop Releases</h1>
+        <p class="releases-hero-sub" data-i18n="heroSubtitle">Download the latest VoidStonks desktop builds for Windows (.exe) and Linux (.AppImage), or review previous versions and release notes.</p>
+      </div>
+    </section>
+
+    <section class="releases-section">
+      <div class="container releases-container" id="releases-root" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <a class="brand" href="/" aria-label="VoidStonks">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">VOIDSTONKS</span>
+        </a>
+
+        <nav class="footer-links" aria-label="Footer links" data-i18n-attr="aria-label:footerNavAria">
+          <a href="/" data-i18n="footerApp">Web app</a>
+          <a href="/about/" data-i18n="footerAbout">About</a>
+          <a href="/guide.html" data-i18n="footerGuide">Guide</a>
+          <a href="/riven-appraisal.html" data-i18n="footerRivenGuide">How rivens are priced</a>
+          <a href="/scanner.html" data-i18n="footerScanner">Browser scanner</a>
+          <a href="/privacy.html" data-i18n="footerPrivacy">Privacy</a>
+          <a href="/terms.html" data-i18n="footerTerms">Terms</a>
+          <a href="/contact.html" data-i18n="footerContact">Contact</a>
+          <a href="https://github.com/edelaf01/voidstonks" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+      </div>
+
+      <p class="footer-disclaimer" data-i18n="footerDisclaimer">VoidStonks is not affiliated with, endorsed or sponsored by Digital Extremes Ltd. Warframe™ is a trademark of Digital Extremes Ltd.</p>
+    </div>
+  </footer>
+
+  <script defer src="js/releases_page.js"></script>
+</body>
+
+</html>

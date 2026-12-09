@@ -14,6 +14,7 @@ import { creaZoom, zoomPorDefecto } from "./zoom.js";
 import { HOSTS_PROPIOS, conCorsDeLaApp } from "./cors.js";
 import { creaWfm } from "./wfm.js";
 import { cifradoDeElectron, creaCredenciales } from "./credenciales.js";
+import { comprobarActualizacion, URL_RELEASES } from "./actualizaciones.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ_PAQUETE = path.resolve(AQUI, "..");
@@ -227,7 +228,17 @@ app.whenReady().then(async () => {
   wc.on("console-message", (e, nivel, mensaje) => anota(e.level ?? nivel, e.message ?? mensaje));
   const zoom = creaZoom(path.join(app.getPath("userData"), "zoom.json"), { porDefecto: zoomPorDefecto(screen.getPrimaryDisplay().size.width) });
   wc.on("did-finish-load", () => wc.setZoomFactor(zoom.get()));
-  principal.once("ready-to-show", () => principal.show());
+  let resuelveVentanaLista;
+  const ventanaLista = new Promise((r) => { resuelveVentanaLista = r; });
+  const abortaActualizacion = new AbortController();
+  let avisoActualizacionMostrado = false;
+  const actualizacion = ventanaLista.then(() =>
+    comprobarActualizacion({ versionActual: app.getVersion(), signal: abortaActualizacion.signal })
+  ).catch(() => null);
+  principal.once("ready-to-show", () => {
+    principal.show();
+    resuelveVentanaLista();
+  });
   const limpiaPrincipal = () => {
     paraTodosLosSeguidores();
     vigia.paraTodos();
@@ -256,6 +267,18 @@ app.whenReady().then(async () => {
       if (protocol === "http:" || protocol === "https:") shell.openExternal(url).catch((err) => console.error("[externo]", err));
     } catch { }
   };
+  ipcMain.handle("vs:actualizacion", async (e) => {
+    if (!esDeLaApp(e) || avisoActualizacionMostrado) return null;
+    const info = await actualizacion;
+    if (!info || avisoActualizacionMostrado) return null;
+    avisoActualizacionMostrado = true;
+    return info;
+  });
+  ipcMain.handle("vs:abrir-releases", (e) => {
+    if (!esDeLaApp(e)) return false;
+    abreExterno(URL_RELEASES);
+    return true;
+  });
   wc.setWindowOpenHandler(({ url }) => {
     abreExterno(url);
     return { action: "deny" };
@@ -269,6 +292,7 @@ app.whenReady().then(async () => {
     paraTodosLosSeguidores();
     vigia.paraTodos();
     abortaWfm.abort();
+    abortaActualizacion.abort();
     overlay.cierra();
     servidor.cerrar();
   });

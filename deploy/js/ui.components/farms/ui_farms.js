@@ -4,6 +4,7 @@ import { GOALS_TEXTS } from "../../assets/goals_texts.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { renderBountiesTab, stopBountyTimers } from "./ui_bounties.js";
 import { renderTradersTab, stopTradersTimers } from "./ui_traders.js";
+import { renderInvasionsBanner } from "./ui_invasions.js";
 import {
   renderLichWeaponsTab,
   getFarmsSubview,
@@ -33,6 +34,8 @@ export function renderFarmsTab() {
     const span = btn.querySelector(".farms-sub-label");
     if (span) span.textContent = label;
   });
+
+  renderInvasionsBanner();
 
   if (view === "goals") {
     stopBountyTimers();

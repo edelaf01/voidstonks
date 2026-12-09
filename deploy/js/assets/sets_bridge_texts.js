@@ -45,6 +45,6 @@ export const BRIDGE_TEXTS = {
         gainTag: "+{n}",
         gainTitle: "Platinum you gain by finishing it: what the full set is worth minus what you could already sell part by part.",
         multTag: "×{n} sets",
-        multTitle: "You have the other parts spare: completing it closes {n} sets at once, and that is the platinum shown."
+        multTitle: "You have extra copies of the other parts, so finishing it completes {n} sets at once. That's the platinum total shown."
     },
 };
