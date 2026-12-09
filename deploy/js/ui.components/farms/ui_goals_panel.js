@@ -35,7 +35,7 @@ function updateChrome(t, count) {
   const img = document.getElementById("img-goals-toggle");
   if (img) img.alt = t.tab;
   const badge = document.getElementById("goals-toggle-count");
-  if (badge) badge.classList.toggle("is-zero", count === 0);
+  if (badge) badge.classList.toggle("gp-zero", count === 0);
   const searchInput = document.getElementById("gp-search-input");
   if (searchInput) {
     searchInput.placeholder = t.panelSearchPlaceholder;
@@ -51,7 +51,7 @@ function relicHtml(r, t) {
   return `<button type="button" class="gp-relic${active ? " is-active" : ""}${none ? " is-none" : ""}"`
     + ` data-action="select-relic-from-inv" data-relic="${escapeHTML(`${r.relic} Relic`)}"`
     + ` data-tooltip-relic="${escapeHTML(r.relic)}"${title}>`
-    + `<span class="relic-era-icon ${eraCls}"></span>${escapeHTML(r.relic)}</button>`;
+    + `<span class="relic-era-icon gp-era-icon ${eraCls}"></span>${escapeHTML(r.relic)}</button>`;
 }
 
 function rowHtml(plan, t) {
@@ -120,18 +120,24 @@ export function scheduleGoalsPanelRefresh() {
   }, 300);
 }
 
+function setPanelOpen(panel, open) {
+  if (!panel) return;
+  panel.classList.toggle("open", open);
+  panel.classList.toggle("gp-open", open);
+}
+
 export function toggleGoalsPanel() {
   const panel = document.getElementById(PANEL_ID);
   if (!panel) return;
   const opening = !panel.classList.contains("open");
-  panel.classList.toggle("open", opening);
+  setPanelOpen(panel, opening);
   if (!opening) return;
   document.getElementById(FISSURE_PANEL_ID)?.classList.remove("open");
   renderGoalsPanel().catch((e) => console.warn("[goals-panel] open:", e));
 }
 
 function openFullView() {
-  document.getElementById(PANEL_ID)?.classList.remove("open");
+  setPanelOpen(document.getElementById(PANEL_ID), false);
   globalThis.switchTab?.("bounties");
   globalThis.switchFarmsSubview?.("goals");
 }
@@ -173,7 +179,7 @@ function wire() {
   const fissurePanel = document.getElementById(FISSURE_PANEL_ID);
   if (fissurePanel) {
     new MutationObserver(() => {
-      if (fissurePanel.classList.contains("open")) panel.classList.remove("open");
+      if (fissurePanel.classList.contains("open")) setPanelOpen(panel, false);
     }).observe(fissurePanel, { attributes: true, attributeFilter: ["class"] });
   }
 }

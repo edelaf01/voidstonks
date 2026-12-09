@@ -206,7 +206,7 @@ export async function marcarVarzia(title, raiz) {
     if (!v?.n?.includes(title) || !(Date.parse(v.fin) > Date.now())) return;
     const ayaTxt = TEXTS[state.currentLang]?.aya || "AYA (Varzia)";
     raiz.querySelectorAll(".status-badge.vaulted").forEach((b) => {
-        b.classList.replace("vaulted", "aya");
+        b.classList.replace("vaulted", "status-aya");
         b.textContent = ayaTxt;
     });
 }

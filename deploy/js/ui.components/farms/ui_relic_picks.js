@@ -61,7 +61,7 @@ function filtersHtml(prefs, t) {
     const sorts = [["best", t.picksSortBest], ["useful", t.picksSortUseful], ["odds", t.picksSortOdds],
         ["value", t.picksSortValue], ["minutes", t.picksSortMinutes]];
     const selectedTypes = new Set(prefs.tipos || []);
-    const typeBoxes = missionTypesList().map((type) => `<label class="lfg-checkbox-wrapper">
+    const typeBoxes = missionTypesList().map((type) => `<label class="lfg-checkbox-wrapper" data-tooltip="${escapeHTML(t.routeFilterTypeHelp)}">
         <input type="checkbox" data-rp="tipo" value="${escapeHTML(type)}" ${selectedTypes.has(type) ? "checked" : ""}>
         <span class="lfg-label">${escapeHTML(modeName(type))}</span>
       </label>`).join("");
@@ -88,11 +88,11 @@ function filtersHtml(prefs, t) {
           <input type="checkbox" data-rp="ready" ${prefs.readyOnly ? "checked" : ""}>
           <span class="lfg-label">${escapeHTML(t.picksReadyOnly)}</span>
         </label>
-        <label class="lfg-checkbox-wrapper">
+        <label class="lfg-checkbox-wrapper" data-tooltip="${escapeHTML(t.routeFilterSPHelp)}">
           <input type="checkbox" data-rp="sp" ${prefs.sp ? "checked" : ""}>
           <span class="lfg-label">${escapeHTML(t.routeFilterSP)}</span>
         </label>
-        <label class="lfg-checkbox-wrapper">
+        <label class="lfg-checkbox-wrapper" data-tooltip="${escapeHTML(t.routeFilterStormHelp)}">
           <input type="checkbox" data-rp="storm" ${prefs.storm ? "checked" : ""}>
           <span class="lfg-label">${escapeHTML(t.routeFilterStorm)}</span>
         </label>

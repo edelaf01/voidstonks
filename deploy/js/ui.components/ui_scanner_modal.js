@@ -383,7 +383,7 @@ export const ScannerModal = {
     `;
         badge.onclick = () => {
             if (typeof globalThis.selectRewardToInventory === "function") {
-                globalThis.selectRewardToInventory(item.name);
+                globalThis.selectRewardToInventory(item.name, this);
                 badge.classList.add("selected-reward");
                 if (typeof globalThis.closeScanModal === "function") {
                     globalThis.closeScanModal();
@@ -399,7 +399,7 @@ globalThis.closeScanModal = () => {
         ScannerModal.currentResults.forEach(item => {
             if (!item.name) return;
             const currentAppQty = state.primeInventory[item.name] || 0;
-            const isSelected = (globalThis.selectedScanItem === item.name);
+            const isSelected = (ScannerModal.selectedItem === item.name);
             // the game hides the Owned count when Crafted, so it is not overwritten
             if (item.crafted) {
                 if (isSelected) state.primeInventory[item.name] = currentAppQty + 1;
@@ -415,7 +415,7 @@ globalThis.closeScanModal = () => {
         saveAppState();
         globalThis.inventarioCambiado?.();
     }
-    globalThis.selectedScanItem = null;
+    ScannerModal.selectedItem = null;
     ScannerModal.close();
     if (globalThis.ScannerService) globalThis.ScannerService.detectionLocked = false;
 };

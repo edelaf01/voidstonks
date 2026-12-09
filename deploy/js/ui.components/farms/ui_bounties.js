@@ -122,7 +122,7 @@ function getRewardsContent(m, t) {
   const stageLbl = t?.bountyLabels?.stage || "STAGE";
   return m.detailedRewards.map((stage) => {
     const rows = stage.drops.map((d) => {
-      const ayaClass = d.name.includes("Aya") ? "aya" : "";
+      const ayaClass = d.name.includes("Aya") ? "drop-aya" : "";
       return `<div class="drop-row"><span class="drop-name ${ayaClass}">${farmLinkHtml(d.name)}</span><span class="drop-chance">${d.chance.toFixed(2)}%</span></div>`;
     }).join("");
     return `<div class="stage-container"><div class="stage-header">${escapeHTML(stageLbl)} ${stage.stage}</div><div class="stage-content">${rows}</div></div>`;

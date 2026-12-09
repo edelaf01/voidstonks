@@ -6,7 +6,7 @@ export const REFINEMENT_ORDER = ["intact", "exceptional", "flawless", "radiant"]
 
 export const MIN_PLAT_PER_TRACE = 0.05;
 
-export function refinoQueCompensa(ev, corte = 0) {
+export function bestRefinement(ev, corte = 0) {
   const umbral = Math.max(MIN_PLAT_PER_TRACE, corte || 0);
   let best = "intact";
   let mejorNeto = -Infinity;
@@ -33,7 +33,7 @@ export function refinementValue(drops, opts = {}) {
   }
   if (!Object.values(ev).some((v) => v > 0)) return null;
 
-  const best = refinoQueCompensa(ev);
+  const best = bestRefinement(ev);
   const gain = ev[best] - ev.intact;
   const traces = TRACE_COST[best];
   const perTrace = traces ? gain / traces : 0;
