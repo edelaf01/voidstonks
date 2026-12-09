@@ -156,6 +156,7 @@ test("los textos de los tooltips de filtros existen en los dos idiomas", () => {
     assertBilingual([
         "eraHelp", "sortHelp", "minPerHourHelp", "minGainHelp",
         "picksQueryHelp", "picksEraHelp", "picksSortHelp", "picksReadyHelp",
+        "routeFilterSPHelp", "routeFilterStormHelp", "routeFilterTypeHelp",
     ]);
 });
 
@@ -186,8 +187,12 @@ test("el panel se entera de que ha cambiado el inventario de reliquias", () => {
 
     const escaner = readFileSync(
         new URL("../deploy/js/scanner/live_scanner.js", import.meta.url), "utf8");
-    assert.equal(escaner.match(/globalThis\.inventarioCambiado\?\.\(\)/g)?.length, 12);
+    assert.equal(escaner.match(/globalThis\.inventarioCambiado\?\.\(\)/g)?.length, 10);
     assert.doesNotMatch(escaner, /globalThis\.render(Prime)?Inventory\b/);
+    const rewardSync = readFileSync(
+        new URL("../deploy/js/scanner/reward_sync.js", import.meta.url), "utf8");
+    assert.equal(rewardSync.match(/globalThis\.inventarioCambiado\?\.\(\)/g)?.length, 2);
+    assert.doesNotMatch(rewardSync, /globalThis\.render(Prime)?Inventory\b/);
     assert.match(inv, /JSON\.stringify\(state\.primeInventory\)(?!\.length)/);
     const modal = readFileSync(
         new URL("../deploy/js/ui.components/ui_scanner_modal.js", import.meta.url), "utf8");

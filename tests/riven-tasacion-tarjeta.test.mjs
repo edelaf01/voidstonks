@@ -553,13 +553,13 @@ test("buildAppraisalWarningsHtml genera avisos segun combo deseabilidad y umbral
     const avisoCombo = buildAppraisalWarningsHtml({
       appraisal: { comboName: "Corrosive" }, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 200, isEs: true,
     });
-    assert.equal(avisoCombo.includes("SINERGIA ELEMENTAL (Corrosive)"), true);
+    assert.equal(avisoCombo.includes("Sinergia elemental (Corrosive)"), true);
 
     state.currentLang = "en";
     const avisoComboEn = buildAppraisalWarningsHtml({
       appraisal: { comboName: "Corrosive" }, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 200, isEs: false,
     });
-    assert.equal(avisoComboEn.includes("ELEMENTAL SYNERGY (Corrosive)"), true);
+    assert.equal(avisoComboEn.includes("Elemental synergy (Corrosive)"), true);
 
     const avisoSinNeg = buildAppraisalWarningsHtml({
       appraisal: {}, desirabilityMultiplier: 0.3, stats: [{ value: 50 }], priceCalculated: 200, isEs: true,
@@ -574,7 +574,7 @@ test("buildAppraisalWarningsHtml genera avisos segun combo deseabilidad y umbral
     const avisoMeta = buildAppraisalWarningsHtml({
       appraisal: {}, desirabilityMultiplier: 0.9, stats: [], priceCalculated: 200, isEs: true,
     });
-    assert.equal(avisoMeta.includes("Coincide con Stats Meta"), true);
+    assert.equal(avisoMeta.includes("Coincide con stats meta"), true);
 
     const avisoNeutro = buildAppraisalWarningsHtml({
       appraisal: {}, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 200, isEs: true,
@@ -584,12 +584,12 @@ test("buildAppraisalWarningsHtml genera avisos segun combo deseabilidad y umbral
     const avisoRiesgo = buildAppraisalWarningsHtml({
       appraisal: {}, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 8000, isEs: true,
     });
-    assert.equal(avisoRiesgo.includes("RIESGO DE PLATINO ILÍCITO / FRAUDULENTO"), true);
+    assert.equal(avisoRiesgo.includes("Riesgo de platino ilícito o fraudulento"), true);
 
     const sinRiesgo = buildAppraisalWarningsHtml({
       appraisal: {}, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 7999, isEs: true,
     });
-    assert.equal(sinRiesgo.includes("RIESGO DE PLATINO ILÍCITO / FRAUDULENTO"), false);
+    assert.equal(sinRiesgo.includes("Riesgo de platino ilícito o fraudulento"), false);
   } finally {
     state.currentLang = prevLang;
   }

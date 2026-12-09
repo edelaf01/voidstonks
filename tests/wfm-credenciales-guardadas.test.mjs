@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, stat, readFile, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, stat, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cifradoDeElectron, creaCredenciales } from "../desktop/electron/src/credenciales.js";
@@ -125,10 +125,12 @@ test("guarda escribe en temporal con mode 0o600 y renombra sin exponer texto en 
   const ok = await c.guarda({ email: "user@example.com", password: "password123", platform: "pc", nombre: "Tenno_X" });
   assert.equal(ok, true);
   assert.equal(mem.escrituras.length, 1);
-  assert.equal(mem.escrituras[0].p, "/tmp/cred.dat.tmp");
+  const temporal = mem.escrituras[0].p;
+  assert.match(temporal, /^\/tmp\/cred\.dat\.\d+\.\d+\.[a-z0-9]*\.tmp$/);
   assert.equal(mem.escrituras[0].opts.mode, 0o600);
-  assert.equal(mem.disco.has("/tmp/cred.dat.tmp"), false);
+  assert.equal(mem.disco.has(temporal), false);
   assert.equal(mem.disco.has("/tmp/cred.dat"), true);
+  assert.equal(mem.disco.size, 1);
   const escrito = mem.disco.get("/tmp/cred.dat").toString("utf8");
   assert.equal(escrito.includes("user@example.com"), false);
   assert.equal(escrito.includes("password123"), false);
@@ -195,8 +197,14 @@ test("lee devuelve null sin leer si cifrado disponible es false", async () => {
 
 test("lee devuelve null y borra el fichero ante datos corruptos o invalidos", async () => {
   const cifrado = cifradoFalso();
+  const memNoDescifra = discoEnMemoria();
+  memNoDescifra.disco.set("/tmp/cred.dat", Buffer.from("no-cifrado-valido"));
+  const cNoDescifra = creaCredenciales({ ruta: "/tmp/cred.dat", cifrado, ...memNoDescifra });
+  assert.equal(await cNoDescifra.lee(), null);
+  assert.equal(memNoDescifra.disco.has("/tmp/cred.dat"), true);
+  assert.equal(memNoDescifra.borrados.length, 0);
+
   const casos = [
-    Buffer.from("no-cifrado-valido"),
     Buffer.from("enc:" + Buffer.from("{invalido").toString("base64")),
     Buffer.from("enc:" + Buffer.from(JSON.stringify({ email: "", password: "p", platform: "pc" })).toString("base64")),
     Buffer.from("enc:" + Buffer.from(JSON.stringify({ email: "a@b.c", password: "p", platform: "invalida" })).toString("base64")),
@@ -240,7 +248,7 @@ test("integracion de credenciales con disco real", async () => {
     const st = await stat(ruta);
     assert.equal(st.mode & 0o777, 0o600);
 
-    await assert.rejects(async () => stat(`${ruta}.tmp`), { code: "ENOENT" });
+    assert.deepEqual(await readdir(dir), ["credenciales.dat"]);
 
     const contenido = await readFile(ruta, "utf8");
     assert.equal(contenido.includes("secreto-real"), false);
@@ -263,6 +271,10 @@ test("integracion de credenciales con disco real", async () => {
     });
 
     await writeFile(ruta, "basura-directa-en-disco");
+    assert.equal(await creds.lee(), null);
+    await stat(ruta);
+
+    await writeFile(ruta, cifradoFalso().cifra("{basura"));
     assert.equal(await creds.lee(), null);
     await assert.rejects(async () => stat(ruta), { code: "ENOENT" });
   } finally {

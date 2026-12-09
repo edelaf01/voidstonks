@@ -119,10 +119,10 @@ test("con intacta en platino manda el valor esperado aunque la reliquia pida ref
 });
 
 test("objetivo valor: lo que te llevas como en la pantalla de recompensas, con la prima del set y los ducados", () => {
-  const conSet = { ...PRECIOS, "Akbronco Prime Set": 30, "Akbronco Prime Blueprint": 2, "Akbronco Prime Link": 3 };
+  const conSet = { ...PRECIOS, "Akbronco Prime Set": 35, "Akbronco Prime Blueprint": 2, "Akbronco Prime Link": 3 };
   const getPrice = (n) => conSet[n] || 0;
   const k9 = eligeReliquias(deps({ getPrice }), { objetivo: "valor", refino: "Intact" }).find((p) => p.relic === "Lith K9");
-  assert.deepEqual({ ...k9.mejor, valor: +k9.mejor.valor.toFixed(4), chance: undefined }, { name: "Akbronco Prime Blueprint", valor: 29.5, chance: undefined, ruta: "set", set: "Akbronco Prime", quedan: 0, total: 2, ducados: 15 });
+  assert.deepEqual({ ...k9.mejor, valor: +k9.mejor.valor.toFixed(4), chance: undefined }, { name: "Akbronco Prime Blueprint", valor: 30, chance: undefined, ruta: "set", set: "Akbronco Prime", quedan: 0, total: 2, ducados: 15 });
   const sinPiezas = eligeReliquias(deps({ getPrice, primeInventory: {} }), { objetivo: "valor", refino: "Intact" }).find((p) => p.relic === "Lith K9");
   assert.equal(sinPiezas.mejor.name, "Khora Prime Blueprint", "sin el Link la prima se divide entre 4 y gana vender el plano de Khora");
   assert.equal(sinPiezas.mejor.ruta, "sell");

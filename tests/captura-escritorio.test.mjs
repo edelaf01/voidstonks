@@ -38,13 +38,22 @@ test("en Wayland con el juego en X11 la primera lista se pide como x11 y el ento
   assert.deepEqual(log, ["[captura] motor x11"]);
 });
 
-test("en Wayland sin el juego en X11 se queda el portal", async (t) => {
+test("en Wayland sin el juego en X11 usa el portal y deja abierto cambiar a x11 al abrirse el juego", async (t) => {
   const log = conLog(t);
-  const { elige, env, vistas } = prepara({ juego: () => false, fuentes: [{ id: "window:1:0:s", name: "" }] });
+  let abierto = false;
+  const { elige, env, vistas } = prepara({
+    juego: () => abierto,
+    fuentes: () => (abierto ? [PANTALLA, WARFRAME] : [{ id: "window:1:0:s", name: "" }]),
+  });
   assert.deepEqual(await elige(), { id: "window:1:0:s", name: "" });
   assert.deepEqual(vistas, ["wayland"]);
   assert.equal(env.XDG_SESSION_TYPE, "wayland");
-  assert.deepEqual(log, ["[captura] motor sistema"]);
+  assert.deepEqual(log, []);
+  abierto = true;
+  assert.equal(await elige(), WARFRAME);
+  assert.deepEqual(vistas, ["wayland", "x11"]);
+  assert.equal(env.XDG_SESSION_TYPE, "wayland");
+  assert.deepEqual(log, ["[captura] motor x11"]);
 });
 
 test("si buscar la ventana del juego falla se trata como que no está", async (t) => {
