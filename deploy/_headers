@@ -9,6 +9,9 @@
 /index.html
   Cache-Control: no-cache
 
+/releases.html
+  Cache-Control: no-cache
+
 # build-dist.mjs stamps every .js and .css reference with ?v=<hash of its content>, so a given
 # URL never changes. Tesseract and Chart.js also carry their version in the path.
 /js/*.js
@@ -54,3 +57,21 @@
 # bundle del modelo cambia con el reentreno de los lunes.
 /assets/ml/*
   Cache-Control: public, max-age=3600, must-revalidate
+
+/about/
+  Cache-Control: no-cache
+
+/about/index.html
+  Cache-Control: no-cache
+
+/about/*.js
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/about/*.css
+  Cache-Control: public, max-age=3600, must-revalidate
+
+/assets/about/*.jpg
+  Cache-Control: public, max-age=86400
+
+/assets/about/*.webm
+  Cache-Control: public, max-age=86400

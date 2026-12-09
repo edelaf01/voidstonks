@@ -9,6 +9,7 @@ export function setHelpOf(part, deps) {
   if (!setName || setName === "Otros") return null;
   const parts = setsDatabase[setName];
   if (!Array.isArray(parts) || parts.length === 0) return null;
+  if (!parts.includes(part)) return null;
 
   const falta = (p, extra = 0) =>
     ((primeInventory[p] || 0) + extra) < (getRequiredCount(setName, p) || 1);

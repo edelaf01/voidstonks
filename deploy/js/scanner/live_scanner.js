@@ -41,6 +41,8 @@ import { getRelicCounts } from "../utils/inventory/relic_counts.js";
 import { getPlayerOdds } from "../utils/inventory/relic_drop_odds.utils.js";
 import { fetchAllFissures } from "../services/farms/fissures.service.js";
 import { eraDeLaMision } from "../utils/inventory/relic_route.js";
+import { planDesdePrefs } from "../services/farms/plan_reliquias.service.js";
+import { getRelicPicksPrefs } from "../services/inventory/farm_routes.service.js";
 import { avisa, escucha, pistasDelLog } from "../utils/ganchos.js";
 import { esEscritorio } from "../utils/shell.js";
 
@@ -254,20 +256,37 @@ let cualquierRefino = false;
 let objetivoElegido = "valor";
 let eligiendoReliquia = false;
 
+function primeraApertura(plan, modo) {
+  const paso = plan?.pasos?.[0];
+  const r = paso?.reliquias?.[0];
+  if (!r) return null;
+  const n = Math.max(1, paso.reliquias.reduce((s, x) => s + (x.n || 0), 0));
+  return { id: r.id, refino: r.refino, nodo: paso.fisura.node, tipo: paso.fisura.type, valor: Math.round(paso.valor / n), min: paso.min, modo, porQue: r.porQue ?? paso.porQue };
+}
+
 async function pintaReliquias(era = eraElegida) {
   eraElegida = era;
   const fissures = await fetchAllFissures().catch(() => []);
   const relicCounts = getRelicCounts();
   const { squadSize } = getPlayerOdds();
   const refino = cualquierRefino ? null : DROP_CHANCES[state.refinement] ? state.refinement : "Rad";
+  const precio = (n) => Number.parseInt(MEMORY_CACHE.get(getSlug(n)) || 0, 10) || 0;
   const picks = eligeReliquias({
     setsDatabase: state.setsDatabase, primeInventory: state.primeInventory, getSetName, getRequiredCount, squadSize,
     relicCounts, relicsDatabase: state.relicsDatabase, fissures, tablas: DROP_CHANCES,
-    getPrice: (n) => Number.parseInt(MEMORY_CACHE.get(getSlug(n)) || 0, 10) || 0,
+    getPrice: precio,
     getDucats: ducadosDePieza,
   }, { objetivo: objetivoElegido, refino, era });
+  let ahora = null;
+  try {
+    ahora = primeraApertura(planDesdePrefs({
+      fisuras: fissures,
+      era,
+      precios: { valor: precio, set: (s) => precio(`${s} Set`), ducados: ducadosDePieza },
+    }), getRelicPicksPrefs().modo);
+  } catch { ahora = null; }
   avisa("reliquias", {
-    picks, era, opciones: { reliquiasEnApp: Object.keys(relicCounts).length, refino, escuadra: squadSize, objetivo: objetivoElegido },
+    picks, era, opciones: { reliquiasEnApp: Object.keys(relicCounts).length, refino, escuadra: squadSize, objetivo: objetivoElegido, ahora },
   });
 }
 
@@ -541,6 +560,7 @@ function commitMissionCompleteRewards(items, gastada = null) {
 
   saveAppState();
   globalThis.inventarioCambiado?.();
+  if (eligiendoReliquia) pintaReliquias();
   avisaConDeshacer(`${t.mcAdded}: ${movidas.join(", ")}`, "mc-rewards", () => {
     state.primeInventory = undoRewardCommit(state.primeInventory, previo);
     state.inventory = relicPrevio;

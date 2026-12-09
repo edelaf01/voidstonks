@@ -5,18 +5,18 @@
 **A Warframe companion for trading and farming that reads your game screen, so it also works
 on Linux, on console and on your phone.**
 
-[voidstonks.com](https://voidstonks.com)
+[voidstonks.com](https://voidstonks.com) · [Tour and download](https://voidstonks.com/about/) · [Releases](https://github.com/edelaf01/voidstonks/releases)
 
 </div>
 
-It started as a recruitment message generator and grew into everything you'd want open while
-you play: what your stuff is worth, which relic to crack next, whether that riven is any good.
-It never touches the game. It only looks at the screen you share with it.
+It started as a recruitment message generator and grew into the tools you keep open while you
+play: what your stuff is worth, which relic to crack next, and whether a riven is any good. It
+never touches the game and only looks at the screen you share with it.
 
 ## Scanner
 
-Share your Warframe window once and let it be. It works out which screen you're on and reads
-it, no setup needed.
+Share your Warframe window once and leave it running. It figures out which screen you're on
+and reads it, no setup needed.
 
 Open your inventory and it goes through it page by page, counts included.
 
@@ -46,9 +46,9 @@ puts it next to the one you have.
 
 ## Inventory
 
-A side panel with your prime parts and relics, with a price next to everything. You can see what the whole lot
-is worth, which of your sets are climbing or dropping, and for each relic how many runs it
-takes to finish a set and what it earns you per run.
+A side panel for your prime parts and relics, with a price next to everything. You can see what
+the whole lot is worth and which sets are climbing or dropping. For each relic, it shows how
+many runs it takes to finish a set and what it earns you per run.
 
 <table>
   <tr>
@@ -77,8 +77,8 @@ Each set has a price history chart, and a "sell now" list groups the parts worth
 
 Pick a weapon to see what its rivens go for (unrolled, rolled and listed on warframe.market)
 and which stats people want on it. Type in your riven, or let the scanner read it, and you get
-a price range and a grade for each stat. It'll even tell you whether locking a stat is worth
-the kuva.
+a price range and a grade for each stat. It also tells you whether locking a stat is worth the
+kuva.
 
 There's also a daily page of market curiosities and the stats that are in demand right now.
 
@@ -93,11 +93,11 @@ There's also a daily page of market curiosities and the stats that are in demand
 
 ### How the price is worked out
 
-A stat isn't good in general, it's good on a given weapon. So the first thing it looks at is
-what people actually pay for each stat on that weapon, and if the weapon barely sells, it leans
-on what those stats are worth across all weapons. Then it checks how close each roll came to
-its maximum, and whether the negative hurts something that weapon needs or something it
-couldn't care less about. All of that gives the riven a score.
+Whether a stat is good depends on the weapon. First it looks at what people actually pay for
+each stat on that weapon. If the weapon barely sells, it leans on what those stats are worth
+across all weapons. Then it checks how close each roll came to its maximum, and whether the
+negative hurts something that weapon needs or something it couldn't care less about. All of
+that gives the riven a score.
 
 That score is placed among the rivens for that weapon that really sold, somewhere between the
 cheap ones and the best ones, and that's your price range. None of this needs machine
@@ -124,7 +124,7 @@ for whatever you're chasing and it'll let you know when it's up.
 
 ## Vosfor
 
-Sitting on arcanes you don't use? It tells you whether to sell them or dissolve them, which Loid
+If you have arcanes you don't use, it tells you whether to sell or dissolve them, which Loid
 pack gets you the most platinum for your Vosfor, and how many packs you'd have to open for the
 arcane you want.
 
@@ -146,33 +146,37 @@ your PC with a four-digit code.
 
 ## My orders
 
-Your warframe.market orders, managed from the app. This only works in the desktop version,
-where you log in locally. On the website the tab shows as under construction.
+Manage your warframe.market orders in the desktop app. You log in directly to warframe.market
+from the app, never through VoidStonks servers. On the website, warframe.market login and "My
+orders" are under construction.
 
 ## Your data
 
-On the website there's no login, no game files and nothing hooked into the game. Your inventory
-and settings stay in your browser, there's no account and nothing is tracked. Prices are
-collected a few times a day by scheduled jobs and served from a cache, so the app never hits
-warframe.market from your browser. The desktop version can log in to warframe.market for your
-orders, and that login stays on your machine.
+On the website nothing reads your game files or hooks into the game, and warframe.market login
+is under construction. Your inventory and settings stay in your browser. There's no VoidStonks
+account and nothing is tracked. Prices are collected a few times a day by scheduled jobs and
+served from a cache, so the app never hits warframe.market from your browser. In the desktop
+app, you log in directly to warframe.market from the app, never through VoidStonks servers, and
+that login stays on your machine.
 
 ## Where it runs
 
 On the web at [voidstonks.com](https://voidstonks.com), on desktop or phone. There's also a
-desktop version for Linux and Windows ([desktop/](desktop/README.md)), and an optional browser
-extension that lets the scanner copy results to your clipboard while the game has focus
-([extension/](extension/README.md)).
+desktop app for Linux and Windows ([desktop/](desktop/README.md), builds on the
+[releases page](https://github.com/edelaf01/voidstonks/releases)), and the
+[About page](https://voidstonks.com/about/) lists what it adds over the web version. An
+optional browser extension lets the scanner copy results to your clipboard while the game has
+focus ([extension/](extension/README.md)).
 
 ## What's in this repository
 
 | Folder | |
 |---|---|
-| `deploy/` | The app itself. There's no build step, CI only minifies it before publishing. |
+| `deploy/` | The app itself. There's no build step; CI only minifies it before publishing. |
 | `desktop/` | The desktop build. |
 | `extension/` | The clipboard extension. |
 | `tests/` | Tests, run on every push. |
-| `scripts/`, `scripts-actu/` | The jobs that keep game data, prices, set history and market stats fresh. |
+| `scripts/`, `scripts-actu/` | Jobs that update game data, prices, set history and market stats. |
 | `.github/` | Workflows (prices, content, set history, curiosities, riven model retraining, tests, deploy, desktop build) and the pictures in this README. |
 
 To run it locally:

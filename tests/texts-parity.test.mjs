@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { TEXTS } from "../deploy/js/assets/texts.js";
 
-const BASE_BLOCKS = ["undo", "deeplinks", "palette", "tutorial"];
+const BASE_BLOCKS = ["undo", "deeplinks", "palette", "tutorial", "invasions"];
 const isTraderKey = (key) => /^(tr|trader|varzia|vault)/i.test(key);
 
 const traderKeysEs = Object.keys(TEXTS.es).filter(isTraderKey);

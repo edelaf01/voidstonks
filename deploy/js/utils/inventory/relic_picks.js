@@ -120,7 +120,7 @@ export function rankRelicPicks(deps, limit = 8) {
 }
 
 export const PICK_SORTS = {
-  best: (a, b) => (b.progress - a.progress) || (b.odds - a.odds) || (a.runs - b.runs),
+  best: (a, b) => ((b.puntos ?? b.progress) - (a.puntos ?? a.progress)) || (b.odds - a.odds) || (a.runs - b.runs),
   useful: (a, b) => (b.useful - a.useful) || (b.odds - a.odds) || (a.runs - b.runs),
   odds: (a, b) => (b.odds - a.odds) || (b.useful - a.useful),
   value: (a, b) => ((b.value ?? -1) - (a.value ?? -1)) || (b.useful - a.useful),

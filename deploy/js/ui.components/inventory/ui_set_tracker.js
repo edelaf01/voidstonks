@@ -34,13 +34,13 @@ const SIM_TEXTS = {
     squad2: "2 jugadores",
     squad1: "1 jugador",
     allParts: "Todas las Piezas (Set)",
-    runsEstTitle: "Runs promedio estimados para conseguir 1 copia de esta pieza",
+    runsEstTitle: "Media estimada de runs para sacar 1 copia de esta pieza",
     ownedFormat: "Ya la tienes ×{n}",
     ownedTitle: "Esta pieza ya está en tu inventario; la estimación de abajo es para conseguir otra copia.",
     runsFormat: "~{n} runs",
     partDone: "Listo",
-    partRunsTitle: "Promedio estimado: ~{runs} runs para 1 copia",
-    descText: "De media obtienes <strong>{targetName}</strong> en <strong>~{avgRuns} runs</strong> en escuadra de <strong>{players}</strong> con reliquia <strong>{refName}</strong>.",
+    partRunsTitle: "Media estimada: ~{runs} runs para 1 copia",
+    descText: "De media sacas <strong>{targetName}</strong> en <strong>~{avgRuns} runs</strong> en escuadra de <strong>{players}</strong> con reliquia <strong>{refName}</strong>.",
     rangeText: "El 95 % de las veces te basta con <strong>{worstRuns} runs</strong> o menos.",
     setsBadgeOne: "set completo",
     setsBadgeMany: "sets completos",
@@ -68,7 +68,7 @@ const SIM_TEXTS = {
     partDone: "Done",
     partRunsTitle: "Estimated average: ~{runs} runs for 1 copy",
     descText: "On average you get <strong>{targetName}</strong> in <strong>~{avgRuns} runs</strong> in a squad of <strong>{players}</strong> with <strong>{refName}</strong> relics.",
-    rangeText: "95% of the time <strong>{worstRuns} runs</strong> or fewer are enough.",
+    rangeText: "95% of the time it takes <strong>{worstRuns} runs</strong> or fewer.",
     setsBadgeOne: "full set",
     setsBadgeMany: "full sets",
     setPriceTitle: "Price of the whole set on warframe.market",
@@ -207,7 +207,7 @@ function updateTrackerSim(refinement, squadSize, targetPart) {
         const partRuns = missing > 0 ? calculatePartExpectedRuns(pName, state.trackerRefinement, state.trackerSquadSize) : 0;
         const partRunsSpan = row.querySelector(".part-runs-badge");
         if (partRunsSpan) {
-          const partTitleTpl = st?.partRunsTitle || "Promedio estimado: ~{runs} runs para 1 copia";
+          const partTitleTpl = st?.partRunsTitle || "Media estimada: ~{runs} runs para 1 copia";
           const partDoneTxt = st?.partDone || "Listo";
           const runsFmtTpl = st?.runsFormat || "~{n} runs";
           partRunsSpan.title = missing > 0 ? partTitleTpl.replace("{runs}", partRuns.toFixed(1)) : partDoneTxt;
@@ -463,7 +463,7 @@ export function renderSetTracker() {
       : 0;
     const partRunsSpan = document.createElement("span");
     partRunsSpan.className = missing > 0 ? "part-runs-badge" : "part-runs-badge done";
-    const partTitleTpl = st?.partRunsTitle || "Promedio estimado: ~{runs} runs para 1 copia";
+    const partTitleTpl = st?.partRunsTitle || "Media estimada: ~{runs} runs para 1 copia";
     const partDoneTxt = st?.partDone || "Listo";
     const runsFmtTpl = st?.runsFormat || "~{n} runs";
 

@@ -2287,6 +2287,39 @@
   "omegaAttenuation": 1.2
  },
  {
+  "name": "Dabormu",
+  "type": "Melee",
+  "category": "Melee",
+  "isPrime": false,
+  "vaulted": null,
+  "masteryReq": 14,
+  "components": [
+   {
+    "name": "Blade",
+    "itemCount": 2,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/blade.webp"
+   },
+   {
+    "name": "Blueprint",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/blueprint.webp"
+   },
+   {
+    "name": "Handle",
+    "itemCount": 2,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/handle.webp"
+   }
+  ],
+  "localImage": "weapons/dabormu.webp",
+  "omegaAttenuation": 1.2
+ },
+ {
   "name": "Dakra Prime",
   "type": "Melee",
   "category": "Melee",
@@ -3359,7 +3392,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": false,
+  "vaulted": true,
   "masteryReq": 13,
   "components": [
    {
@@ -3546,7 +3579,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ii_jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Ii Ruhang",
@@ -3593,7 +3626,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ii_ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Jai",
@@ -3640,7 +3673,7 @@
    }
   ],
   "localImage": "weapons/ekwana_jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Jai Ii",
@@ -3687,7 +3720,7 @@
    }
   ],
   "localImage": "weapons/ekwana_jai_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Ruhang",
@@ -3734,7 +3767,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Ruhang Ii",
@@ -3781,7 +3814,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ruhang_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Endura",
@@ -5610,7 +5643,7 @@
    }
   ],
   "localImage": "weapons/jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Jai Ii",
@@ -5657,7 +5690,7 @@
    }
   ],
   "localImage": "weapons/jai_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Jat Kittag",
@@ -5845,7 +5878,7 @@
    }
   ],
   "localImage": "weapons/jayap.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Kama",
@@ -6340,7 +6373,7 @@
    }
   ],
   "localImage": "weapons/korb.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Korrudo",
@@ -6735,7 +6768,7 @@
    }
   ],
   "localImage": "weapons/kroostra.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Kuva Ghoulsaw",
@@ -6820,7 +6853,7 @@
    }
   ],
   "localImage": "weapons/kwath.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Lacera",
@@ -6914,7 +6947,7 @@
    }
   ],
   "localImage": "weapons/laka.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Lecta",
@@ -8564,7 +8597,7 @@
    }
   ],
   "localImage": "weapons/peye.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Plague Akwin",
@@ -8611,7 +8644,7 @@
    }
   ],
   "localImage": "weapons/plague_akwin.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Plague Bokwin",
@@ -8658,7 +8691,7 @@
    }
   ],
   "localImage": "weapons/plague_bokwin.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Plague Keewar",
@@ -9204,6 +9237,39 @@
   "omegaAttenuation": 1.2
  },
  {
+  "name": "Rain & Shine",
+  "type": "Melee",
+  "category": "Melee",
+  "isPrime": false,
+  "vaulted": null,
+  "masteryReq": 14,
+  "components": [
+   {
+    "name": "Blueprint",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/blueprint.webp"
+   },
+   {
+    "name": "Left Gauntlet",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/left_gauntlet.webp"
+   },
+   {
+    "name": "Right Gauntlet",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/right_gauntlet.webp"
+   }
+  ],
+  "localImage": "weapons/rain__shine.webp",
+  "omegaAttenuation": 1.2
+ },
+ {
   "name": "Rakta Dark Dagger",
   "type": "Melee",
   "category": "Melee",
@@ -9465,7 +9531,7 @@
    }
   ],
   "localImage": "weapons/ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ruhang Ii",
@@ -9512,7 +9578,7 @@
    }
   ],
   "localImage": "weapons/ruhang_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Rumblejack",
@@ -9956,7 +10022,7 @@
    }
   ],
   "localImage": "weapons/seekalla.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Sepfahn",
@@ -10184,7 +10250,7 @@
    }
   ],
   "localImage": "weapons/shtung.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Sibear",
@@ -11505,7 +11571,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ii_jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Ii Ruhang",
@@ -11552,7 +11618,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ii_ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Jai",
@@ -11599,7 +11665,7 @@
    }
   ],
   "localImage": "weapons/vargeet_jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Jai Ii",
@@ -11646,7 +11712,7 @@
    }
   ],
   "localImage": "weapons/vargeet_jai_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Ruhang",
@@ -11693,7 +11759,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Ruhang Ii",
@@ -11740,7 +11806,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ruhang_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vastilok",
@@ -12078,6 +12144,46 @@
    }
   ],
   "localImage": "weapons/vitrica.webp",
+  "omegaAttenuation": 1.2
+ },
+ {
+  "name": "Vitrica Prime",
+  "type": "Melee",
+  "category": "Melee",
+  "isPrime": true,
+  "vaulted": false,
+  "masteryReq": 17,
+  "components": [
+   {
+    "name": "Blade",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 45,
+    "localImage": "weapons/blade.webp"
+   },
+   {
+    "name": "Blueprint",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 15,
+    "localImage": "weapons/blueprint.webp"
+   },
+   {
+    "name": "Handle",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 100,
+    "localImage": "weapons/handle.webp"
+   },
+   {
+    "name": "Orokin Cell",
+    "itemCount": 15,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/orokin_cell.webp"
+   }
+  ],
+  "localImage": "weapons/vitrica_prime.webp",
   "omegaAttenuation": 1.2
  },
  {
@@ -14276,7 +14382,7 @@
   "type": "Shotgun",
   "category": "Primary",
   "isPrime": true,
-  "vaulted": false,
+  "vaulted": true,
   "masteryReq": 15,
   "components": [
    {
@@ -18431,6 +18537,53 @@
   "omegaAttenuation": 1.2
  },
  {
+  "name": "Rauta Prime",
+  "type": "Rifle",
+  "category": "Primary",
+  "isPrime": true,
+  "vaulted": false,
+  "masteryReq": 14,
+  "components": [
+   {
+    "name": "Barrel",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 15,
+    "localImage": "weapons/barrel.webp"
+   },
+   {
+    "name": "Blueprint",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 100,
+    "localImage": "weapons/blueprint.webp"
+   },
+   {
+    "name": "Orokin Cell",
+    "itemCount": 10,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/orokin_cell.webp"
+   },
+   {
+    "name": "Receiver",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 100,
+    "localImage": "weapons/receiver.webp"
+   },
+   {
+    "name": "Stock",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 45,
+    "localImage": "weapons/stock.webp"
+   }
+  ],
+  "localImage": "weapons/rauta_prime.webp",
+  "omegaAttenuation": 1.2
+ },
+ {
   "name": "Reconifex",
   "type": "Rifle",
   "category": "Primary",
@@ -20870,6 +21023,46 @@
    }
   ],
   "localImage": "weapons/vinquibus.webp",
+  "omegaAttenuation": 1.2
+ },
+ {
+  "name": "Vondar",
+  "type": "Shotgun",
+  "category": "Primary",
+  "isPrime": false,
+  "vaulted": null,
+  "masteryReq": 14,
+  "components": [
+   {
+    "name": "Barrel",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/barrel.webp"
+   },
+   {
+    "name": "Blueprint",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/blueprint.webp"
+   },
+   {
+    "name": "Receiver",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/receiver.webp"
+   },
+   {
+    "name": "Stock",
+    "itemCount": 1,
+    "drops": [],
+    "ducats": 0,
+    "localImage": "weapons/stock.webp"
+   }
+  ],
+  "localImage": "weapons/vondar.webp",
   "omegaAttenuation": 1.2
  },
  {
