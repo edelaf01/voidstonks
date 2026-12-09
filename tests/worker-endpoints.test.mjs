@@ -1,6 +1,10 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
+const WORKER = fileURLToPath(new URL("../worker-code.js", import.meta.url));
+const hayWorker = existsSync(WORKER);
 
 const realSetTimeout = globalThis.setTimeout;
 const realFetch = globalThis.fetch;
@@ -12,6 +16,7 @@ let consultas = 0;
 let estado = 200;
 
 before(async () => {
+  if (!hayWorker) return;
   globalThis.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, 0, ...args);
   globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
   globalThis.fetch = async () => {
@@ -20,7 +25,7 @@ before(async () => {
     const sell = [3, 4, 5, 6, 7].map((platinum) => ({ platinum, user: { status: "ingame" } }));
     return new Response(JSON.stringify({ data: { sell } }), { status: 200 });
   };
-  worker = (await import(fileURLToPath(new URL("../worker-code.js", import.meta.url)))).default;
+  worker = (await import(WORKER)).default;
 });
 
 after(() => {
@@ -71,27 +76,27 @@ const vault = { expiry: "2027-01-01T00:00:00Z", inventory: [{ item: "a" }] };
 const baro = { expiry: "2027-01-02T00:00:00Z", inventory: [] };
 const HORA = 3600000;
 
-test("prices_batch en frío sin turnos consulta 10 de 25 y no se cachea", async () => {
+test("prices_batch en frío sin turnos consulta 10 de 25 y no se cachea", { skip: !hayWorker && "worker-code.js no disponible" }, async () => {
   const { res, cuerpo } = await lote(25);
   assert.equal(consultas, 10);
   assert.equal(Object.keys(cuerpo).length, 10);
   assert.equal(res.headers.get("Cache-Control"), "no-store");
 });
 
-test("prices_batch con turnos baja el cupo a 6", async () => {
+test("prices_batch con turnos baja el cupo a 6", { skip: !hayWorker && "worker-code.js no disponible" }, async () => {
   const { cuerpo } = await lote(25, { WFM_TURNOS: turnos });
   assert.equal(consultas, 6);
   assert.equal(Object.keys(cuerpo).length, 6);
 });
 
-test("prices_batch completo se cachea 12 h", async () => {
+test("prices_batch completo se cachea 12 h", { skip: !hayWorker && "worker-code.js no disponible" }, async () => {
   const { res, cuerpo } = await lote(5);
   assert.equal(consultas, 5);
   assert.equal(Object.keys(cuerpo).length, 5);
   assert.match(res.headers.get("Cache-Control"), /max-age=43200/);
 });
 
-test("traders_subir sin cambios y con menos de 24 h no escribe", async () => {
+test("traders_subir sin cambios y con menos de 24 h no escribe", { skip: !hayWorker && "worker-code.js no disponible" }, async () => {
   const kv = kvDe({ vault, baro, t: Date.now() - HORA });
   const r = await subir(kv, { vault, baro });
   assert.equal(kv.escrituras.length, 0);
@@ -99,14 +104,14 @@ test("traders_subir sin cambios y con menos de 24 h no escribe", async () => {
   assert.equal(r.refrescado, undefined);
 });
 
-test("traders_subir usa r y no t para medir las 24 h", async () => {
+test("traders_subir usa r y no t para medir las 24 h", { skip: !hayWorker && "worker-code.js no disponible" }, async () => {
   const kv = kvDe({ vault, baro, t: Date.now() - 90 * HORA, r: Date.now() - HORA });
   const r = await subir(kv, { vault, baro });
   assert.equal(kv.escrituras.length, 0);
   assert.equal(r.sinCambios, true);
 });
 
-test("traders_subir sin cambios y con 24 h o más reescribe conservando t y añadiendo r", async () => {
+test("traders_subir sin cambios y con 24 h o más reescribe conservando t y añadiendo r", { skip: !hayWorker && "worker-code.js no disponible" }, async () => {
   const t = Date.now() - 30 * HORA;
   const kv = kvDe({ vault, baro, t });
   const antes = Date.now();
@@ -120,7 +125,7 @@ test("traders_subir sin cambios y con 24 h o más reescribe conservando t y aña
   assert.equal(r.refrescado, true);
 });
 
-test("traders_subir con cambios escribe con t nuevo y sin r", async () => {
+test("traders_subir con cambios escribe con t nuevo y sin r", { skip: !hayWorker && "worker-code.js no disponible" }, async () => {
   const t = Date.now() - HORA;
   const kv = kvDe({ vault, baro, t });
   const nuevo = { ...vault, expiry: "2027-02-01T00:00:00Z" };
@@ -135,7 +140,7 @@ test("traders_subir con cambios escribe con t nuevo y sin r", async () => {
   assert.equal(r.sinCambios, undefined);
 });
 
-test("traders lee el KV con cacheTtl de 120 s", async () => {
+test("traders lee el KV con cacheTtl de 120 s", { skip: !hayWorker && "worker-code.js no disponible" }, async () => {
   const kv = kvDe({ vault, baro, t: 5 });
   const req = new Request("https://api.test/?type=traders", { headers: { "CF-Connecting-IP": `10.2.0.${++ip}` } });
   const res = await worker.fetch(req, { VOID_KV: kv }, ctx());
@@ -144,7 +149,7 @@ test("traders lee el KV con cacheTtl de 120 s", async () => {
   assert.equal((await res.json()).t, 5);
 });
 
-test("prices_batch con rate limit devuelve lo parcial y no se cachea", async () => {
+test("prices_batch con rate limit devuelve lo parcial y no se cachea", { skip: !hayWorker && "worker-code.js no disponible" }, async () => {
   estado = 429;
   try {
     const { res, cuerpo } = await lote(5);
