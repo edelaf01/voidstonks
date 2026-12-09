@@ -9,6 +9,9 @@
 /index.html
   Cache-Control: no-cache
 
+/releases.html
+  Cache-Control: no-cache
+
 # build-dist.mjs stamps every .js and .css reference with ?v=<hash of its content>, so a given
 # URL never changes. Tesseract and Chart.js also carry their version in the path.
 /js/*.js

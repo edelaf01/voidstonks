@@ -40,3 +40,11 @@ export function seguirEELogDelLanzador({ cola = 0, alLeer, alEstado }) {
 export function seguirJuegoDelLanzador(alCambio) {
   return puente()?.seguirJuego?.(alCambio) || (() => {});
 }
+
+export async function actualizacionDelLanzador() {
+  return puente()?.actualizacion?.().catch(() => null) ?? null;
+}
+
+export async function abrirReleasesEnLanzador() {
+  return puente()?.abrirReleases?.().catch(() => false) ?? false;
+}

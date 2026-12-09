@@ -23,6 +23,7 @@ deploy/temp_inspect.html
 /scripts-actu/*
 # build-dist.mjs lo necesita el workflow deploy.yml en CI (minifica deploy/ -> dist/).
 !/scripts-actu/build-dist.mjs
+!/scripts-actu/release.mjs
 !/scripts-actu/ML-rivenvaluation/
 /scripts-actu/ML-rivenvaluation/*
 # Re-incluir SOLO los scripts .py (los que necesita retrain-ml.yml en CI). El .venv,
@@ -71,3 +72,4 @@ tests/appraisal_results.json
 __pycache__/
 *.pyc
 .github/readme/originales/
+.ocr-*/
