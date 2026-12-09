@@ -43,14 +43,14 @@ test("cerrar un set barato pierde contra una pieza cara suelta", () => {
   assert.equal(best.name, "Strun Prime Receiver");
 });
 
-test("cerrar un set cuyas piezas no se venden sueltas vale el set entero", () => {
+test("cerrar un set resta el precio bruto de sus piezas aunque no se vendan sueltas", () => {
   const prices = {
     "Akbronco Prime Set": 15, "Akbronco Prime Link": 2, "Akbronco Prime Blueprint": 2,
     "Strun Prime Receiver": 7,
   };
   const d = deps({ "Akbronco Prime Link": 1, "Strun Prime Receiver": 3 }, prices);
   const v = rewardValue({ name: "Akbronco Prime Blueprint", price: 2, ducats: 15 }, d);
-  assert.equal(v.premium, 15);
+  assert.equal(v.premium, 11);
   assert.equal(v.route, "set");
   const best = pickBestReward([
     { name: "Akbronco Prime Blueprint", price: 2, ducats: 15 },

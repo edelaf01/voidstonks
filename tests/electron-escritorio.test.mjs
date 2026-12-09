@@ -119,7 +119,7 @@ test("el lector empieza por la cola, avisa si falta el log y detecta el reinicio
   assert.deepEqual(lector.tick(), [], "solo avisa una vez");
   fs.writeFileSync(log, "linea vieja\nnueva\n");
   ruta = log;
-  assert.deepEqual(lector.tick(), [["lineas", "linea vieja\nnueva"]], "tras faltar se lee entero");
+  assert.deepEqual(lector.tick(), [["ruta", log], ["lineas", "linea vieja\nnueva"]], "tras faltar se lee entero");
   fs.writeFileSync(log, "x\n");
   assert.deepEqual(lector.tick(), [["reinicio", log], ["lineas", "x"]]);
 
@@ -148,8 +148,10 @@ test("las peticiones de paneles se validan como en el lanzador", () => {
   assert.equal(peticionValida({ grupo: "riven", paneles: [] }), true);
   assert.equal(peticionValida({ grupo: "Riven", paneles: [] }), false);
   assert.equal(peticionValida({ grupo: "x", paneles: Array(9).fill({}) }), false);
-  assert.equal(peticionValida({ grupo: "x", paneles: [{ bloques: [{ tipo: "lista", filas: Array(41).fill([]) }] }] }), false);
-  assert.equal(peticionValida({ grupo: "x", paneles: [{ bloques: [{ tipo: "rejilla", cols: 6, celdas: Array(41).fill(null) }] }] }), false);
+  assert.equal(peticionValida({ grupo: "x", paneles: [{ bloques: [{ tipo: "lista", filas: Array(48).fill([]) }] }] }), true);
+  assert.equal(peticionValida({ grupo: "x", paneles: [{ bloques: [{ tipo: "lista", filas: Array(49).fill([]) }] }] }), false);
+  assert.equal(peticionValida({ grupo: "x", paneles: [{ bloques: [{ tipo: "rejilla", cols: 6, celdas: Array(48).fill(null) }] }] }), true);
+  assert.equal(peticionValida({ grupo: "x", paneles: [{ bloques: [{ tipo: "rejilla", cols: 6, celdas: Array(49).fill(null) }] }] }), false);
   assert.equal(peticionValida(null), false);
   assert.notEqual(firmaDe({ paneles: [{ x: 1 }] }), firmaDe({ paneles: [{ x: 1 }], mismoAncho: true }));
   assert.deepEqual(rectEnDip({ x: 300, y: 150, width: 2560, height: 1440 }, 1.5), { x: 200, y: 100, width: 1707, height: 960 });

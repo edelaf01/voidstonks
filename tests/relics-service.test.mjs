@@ -57,9 +57,10 @@ test("un ítem sin componentes no rompe la carga del catálogo", () => {
   assert.deepEqual(state.ducatsDatabase, {});
 });
 
-function reliquia(nombre, drops, precios = {}, squadSize = 1) {
+function reliquia(nombre, drops, precios = {}, squadSize = 1, refinement = "Intact") {
   state.relicsDatabase = { [nombre]: drops };
   state.squadSize = squadSize;
+  state.refinement = refinement;
   MEMORY_CACHE.clear();
   for (const [slug, plat] of Object.entries(precios)) MEMORY_CACHE.set(slug, plat);
   return nombre;
@@ -67,7 +68,7 @@ function reliquia(nombre, drops, precios = {}, squadSize = 1) {
 
 test("una reliquia que no está en la base vale 0 en vez de reventar", async () => {
   state.relicsDatabase = {};
-  assert.deepEqual(await calculateRelicValue("Lith Inventada"), { intact: 0, rad: 0, ducats: 0 });
+  assert.deepEqual(await calculateRelicValue("Lith Inventada"), { intact: 0, rad: 0, plat: 0, ducats: 0 });
 });
 
 // odds distribute by slot, not item: a relic has 1 rare, 2 uncommon, 3 common slots

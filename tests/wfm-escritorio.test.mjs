@@ -99,8 +99,9 @@ test("normaliza la peticion y parametros no validos sin realizar fetch", async (
   assert.deepEqual(await wfm.ejecuta("wfm_login", { metodo: "post", cuerpo: "{}" }), error(405, "Method not allowed"));
   assert.deepEqual(await wfm.ejecuta("wfm_login", { metodo: "PUT", cuerpo: "{}" }), error(405, "Method not allowed"));
   assert.deepEqual(await wfm.ejecuta("wfm_login", { metodo: "POST", cuerpo: "{malo" }), error(400, "Invalid body"));
-  assert.deepEqual(await wfm.ejecuta("wfm_logout", { token: "" }), { status: 200, cuerpo: '{"ok":true}' });
-  assert.deepEqual(await wfm.ejecuta("wfm_logout", { token: 123 }), { status: 200, cuerpo: '{"ok":true}' });
+  assert.deepEqual(await wfm.ejecuta("wfm_logout", { metodo: "GET", token: "t" }), error(405, "Method not allowed"));
+  assert.deepEqual(await wfm.ejecuta("wfm_logout", { metodo: "POST", token: "" }), { status: 200, cuerpo: '{"ok":true}' });
+  assert.deepEqual(await wfm.ejecuta("wfm_logout", { metodo: "POST", token: 123 }), { status: 200, cuerpo: '{"ok":true}' });
   assert.deepEqual(
     await wfm.ejecuta("wfm_login", {
       metodo: "POST",
@@ -501,14 +502,14 @@ test("login no filtra contraseñas ni tokens en los registros de consola", async
 
 test("logout sin token devuelve ok sin peticiones", async () => {
   const { wfm, llamadas } = montaje();
-  const r = await wfm.ejecuta("wfm_logout", {});
+  const r = await wfm.ejecuta("wfm_logout", { metodo: "POST" });
   assert.deepEqual(r, { status: 200, cuerpo: '{"ok":true}' });
   assert.equal(llamadas.length, 0);
 });
 
 test("logout con token invoca signout y reporta estado de revocacion", async () => {
   const { wfm, llamadas } = montaje({ responde: () => json({}) });
-  const r = await wfm.ejecuta("wfm_logout", { token: "t" });
+  const r = await wfm.ejecuta("wfm_logout", { metodo: "POST", token: "t" });
   assert.deepEqual(r, { status: 200, cuerpo: '{"ok":true,"revoked":true}' });
   assert.equal(llamadas[0].url, `${V2}/auth/signout`);
   assert.equal(llamadas[0].init.method, "POST");
@@ -518,7 +519,7 @@ test("logout con token invoca signout y reporta estado de revocacion", async () 
 
 test("logout maneja respuesta 401 y excepciones de red", async () => {
   const { wfm: wfm1 } = montaje({ responde: () => new Response(null, { status: 401 }) });
-  assert.deepEqual(await wfm1.ejecuta("wfm_logout", { token: "t" }), {
+  assert.deepEqual(await wfm1.ejecuta("wfm_logout", { metodo: "POST", token: "t" }), {
     status: 200,
     cuerpo: '{"ok":true,"revoked":false}'
   });
@@ -528,7 +529,7 @@ test("logout maneja respuesta 401 y excepciones de red", async () => {
       throw new Error("red");
     }
   });
-  assert.deepEqual(await wfm2.ejecuta("wfm_logout", { token: "t" }), {
+  assert.deepEqual(await wfm2.ejecuta("wfm_logout", { metodo: "POST", token: "t" }), {
     status: 200,
     cuerpo: '{"ok":true,"revoked":false}'
   });
@@ -1348,7 +1349,7 @@ test("logout tolera fallo al leer texto de signout", async () => {
   const { wfm } = montaje({
     responde: () => ({ ok: true, status: 200, text: () => Promise.reject(new Error("x")) })
   });
-  const res = await wfm.ejecuta("wfm_logout", { token: "t" });
+  const res = await wfm.ejecuta("wfm_logout", { metodo: "POST", token: "t" });
   assert.deepEqual(res, { status: 200, cuerpo: '{"ok":true,"revoked":true}' });
 });
 
@@ -1672,7 +1673,7 @@ test("con el freno puesto login devuelve 429 y market batch omite los slugs fren
   assert.deepEqual(rLogin, error(429, "rate_limited"));
   assert.equal(llA.length, 1);
 
-  const rLogout = await wfmA.ejecuta("wfm_logout", { token: "t" });
+  const rLogout = await wfmA.ejecuta("wfm_logout", { metodo: "POST", token: "t" });
   assert.deepEqual(rLogout, { status: 200, cuerpo: '{"ok":true,"revoked":false}' });
   assert.equal(llA.length, 1);
 
