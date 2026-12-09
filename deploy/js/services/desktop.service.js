@@ -5,6 +5,8 @@ import {
   copiarConLanzador,
   panelesEnJuego,
   escucharAccionesDelOverlay,
+  actualizacionDelLanzador,
+  abrirReleasesEnLanzador,
 } from "../repositories/launcher.repository.js";
 import { oneTimeNoticeSeen, markOneTimeNoticeSeen, leePanelesOcultos, guardaPanelesOcultos } from "../repositories/storage.repository.js";
 import { DEBUG_ACTIVO } from "../utils/debug_log.js";
@@ -43,6 +45,14 @@ export async function guardarPermisos(permisos, { guarda = guardarPermisosEnLanz
 
 export function copiarNativo(texto, { copia = copiarConLanzador } = {}) {
   return enLanzador() ? copia(texto) : Promise.resolve(false);
+}
+
+export function buscarActualizacionNativa({ pide = actualizacionDelLanzador } = {}) {
+  return enLanzador() ? pide() : Promise.resolve(null);
+}
+
+export function abrirReleasesNativo({ abre = abrirReleasesEnLanzador } = {}) {
+  return enLanzador() ? abre() : Promise.resolve(false);
 }
 
 const CLAVE_AUTOCOPIA = "vs_autocopia_escritorio";

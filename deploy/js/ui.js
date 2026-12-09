@@ -302,6 +302,7 @@ function updateStaticTexts(t) {
   setText("txt-privacy-link", t.privacyLink);
   setText("txt-guide-link", t.guideLink);
   setText("txt-about-link", t.aboutLink);
+  setText("txt-releases-link", t.releasesLink);
   setText("txt-contact-page-link", t.contactPageLink);
   setText("txt-terms-link", t.termsLink);
   setText("lbl-update-title", t.updateModalTitle);
