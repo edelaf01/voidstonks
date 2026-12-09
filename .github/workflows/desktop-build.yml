@@ -28,7 +28,10 @@ jobs:
           - os: ubuntu-latest
             destino: --linux
             nombre: VoidStonks-linux
-            fichero: desktop/electron/out/*.AppImage
+            fichero: |
+              desktop/electron/out/*.AppImage
+              desktop/electron/out/*.deb
+              desktop/electron/out/*.rpm
           - os: windows-latest
             destino: --win
             nombre: VoidStonks-windows
@@ -68,6 +71,10 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
         run: echo "VERSION_RELEASE=--config.extraMetadata.version=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
+
+      - name: Herramientas de paquetes Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
 
       - name: Empaquetar
         working-directory: desktop/electron

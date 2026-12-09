@@ -16,7 +16,11 @@
     "electron-builder": "26.15.3"
   },
   "description": "VoidStonks de escritorio: la app con su propio Chromium, overlay encima del juego y acceso al EE.log.",
-  "author": "VoidStonks",
+  "author": {
+    "name": "VoidStonks",
+    "email": "voidstonks@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/edelaf01/voidstonks",
   "build": {
     "appId": "com.voidstonks.app",
     "productName": "VoidStonks",
@@ -42,12 +46,20 @@
     ],
     "linux": {
       "target": [
-        "AppImage"
+        "AppImage",
+        "deb",
+        "rpm"
       ],
       "category": "Game",
       "icon": "build/icon.png",
       "artifactName": "VoidStonks-${version}-linux-${arch}.${ext}",
       "executableName": "voidstonks"
+    },
+    "deb": {
+      "packageCategory": "games"
+    },
+    "rpm": {
+      "packageCategory": "Amusements/Games"
     },
     "win": {
       "target": [
