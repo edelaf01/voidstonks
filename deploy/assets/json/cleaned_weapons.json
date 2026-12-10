@@ -1084,6 +1084,7 @@
     "drops": [
      "Axi R1",
      "Axi S3",
+     "Meso S24",
      "Neo G6"
     ],
     "ducats": 65,
@@ -1095,7 +1096,8 @@
     "drops": [
      "Lith B1",
      "Lith B4",
-     "Lith E1"
+     "Lith E1",
+     "Meso B14"
     ],
     "ducats": 15,
     "localImage": "weapons/blueprint.webp"
@@ -1106,7 +1108,8 @@
     "drops": [
      "Meso M1",
      "Meso S14",
-     "Neo R1"
+     "Neo R1",
+     "Neo R8"
     ],
     "ducats": 15,
     "localImage": "weapons/gauntlet.webp"
@@ -1464,6 +1467,7 @@
     "itemCount": 1,
     "drops": [
      "Lith G2",
+     "Lith M11",
      "Lith O2"
     ],
     "ducats": 15,
@@ -1473,6 +1477,7 @@
     "name": "Handle",
     "itemCount": 1,
     "drops": [
+     "Meso E9",
      "Neo F1",
      "Neo V8"
     ],
@@ -1484,6 +1489,7 @@
     "itemCount": 2,
     "drops": [
      "Axi L4",
+     "Lith M12",
      "Meso E1"
     ],
     "ducats": 15,
@@ -2156,6 +2162,7 @@
     "name": "Blueprint",
     "itemCount": 1,
     "drops": [
+     "Meso S16",
      "Meso V17"
     ],
     "ducats": 15,
@@ -2190,6 +2197,7 @@
     "name": "Stock",
     "itemCount": 1,
     "drops": [
+     "Axi A25",
      "Lith C15"
     ],
     "ducats": 15,
@@ -2334,7 +2342,8 @@
      "Axi D4",
      "Axi S4",
      "Neo B3",
-     "Neo D1"
+     "Neo D1",
+     "Neo D11"
     ],
     "ducats": 65,
     "localImage": "weapons/blade.webp"
@@ -2345,6 +2354,7 @@
     "drops": [
      "Axi R1",
      "Lith M1",
+     "Lith N27",
      "Meso B3",
      "Neo B8"
     ],
@@ -2359,6 +2369,7 @@
      "Lith M8",
      "Meso B1",
      "Meso M1",
+     "Meso V19",
      "Neo N9"
     ],
     "ducats": 15,
@@ -3392,7 +3403,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": false,
+  "vaulted": true,
   "masteryReq": 13,
   "components": [
    {
@@ -3579,7 +3590,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ii_jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Ii Ruhang",
@@ -3626,7 +3637,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ii_ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Jai",
@@ -3673,7 +3684,7 @@
    }
   ],
   "localImage": "weapons/ekwana_jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Jai Ii",
@@ -3720,7 +3731,7 @@
    }
   ],
   "localImage": "weapons/ekwana_jai_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Ruhang",
@@ -3767,7 +3778,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ekwana Ruhang Ii",
@@ -3814,7 +3825,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ruhang_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Endura",
@@ -4127,6 +4138,7 @@
      "Lith C6",
      "Lith D5",
      "Lith F1",
+     "Lith G15",
      "Lith H10",
      "Lith I1",
      "Lith K10",
@@ -4164,6 +4176,7 @@
     "itemCount": 1,
     "drops": [
      "Axi A11",
+     "Axi A25",
      "Axi G4",
      "Axi K11",
      "Axi L5",
@@ -4237,6 +4250,7 @@
      "Lith L5",
      "Lith N17",
      "Lith R3",
+     "Lith R6",
      "Lith T14",
      "Lith W1",
      "Lith W2",
@@ -4812,7 +4826,8 @@
     "drops": [
      "Axi E1",
      "Axi L1",
-     "Meso B10"
+     "Meso B10",
+     "Neo R8"
     ],
     "ducats": 45,
     "localImage": "weapons/blade.webp"
@@ -4822,6 +4837,7 @@
     "itemCount": 1,
     "drops": [
      "Lith G1",
+     "Lith G16",
      "Lith G2",
      "Neo G6"
     ],
@@ -4833,6 +4849,7 @@
     "itemCount": 1,
     "drops": [
      "Axi R4",
+     "Meso B14",
      "Meso F3",
      "Neo S5"
     ],
@@ -5643,7 +5660,7 @@
    }
   ],
   "localImage": "weapons/jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Jai Ii",
@@ -5690,7 +5707,7 @@
    }
   ],
   "localImage": "weapons/jai_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Jat Kittag",
@@ -5878,7 +5895,7 @@
    }
   ],
   "localImage": "weapons/jayap.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Kama",
@@ -6181,7 +6198,8 @@
      "Lith C14",
      "Lith D7",
      "Lith L8",
-     "Lith S18"
+     "Lith S18",
+     "Meso V20"
     ],
     "ducats": 15,
     "localImage": "weapons/blade.webp"
@@ -6191,6 +6209,7 @@
     "itemCount": 1,
     "drops": [
      "Axi C12",
+     "Axi K13",
      "Meso P17",
      "Neo N24",
      "Neo T11"
@@ -6373,7 +6392,7 @@
    }
   ],
   "localImage": "weapons/korb.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Korrudo",
@@ -6768,7 +6787,7 @@
    }
   ],
   "localImage": "weapons/kroostra.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Kuva Ghoulsaw",
@@ -6853,7 +6872,7 @@
    }
   ],
   "localImage": "weapons/kwath.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Lacera",
@@ -6947,7 +6966,7 @@
    }
   ],
   "localImage": "weapons/laka.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Lecta",
@@ -8169,6 +8188,7 @@
      "Meso D1",
      "Meso I1",
      "Meso K6",
+     "Meso V18",
      "Meso W3",
      "Neo N16",
      "Neo P9"
@@ -8217,6 +8237,7 @@
      "Axi P6",
      "Axi P9",
      "Axi Y2",
+     "Lith A14",
      "Lith A3",
      "Lith D4",
      "Lith L8",
@@ -8597,7 +8618,7 @@
    }
   ],
   "localImage": "weapons/peye.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Plague Akwin",
@@ -8644,7 +8665,7 @@
    }
   ],
   "localImage": "weapons/plague_akwin.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Plague Bokwin",
@@ -8691,7 +8712,7 @@
    }
   ],
   "localImage": "weapons/plague_bokwin.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Plague Keewar",
@@ -9292,6 +9313,7 @@
     "name": "Blade",
     "itemCount": 1,
     "drops": [
+     "Axi F6",
      "Lith M8",
      "Meso F2",
      "Neo E1"
@@ -9305,6 +9327,7 @@
     "drops": [
      "Axi L1",
      "Lith L4",
+     "Lith N27",
      "Neo S5"
     ],
     "ducats": 15,
@@ -9314,6 +9337,7 @@
     "name": "Handle",
     "itemCount": 1,
     "drops": [
+     "Axi N26",
      "Lith G1",
      "Meso F3",
      "Meso F4"
@@ -9388,6 +9412,7 @@
      "Lith L2",
      "Lith M5",
      "Lith N9",
+     "Lith O8",
      "Meso Z2",
      "Neo G2",
      "Neo N10",
@@ -9402,6 +9427,7 @@
     "name": "Blueprint",
     "itemCount": 1,
     "drops": [
+     "Axi F6",
      "Axi G2",
      "Axi M4",
      "Lith B6",
@@ -9423,7 +9449,8 @@
      "Lith R1",
      "Neo R3",
      "Neo R4",
-     "Neo R5"
+     "Neo R5",
+     "Neo R7"
     ],
     "ducats": 100,
     "localImage": "weapons/handle.webp"
@@ -9531,7 +9558,7 @@
    }
   ],
   "localImage": "weapons/ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Ruhang Ii",
@@ -9578,7 +9605,7 @@
    }
   ],
   "localImage": "weapons/ruhang_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Rumblejack",
@@ -9744,6 +9771,7 @@
     "name": "Blueprint",
     "itemCount": 1,
     "drops": [
+     "Meso D10",
      "Meso E7",
      "Neo A16"
     ],
@@ -9756,6 +9784,7 @@
     "drops": [
      "Axi C13",
      "Meso A12",
+     "Neo A17",
      "Neo S20",
      "Neo V13"
     ],
@@ -9880,6 +9909,7 @@
     "itemCount": 1,
     "drops": [
      "Axi S1",
+     "Axi S22",
      "Axi S3",
      "Axi S8"
     ],
@@ -9890,6 +9920,7 @@
     "name": "Blueprint",
     "itemCount": 1,
     "drops": [
+     "Axi N26",
      "Lith B4",
      "Lith C7",
      "Lith F1"
@@ -9901,6 +9932,7 @@
     "name": "Handle",
     "itemCount": 1,
     "drops": [
+     "Axi A27",
      "Meso C1",
      "Meso N11",
      "Meso N6"
@@ -10022,7 +10054,7 @@
    }
   ],
   "localImage": "weapons/seekalla.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Sepfahn",
@@ -10250,7 +10282,7 @@
    }
   ],
   "localImage": "weapons/shtung.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Sibear",
@@ -11571,7 +11603,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ii_jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Ii Ruhang",
@@ -11618,7 +11650,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ii_ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Jai",
@@ -11665,7 +11697,7 @@
    }
   ],
   "localImage": "weapons/vargeet_jai.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Jai Ii",
@@ -11712,7 +11744,7 @@
    }
   ],
   "localImage": "weapons/vargeet_jai_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Ruhang",
@@ -11759,7 +11791,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ruhang.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vargeet Ruhang Ii",
@@ -11806,7 +11838,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ruhang_ii.webp",
-  "omegaAttenuation": 1
+  "omegaAttenuation": 1.2
  },
  {
   "name": "Vastilok",
@@ -11901,6 +11933,7 @@
     "drops": [
      "Lith E2",
      "Meso A9",
+     "Meso S16",
      "Neo C8",
      "Neo K10"
     ],
@@ -11912,6 +11945,7 @@
     "itemCount": 1,
     "drops": [
      "Axi A22",
+     "Axi A25",
      "Meso G9",
      "Meso P17",
      "Meso V15",
@@ -12757,7 +12791,8 @@
     "drops": [
      "Lith L8",
      "Lith N18",
-     "Meso K8"
+     "Meso K8",
+     "Neo A17"
     ],
     "ducats": 45,
     "localImage": "weapons/barrel.webp"
@@ -12767,6 +12802,7 @@
     "itemCount": 1,
     "drops": [
      "Axi A20",
+     "Axi A24",
      "Lith A12",
      "Lith A13",
      "Meso A10"
@@ -12787,6 +12823,7 @@
     "drops": [
      "Axi C12",
      "Axi V14",
+     "Meso S16",
      "Neo C9",
      "Neo P9"
     ],
@@ -12798,6 +12835,7 @@
     "itemCount": 1,
     "drops": [
      "Axi A21",
+     "Lith A14",
      "Meso A9"
     ],
     "ducats": 100,
@@ -13489,7 +13527,8 @@
      "Axi D4",
      "Axi V2",
      "Lith M2",
-     "Meso M1"
+     "Meso M1",
+     "Meso S23"
     ],
     "ducats": 45,
     "localImage": "weapons/barrel.webp"
@@ -13498,6 +13537,7 @@
     "name": "Blueprint",
     "itemCount": 1,
     "drops": [
+     "Meso C16",
      "Meso F4",
      "Neo B3",
      "Neo D1",
@@ -13520,7 +13560,8 @@
      "Axi R1",
      "Axi S4",
      "Lith L4",
-     "Lith M1"
+     "Lith M1",
+     "Neo A26"
     ],
     "ducats": 15,
     "localImage": "weapons/receiver.webp"
@@ -13529,6 +13570,7 @@
     "name": "Stock",
     "itemCount": 1,
     "drops": [
+     "Axi B13",
      "Lith B1",
      "Meso B1",
      "Meso B3",
@@ -13602,7 +13644,8 @@
     "drops": [
      "Lith E1",
      "Meso M1",
-     "Meso N6"
+     "Meso N6",
+     "Meso S24"
     ],
     "ducats": 15,
     "localImage": "weapons/barrel.webp"
@@ -13613,6 +13656,7 @@
     "drops": [
      "Lith B4",
      "Meso B10",
+     "Meso B14",
      "Neo B3"
     ],
     "ducats": 100,
@@ -13630,6 +13674,7 @@
     "itemCount": 1,
     "drops": [
      "Lith B1",
+     "Lith G16",
      "Neo G6",
      "Neo R1"
     ],
@@ -13642,7 +13687,8 @@
     "drops": [
      "Axi R1",
      "Axi R4",
-     "Axi S3"
+     "Axi S3",
+     "Neo R8"
     ],
     "ducats": 15,
     "localImage": "weapons/stock.webp"
@@ -13720,6 +13766,7 @@
      "Neo F2",
      "Neo K2",
      "Neo N11",
+     "Neo R6",
      "Neo T11",
      "Neo T5",
      "Neo T9"
@@ -13759,6 +13806,7 @@
      "Lith S17",
      "Lith T2",
      "Lith T6",
+     "Lith V12",
      "Lith V3",
      "Lith X1",
      "Lith Y1",
@@ -13844,6 +13892,7 @@
      "Axi F3",
      "Axi G6",
      "Axi P7",
+     "Lith A14",
      "Lith C4",
      "Lith G9",
      "Lith K12",
@@ -14099,6 +14148,7 @@
      "Lith D6",
      "Lith G12",
      "Lith O1",
+     "Lith P10",
      "Lith P2",
      "Lith S10",
      "Lith T1",
@@ -14112,6 +14162,7 @@
      "Meso P4",
      "Meso V1",
      "Neo A6",
+     "Neo C12",
      "Neo K3",
      "Neo K9",
      "Neo L4",
@@ -14167,6 +14218,7 @@
      "Meso L1",
      "Meso P7",
      "Meso T1",
+     "Meso V18",
      "Meso Z1",
      "Neo B9",
      "Neo E2",
@@ -14191,6 +14243,7 @@
     "drops": [
      "Axi A23",
      "Axi B10",
+     "Axi C14",
      "Axi G5",
      "Axi O3",
      "Axi T13",
@@ -14382,7 +14435,7 @@
   "type": "Shotgun",
   "category": "Primary",
   "isPrime": true,
-  "vaulted": false,
+  "vaulted": true,
   "masteryReq": 15,
   "components": [
    {
@@ -14917,6 +14970,7 @@
     "itemCount": 1,
     "drops": [
      "Axi C12",
+     "Axi C14",
      "Lith E2",
      "Lith Q2",
      "Lith T14",
@@ -14932,6 +14986,7 @@
     "itemCount": 1,
     "drops": [
      "Lith D7",
+     "Meso D10",
      "Meso D8",
      "Neo D10"
     ],
@@ -14946,6 +15001,7 @@
      "Axi C11",
      "Lith A12",
      "Lith A8",
+     "Lith P10",
      "Meso A9",
      "Neo K10"
     ],
@@ -14961,7 +15017,8 @@
      "Lith C15",
      "Lith N19",
      "Lith S18",
-     "Neo A15"
+     "Neo A15",
+     "Neo A17"
     ],
     "ducats": 15,
     "localImage": "weapons/string.webp"
@@ -14970,6 +15027,7 @@
     "name": "Upper Limb",
     "itemCount": 1,
     "drops": [
+     "Axi A24",
      "Meso C11",
      "Meso E7",
      "Meso P16",
@@ -16770,6 +16828,7 @@
     "drops": [
      "Axi D4",
      "Axi E1",
+     "Axi F6",
      "Meso E1"
     ],
     "ducats": 15,
@@ -16781,7 +16840,8 @@
     "drops": [
      "Axi L1",
      "Lith G1",
-     "Lith L4"
+     "Lith L4",
+     "Neo R7"
     ],
     "ducats": 15,
     "localImage": "weapons/blueprint.webp"
@@ -16798,6 +16858,7 @@
     "itemCount": 1,
     "drops": [
      "Axi S2",
+     "Lith O8",
      "Neo B8",
      "Neo S5"
     ],
@@ -16809,6 +16870,7 @@
     "itemCount": 1,
     "drops": [
      "Lith G2",
+     "Lith V20",
      "Meso F2",
      "Meso F4"
     ],
@@ -17599,6 +17661,7 @@
      "Axi A19",
      "Axi E2",
      "Axi G1",
+     "Axi K14",
      "Axi K3",
      "Axi K4",
      "Axi K7",
@@ -17640,6 +17703,7 @@
      "Axi A10",
      "Axi G15",
      "Lith A10",
+     "Lith G15",
      "Lith K6",
      "Lith S1",
      "Lith S16",
@@ -17703,6 +17767,7 @@
      "Neo D3",
      "Neo E4",
      "Neo P1",
+     "Neo R6",
      "Neo S17",
      "Neo S2"
     ],
@@ -17725,6 +17790,7 @@
      "Lith Q3",
      "Lith S1",
      "Lith S3",
+     "Lith V12",
      "Meso A7",
      "Meso B8",
      "Meso E6",
@@ -17792,6 +17858,7 @@
      "Meso T1",
      "Meso T5",
      "Meso V10",
+     "Meso V20",
      "Neo C4",
      "Neo C9",
      "Neo D5",
@@ -17917,6 +17984,7 @@
     "itemCount": 1,
     "drops": [
      "Axi P10",
+     "Lith P10",
      "Neo P10"
     ],
     "ducats": 100,
@@ -17928,6 +17996,7 @@
     "drops": [
      "Lith L8",
      "Meso A12",
+     "Meso D10",
      "Meso L4"
     ],
     "ducats": 15,
@@ -17944,6 +18013,7 @@
     "name": "Receiver",
     "itemCount": 1,
     "drops": [
+     "Axi C14",
      "Lith C14",
      "Lith T14",
      "Meso K9"
@@ -17956,6 +18026,7 @@
     "itemCount": 1,
     "drops": [
      "Axi C11",
+     "Lith R6",
      "Neo A16",
      "Neo T11"
     ],
@@ -19184,6 +19255,7 @@
     "drops": [
      "Lith M2",
      "Meso D5",
+     "Neo L9",
      "Neo S3"
     ],
     "ducats": 15,
@@ -19195,6 +19267,7 @@
     "drops": [
      "Lith M1",
      "Meso B3",
+     "Meso V19",
      "Neo N12",
      "Neo S1"
     ],
@@ -19214,6 +19287,7 @@
     "drops": [
      "Lith K4",
      "Lith S3",
+     "Neo A26",
      "Neo N1",
      "Neo N9"
     ],
@@ -19227,7 +19301,8 @@
      "Axi S4",
      "Axi S7",
      "Lith S2",
-     "Meso S1"
+     "Meso S1",
+     "Meso S23"
     ],
     "ducats": 100,
     "localImage": "weapons/stock.webp"
@@ -19382,7 +19457,8 @@
     "name": "Barrel",
     "itemCount": 1,
     "drops": [
-     "Axi S21"
+     "Axi S21",
+     "Meso S16"
     ],
     "ducats": 100,
     "localImage": "weapons/barrel.webp"
@@ -19407,6 +19483,7 @@
     "name": "Receiver",
     "itemCount": 1,
     "drops": [
+     "Axi K13",
      "Lith A13"
     ],
     "ducats": 15,
@@ -19416,6 +19493,7 @@
     "name": "Stock",
     "itemCount": 1,
     "drops": [
+     "Lith V12",
      "Meso D9"
     ],
     "ducats": 45,
@@ -20749,6 +20827,7 @@
      "Axi Y3",
      "Lith L7",
      "Lith S18",
+     "Lith V12",
      "Neo A15"
     ],
     "ducats": 45,
@@ -20760,6 +20839,8 @@
     "drops": [
      "Meso V12",
      "Meso V15",
+     "Meso V18",
+     "Meso V20",
      "Neo V13"
     ],
     "ducats": 100,
@@ -20776,6 +20857,7 @@
     "name": "Receiver",
     "itemCount": 1,
     "drops": [
+     "Axi A25",
      "Axi S18",
      "Lith G14",
      "Meso L5",
@@ -20792,6 +20874,7 @@
     "drops": [
      "Axi A21",
      "Axi C12",
+     "Axi C14",
      "Lith N19",
      "Lith O4",
      "Meso X1"
@@ -20873,6 +20956,7 @@
     "name": "Barrel",
     "itemCount": 1,
     "drops": [
+     "Axi B13",
      "Axi C1",
      "Axi H1",
      "Axi T1",
@@ -20888,6 +20972,7 @@
     "itemCount": 1,
     "drops": [
      "Lith A1",
+     "Lith M12",
      "Meso C7",
      "Neo A1",
      "Neo A4"
@@ -20907,6 +20992,7 @@
     "itemCount": 1,
     "drops": [
      "Lith V10",
+     "Lith V20",
      "Meso V1",
      "Meso V6"
     ],
@@ -20922,6 +21008,7 @@
      "Axi V3",
      "Axi V4",
      "Lith V8",
+     "Meso V19",
      "Neo B1"
     ],
     "ducats": 65,
@@ -21833,6 +21920,7 @@
      "Lith A12",
      "Lith A8",
      "Lith B11",
+     "Lith G15",
      "Lith K9",
      "Lith P6",
      "Lith R4",
@@ -21844,6 +21932,7 @@
      "Lith Z1",
      "Lith Z2",
      "Meso A5",
+     "Meso B14",
      "Meso B6",
      "Meso G9",
      "Meso O1",
@@ -22092,6 +22181,7 @@
      "Neo C9",
      "Neo L2",
      "Neo O3",
+     "Neo R6",
      "Neo V10",
      "Neo Z7"
     ],
@@ -22154,6 +22244,7 @@
     "name": "Barrel",
     "itemCount": 2,
     "drops": [
+     "Axi A27",
      "Lith A3",
      "Meso A1",
      "Neo A3",
@@ -22173,6 +22264,7 @@
      "Lith M4",
      "Lith P7",
      "Meso D4",
+     "Meso E9",
      "Meso R3",
      "Neo S9",
      "Neo Z5"
@@ -22185,6 +22277,7 @@
     "itemCount": 1,
     "drops": [
      "Axi R3",
+     "Lith M11",
      "Lith P3",
      "Meso B7",
      "Meso M2",
@@ -22210,6 +22303,7 @@
      "Lith M6",
      "Lith N9",
      "Meso L2",
+     "Neo D11",
      "Neo I1",
      "Neo P1",
      "Neo Z3"
@@ -23662,6 +23756,7 @@
      "Axi C13",
      "Axi E2",
      "Axi F3",
+     "Axi F6",
      "Axi N10",
      "Axi N14",
      "Axi N3",
@@ -23675,6 +23770,7 @@
      "Meso L4",
      "Meso N10",
      "Meso R3",
+     "Meso S16",
      "Meso V12",
      "Meso Z4",
      "Meso Z6",
@@ -23691,6 +23787,7 @@
     "name": "Blueprint",
     "itemCount": 1,
     "drops": [
+     "Axi A24",
      "Axi C7",
      "Axi G12",
      "Axi G15",
@@ -23723,6 +23820,7 @@
      "Meso N3",
      "Meso P11",
      "Meso S2",
+     "Meso S24",
      "Meso V5",
      "Neo A14",
      "Neo G8",
@@ -23754,6 +23852,7 @@
      "Lith A8",
      "Lith C13",
      "Lith C2",
+     "Lith G16",
      "Lith L7",
      "Lith O4",
      "Lith P5",
@@ -23761,6 +23860,7 @@
      "Lith Q1",
      "Lith S19",
      "Lith S20",
+     "Lith V12",
      "Meso B4",
      "Meso C8",
      "Meso E3",
@@ -24807,6 +24907,7 @@
     "name": "Blueprint",
     "itemCount": 1,
     "drops": [
+     "Axi A27",
      "Axi S8",
      "Lith S1",
      "Meso N2",
@@ -24829,7 +24930,8 @@
      "Axi K1",
      "Axi V2",
      "Lith C7",
-     "Meso N6"
+     "Meso N6",
+     "Meso S23"
     ],
     "ducats": 15,
     "localImage": "weapons/pouch.webp"
@@ -24841,6 +24943,7 @@
      "Axi S3",
      "Axi V10",
      "Lith F2",
+     "Lith N27",
      "Neo N1"
     ],
     "ducats": 15,
@@ -25171,6 +25274,7 @@
     "name": "Barrel",
     "itemCount": 1,
     "drops": [
+     "Axi K13",
      "Lith K12",
      "Meso K7",
      "Neo K10"
@@ -25183,6 +25287,7 @@
     "itemCount": 1,
     "drops": [
      "Axi Y2",
+     "Lith R6",
      "Lith V11",
      "Meso C11",
      "Neo C7",
@@ -25205,8 +25310,10 @@
     "drops": [
      "Axi A20",
      "Axi A22",
+     "Axi K14",
      "Axi N13",
-     "Axi V14"
+     "Axi V14",
+     "Meso V20"
     ],
     "ducats": 45,
     "localImage": "weapons/receiver.webp"
@@ -25588,6 +25695,7 @@
      "Axi B6",
      "Axi G13",
      "Axi K1",
+     "Axi K14",
      "Axi M1",
      "Axi N5",
      "Axi V14",
@@ -25714,6 +25822,7 @@
      "Lith B5",
      "Lith B7",
      "Lith D1",
+     "Lith G15",
      "Lith G5",
      "Lith G7",
      "Lith H5",
@@ -25731,6 +25840,7 @@
      "Neo A7",
      "Neo A8",
      "Neo C11",
+     "Neo C12",
      "Neo D8",
      "Neo D9",
      "Neo K9",
@@ -26730,7 +26840,8 @@
     "drops": [
      "Meso F2",
      "Neo F1",
-     "Neo G6"
+     "Neo G6",
+     "Neo R8"
     ],
     "ducats": 15,
     "localImage": "weapons/barrel.webp"
@@ -26740,6 +26851,7 @@
     "itemCount": 1,
     "drops": [
      "Axi E1",
+     "Lith G16",
      "Meso B10",
      "Neo F1"
     ],
@@ -26759,6 +26871,7 @@
     "drops": [
      "Axi S2",
      "Meso S14",
+     "Meso S24",
      "Neo S5"
     ],
     "ducats": 100,
@@ -27690,6 +27803,7 @@
      "Lith M8",
      "Lith T11",
      "Neo D1",
+     "Neo D11",
      "Neo N2"
     ],
     "ducats": 15,
@@ -27702,6 +27816,7 @@
      "Axi A5",
      "Axi P5",
      "Axi S15",
+     "Axi S22",
      "Lith L4",
      "Meso A6",
      "Meso D5",
@@ -27724,6 +27839,7 @@
     "itemCount": 1,
     "drops": [
      "Axi A5",
+     "Axi N26",
      "Lith A1",
      "Lith G11",
      "Lith V9",
@@ -28659,6 +28775,7 @@
     "name": "Barrel",
     "itemCount": 1,
     "drops": [
+     "Axi A24",
      "Neo C10",
      "Neo C8"
     ],
@@ -28678,7 +28795,8 @@
     "name": "Blueprint",
     "itemCount": 1,
     "drops": [
-     "Axi A22"
+     "Axi A22",
+     "Neo A17"
     ],
     "ducats": 100,
     "localImage": null
@@ -28687,6 +28805,7 @@
     "name": "Handle",
     "itemCount": 1,
     "drops": [
+     "Axi K14",
      "Lith Q3",
      "Meso D9"
     ],
@@ -28716,6 +28835,7 @@
     "name": "Barrel",
     "itemCount": 1,
     "drops": [
+     "Axi A25",
      "Neo A16"
     ],
     "ducats": 100,
@@ -28726,7 +28846,8 @@
     "itemCount": 1,
     "drops": [
      "Meso K9",
-     "Meso L5"
+     "Meso L5",
+     "Meso V18"
     ],
     "ducats": 15,
     "localImage": null
@@ -28742,7 +28863,8 @@
     "name": "Receiver",
     "itemCount": 1,
     "drops": [
-     "Axi P10"
+     "Axi P10",
+     "Lith A14"
     ],
     "ducats": 45,
     "localImage": null
