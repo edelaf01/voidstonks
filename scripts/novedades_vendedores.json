@@ -1,0 +1,17 @@
+[
+ {
+  "version": "45.0.2",
+  "url": "https://www.warframe.com/en/patch-notes/pc/45-0-2",
+  "reliquias_candidatas": [],
+  "nombres_candidatos": [
+   "Amir's Fables"
+  ],
+  "snippets": [
+   "Fixed Garvon's ‘Trade for Fornax Alliance Portau Cards’ costs scaling with the rarity of the Fornax Alliance Portau Card. Now all costs are standardized.",
+   "Upon receiving this update, all Stena-Zix Rivens will be rerolled to a different random Melee weapon. If you engaged in a trade involving one of these Rivens, please contact support for next steps.",
+   "Removed the ability to access certain vendors in the Tau quest to avoid players spending Chips before they should.",
+   "Fixed being unable to trade Caustic Scope (now Caustic Fortuity).",
+   "Fixed the \"A Byte-Sized Adventure\" Somachord not appearing in player inventories after being purchased at Amir's Fables & Frontiers Store."
+  ]
+ }
+]

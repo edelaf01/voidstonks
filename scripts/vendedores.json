@@ -1,0 +1,217 @@
+{
+ "parches_vistos": [
+  "45.0.0",
+  "45.0.1",
+  "45.0.2"
+ ],
+ "sindicatos": {
+  "Cleaving Glaive": {
+   "ubicacion": "Perita, World-Seeder Oasis",
+   "vendedores": [
+    "Chief Neressh",
+    "Catulast"
+   ],
+   "desde": "45.0.0"
+  },
+  "Fornax Alliance": {
+   "ubicacion": "Fornax, Lastbloom Lounge",
+   "vendedores": [
+    "Garvon",
+    "Takkatamma",
+    "Vyathan",
+    "Natahgasa",
+    "???? (Elder Rustgarden)"
+   ],
+   "desde": "45.0.0"
+  }
+ },
+ "vendedores": {
+  "Chief Neressh": {
+   "ubicacion": "Perita, World-Seeder Oasis",
+   "sindicato": "Cleaving Glaive",
+   "moneda": "Cleaving Glaive Standing",
+   "vende": [
+    "Clan Treasures"
+   ],
+   "desde": "45.0.0"
+  },
+  "Catulast": {
+   "ubicacion": "Perita, World-Seeder Oasis",
+   "sindicato": "Cleaving Glaive",
+   "moneda": "Cleaving Glaive Standing / Distilled Lashali",
+   "vende": [
+    "Prime Legends Relics",
+    "Perita Arcanes",
+    "Clan Treasures",
+    "Aya bundles (Distilled Lashali)"
+   ],
+   "desde": "45.0.0"
+  },
+  "Garvon": {
+   "ubicacion": "Fornax, Lastbloom Lounge",
+   "sindicato": "Fornax Alliance",
+   "moneda": "Fornax resources",
+   "vende": [
+    "Fornax Alliance Portau Cards"
+   ],
+   "desde": "45.0.0"
+  },
+  "Takkatamma": {
+   "ubicacion": "Fornax, Lastbloom Lounge",
+   "sindicato": "Fornax Alliance",
+   "moneda": "Fornax Alliance Standing",
+   "vende": [
+    "Brysko blueprints",
+    "Honoria"
+   ],
+   "desde": "45.0.0"
+  },
+  "Vyathan": {
+   "ubicacion": "Fornax, Manifold 90-BF",
+   "sindicato": "Fornax Alliance",
+   "moneda": "Fornax Alliance Standing",
+   "vende": [
+    "Dabormu blueprint",
+    "Rain & Shine blueprint",
+    "Vondar blueprint"
+   ],
+   "desde": "45.0.0"
+  },
+  "Natahgasa": {
+   "ubicacion": "Tau System",
+   "sindicato": "Fornax Alliance",
+   "moneda": "Fornax and Perita resources",
+   "vende": [
+    "Kuva",
+    "Evergreen wares"
+   ],
+   "desde": "45.0.0"
+  },
+  "???? (Elder Rustgarden)": {
+   "ubicacion": "Fornax, Elder Rustgarden",
+   "sindicato": "Fornax Alliance",
+   "moneda": "Chips / Fornax Alliance Standing",
+   "vende": [
+    "Syndicate Sigils (Chips)",
+    "Plat Flip emote (Chips)",
+    "Secondary Dauntless",
+    "Shotgun Chipflip",
+    "Melee Scourge",
+    "Arcane Transposition"
+   ],
+   "desde": "45.0.0"
+  }
+ },
+ "reliquias_en_venta": {
+  "Axi A27": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Axi B13": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Axi F6": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Axi N26": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Axi S22": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Lith G16": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Lith M11": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Lith M12": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Lith N27": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Lith O8": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Lith V20": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Meso B14": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Meso C16": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Meso E9": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Meso S23": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Meso S24": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Meso V19": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Neo A26": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Neo D11": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Neo L9": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Neo R7": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  },
+  "Neo R8": {
+   "vendedor": "Catulast",
+   "moneda": "Cleaving Glaive Standing",
+   "precio": null
+  }
+ }
+}
