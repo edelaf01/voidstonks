@@ -3392,7 +3392,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 13,
   "components": [
    {
@@ -3579,7 +3579,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ii_jai.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Ekwana Ii Ruhang",
@@ -3626,7 +3626,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ii_ruhang.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Ekwana Jai",
@@ -3673,7 +3673,7 @@
    }
   ],
   "localImage": "weapons/ekwana_jai.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Ekwana Jai Ii",
@@ -3720,7 +3720,7 @@
    }
   ],
   "localImage": "weapons/ekwana_jai_ii.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Ekwana Ruhang",
@@ -3767,7 +3767,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ruhang.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Ekwana Ruhang Ii",
@@ -3814,7 +3814,7 @@
    }
   ],
   "localImage": "weapons/ekwana_ruhang_ii.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Endura",
@@ -5643,7 +5643,7 @@
    }
   ],
   "localImage": "weapons/jai.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Jai Ii",
@@ -5690,7 +5690,7 @@
    }
   ],
   "localImage": "weapons/jai_ii.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Jat Kittag",
@@ -5878,7 +5878,7 @@
    }
   ],
   "localImage": "weapons/jayap.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Kama",
@@ -6373,7 +6373,7 @@
    }
   ],
   "localImage": "weapons/korb.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Korrudo",
@@ -6768,7 +6768,7 @@
    }
   ],
   "localImage": "weapons/kroostra.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Kuva Ghoulsaw",
@@ -6853,7 +6853,7 @@
    }
   ],
   "localImage": "weapons/kwath.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Lacera",
@@ -6947,7 +6947,7 @@
    }
   ],
   "localImage": "weapons/laka.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Lecta",
@@ -8597,7 +8597,7 @@
    }
   ],
   "localImage": "weapons/peye.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Plague Akwin",
@@ -8644,7 +8644,7 @@
    }
   ],
   "localImage": "weapons/plague_akwin.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Plague Bokwin",
@@ -8691,7 +8691,7 @@
    }
   ],
   "localImage": "weapons/plague_bokwin.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Plague Keewar",
@@ -9531,7 +9531,7 @@
    }
   ],
   "localImage": "weapons/ruhang.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Ruhang Ii",
@@ -9578,7 +9578,7 @@
    }
   ],
   "localImage": "weapons/ruhang_ii.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Rumblejack",
@@ -10022,7 +10022,7 @@
    }
   ],
   "localImage": "weapons/seekalla.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Sepfahn",
@@ -10250,7 +10250,7 @@
    }
   ],
   "localImage": "weapons/shtung.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Sibear",
@@ -11571,7 +11571,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ii_jai.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Vargeet Ii Ruhang",
@@ -11618,7 +11618,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ii_ruhang.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Vargeet Jai",
@@ -11665,7 +11665,7 @@
    }
   ],
   "localImage": "weapons/vargeet_jai.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Vargeet Jai Ii",
@@ -11712,7 +11712,7 @@
    }
   ],
   "localImage": "weapons/vargeet_jai_ii.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Vargeet Ruhang",
@@ -11759,7 +11759,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ruhang.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Vargeet Ruhang Ii",
@@ -11806,7 +11806,7 @@
    }
   ],
   "localImage": "weapons/vargeet_ruhang_ii.webp",
-  "omegaAttenuation": 1.2
+  "omegaAttenuation": 1
  },
  {
   "name": "Vastilok",
@@ -14382,7 +14382,7 @@
   "type": "Shotgun",
   "category": "Primary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 15,
   "components": [
    {
