@@ -37,7 +37,7 @@ function normalizeRivenWeaponType(item) {
 }
 
 export async function fetchRivenWeapons() {
-    const CACHE_KEY = "voidstonkscache_weapons_v14";
+    const CACHE_KEY = "voidstonkscache_weapons_v15";
     const ONE_DAY = 24 * 60 * 60 * 1000;
     try {
         const cached = await dbHelper.get(CACHE_KEY);
@@ -129,7 +129,7 @@ export async function fetchRivenWeapons() {
 }
 
 async function fetchWeaponCombatStats() {
-    const CACHE_KEY = "voidstonkscache_combat_stats_v12";
+    const CACHE_KEY = "voidstonkscache_combat_stats_v13";
     const ONE_WEEK = 7 * 24 * 60 * 60 * 1000;
     try {
         const cached = await dbHelper.get(CACHE_KEY);
