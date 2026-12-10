@@ -1075,7 +1075,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 8,
   "components": [
    {
@@ -1459,7 +1459,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 5,
   "components": [
    {
@@ -2332,7 +2332,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 10,
   "components": [
    {
@@ -4817,7 +4817,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 10,
   "components": [
    {
@@ -9306,7 +9306,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 10,
   "components": [
    {
@@ -9401,7 +9401,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 10,
   "components": [
    {
@@ -9901,7 +9901,7 @@
   "type": "Melee",
   "category": "Melee",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 8,
   "components": [
    {
@@ -13517,7 +13517,7 @@
   "type": "Shotgun",
   "category": "Primary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 11,
   "components": [
    {
@@ -13635,7 +13635,7 @@
   "type": "Rifle",
   "category": "Primary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 13,
   "components": [
    {
@@ -16819,7 +16819,7 @@
   "type": "Rifle",
   "category": "Primary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 10,
   "components": [
    {
@@ -19246,7 +19246,7 @@
   "type": "Rifle",
   "category": "Primary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 7,
   "components": [
    {
@@ -20949,7 +20949,7 @@
   "type": "Sniper",
   "category": "Primary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 14,
   "components": [
    {
@@ -22237,7 +22237,7 @@
   "type": "Pistol",
   "category": "Secondary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 12,
   "components": [
    {
@@ -24900,7 +24900,7 @@
   "type": "Throwing",
   "category": "Secondary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 4,
   "components": [
    {
@@ -26831,7 +26831,7 @@
   "type": "Pistol",
   "category": "Secondary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 14,
   "components": [
    {
@@ -27786,7 +27786,7 @@
   "type": "Pistol",
   "category": "Secondary",
   "isPrime": true,
-  "vaulted": true,
+  "vaulted": false,
   "masteryReq": 10,
   "components": [
    {

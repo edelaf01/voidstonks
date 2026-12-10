@@ -44,7 +44,10 @@ jobs:
         run: |
           git config user.email "actions@github.com"
           git config user.name "Contenido Bot"
-          git add deploy/assets/json deploy/assets/relic_contents deploy/js/services/rivens/rivens.service.js scripts/contenido_pendiente.json
+          git add deploy/assets/json deploy/assets/relic_contents deploy/js/services/rivens/rivens.service.js scripts/contenido_pendiente.json scripts/vendedores.json
+          if [ -f scripts/novedades_vendedores.json ]; then
+            git add scripts/novedades_vendedores.json
+          fi
           if git diff --staged --quiet; then
             echo "WFCD no trae nada nuevo."
             exit 0
