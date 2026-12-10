@@ -172,9 +172,14 @@ def sincroniza(fichero, cats, arma):
         w = origen.get(e["name"].lower())
         if not w:
             continue
-        if arma and w.get("omegaAttenuation") is not None and e.get("omegaAttenuation") != dos_decimales(w["omegaAttenuation"]):
-            dispos.append(f"{e['name']}: {e.get('omegaAttenuation')} -> {dos_decimales(w['omegaAttenuation'])}")
-            e["omegaAttenuation"] = dos_decimales(w["omegaAttenuation"])
+        if arma and w.get("omegaAttenuation") is not None:
+            nueva = dos_decimales(w["omegaAttenuation"])
+            cur = e.get("omegaAttenuation")
+            if cur is not None and nueva < cur:
+                log(f"  disposicion ignorada (baja): {e['name']} {cur} -> {nueva}")
+            elif cur != nueva:
+                dispos.append(f"{e['name']}: {cur} -> {nueva}")
+                e["omegaAttenuation"] = nueva
         if not e.get("isPrime"):
             continue
         if w.get("vaulted") is not None and w["vaulted"] != e.get("vaulted"):
@@ -253,8 +258,9 @@ def caches(armas_nuevas, dispos, antes):
         sube_cache("voidstonkscache_weapons")
     del_build = {x["name"] for c in CATS_COMBATE for x in lee_categoria(c)}
     en_master = del_build if not LOCAL else {x["name"] for c in CATS_COMBATE for x in json.loads(descarga(WFCD_MASTER + c + ".json"))}
-    pendientes = sorted(del_build - en_master)
-    llegadas = (antes - set(pendientes)) | (set(armas_nuevas) & en_master)
+    seguidas = set(antes) | set(armas_nuevas)
+    pendientes = sorted((del_build | seguidas) - en_master)
+    llegadas = seguidas & en_master
     if llegadas:
         log(f"  ya en WFCD master: {', '.join(sorted(llegadas))}")
         sube_cache("voidstonkscache_combat_stats")

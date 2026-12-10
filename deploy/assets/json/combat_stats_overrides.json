@@ -14,8 +14,118 @@
     "multishot": 1,
     "coScaling": "additive",
     "fireModes": [
-      { "name": "Normal", "damage": 33, "damageTypes": null, "critChance": 25, "critMult": 2.5, "statusChance": 19, "fireRate": 13 },
-      { "name": "Alt-Fire", "damage": 34, "damageTypes": null, "critChance": 20, "critMult": 1.8, "statusChance": 26, "fireRate": 12 }
+      {
+        "name": "Normal",
+        "damage": 33,
+        "damageTypes": null,
+        "critChance": 25,
+        "critMult": 2.5,
+        "statusChance": 19,
+        "fireRate": 13
+      },
+      {
+        "name": "Alt-Fire",
+        "damage": 34,
+        "damageTypes": null,
+        "critChance": 20,
+        "critMult": 1.8,
+        "statusChance": 26,
+        "fireRate": 12
+      }
     ]
+  },
+  "Vitrica Prime": {
+    "damage": 363,
+    "critChance": 23,
+    "critMult": 3,
+    "statusChance": 43,
+    "fireRate": 0.833,
+    "magazine": null,
+    "reload": null,
+    "type": "Melee",
+    "damageTypes": {
+      "Impact": 108.9,
+      "Puncture": 108.9,
+      "Slash": 145.2
+    },
+    "radial": {
+      "damage": 999,
+      "radius": 6,
+      "damageFalloff": 0.9,
+      "damageTypes": {
+        "Impact": 299.7,
+        "Puncture": 299.7,
+        "Slash": 399.6
+      }
+    },
+    "multishot": 1,
+    "range": 2.9,
+    "comboDuration": 10,
+    "blockAngle": 60,
+    "followThrough": 0.6,
+    "heavyAttack": 2178,
+    "slamAttack": 726
+  },
+  "Rauta Prime": {
+    "damage": 130,
+    "critChance": 10,
+    "critMult": 2,
+    "statusChance": 30,
+    "fireRate": 0.8,
+    "magazine": 8,
+    "reload": 1.2,
+    "type": "Shotgun",
+    "damageTypes": {
+      "Impact": 26,
+      "Puncture": 26,
+      "Slash": 78
+    },
+    "radial": null,
+    "multishot": 10
+  },
+  "Vondar": {
+    "damage": 128,
+    "critChance": 27,
+    "critMult": 2.3,
+    "statusChance": 11,
+    "fireRate": 1.333,
+    "magazine": 12,
+    "reload": 2.5,
+    "type": "Shotgun",
+    "damageTypes": {
+      "Impact": 102.4,
+      "Puncture": 25.6
+    },
+    "radial": null,
+    "multishot": 6
+  },
+  "Rain & Shine": {
+    "damage": 225,
+    "critChance": 27,
+    "critMult": 2.5,
+    "statusChance": 26,
+    "fireRate": 1.117,
+    "type": "Melee",
+    "damageTypes": {
+      "Impact": 157.5,
+      "Slash": 67.5
+    },
+    "radial": null,
+    "range": 1.25,
+    "heavyAttack": 1125
+  },
+  "Dabormu": {
+    "damage": 215,
+    "critChance": 18,
+    "critMult": 2.7,
+    "statusChance": 24,
+    "fireRate": 1.167,
+    "type": "Melee",
+    "damageTypes": {
+      "Puncture": 53.75,
+      "Slash": 161.25
+    },
+    "radial": null,
+    "range": 3
   }
 }
