@@ -169,6 +169,7 @@ export async function fetchActiveBounties(force = false) {
             { key: "The Hex", ttId: "HexSyndicate", wsMatch: "Hex", wsId: "HexSyndicate" },
             { key: "Entrati", ttId: "696e78a80000000000000002", wsMatch: "Entrati", wsId: "EntratiSyndicate" },
             { key: "Solaris United", ttId: "696e78a80000000000000031", wsMatch: "Solaris", wsId: "SolarisSyndicate" },
+            { key: "Tau", ttId: "TauFornaxSyndicate", wsMatch: "TauFornax", wsId: "TauFornaxSyndicate" },
         ];
 
         const allMissions = [];
@@ -234,6 +235,17 @@ export async function fetchActiveBounties(force = false) {
                 });
             });
         });
+
+        const fornax = oracle.bounties?.TauFornaxSyndicate;
+        if (Array.isArray(fornax) && fornax.length > 0 && !allMissions.some((m) => m.factionKey === "Tau")) {
+            allMissions.push({
+                factionKey: "Tau",
+                tier: 0,
+                standing: 0,
+                expiry: realExpiry,
+                fornax: fornax.filter((b) => b.reward !== "TauFornaxInitiationRewards"),
+            });
+        }
 
         allMissions.sort((a, b) => b.standing - a.standing);
         const rawExpiry = oracle.expiry ? Number(oracle.expiry) : now + 600000;
