@@ -889,8 +889,6 @@ export const TEXTS = {
       railjackTypes: "Tipos de misión Railjack",
       reset: "Restaurar por defecto",
       loading: "Cargando fisuras…",
-      pathNormal: "Normal",
-      pathSteel: "Camino de Acero",
       noneInTier: "Sin fisuras eficientes",
       expired: "Expirado",
     },
@@ -1319,6 +1317,7 @@ export const TEXTS = {
         "Requiere: Completar todos los nodos del Mapa Estelar. Los enemigos tienen +100% de nivel, vida y armadura, pero obtienes +100% de probabilidad de recursos y Esencia de Acero.",
       railjack:
         "Fisura de Railjack (Tormenta del Vacío). La misma fisura está disponible tanto en modo Normal como en Camino de Acero.",
+      tau: "Misión del Sistema Tau",
       vs: "Void Strike (Madurai). Esencial para romper escudos rápido.",
       dps: "Damage Dealer. Rompe las partes del Eidolon.",
       lure: "Encargado de mantener vivos los Señuelos.",
@@ -2421,8 +2420,6 @@ export const TEXTS = {
       railjackTypes: "Railjack mission types",
       reset: "Reset to default",
       loading: "Loading fissures…",
-      pathNormal: "Normal",
-      pathSteel: "Steel Path",
       noneInTier: "No efficient fissures",
       expired: "Expired",
     },
@@ -2847,6 +2844,7 @@ export const TEXTS = {
         "Requires: Clearing every node on the Star Chart. Enemies have +100% level, health, and armor, but you get +100% resource drop chance and Steel Essence.",
       railjack:
         "Railjack fissure (Void Storm). The same fissure is available in both Normal and Steel Path modes.",
+      tau: "Tau System mission",
       vs: "Void Strike (Madurai). Breaks shields instantly.",
       dps: "Damage Dealer. Breaks limbs.",
       lure: "Lure Handler (Keeps lures alive).",

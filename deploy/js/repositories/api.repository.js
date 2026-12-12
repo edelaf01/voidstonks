@@ -210,7 +210,7 @@ export async function getActiveBounties(force = false) {
 }
 
 export async function getActiveFissures(force = false) {
-    return fetchRotating("type=fissures&v=2", { force });
+    return fetchRotating(`type=fissures&v=2&t=${Math.floor(Date.now() / 120000)}`, { force });
 }
 
 export async function getArbitration(force = false) {
