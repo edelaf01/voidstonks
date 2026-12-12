@@ -1,0 +1,48 @@
+name: Fornax seed
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch: {}
+
+concurrency:
+  group: fornax-seed
+  cancel-in-progress: true
+
+env:
+  API: https://shrill-brook-d8aa.edelamf0.workers.dev
+
+jobs:
+  fornax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Subir seed de Fornax al worker
+        env:
+          PRECIOS_SECRET: ${{ secrets.PRECIOS_SECRET }}
+        run: |
+          python3 - <<'EOF'
+          import json, os, sys, urllib.request
+          req = urllib.request.Request("https://api.warframe.com/cdn/worldState.php", headers={"User-Agent": "Mozilla/5.0"})
+          with urllib.request.urlopen(req, timeout=60) as r:
+              ws = json.load(r)
+          fx = next((e for e in ws.get("SyndicateMissions", []) if str(e.get("Tag", "")).endswith("TauFornaxSyndicate")), None)
+          if not fx:
+              print("TauFornaxSyndicate no encontrado")
+              sys.exit(1)
+          body = json.dumps({"seed": int(fx["Seed"]), "expiry": int(fx["Expiry"]["$date"]["$numberLong"])}).encode()
+          post = urllib.request.Request(
+              os.environ["API"] + "/?type=precios_subir&tipo=fornax",
+              data=body,
+              method="POST",
+              headers={"X-Precios-Secret": os.environ["PRECIOS_SECRET"], "Content-Type": "application/json"},
+          )
+          try:
+              with urllib.request.urlopen(post, timeout=60) as r:
+                  print(r.read().decode())
+          except Exception as e:
+              print(f"POST fallido: {getattr(e, 'code', '')} {getattr(e, 'reason', type(e).__name__)}")
+              sys.exit(1)
+          EOF
