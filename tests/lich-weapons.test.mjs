@@ -6,7 +6,7 @@ import { optionalSource } from "./_helpers/optional-source.mjs";
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 
 const { src: workerCodeSrc, missing: sinWorker, test } = optionalSource(
-  new URL("../worker-code.js", import.meta.url),
+  new URL("../workers/api/worker.js", import.meta.url),
 );
 
 // cloudflare requires every named export to be a function: export const crashes the worker
@@ -121,7 +121,7 @@ test("el desglose de daño descarta los tipos a cero", () => {
 });
 
 test("solo se reintenta mientras falte algún bonus", () => {
-  const workerSrc = read("../worker-code.js");
+  const workerSrc = read("../workers/api/worker.js");
   const handler = workerSrc.slice(workerSrc.indexOf("async 'lich_weapons'"));
   assert.match(handler, /const pending = data\.vendors\.some\(/);
   assert.match(handler, /pending \? Math\.min\(1800, remaining\) : remaining/);
@@ -174,7 +174,7 @@ test("la URL lleva versión para no comer la respuesta cacheada de antes del dep
 });
 
 test("el fallback de tipo desconocido no se cachea durante horas", () => {
-  const workerSrc = read("../worker-code.js");
+  const workerSrc = read("../workers/api/worker.js");
   const line = workerSrc.split("\n").find((l) => l.includes('status: "Ready"'));
   const ttl = Number(line.match(/,\s*200,\s*(\d+)/)?.[1]);
   assert.ok(ttl <= 300, `ttl del fallback demasiado largo: ${ttl}s`);
@@ -283,7 +283,7 @@ test("el rango del selector es el que el juego puede rodar", () => {
 });
 
 test("el selector de arma ofrece el catálogo entero, no solo el lote activo", () => {
-  const workerSrc = read("../worker-code.js");
+  const workerSrc = read("../workers/api/worker.js");
   assert.match(workerSrc, /catalogue: \[\.\.\.CODA_BATCHES\.A, \.\.\.CODA_BATCHES\.B\]\.sort\(\)/);
   assert.match(uiSrc, /Array\.isArray\(v\.catalogue\)/);
 });
@@ -336,7 +336,7 @@ test("los textos del apartado existen en los dos idiomas con las mismas claves",
 });
 
 test("las claves de moneda del worker tienen traducción", () => {
-  const workerSrc = read("../worker-code.js");
+  const workerSrc = read("../workers/api/worker.js");
   const currencies = [...workerSrc.matchAll(/currency: "([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(currencies)].sort(), ["Corrupted Holokey", "Live Heartcell"]);
   for (const c of currencies) {
