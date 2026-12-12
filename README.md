@@ -16,7 +16,7 @@ never touches the game and only looks at the screen you share with it.
 ## Scanner
 
 Share your Warframe window once and leave it running. It figures out which screen you're on
-and reads it, no setup needed.
+and reads it without any setup.
 
 Open your inventory and it goes through it page by page, counts included.
 
@@ -191,8 +191,8 @@ pnpm lint
 ## Feedback
 
 If something breaks, open an issue. If the scanner read something wrong, record it
-(DIAG → RECORD, then ZIP) and attach the file: it has the frame and what the scanner saw, which
-is what makes it fixable.
+(DIAG → RECORD, then ZIP) and attach the file. It has the frame and what the scanner saw, and
+that's what we need to fix it.
 
 <div align="center">
   <i>Fan-made tool, not affiliated with Digital Extremes.</i>
