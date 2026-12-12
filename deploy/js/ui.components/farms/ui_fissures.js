@@ -33,6 +33,9 @@ import {
 } from "../../services/farms/alerts.service.js";
 import { escapeHTML, showToast } from "../ui_components.js";
 import { setIntervalVisible } from "../../utils/intervalo_visible.js";
+
+const TAU_PLANETS = ["Fornax", "Perita"];
+const isTauMission = (m) => TAU_PLANETS.some((p) => (m.node || "").includes(`(${p})`));
 export async function updateRecommendedMissions(tier) {
   const listArea = document.getElementById("fissures-list-area");
 
@@ -51,10 +54,10 @@ export async function updateRecommendedMissions(tier) {
 export function renderMissionRow(m) {
   const t = TEXTS[state.currentLang];
 
-  const rawType = m.type.toLowerCase();
+  const rawType = (m.type || "").toLowerCase();
 
   const translatedType =
-    t.modes[rawType] || m.type.charAt(0).toUpperCase() + m.type.slice(1);
+    t.modes[rawType] || (m.type ? m.type.charAt(0).toUpperCase() + m.type.slice(1) : "");
 
   const omniaTag = m.isOmnia
     ? `<span class="omnia-tag big" data-tooltip="${t.tooltips.omnia}">OMNIA</span>`
@@ -68,17 +71,24 @@ export function renderMissionRow(m) {
     ? `<span class="rj-tag" data-tooltip="${t.tooltips.railjack}">RJ</span>`
     : "";
 
+  const tauTag = isTauMission(m)
+    ? `<span class="tau-tag" data-tooltip="${t.tooltips.tau}">TAU</span>`
+    : "";
+
+  const pathClass = m.isStorm ? "path-storm" : m.isSP ? "path-sp" : "path-normal";
+  const faction = m.enemy && m.enemy !== "Unknown" ? escapeHTML(m.enemy) : "";
+
   return `
-        <div class="mission-item ${m.isSP ? "sp-row" : ""}">
-            <div class="m-info">
-                <span class="m-type">
-                    <span class="m-type-name">${escapeHTML(translatedType)}</span>
-                    ${omniaTag}
-                    ${spTag}
-                    ${rjTag}
-                </span>
-                <span class="m-node">${escapeHTML(m.node)}</span>
-            </div>
+        <div class="mission-item ${pathClass}${m.isSP ? " sp-row" : ""}">
+            <span class="m-type">
+                <span class="m-type-name">${escapeHTML(translatedType)}</span>
+                ${omniaTag}
+                ${spTag}
+                ${rjTag}
+                ${tauTag}
+            </span>
+            <span class="m-node">${escapeHTML(m.node)}</span>
+            <span class="m-faction">${faction}</span>
             <div class="m-timer-box">
                 <span class="m-eta" data-expiry="${m.expiry}">${escapeHTML(m.eta)}</span>
             </div>
@@ -580,18 +590,30 @@ async function renderMissionList(forceRefetch = false) {
 
   listArea.innerHTML = "";
 
+  const renderPathRows = (list) => [
+    ...list.filter((m) => !m.isSP && !isTauMission(m)),
+    ...list.filter((m) => !m.isSP && isTauMission(m)),
+    ...list.filter((m) => m.isSP && !isTauMission(m)),
+    ...list.filter((m) => m.isSP && isTauMission(m)),
+  ].map(renderMissionRow).join("");
+
   tiersOrder.forEach((tierName) => {
     const efficientMissions = tiersData[tierName];
+    const tierKey = tierName.toLowerCase();
+    const tierIconSrc = tierKey === "omnia"
+      ? "assets/fissureicon.webp"
+      : `assets/relic_tiers/${tierKey}.webp`;
 
     const groupDiv = document.createElement("div");
     groupDiv.className = `fissure-group collapsed${efficientMissions.length === 0 ? " is-empty" : ""}`;
-    groupDiv.id = `group-${tierName.toLowerCase()}`;
-    groupDiv.dataset.tier = tierName.toLowerCase();
+    groupDiv.id = `group-${tierKey}`;
+    groupDiv.dataset.tier = tierKey;
 
     const headerBtn = document.createElement("button");
     headerBtn.className = "tier-header-btn";
     headerBtn.type = "button";
     headerBtn.innerHTML =
+      `<img class="tier-icon" src="${tierIconSrc}" alt="" loading="lazy">` +
       `<span class="tier-name">${tierName}</span>` +
       `<span class="tier-count">${efficientMissions.length}</span>` +
       `<span class="arrow-icon">▼</span>`;
@@ -610,20 +632,7 @@ async function renderMissionList(forceRefetch = false) {
             </div>
         `;
     } else {
-      let html = "";
-      const normal = efficientMissions.filter((m) => !m.isSP);
-      const sp = efficientMissions.filter((m) => m.isSP);
-
-      const needSep = normal.length > 0 && sp.length > 0;
-      if (normal.length > 0) {
-        if (needSep) html += `<div class="path-sep">${escapeHTML(t.fissurePrefs.pathNormal)}</div>`;
-        normal.forEach((m) => (html += renderMissionRow(m)));
-      }
-      if (sp.length > 0) {
-        if (needSep) html += `<div class="path-sep is-sp">${escapeHTML(t.fissurePrefs.pathSteel)}</div>`;
-        sp.forEach((m) => (html += renderMissionRow(m)));
-      }
-      contentDiv.innerHTML = html;
+      contentDiv.innerHTML = renderPathRows(efficientMissions);
     }
 
     groupDiv.appendChild(headerBtn);
