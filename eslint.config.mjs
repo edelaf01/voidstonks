@@ -17,7 +17,7 @@ export default [
         ],
     },
     {
-        files: ["deploy/js/**/*.js", "extension/**/*.js", "worker-code.js", "scripts-actu/**/*.mjs"],
+        files: ["deploy/js/**/*.js", "extension/**/*.js", "workers/**/*.js", "scripts-actu/**/*.mjs"],
         languageOptions: {
             ecmaVersion: "latest",
             sourceType: "module",

@@ -891,6 +891,12 @@ body {
   border-radius: 0 0 0 8px;
 }
 
+#fissures-list-area,
+#fissure-arby-bar {
+  container-type: inline-size;
+  container-name: fissures-list;
+}
+
 .fissure-filters-bar {
   display: flex;
   justify-content: center;
@@ -1457,7 +1463,7 @@ body {
 }
 
 .tier-content {
-  max-height: 500px;
+  max-height: none;
   transition:
     max-height 0.3s ease-out,
     opacity 0.3s ease;
@@ -1512,8 +1518,10 @@ body {
 .mission-item {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 0.7fr) 5.5rem;
+  grid-template-areas: "mission node faction timer";
   align-items: center;
   column-gap: 8px;
+  row-gap: 2px;
   margin: 0;
   background: rgba(255, 255, 255, 0.02);
   border: 0;
@@ -1540,16 +1548,16 @@ body {
 }
 
 .mission-item.arby-current {
-  grid-template-columns: minmax(0, 1fr) auto;
   border-left-color: var(--wf-gold-text);
   border-bottom: 0;
 }
 
 .mission-item.arby-current .m-info {
-  min-width: 0;
+  display: contents;
 }
 
 .m-type {
+  grid-area: mission;
   font-weight: 800;
   font-size: 0.82rem;
   color: #fff;
@@ -1557,44 +1565,62 @@ body {
   letter-spacing: 0.35px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px 4px;
   flex-wrap: wrap;
   min-width: 0;
   line-height: 1.25;
 }
 
+.m-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
 .m-type .omnia-tag.big,
 .m-type .sp-icon,
 .m-type .rj-tag,
-.m-type .tau-tag {
+.m-type .tau-tag,
+.m-type .arby-tier {
   margin-left: 0;
 }
 
 .m-type-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .m-node {
+  grid-area: node;
   font-size: 0.78rem;
   color: #9aa0aa;
   font-weight: 500;
   min-width: 0;
   overflow-wrap: break-word;
+  word-break: normal;
   line-height: 1.25;
 }
 
 .m-faction {
+  grid-area: faction;
   font-size: 0.72rem;
   color: var(--label-color);
   font-weight: 700;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.m-faction:empty {
+  display: none;
 }
 
 .m-timer-box {
+  grid-area: timer;
   margin-top: 0;
   text-align: right;
   justify-self: end;
@@ -1692,13 +1718,22 @@ body {
   background: rgba(111, 168, 220, 0.14);
 }
 
-@media (max-width: 600px) {
-  .mission-item:not(.arby-current) {
+@container fissures-list (width < 520px) {
+  .mission-item {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) 5.5rem;
+    grid-template-areas:
+      "mission node timer"
+      "mission faction timer";
   }
+}
 
-  .mission-item .m-faction {
-    display: none;
+@container fissures-list (width < 360px) {
+  .mission-item {
+    grid-template-columns: minmax(0, 1fr) 5.5rem;
+    grid-template-areas:
+      "mission timer"
+      "node timer"
+      "faction timer";
   }
 }
 

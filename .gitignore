@@ -7,7 +7,6 @@ deploy/.wrangler/cache/wrangler-account.json
 deploy/.wrangler/cache/pages.json
 /.wrangler
 worker-code-proposed.js
-worker-code.js
 /antiguo
 deploy/assets/json/metastats.json.bak
 .vscode/settings.json
@@ -66,3 +65,4 @@ __pycache__/
 *.pyc
 .github/readme/originales/
 .ocr-*/
+/workers/

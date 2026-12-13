@@ -4,11 +4,11 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "dev:worker": "wrangler dev worker-code.js --port 8787 --ip 127.0.0.1 --compatibility-date 2024-11-01",
+    "dev:worker": "wrangler dev workers/api/worker.js --port 8787 --ip 127.0.0.1 --compatibility-date 2024-11-01",
     "dev:site": "node scripts/serve-deploy.mjs",
     "build": "node scripts-actu/build-dist.mjs",
     "release": "node scripts-actu/release.mjs",
-    "lint": "eslint --no-error-on-unmatched-pattern deploy/js extension worker-code.js tests desktop/electron/src desktop/electron/overlay",
+    "lint": "eslint --no-error-on-unmatched-pattern deploy/js extension workers tests desktop/electron/src desktop/electron/overlay",
     "baseline:arquitectura": "node -e \"import('./tests/_helpers/architecture-rules.mjs').then(m=>console.log(JSON.stringify(m.snapshot(),null,2)))\" > tests/_baseline/architecture-debt.json"
   },
   "devDependencies": {
