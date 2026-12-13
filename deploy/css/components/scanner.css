@@ -554,7 +554,7 @@
 }
 
 .hud-frames {
-    color: #2a3a4a;
+    color: #949ba6;
 }
 
 .hud-actions {
@@ -595,7 +595,7 @@
     box-shadow: 0 0 14px rgba(0, 229, 255, 0.2);
 }
 
-.hud-btn.primary:hover {
+.hud-btn.primary:hover:not(:disabled) {
     background: rgba(0, 229, 255, 0.2);
     box-shadow: 0 0 22px rgba(0, 229, 255, 0.4);
 }
@@ -608,7 +608,7 @@
     border-color: rgba(0, 255, 120, 0.25);
 }
 
-.hud-btn.toggle:hover {
+.hud-btn.toggle:hover:not(:disabled) {
     color: #7ee2a0;
     background: rgba(0, 255, 120, 0.12);
 }
@@ -626,7 +626,7 @@
     border-color: rgba(0, 229, 255, 0.25);
 }
 
-.hud-btn.save:hover {
+.hud-btn.save:hover:not(:disabled) {
     color: #00e5ff;
     background: rgba(0, 229, 255, 0.12);
 }
@@ -638,7 +638,7 @@
     padding: 0;
 }
 
-.hud-btn.danger:hover {
+.hud-btn.danger:hover:not(:disabled) {
     color: #e07070;
     border-color: rgba(224, 112, 112, 0.4);
 }
@@ -649,7 +649,7 @@
     border: 1px solid rgba(255, 180, 50, 0.35);
 }
 
-.hud-btn.amber:hover,
+.hud-btn.amber:hover:not(:disabled),
 .hud-btn-sm.amber:hover {
     color: #f0b040;
     border-color: rgba(255, 180, 50, 0.7);
