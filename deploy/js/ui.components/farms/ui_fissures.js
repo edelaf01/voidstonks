@@ -36,6 +36,15 @@ import { setIntervalVisible } from "../../utils/intervalo_visible.js";
 
 const TAU_PLANETS = ["Fornax", "Perita"];
 const isTauMission = (m) => TAU_PLANETS.some((p) => (m.node || "").includes(`(${p})`));
+const formatMissionType = (type, t) => {
+  const raw = (type || "").trim();
+  const spaced = raw.replace(/_/g, " ");
+  const label =
+    t.modes[raw.toLowerCase()] ||
+    t.modes[spaced.toLowerCase()] ||
+    (spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : "");
+  return label.replace(/_/g, " ");
+};
 export async function updateRecommendedMissions(tier) {
   const listArea = document.getElementById("fissures-list-area");
 
@@ -54,10 +63,7 @@ export async function updateRecommendedMissions(tier) {
 export function renderMissionRow(m) {
   const t = TEXTS[state.currentLang];
 
-  const rawType = (m.type || "").toLowerCase();
-
-  const translatedType =
-    t.modes[rawType] || (m.type ? m.type.charAt(0).toUpperCase() + m.type.slice(1) : "");
+  const translatedType = formatMissionType(m.type, t);
 
   const omniaTag = m.isOmnia
     ? `<span class="omnia-tag big" data-tooltip="${t.tooltips.omnia}">OMNIA</span>`
@@ -75,20 +81,22 @@ export function renderMissionRow(m) {
     ? `<span class="tau-tag" data-tooltip="${t.tooltips.tau}">TAU</span>`
     : "";
 
+  const tags = `${omniaTag}${spTag}${rjTag}${tauTag}`;
+  const tagsHtml = tags ? `<span class="m-tags">${tags}</span>` : "";
+
   const pathClass = m.isStorm ? "path-storm" : m.isSP ? "path-sp" : "path-normal";
   const faction = m.enemy && m.enemy !== "Unknown" ? escapeHTML(m.enemy) : "";
+  const safeType = escapeHTML(translatedType);
+  const safeNode = escapeHTML(m.node);
 
   return `
         <div class="mission-item ${pathClass}${m.isSP ? " sp-row" : ""}">
             <span class="m-type">
-                <span class="m-type-name">${escapeHTML(translatedType)}</span>
-                ${omniaTag}
-                ${spTag}
-                ${rjTag}
-                ${tauTag}
+                <span class="m-type-name" title="${safeType}">${safeType}</span>
+                ${tagsHtml}
             </span>
-            <span class="m-node">${escapeHTML(m.node)}</span>
-            <span class="m-faction">${faction}</span>
+            <span class="m-node" title="${safeNode}">${safeNode}</span>
+            <span class="m-faction"${faction ? ` title="${faction}"` : ""}>${faction}</span>
             <div class="m-timer-box">
                 <span class="m-eta" data-expiry="${m.expiry}">${escapeHTML(m.eta)}</span>
             </div>
@@ -483,7 +491,7 @@ async function renderArbitrationBar() {
       return;
     }
     const t = TEXTS[state.currentLang];
-    const typeOf = (m) => t.modes[(m.type || "").toLowerCase()] || m.type || "";
+    const typeOf = (m) => formatMissionType(m.type, t);
     const tierTag = (m, big) => m.tier
       ? `<span class="arby-tier${big ? " big" : ""}${m.tier === "Special" ? " special" : ""}" ${m.tier === "Special" ? `title="${escapeHTML(t.arbitration.tierSpecialHint)}" style="font-weight:900;font-size:1.3em;"` : `data-tooltip="${escapeHTML(t.arbitration.tierTooltip)}"`}>${escapeHTML(m.tier === "Special" ? t.arbitration.tierSpecial : m.tier)}</span>`
       : "";
@@ -518,6 +526,12 @@ async function renderArbitrationBar() {
           </div>`;
     }).join("");
 
+    const arbyType = escapeHTML(typeOf(cur));
+    const arbyTier = tierTag(cur, true);
+    const arbyTags = arbyTier ? `<span class="m-tags">${arbyTier}</span>` : "";
+    const arbyNode = escapeHTML(cur.node);
+    const arbyFaction = cur.enemy && cur.enemy !== "Unknown" ? escapeHTML(cur.enemy) : "";
+
     box.style.display = "";
     box.innerHTML = `
         <div class="fissure-group arby-group" data-tier="arbitration">
@@ -527,8 +541,12 @@ async function renderArbitrationBar() {
             <div class="tier-content">
                 <div class="mission-item arby-current">
                     <div class="m-info">
-                        <span class="m-type">${escapeHTML(typeOf(cur))} ${tierTag(cur, true)}</span>
-                        <span class="m-node">${escapeHTML(cur.node)} · ${escapeHTML(cur.enemy)}</span>
+                        <span class="m-type">
+                            <span class="m-type-name" title="${arbyType}">${arbyType}</span>
+                            ${arbyTags}
+                        </span>
+                        <span class="m-node" title="${arbyNode}">${arbyNode}</span>
+                        <span class="m-faction"${arbyFaction ? ` title="${arbyFaction}"` : ""}>${arbyFaction}</span>
                     </div>
                     <div class="m-timer-box">
                         <span class="m-eta" data-expiry="${cur.expiry}"></span>

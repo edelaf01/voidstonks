@@ -48,6 +48,7 @@ const FACTION_CONFIG = {
   Ostrons: { name: "Cetus (Aya Farm)", color: "#d6b07c" },
   "Solaris United": { name: "Fortuna (Solaris)", color: "#00e5ff" },
   Entrati: { name: "Necralisk (Entrati)", color: "#ffaa00" },
+  Tau: { name: "Tau (Fornax)", color: "#9fb4ff" },
 };
 
 function factionName(key, t) {
@@ -178,6 +179,62 @@ function getBountyMissionHtml(m, index, key, color, isOpt, t) {
         </div>
         <div id="${uniqueId}" class="bounty-drops-drawer">${rewardsContent}</div>
     </div>`;
+}
+
+const TAU_ZONES = ["casino", "docks", "junkyard"];
+
+function tauChallengeText(raw, t) {
+  let key = String(raw || "").replace(/^Tau/, "");
+  for (const cut of ["Easy", "VeryHard", "Hard", "Challenge"]) {
+    const i = key.indexOf(cut);
+    if (i > 0) {
+      key = key.slice(0, i);
+      break;
+    }
+  }
+  return t?.tauChallenges?.[key] || key.replaceAll(/([a-z])([A-Z])/g, "$1 $2");
+}
+
+function getTauRowHtml(b, t) {
+  const unconfirmed = b.tier == null;
+  const tierHtml = unconfirmed ? "" : getTierBadgeHtml({ tier: b.tier }, getTierColor(b.tier), t);
+  const detailHtml = unconfirmed
+    ? `<div class="alarm-future-note">${escapeHTML(t.tauChallengeUnconfirmed || "")}</div>`
+    : `<div class="bounty-condition"><span class="bounty-condition-tag">${escapeHTML(t.lblChallenge || "CHALLENGE")}</span>${escapeHTML(tauChallengeText(b.challenge, t))}</div>`;
+  return `
+    <div class="bounty-wrapper">
+        <div class="bounty-header-row">
+            <div class="bounty-info">
+                <div class="bounty-type">
+                  <span class="bounty-tech">${escapeHTML(translateMode(b.missionType, t))}</span>
+                  ${tierHtml}
+                </div>
+                ${detailHtml}
+            </div>
+        </div>
+    </div>`;
+}
+
+function getTauGroupHtml(fornax, isCollapsed, t) {
+  const cfg = FACTION_CONFIG.Tau;
+  const zonesHtml = TAU_ZONES.map((zone) => {
+    const rows = fornax.filter((b) => b.zone === zone);
+    if (rows.length === 0) return "";
+    return `<div class="stage-header">${escapeHTML(t.tauZones?.[zone] || zone)}</div>${rows.map((b) => getTauRowHtml(b, t)).join("")}`;
+  }).join("");
+  return `
+        <div class="faction-group ${isCollapsed ? "collapsed" : ""}" data-faction="Tau">
+            <div class="faction-header faction-header-btn" style="border-left-color: ${cfg.color};" role="button" tabindex="0">
+                <span class="faction-name" style="color: ${cfg.color};">${escapeHTML(factionName("Tau", t))}
+                  <span class="faction-count">${fornax.length}</span>
+                </span>
+                <span class="faction-header-right">
+                  <span id="timer-Tau" class="faction-timer">--:--:--</span>
+                  <span class="arrow-icon">▼</span>
+                </span>
+            </div>
+            <div class="faction-body">${zonesHtml}</div>
+        </div>`;
 }
 
 export function toggleBountyDrawer(btn, drawerId) {
@@ -577,8 +634,9 @@ export async function renderBountiesTab(force = false) {
   if (getAlarmPrefs().enabled) startAlarmWatcher(fetchActiveBounties, handleAlarmHits);
 
   const optOverrides = getOptimalOverrides();
+  const tauFornax = allBounties.find((b) => b.fornax);
   const visibleBounties = state.showAllFarms
-    ? allBounties
+    ? allBounties.filter((b) => !b.fornax)
     : allBounties.filter((b) => isEffectiveOptimal(b, optOverrides));
 
   if (!visibleBounties || visibleBounties.length === 0) {
@@ -663,6 +721,22 @@ export async function renderBountiesTab(force = false) {
       html += getBountyMissionHtml(m, index, key, config.color, isEffectiveOptimal(m, optOverrides), t);
     });
     html += `</div></div>`;
+  }
+
+  if (!groups.Tau && !viewPrefs.hiddenFactions.includes("Tau") && tauFornax?.fornax.length) {
+    expiryTimes.push({ id: "timer-Tau", at: new Date(tauFornax.expiry).getTime() });
+    html += getTauGroupHtml(tauFornax.fornax, viewPrefs.collapsed.includes("Tau"), t);
+  } else if (!groups.Tau && !viewPrefs.hiddenFactions.includes("Tau")) {
+    const tauConfig = FACTION_CONFIG.Tau;
+    html += `
+        <div class="faction-group" data-faction="Tau">
+            <div class="faction-header" style="border-left-color: ${tauConfig.color};">
+                <span class="faction-name" style="color: ${tauConfig.color};">${escapeHTML(factionName("Tau", t))}</span>
+            </div>
+            <div class="faction-body">
+                <div class="farm-tip">${escapeHTML(t.bountiesTauPending || "")}</div>
+            </div>
+        </div>`;
   }
 
   container.innerHTML = html;
