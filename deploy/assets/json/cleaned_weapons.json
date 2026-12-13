@@ -6199,7 +6199,8 @@
      "Lith D7",
      "Lith L8",
      "Lith S18",
-     "Meso V20"
+     "Meso V20",
+     "Meso V21"
     ],
     "ducats": 15,
     "localImage": "weapons/blade.webp"
@@ -12191,21 +12192,28 @@
    {
     "name": "Blade",
     "itemCount": 1,
-    "drops": [],
+    "drops": [
+     "Neo C12"
+    ],
     "ducats": 45,
     "localImage": "weapons/blade.webp"
    },
    {
     "name": "Blueprint",
     "itemCount": 1,
-    "drops": [],
+    "drops": [
+     "Axi A24"
+    ],
     "ducats": 15,
     "localImage": "weapons/blueprint.webp"
    },
    {
     "name": "Handle",
     "itemCount": 1,
-    "drops": [],
+    "drops": [
+     "Meso V20",
+     "Meso V21"
+    ],
     "ducats": 100,
     "localImage": "weapons/handle.webp"
    },
@@ -17859,6 +17867,7 @@
      "Meso T5",
      "Meso V10",
      "Meso V20",
+     "Meso V21",
      "Neo C4",
      "Neo C9",
      "Neo D5",
@@ -18618,14 +18627,18 @@
    {
     "name": "Barrel",
     "itemCount": 1,
-    "drops": [],
+    "drops": [
+     "Meso V18"
+    ],
     "ducats": 15,
     "localImage": "weapons/barrel.webp"
    },
    {
     "name": "Blueprint",
     "itemCount": 1,
-    "drops": [],
+    "drops": [
+     "Lith R6"
+    ],
     "ducats": 100,
     "localImage": "weapons/blueprint.webp"
    },
@@ -18639,14 +18652,18 @@
    {
     "name": "Receiver",
     "itemCount": 1,
-    "drops": [],
+    "drops": [
+     "Neo R6"
+    ],
     "ducats": 100,
     "localImage": "weapons/receiver.webp"
    },
    {
     "name": "Stock",
     "itemCount": 1,
-    "drops": [],
+    "drops": [
+     "Axi K13"
+    ],
     "ducats": 45,
     "localImage": "weapons/stock.webp"
    }
@@ -25313,7 +25330,8 @@
      "Axi K14",
      "Axi N13",
      "Axi V14",
-     "Meso V20"
+     "Meso V20",
+     "Meso V21"
     ],
     "ducats": 45,
     "localImage": "weapons/receiver.webp"
@@ -25775,6 +25793,7 @@
      "Meso N15",
      "Meso O6",
      "Meso P3",
+     "Meso V21",
      "Meso Y2",
      "Neo A11",
      "Neo A9",
