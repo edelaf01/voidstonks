@@ -87,7 +87,7 @@ export async function renderGoalsPanel() {
 
   const token = ++renderToken;
   if (goals.length === 0) {
-    list.innerHTML = `<p class="gp-empty">${escapeHTML(t.panelEmpty)}</p>`;
+    list.innerHTML = `<p class="vs-empty gp-empty">${escapeHTML(t.panelEmpty)}</p>`;
     return;
   }
   if (!state.setsDatabase || Object.keys(state.setsDatabase).length === 0) return;

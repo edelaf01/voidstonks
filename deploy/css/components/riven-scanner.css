@@ -121,7 +121,7 @@
 .riven-hud-stats-list {
     background: rgba(255, 255, 255, 0.02);
     border: 1px solid rgba(255, 255, 255, 0.04);
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     padding: 5px 6px;
     margin-bottom: 8px;
     display: flex;
@@ -138,7 +138,7 @@
     line-height: 1.2;
     background: rgba(208, 96, 255, 0.06);
     border: 1px solid rgba(208, 96, 255, 0.2);
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     padding: 4px 10px;
     margin-bottom: 8px;
 }
@@ -227,7 +227,7 @@
     line-height: 1.2;
     padding: 0 4px;
     border: 1px solid var(--tas-cal, #6f6a78);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     color: var(--tas-cal, #6f6a78);
     white-space: nowrap;
 }
@@ -377,7 +377,7 @@
 .hud-cap-btn {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     color: #ccc;
     font-size: 0.7em;
     padding: 1px 6px;
@@ -403,7 +403,7 @@
     font-weight: 700;
     padding: 8px;
     cursor: pointer;
-    border-radius: 5px;
+    border-radius: var(--radius-ctl);
     transition: all 0.2s;
     letter-spacing: 0.5px;
 }
@@ -433,7 +433,7 @@
     flex: 1;
     background: rgba(255,255,255,0.015);
     border: 1px solid rgba(255, 255, 255, 0.04);
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     padding: 8px;
     display: flex;
     flex-direction: column;
@@ -539,4 +539,11 @@
         opacity: 1;
         transform: translateY(0);
     }
+}
+
+.riven-hud-header .close-btn:focus-visible,
+.hud-cap-btn:focus-visible,
+.riven-hud-actions .action-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+    outline-offset: 2px;
 }

@@ -31,15 +31,6 @@
     max-width: 320px;
 }
 
-.orders-spinner {
-    width: 30px;
-    height: 30px;
-    border: 3px solid rgba(255, 255, 255, 0.12);
-    border-top-color: var(--active-theme-color, var(--wf-blue));
-    border-radius: 50%;
-    animation: orders-spin 0.75s linear infinite;
-}
-
 @keyframes orders-spin {
     to {
         transform: rotate(360deg);
@@ -55,7 +46,7 @@
     margin: 0 auto;
     padding: 22px;
     background: var(--wf-card);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--wf-border-box);
     border-radius: var(--radius-box);
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
 }
@@ -141,7 +132,7 @@
 
 .orders-input:focus {
     border-color: var(--active-theme-color, var(--wf-blue));
-    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 12%, transparent);
 }
 
 .orders-input:disabled {
@@ -217,7 +208,7 @@
     padding: 9px 11px;
     font-size: 0.82rem;
     line-height: 1.4;
-    border-radius: 7px;
+    border-radius: var(--radius-box);
     border: 1px solid transparent;
 }
 
@@ -248,7 +239,7 @@
     gap: 10px;
     padding: 11px 13px;
     background: var(--wf-card);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--wf-border-box);
     border-radius: var(--radius-box);
 }
 
@@ -410,7 +401,7 @@
     gap: 4px 10px;
     padding: 9px 11px;
     background: var(--wf-card);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--wf-border-box);
     border-left: 3px solid transparent;
     border-radius: var(--radius-box);
     transition: border-color 0.18s ease;
@@ -454,7 +445,7 @@
     text-transform: uppercase;
     color: var(--wf-gold-text);
     background: rgba(197, 168, 86, 0.14);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
 }
 
 .order-rank {
@@ -465,7 +456,7 @@
     text-transform: uppercase;
     color: #b9b9b9;
     background: rgba(255, 255, 255, 0.07);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
 }
 
 .order-rank.is-max {
@@ -531,7 +522,7 @@ a.order-name:hover {
     font-size: 0.6rem;
     font-weight: 700;
     letter-spacing: 0.5px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
 }
 
 .order-market {
@@ -581,7 +572,7 @@ a.order-name:hover {
     font-size: 0.66rem;
     opacity: 0.6;
     background: rgba(255, 255, 255, 0.06);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     white-space: nowrap;
 }
 
@@ -611,7 +602,7 @@ a.order-name:hover {
     font-size: 0.62rem;
     font-weight: 700;
     letter-spacing: 0.3px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     white-space: nowrap;
 }
 
@@ -626,7 +617,7 @@ a.order-name:hover {
     font-weight: 700;
     color: var(--wf-green);
     background: rgba(79, 189, 79, 0.13);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     white-space: nowrap;
 }
 
@@ -663,7 +654,7 @@ a.order-name:hover {
     font-weight: 800;
     color: var(--active-theme-color, var(--wf-blue));
     background: rgba(255, 255, 255, 0.04);
-    border-radius: 7px;
+    border-radius: var(--radius-box);
     white-space: nowrap;
 }
 
@@ -707,7 +698,7 @@ a.order-name:hover {
     color: #e0e0e0;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 6px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
@@ -807,7 +798,7 @@ a.order-name:hover {
     overflow-y: auto;
     padding: 20px;
     background: var(--wf-card);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--wf-border-box);
     border-radius: 12px;
     box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6);
 }
@@ -836,7 +827,7 @@ a.order-name:hover {
     color: #e0e0e0;
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     opacity: 0.6;
 }
@@ -871,7 +862,7 @@ a.order-name:hover {
     gap: 9px;
     padding: 12px;
     background: rgba(0, 0, 0, 0.28);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--wf-border-box);
     border-radius: 9px;
 }
 
@@ -1046,7 +1037,7 @@ a.order-name:hover {
     font-size: 0.7rem;
     color: #1a1406;
     background: var(--wf-gold-text);
-    border-radius: 9px;
+    border-radius: 999px;
 }
 
 @container (min-width: 600px) {
@@ -1112,8 +1103,8 @@ a.order-name:hover {
     align-items: center;
     padding: 7px 9px;
     background: var(--wf-card);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 7px;
+    border: 1px solid var(--wf-border-box);
+    border-radius: var(--radius-box);
 }
 
 .reprice-row.is-done { opacity: 0.45; }
@@ -1183,8 +1174,8 @@ a.order-name:hover {
     padding: 6px 10px;
     margin-bottom: 5px;
     background: var(--wf-card);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 7px;
+    border: 1px solid var(--wf-border-box);
+    border-radius: var(--radius-box);
 }
 
 #orders-content .inv-row.is-stale {
@@ -1231,7 +1222,7 @@ a.order-name:hover {
     text-align: right;
     background: var(--wf-input-bg);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 5px;
+    border-radius: var(--radius-ctl);
 }
 
 .inv-suggested {
@@ -1270,7 +1261,7 @@ a.order-name:hover {
 .orders-about {
     padding: 11px 14px;
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--wf-border-box);
     border-left: 2px solid var(--active-theme-color, var(--wf-blue));
     border-radius: 8px;
 }
@@ -1403,5 +1394,21 @@ a.order-name:hover {
     border-bottom: 1px dotted rgba(255, 217, 138, 0.4);
     display: inline-block;
     padding-bottom: 1px;
+}
+
+.orders-remember input:focus-visible,
+.orders-input:focus-visible,
+.orders-btn:focus-visible,
+.orders-btn-ghost:focus-visible,
+.order-act:focus-visible,
+.orders-chip:focus-visible,
+.orders-search:focus-visible,
+.orders-modal-x:focus-visible,
+.orders-reprice:focus-visible,
+.reprice-price:focus-visible,
+.inv-price:focus-visible,
+.orders-disclaimer-head:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+    outline-offset: 2px;
 }
 

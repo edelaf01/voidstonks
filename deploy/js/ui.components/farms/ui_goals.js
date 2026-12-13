@@ -543,7 +543,7 @@ export async function renderGoalsTab() {
   const dbLoaded = Boolean(state.setsDatabase && Object.keys(state.setsDatabase).length > 0);
   if (!dbLoaded) {
     banner.innerHTML = "";
-    list.innerHTML = `<div class="fr-empty gl-empty">${escapeHTML(t.loading)}</div>`;
+    list.innerHTML = `<div class="vs-empty fr-empty gl-empty">${escapeHTML(t.loading)}</div>`;
     return;
   }
 
@@ -566,7 +566,7 @@ export async function renderGoalsTab() {
     : "";
 
   if (goals.length === 0) {
-    list.innerHTML = `<div class="fr-empty gl-empty">${escapeHTML(t.empty)}`
+    list.innerHTML = `<div class="vs-empty fr-empty gl-empty">${escapeHTML(t.empty)}`
       + `<br><span class="gl-dim">${escapeHTML(t.emptyHint)}</span></div>`;
     startGoalsRefresh();
     return;
@@ -584,7 +584,7 @@ export async function renderGoalsTab() {
   });
 
   if (plans.length === 0) {
-    list.innerHTML = `<div class="fr-empty gl-empty">${escapeHTML(t.empty)}`
+    list.innerHTML = `<div class="vs-empty fr-empty gl-empty">${escapeHTML(t.empty)}`
       + `<br><span class="gl-dim">${escapeHTML(t.emptyHint)}</span></div>`;
   } else {
     list.innerHTML = plans.map((p) => goalCardHtml(p, sinFisuras, t, ft)).join("");

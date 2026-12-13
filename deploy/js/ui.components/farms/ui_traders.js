@@ -1,6 +1,7 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../ui_components.js";
+import { showLoadingIn } from "../ui_loader.js";
 import { serverNow } from "../../services/server_clock.service.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { getItemIcon, progresoSets } from "../../utils/ui_utils.js";
@@ -329,7 +330,7 @@ function isTraderFrame(entry) {
 }
 
 function varziaHtml(vault, t) {
-  if (!vault) return `<div class="tr-card"><div class="tr-empty">${escapeHTML(t.unavailable)}</div></div>`;
+  if (!vault) return `<div class="tr-card"><div class="vs-empty tr-empty">${escapeHTML(t.unavailable)}</div></div>`;
   const now = serverNow();
   const inv = Array.isArray(vault.inventory) ? vault.inventory : [];
   const packs = inv.filter((it) => PACK_RE.test(lastSegment(it)));
@@ -361,13 +362,13 @@ function varziaHtml(vault, t) {
           ${countdownHtml(vault.expiry)}
         </div>
       </div>
-      ${groups ? `<div class="tr-groups">${groups}</div>` : `<div class="tr-empty">${escapeHTML(t.noItems)}</div>`}
+      ${groups ? `<div class="tr-groups">${groups}</div>` : `<div class="vs-empty tr-empty">${escapeHTML(t.noItems)}</div>`}
       ${nextHtml}
     </div>`;
 }
 
 function baroHtml(baro, t) {
-  if (!baro) return `<div class="tr-card"><div class="tr-empty">${escapeHTML(t.unavailable)}</div></div>`;
+  if (!baro) return `<div class="tr-card"><div class="vs-empty tr-empty">${escapeHTML(t.unavailable)}</div></div>`;
   const now = serverNow();
   const active = Date.parse(baro.activation) <= now && now < Date.parse(baro.expiry);
   const inv = Array.isArray(baro.inventory) ? baro.inventory : [];
@@ -379,7 +380,7 @@ function baroHtml(baro, t) {
     groupHtml(t.stances, inv.filter(isTraderStance), t.ducats, true, { iconsHtml: modIconHtml }) +
     groupHtml(t.weapons, inv.filter(isTraderWeapon), t.ducats, true, { icons: selfIcon, linkKind: "weapon" });
   const body = active
-    ? groups || `<div class="tr-empty">${escapeHTML(t.noItems)}</div>`
+    ? groups || `<div class="vs-empty tr-empty">${escapeHTML(t.noItems)}</div>`
     : `<div class="tr-meta">${escapeHTML(t.arrives)} ${escapeHTML(formatDate(baro.activation))} · ${escapeHTML(t.leaves)} ${escapeHTML(formatDate(baro.expiry))}</div>`;
   return `<div class="tr-card">
       <div class="tr-card-head">
@@ -426,7 +427,7 @@ export async function renderTradersTab(force = false, auto = false) {
   const gen = ++renderGen;
   if (!auto) expiredRetries = 0;
   if (!cache || force) {
-    container.innerHTML = `<div class="tr-loading"><div class="spinner tr-spinner"></div>${escapeHTML(t.loading)}</div>`;
+    showLoadingIn(container, { label: t.loading });
   }
   try {
     const data = await loadTraders(force);

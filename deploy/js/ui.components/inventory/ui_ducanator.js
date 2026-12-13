@@ -156,7 +156,7 @@ export function renderDucanatorView(list, opts = {}) {
         </div>
       </div>
       ${rows.length === 0
-        ? `<div class="duc-empty">${escapeHTML(emptyMsg)}`
+        ? `<div class="vs-empty duc-empty">${escapeHTML(emptyMsg)}`
           + (emptyHint ? `<span class="duc-empty-hint">${escapeHTML(emptyHint)}</span>` : "")
           + `</div>`
         : headerRow

@@ -129,7 +129,7 @@
     color: var(--wf-blue);
     background: rgba(0, 229, 255, 0.1);
     padding: 3px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     border: 1px solid rgba(0, 229, 255, 0.3);
     font-size: 0.85em;
     min-width: 55px;
@@ -155,7 +155,7 @@
     margin: 4px 10px;
     background: rgba(25, 30, 45, 0.3);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
+    border-radius: var(--radius-box);
     overflow: hidden;
     flex-shrink: 0;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
@@ -180,7 +180,7 @@
     background: rgba(0, 229, 255, 0.1) !important;
     color: var(--wf-blue) !important;
     padding: 1px 4px !important;
-    border-radius: 3px !important;
+    border-radius: var(--radius-ctl) !important;
     font-size: 0.6em !important;
     font-weight: 800 !important;
     border: 1px solid rgba(0, 229, 255, 0.3) !important;
@@ -247,7 +247,7 @@
     color: #7ee081;
     background: rgba(66, 245, 108, 0.12);
     border: 1px solid rgba(66, 245, 108, 0.32);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     white-space: nowrap;
 }
 
@@ -293,7 +293,7 @@
     color: #e8b866;
     background: rgba(221, 169, 56, 0.14);
     border: 1px solid rgba(221, 169, 56, 0.38);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     white-space: nowrap;
 }
 
@@ -313,14 +313,16 @@
     align-items: center;
     gap: 6px;
     align-self: flex-start;
-    padding: 5px 11px;
+    box-sizing: border-box;
+    height: var(--chip-h);
+    padding: 0 11px;
     font-family: inherit;
     font-size: 0.78rem;
     font-weight: 600;
     color: #e8b866;
     background: rgba(221, 169, 56, 0.1);
     border: 1px solid rgba(221, 169, 56, 0.35);
-    border-radius: 14px;
+    border-radius: var(--radius-chip);
     cursor: pointer;
     transition: background 0.18s ease, border-color 0.18s ease;
 }
@@ -492,7 +494,7 @@
 .momento-rango:focus-visible {
     outline: 2px solid var(--wf-gold-text);
     outline-offset: 1px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
 }
 
 .momento-pill.conf-alta { border-style: solid; }
@@ -605,7 +607,7 @@
 .inv-set-header .set-listed-tag:focus-visible {
     outline: 2px solid var(--wf-gold-text);
     outline-offset: 2px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
 }
 
 .inv-card {
@@ -808,7 +810,7 @@
     font-size: 0.78rem;
     font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
     cursor: help;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
 }
 
 .inv-card-counts:focus-visible {
@@ -1021,7 +1023,7 @@
     font-size: 0.66rem;
     color: var(--wf-green);
     border: 1px solid color-mix(in srgb, var(--wf-green) 50%, transparent);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     padding: 0 4px;
     cursor: help;
 }
@@ -1034,7 +1036,7 @@
 .inv-vt-price:focus-visible {
     outline: 2px solid var(--wf-gold-text);
     outline-offset: 2px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
 }
 
 .inv-card-pl {
@@ -1176,8 +1178,6 @@
 
 .inv-card-empty {
     color: var(--wf-forma);
-    padding: 14px 4px;
-    font-size: 0.82rem;
 }
 
 .inv-vt {
@@ -1285,7 +1285,7 @@
     background: color-mix(in srgb, var(--wf-panel-bg) 88%, var(--wf-forma) 12%);
     border: 1px solid color-mix(in srgb, var(--wf-border-ctl) 55%, transparent);
     border-left: 3px solid var(--sig, var(--wf-forma));
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     padding: 3px 5px 3px 7px;
     font-size: 0.76rem;
     color: var(--wf-uncommon);
@@ -1506,4 +1506,14 @@
     .inv-set-group.inv-set-flash {
         box-shadow: 0 0 0 2px var(--wf-gold-text);
     }
+}
+
+.panel-main-header-refined .export-btn:focus-visible,
+.panel-main-header-refined .import-btn:focus-visible,
+.orokin-clear-btn:focus-visible,
+.inv-stale-chip:focus-visible,
+#prime-inv-search:focus-visible,
+#prime-inv-sort:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+    outline-offset: 2px;
 }
