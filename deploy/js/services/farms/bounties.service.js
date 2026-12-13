@@ -158,7 +158,7 @@ export async function fetchActiveBounties(force = false) {
         const res = await getActiveBounties(force);
         if (!res.ok) throw new Error(`bounties ${res.status}`);
 
-        const { ws = [], tt = [], oracle = {} } = await res.json();
+        const { ws = [], tt = [], oracle = {}, fx_expiry: fxExpiry } = await res.json();
         const now = serverNow();
         const realExpiry = oracle.expiry ? Number(oracle.expiry) : (now + 600000);
 
@@ -249,7 +249,9 @@ export async function fetchActiveBounties(force = false) {
 
         allMissions.sort((a, b) => b.standing - a.standing);
         const rawExpiry = oracle.expiry ? Number(oracle.expiry) : now + 600000;
-        const expiryTime = Math.max(rawExpiry, now + 60000);
+        const hasTau = allMissions.some((m) => m.factionKey === "Tau");
+        const cap = hasTau ? (Number(fxExpiry) || Infinity) : now + 120000;
+        const expiryTime = Math.max(Math.min(rawExpiry, cap), now + 60000);
         await dbHelper.set(WORKER_URL_KEY, { expiryTime, data: allMissions });
         return allMissions;
     } catch (e) {
