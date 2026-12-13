@@ -7,6 +7,7 @@ import { montaRecordar } from "./ui_orders_recordar.js";
 import { precioSugerido } from "../../utils/market/precio_reciente.js";
 import { applyIcon } from "../../utils/wfm_assets.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
+import { showLoadingIn } from "../ui_loader.js";
 import {
     login,
     clearToken,
@@ -89,8 +90,7 @@ function message(kind, text, hint) {
 
 function stateBlock(icon, text, actionLabel, onAction) {
     const box = el("div", "orders-state");
-    if (icon === "spinner") box.appendChild(el("div", "orders-spinner"));
-    else box.appendChild(el("div", "orders-state-icon", icon));
+    box.appendChild(el("div", "orders-state-icon", icon));
 
     box.appendChild(el("p", "orders-state-text", text));
 
@@ -180,7 +180,7 @@ function renderLogin(root, errorInfo) {
 }
 
 function renderLoading(root) {
-    root.appendChild(stateBlock("spinner", txt().loadingOrders));
+    showLoadingIn(root, { label: txt().loadingOrders });
 }
 
 function renderError(root, info) {

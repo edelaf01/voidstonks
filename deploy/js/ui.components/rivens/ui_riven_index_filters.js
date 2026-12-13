@@ -144,6 +144,6 @@ export function indexEmptyHtml(entries, prefs, weaponMap) {
     const pista = motivo
         ? t.emptyHint.replace("{n}", String(motivo.count))
         : t.emptyPlainHint;
-    return `<div class="riven-index-empty">${escapeHTML(titulo || t.emptyPlain)}`
+    return `<div class="vs-empty riven-index-empty">${escapeHTML(titulo || t.emptyPlain)}`
         + `<span class="riven-index-empty-hint">${escapeHTML(pista)}</span></div>`;
 }

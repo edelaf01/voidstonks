@@ -203,7 +203,7 @@
   font-size: .62rem;
   text-transform: uppercase;
   border: 1px solid rgba(208, 96, 255, .5);
-  border-radius: 3px;
+  border-radius: var(--radius-ctl);
   padding: 0 4px;
   color: #dcb3ff;
 }
@@ -229,7 +229,7 @@
   font-weight: 800;
   letter-spacing: .04em;
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: var(--radius-ctl);
   border: 1px solid var(--tas-cal);
   color: var(--tas-cal);
   white-space: nowrap;
@@ -345,7 +345,7 @@
   gap: 2px;
   padding: 6px 10px;
   font-size: .66rem;
-  color: #8a7f9c;
+  color: #9a8db0;
   min-width: 0;
   overflow-wrap: anywhere;
 }

@@ -19,7 +19,7 @@ export function changeLFGCount(n) {
 }
 
 function emptyHintHtml(titulo, pista) {
-  return `<div class="lfg-empty">${escapeHTML(titulo || "")}`
+  return `<div class="vs-empty lfg-empty">${escapeHTML(titulo || "")}`
     + (pista ? `<span class="lfg-empty-hint">${escapeHTML(pista)}</span>` : "")
     + `</div>`;
 }

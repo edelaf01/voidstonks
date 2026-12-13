@@ -2071,7 +2071,7 @@ select.vosfor-select {
     font-size: 0.68rem;
     font-weight: 700;
     border: 1px solid;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     padding: 1px 6px;
 }
 
@@ -2098,7 +2098,7 @@ select.vosfor-select {
     font-weight: 700;
     color: var(--vos-liquid);
     border: 1px solid rgba(126, 203, 255, 0.35);
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     padding: 1px 5px;
     background: rgba(126, 203, 255, 0.08);
     cursor: help;
@@ -2116,7 +2116,7 @@ select.vosfor-select {
     font-size: 0.68rem;
     font-weight: 600;
     border: 1px solid;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     padding: 1px 5px;
     gap: 2px;
 }
@@ -2217,7 +2217,7 @@ select.vosfor-select {
     font-size: 0.62rem;
     color: var(--vos-coral);
     border: 1px solid rgba(255, 136, 102, 0.35);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     padding: 0 4px;
 }
 
@@ -2258,7 +2258,7 @@ select.vosfor-select {
 .vos-prob-card {
     background: rgba(0, 0, 0, 0.25);
     border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     padding: 8px 10px;
 }
 
@@ -2425,9 +2425,7 @@ select.vosfor-select {
 }
 
 .vos-sell-msg {
-    font-size: 0.82rem;
     color: var(--vos-faint);
-    padding: 8px 0;
 }
 
 .vos-sell-nomarket {
@@ -2513,7 +2511,7 @@ select.vosfor-select {
     font-weight: 700;
     font-size: 0.62rem;
     border: 1px solid rgba(255, 179, 0, 0.5);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     padding: 0 3px;
 }
 
@@ -2738,10 +2736,7 @@ select.vosfor-select {
 }
 
 .vos-state {
-    text-align: center;
     color: var(--vos-dim);
-    font-size: 0.95rem;
-    padding: 24px;
 }
 
 .vos-state-msg {
@@ -2755,8 +2750,10 @@ select.vosfor-select {
 }
 
 .vos-state.is-error {
+    text-align: center;
     color: var(--vos-err);
     font-size: 0.92rem;
+    padding: 24px;
 }
 
 .vos-state .vos-btn {
@@ -3077,4 +3074,11 @@ select.vosfor-select {
         animation: none !important;
         transition: none !important;
     }
+}
+
+.vosfor-slider:focus-visible,
+.vosfor-preset-btn:focus-visible,
+.vosfor-calc-input:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+    outline-offset: 2px;
 }

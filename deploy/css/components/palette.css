@@ -200,12 +200,6 @@ html[data-shell="desktop"] .palette-trigger {
 .palette-kind-set { color: var(--wf-orokin); }
 .palette-kind-riven { color: var(--wf-riven); }
 
-.palette-empty {
-  padding: 16px;
-  text-align: center;
-  color: var(--label-color);
-}
-
 .palette-hint {
   padding: 8px 12px;
   font-size: 0.75rem;

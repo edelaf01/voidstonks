@@ -183,7 +183,7 @@ export function searchSet() {
   if (groups.size === 0 && singles.length === 0) {
     syncCtxHash("set", "");
     const empty = document.createElement("div");
-    empty.className = "set-search-empty";
+    empty.className = "vs-empty set-search-empty";
     empty.textContent = t.setTab?.noResults || t.notFound;
     container.appendChild(empty);
     renderEmptySetsShowcase(container, { append: true });

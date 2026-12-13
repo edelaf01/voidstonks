@@ -7,9 +7,9 @@
 
 .relic-chip {
     background: #222;
-    border: 1px solid #333;
+    border: 1px solid var(--wf-border-box);
     border-left-width: 5px;
-    border-radius: 4px;
+    border-radius: var(--radius-box);
     padding: 8px 10px;
     cursor: pointer;
     transition: 0.2s;
@@ -56,19 +56,19 @@
     flex: 1;
     width: 100%;
     padding: 12px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     border: 1px solid #444;
     background-color: var(--wf-input-bg);
     color: #eee;
     font-size: 1em;
     outline: 0;
     transition: all 0.2s ease;
-    font-family: "Segoe UI", sans-serif;
+    font-family: inherit;
 }
 
 #relicInput:focus {
     border-color: var(--active-theme-color);
-    box-shadow: 0 0 8px var(--active-theme-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 12%, transparent);
     background-color: #0f1113;
 }
 
@@ -84,7 +84,7 @@
     color: var(--wf-blue);
     background: rgba(0, 229, 255, 0.12);
     border: 1px solid rgba(0, 229, 255, 0.3);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     padding: 0 4px;
     white-space: nowrap;
     vertical-align: middle;
@@ -125,7 +125,7 @@
     font-size: 0.6em;
     font-weight: 700;
     padding: 1px 4px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     border: 1px solid;
 }
 
@@ -175,9 +175,9 @@
     background: linear-gradient(90deg,
             rgba(20, 22, 26, 0.9) 0,
             rgba(30, 33, 40, 0.6) 100%);
-    border: 1px solid #333;
+    border: 1px solid var(--wf-border-box);
     border-left-width: 4px;
-    border-radius: 4px;
+    border-radius: var(--radius-box);
     padding: 12px 15px;
     display: flex;
     justify-content: space-between;
@@ -341,7 +341,7 @@
 }
 
 .market-link-icon {
-    color: #666;
+    color: var(--label-color);
     opacity: 0;
     transition: opacity 0.2s;
     margin-left: 10px;
@@ -354,7 +354,7 @@
     color: var(--wf-blue);
     background: rgba(0, 229, 255, 0.1);
     padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     border: 1px solid rgba(0, 229, 255, 0.3);
     min-width: 50px;
     text-align: center;
@@ -367,7 +367,7 @@
 }
 
 .price-badge.loading {
-    color: #666;
+    color: var(--label-color);
     border-color: #444;
     background: 0 0;
     font-size: 0.8em;
@@ -396,10 +396,6 @@
 }
 
 .set-search-empty {
-    text-align: center;
-    color: #7b818a;
-    font-size: 0.88rem;
-    line-height: 1.5;
     max-width: 460px;
     margin: 24px auto 4px;
 }
@@ -578,7 +574,7 @@
     color: #ffd76e;
     font-size: 0.75rem;
     padding: 3px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     outline: none;
     cursor: pointer;
     font-weight: 600;
@@ -595,7 +591,7 @@
 .tracker-explanation-card {
     background: rgba(12, 10, 20, 0.85);
     border: 1px solid rgba(221, 169, 56, 0.25);
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     padding: 10px 14px;
     margin-top: 10px;
     margin-bottom: 12px;
@@ -643,7 +639,7 @@
     font-size: 0.72rem;
     font-weight: 700;
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     white-space: nowrap;
     margin-right: 4px;
 }
@@ -666,9 +662,9 @@
     align-items: center;
     padding: 8px 12px;
     background: rgba(18, 16, 26, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--wf-border-box);
     margin-bottom: 6px;
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     transition: all 0.2s ease;
     overflow: visible !important;
     position: relative;
@@ -790,7 +786,7 @@
     border: 1px solid #555;
     color: #fff;
     padding: 2px 8px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
 }
 .set-sell-btn {
     padding: 3px 10px;
@@ -803,7 +799,7 @@
     color: var(--wf-green, #81c784);
     background: rgba(66, 245, 108, 0.12);
     border: 1px solid rgba(66, 245, 108, 0.4);
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     transition: background 0.18s ease, filter 0.18s ease;
 }
@@ -823,7 +819,7 @@
     color: #7fb3d5;
     background: rgba(127, 179, 213, 0.12);
     border: 1px solid rgba(127, 179, 213, 0.3);
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
 }
 
 /* scoped to #setResults because an unscoped generic name ate rows of another tab */
@@ -868,7 +864,7 @@
     font-weight: 700;
     color: #0d0f13;
     background: var(--wf-gold-text);
-    border-radius: 9px;
+    border-radius: 999px;
     padding: 1px 7px;
 }
 
@@ -943,8 +939,8 @@
     text-transform: none;
     color: #d7dde5;
     background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 5px;
+    border: 1px solid var(--wf-border-box);
+    border-radius: var(--radius-box);
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
 }
@@ -1026,7 +1022,7 @@
 
 #setResults .sets-bridge-empty {
     font-size: 0.75rem;
-    color: #8b95a3;
+    color: var(--label-color);
     padding: 4px 0 2px;
 }
 
@@ -1044,7 +1040,7 @@
     letter-spacing: 1px;
     text-transform: uppercase;
     padding: 2px 8px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
 }
 
@@ -1199,7 +1195,7 @@
     white-space: nowrap;
     background: var(--wf-panel-bg);
     border: 1px solid var(--wf-orokin);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     color: #ddd;
     font-size: 0.7rem;
     padding: 2px 6px;
@@ -1308,7 +1304,7 @@
     margin-left: auto;
     color: var(--wf-orokin);
     border: 1px solid var(--wf-orokin);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     padding: 0 6px;
     font-weight: 700;
     letter-spacing: 1px;
@@ -1318,4 +1314,18 @@
 .set-history-foot {
     color: #888;
     font-size: 0.7rem;
+}
+
+#relicInput:focus-visible,
+.relic-chip:focus-visible,
+.tracker-sim-select:focus-visible,
+.t-check:focus-visible,
+.set-sell-btn:focus-visible,
+#setResults .sets-bridge-filter:focus-visible,
+#setResults .sets-bridge-max:focus-visible,
+#setResults .sets-bridge-era:focus-visible,
+#setResults .sets-bridge-sort:focus-visible,
+.set-history-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+    outline-offset: 2px;
 }

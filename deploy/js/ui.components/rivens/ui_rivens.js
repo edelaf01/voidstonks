@@ -709,7 +709,7 @@ function renderEmptyShowcase(panel) {
   const weapons = state.allRivenNames;
   if (!weapons || weapons.length === 0) {
     panel.innerHTML = `
-      <div style="text-align: center; padding: 40px; color: #888;">
+      <div class="vs-empty">
         ${isEs ? "Selecciona un arma..." : "Select a weapon..."}
       </div>`;
     return;
@@ -3353,7 +3353,7 @@ export function renderRivenIndexList(items, countHtml = "") {
   if (!container) return;
 
   if (items.length === 0) {
-    container.innerHTML = `<div style="text-align: center; padding: 20px; color: #888;">${state.currentLang === "es" ? "No se encontraron armas" : "No weapons found"}</div>`;
+    container.innerHTML = `<div class="vs-empty">${state.currentLang === "es" ? "No se encontraron armas" : "No weapons found"}</div>`;
     container.classList.remove("hidden");
     return;
   }

@@ -20,10 +20,10 @@
 
 .scanner-instructions-box {
     background: rgba(15, 17, 21, 0.8);
-    border: 1px solid #444;
+    border: 1px solid var(--wf-border-box);
     border-left: 3px solid var(--wf-blue);
     padding: 10px 15px;
-    border-radius: 4px;
+    border-radius: var(--radius-box);
     width: 85%;
     max-width: 400px;
     backdrop-filter: blur(4px);
@@ -48,7 +48,7 @@
     object-fit: contain;
     flex-shrink: 0;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     background: rgba(0, 0, 0, 0.2);
     display: block;
 }
@@ -59,7 +59,7 @@
     object-fit: contain;
     flex-shrink: 0;
     filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     background: rgba(0, 0, 0, 0.3);
     display: block;
 }
@@ -133,7 +133,7 @@
     width: 380px;
     background: rgba(10, 12, 18, 0.98);
     border: 1px solid rgba(162, 53, 226, 0.3);
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), 0 0 20px rgba(162, 53, 226, 0.15);
     backdrop-filter: blur(8px);
     opacity: 1;
@@ -171,7 +171,7 @@
     color: #888;
     cursor: pointer;
     padding: 4px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -212,18 +212,13 @@
 }
 
 .scan-history-empty {
-    text-align: center;
-    color: #bbb;
-    font-size: 0.85rem;
-    padding: 30px 14px;
-    line-height: 1.6;
     font-weight: 500;
 }
 
 .scan-history-card {
     background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 4px;
+    border: 1px solid var(--wf-border-box);
+    border-radius: var(--radius-box);
     padding: 10px;
     display: flex;
     flex-direction: column;
@@ -265,7 +260,7 @@
     font-size: 0.75rem;
     font-weight: 800;
     padding: 4px 8px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -297,7 +292,7 @@
     font-size: 0.85rem;
     background: rgba(0, 0, 0, 0.25);
     padding: 6px 10px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     border: 1px solid rgba(255, 255, 255, 0.03);
     gap: 10px;
 }
@@ -314,7 +309,7 @@
     width: 32px;
     height: 32px;
     object-fit: contain;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.05);
     flex-shrink: 0;
@@ -365,7 +360,7 @@
     font-size: 0.74rem;
     font-weight: 800;
     padding: 4px 8px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -679,7 +674,7 @@
     font-weight: 700;
     letter-spacing: 0.5px;
     background: none;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
@@ -725,7 +720,7 @@
     color: #00e5ff;
     background: none;
     border: 1px solid rgba(0, 229, 255, 0.3);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
 }
@@ -766,7 +761,7 @@
     display: none;
     width: 100%;
     border: 1px solid #1a2030;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
 }
 
 .hud-debug-summary {
@@ -809,7 +804,6 @@
     padding: 16px 0;
     font-size: 0.7em;
     letter-spacing: 1px;
-    text-align: center;
     color: #506070;
 }
 
@@ -834,7 +828,7 @@
     margin: 0 10px 8px;
     padding: 8px 9px;
     border: 1px solid rgba(221, 170, 56, 0.35);
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     background: rgba(221, 170, 56, 0.06);
 }
 
@@ -858,8 +852,8 @@
     gap: 1px;
     min-width: 0;
     padding: 4px 5px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 4px;
+    border: 1px solid var(--wf-border-box);
+    border-radius: var(--radius-box);
     font-size: 0.7em;
 }
 
@@ -879,7 +873,7 @@
     margin: 0 10px 8px;
     padding: 8px 9px;
     border: 1px solid rgba(0, 229, 255, 0.25);
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     background: rgba(0, 229, 255, 0.05);
 }
 
@@ -898,7 +892,7 @@
     margin: 0 10px 8px;
     padding: 8px 9px;
     border: 1px solid rgba(0, 229, 255, 0.22);
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     background: rgba(0, 229, 255, 0.05);
 }
 
@@ -934,7 +928,7 @@
     align-items: center;
     gap: 6px;
     padding: 3px 5px;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     font-size: 0.74em;
 }
 
@@ -1093,7 +1087,7 @@
     font-weight: 800;
     letter-spacing: 1px;
     padding: 5px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
@@ -1126,7 +1120,7 @@
 
 .coach-hole {
     position: fixed;
-    border-radius: 6px;
+    border-radius: var(--radius-box);
     box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.78);
     outline: 2px solid #00e5ff;
     pointer-events: none;
@@ -1167,7 +1161,7 @@
 .coach-btn {
     padding: 5px 12px;
     border: 1px solid rgba(0, 229, 255, 0.5);
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     background: rgba(0, 229, 255, 0.12);
     color: #00e5ff;
     font-weight: 700;
@@ -1217,7 +1211,7 @@
     padding: 0 6px;
     box-sizing: border-box;
     border-left: 2px solid rgba(0, 229, 255, 0.4);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     background: rgba(0, 229, 255, 0.04);
     font-size: 0.72em;
     line-height: 1;
@@ -1249,4 +1243,19 @@
 
 #inv-hud .hud-item.is-relic .hud-item-qty {
     color: #00e5ff;
+}
+
+.scan-history-btn:focus-visible,
+.scan-history-clear-btn:focus-visible,
+.scan-card-view-btn:focus-visible,
+.scan-card-choose-btn:focus-visible,
+.hud-icon-btn:focus-visible,
+.hud-btn:focus-visible,
+.hud-btn-sm:focus-visible,
+.hud-debug-copy:focus-visible,
+#scanner-mode-toggle-container .scanner-rec-btn:focus-visible,
+#scanner-section .ocr-engine-btn:focus-visible,
+.coach-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+    outline-offset: 2px;
 }

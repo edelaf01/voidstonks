@@ -9,7 +9,7 @@
   color: #eee;
   border: 1px solid var(--active-theme-color, #00e5ff);
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-box);
   font-size: 0.85rem;
   font-family: "Segoe UI", sans-serif;
   line-height: 1.4;
@@ -94,7 +94,7 @@
   background: rgba(0, 229, 255, 0.15);
   color: var(--wf-blue);
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: var(--radius-ctl);
   font-size: 0.85em;
   font-weight: 700;
   margin-top: 2px;
@@ -490,7 +490,7 @@
   font-weight: 900;
   background: rgba(0, 255, 120, 0.15);
   padding: 3px 8px;
-  border-radius: 5px;
+  border-radius: var(--radius-ctl);
   border: 1px solid rgba(0, 255, 120, 0.3);
   display: inline-block;
   font-size: 12px;
@@ -552,7 +552,7 @@
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid #555;
   padding: 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-box);
   text-align: center;
   font-size: 0.8em;
   color: #fff;
@@ -820,7 +820,7 @@
   background-color: rgba(248, 113, 113, 0.1);
   color: #f87171;
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-ctl);
   font-weight: bold;
   font-size: 0.85rem;
 }
@@ -829,7 +829,7 @@
   background-color: #d4af37;
   color: #000;
   padding: 4px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-ctl);
   font-weight: 900;
   font-size: 0.85rem;
 }
@@ -868,7 +868,7 @@
 .stat-group span {
   display: inline-block;
   background-color: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
+  border-radius: var(--radius-ctl);
   padding: 6px 12px;
   margin: 0 8px 8px 0;
   font-size: 0.85rem;
@@ -915,7 +915,7 @@
   justify-content: flex-start;
   position: relative;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--radius-box);
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(15, 23, 42, 0.4);
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s;
@@ -1018,7 +1018,7 @@
   font-weight: 600;
   background: rgba(255, 255, 255, 0.07);
   padding: 2px 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-ctl);
 }
 
 .ic-prices {
@@ -1090,7 +1090,7 @@
 
 .ic-stat-card {
   background: rgba(255, 255, 255, 0.04);
-  border-radius: 6px;
+  border-radius: var(--radius-box);
   padding: 8px 10px;
   border-left: 3px solid transparent;
   display: flex;
@@ -1147,7 +1147,7 @@
 .stat-pill {
   display: inline-block;
   background: rgba(255, 255, 255, 0.07);
-  border-radius: 3px;
+  border-radius: var(--radius-ctl);
   padding: 2px 7px;
   font-size: 0.72rem;
   color: #cbd5e1;
@@ -1194,7 +1194,7 @@
   font-weight: 800;
   font-size: 0.75rem;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-ctl);
   white-space: nowrap;
   letter-spacing: 0.3px;
 }
@@ -1264,4 +1264,13 @@
 .ic-expand-arrow.expanded {
   transform: rotate(90deg);
   color: #d4af37;
+}
+
+.close-modal-btn:focus-visible,
+.riven-slider:focus-visible,
+.slider-input-container .riven-val-input:focus-visible,
+.variant-btn:focus-visible,
+.variant-pill:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+  outline-offset: 2px;
 }

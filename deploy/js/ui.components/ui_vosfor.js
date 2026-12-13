@@ -390,7 +390,7 @@ function vosState(kind, opts = {}) {
     const actHtml = action && actionLabel
         ? `<button type="button" class="vos-btn" onclick="${action}">${escapeHTML(actionLabel)}</button>`
         : "";
-    return `<div class="vos-state is-${isErr ? "error" : "empty"}" role="${isErr ? "alert" : "status"}"><p class="vos-state-msg">${escapeHTML(msg)}</p>${hintHtml}${actHtml}</div>`;
+    return `<div class="${isErr ? "vos-state is-error" : "vs-empty vos-state is-empty"}" role="${isErr ? "alert" : "status"}"><p class="vos-state-msg">${escapeHTML(msg)}</p>${hintHtml}${actHtml}</div>`;
 }
 
 function packName(pack) {
@@ -1142,7 +1142,7 @@ function updateSellSimDOM() {
         lastSellSignature = signature;
 
         if (!m) {
-            box.innerHTML = `<div class="vos-sell-msg">${escapeHTML(t.sellSimPick)}</div>`;
+            box.innerHTML = `<div class="vs-empty vos-sell-msg">${escapeHTML(t.sellSimPick)}</div>`;
             return;
         }
         if (!m.st) {

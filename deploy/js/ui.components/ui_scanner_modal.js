@@ -489,7 +489,7 @@ function renderScanHistory() {
     const t = TEXTS[state.currentLang].history || {};
     
     if (history.length === 0) {
-        container.innerHTML = `<div class="scan-history-empty">
+        container.innerHTML = `<div class="vs-empty scan-history-empty">
             ${t.empty || "No rewards detected yet."}
         </div>`;
         return;

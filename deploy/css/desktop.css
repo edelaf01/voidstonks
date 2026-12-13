@@ -60,7 +60,7 @@ html[data-shell="desktop"] #ds-permisos {
 #ds-permisos .ds-permisos-intro {
   margin: 0 0 16px;
   font-size: 0.85rem;
-  color: #8a93a0;
+  color: var(--label-color);
 }
 
 #ds-permisos .ds-permiso {
@@ -99,7 +99,7 @@ html[data-shell="desktop"] #ds-permisos {
 
 #ds-permisos button {
   padding: 8px 16px;
-  border-radius: 6px;
+  border-radius: var(--radius-ctl);
   border: 1px solid #23262d;
   background: none;
   color: #c9d1d9;
@@ -372,7 +372,7 @@ html[data-shell="desktop"] #ds-permisos {
     box-sizing: border-box;
     min-width: 0;
     padding: 0 12px;
-    border-radius: 6px;
+    border-radius: var(--radius-ctl);
     font: 700 0.74rem "Segoe UI", system-ui, sans-serif;
     letter-spacing: 0.05em;
     box-shadow: none;
@@ -392,7 +392,7 @@ html[data-shell="desktop"] #ds-permisos {
   html[data-shell="desktop"] .site-header .scanner-info-icon {
     width: 32px;
     height: 32px;
-    border-radius: 6px;
+    border-radius: var(--radius-ctl);
     background: rgba(0, 229, 255, 0.06);
     border-color: rgba(0, 229, 255, 0.35);
   }
@@ -566,7 +566,7 @@ html[data-shell="desktop"] #ds-permisos {
     font-size: 0.65rem;
     color: #000;
     background: var(--wf-blue);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
   }
 
   #ds-eelog .ds-eelog-eventos {
@@ -766,4 +766,12 @@ html[data-shell="desktop"] #ds-permisos {
     min-width: 0 !important;
     font-size: 0.9rem !important;
   }
+}
+
+#ds-permisos .ds-permiso input:focus-visible,
+#ds-permisos button:focus-visible,
+#ds-eelog .ds-eelog-cerrar:focus-visible,
+#ds-status .ds-link:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+  outline-offset: 2px;
 }

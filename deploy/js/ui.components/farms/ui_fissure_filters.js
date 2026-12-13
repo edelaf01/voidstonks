@@ -143,7 +143,7 @@ export function renderFissureFiltersPanel(prefs) {
 export function renderFissureAlarmRules(t) {
   const rules = getAlarmPrefs().rules.filter((r) => r.kind === "fissure" || r.kind === "arbitration");
   if (rules.length === 0) {
-    return `<div class="alarm-no-rules">${escapeHTML(t.fissureAlarms.noRules)}</div>`;
+    return `<div class="vs-empty alarm-no-rules">${escapeHTML(t.fissureAlarms.noRules)}</div>`;
   }
   return rules.map((r) => {
     let parts;

@@ -359,7 +359,7 @@ function renderAlarmPanel(t) {
 
   const bountyRules = prefs.rules.filter((r) => (r.kind || "bounty") === "bounty");
   const rulesHtml = bountyRules.length === 0
-    ? `<div class="alarm-no-rules">${escapeHTML(t.farmAlarms.noRules)}</div>`
+    ? `<div class="vs-empty alarm-no-rules">${escapeHTML(t.farmAlarms.noRules)}</div>`
     : bountyRules.map((r) => {
       const facName = r.faction === "any"
         ? t.farmAlarms.anyFaction
@@ -642,13 +642,13 @@ export async function renderBountiesTab(force = false) {
   if (!visibleBounties || visibleBounties.length === 0) {
     const emptyPickerHtml = !state.showAllFarms && allBounties.length > 0
       ? `
-          <div class="optimal-empty">
+          <div class="vs-empty optimal-empty">
             <div class="optimal-empty-title">${escapeHTML(t.optimalPicker.emptyTitle)}</div>
             <div class="optimal-empty-desc">${escapeHTML(t.optimalPicker.emptyDesc)}</div>
             <button type="button" class="dashed-btn optimal-empty-btn" id="farm-goto-all">${escapeHTML(t.optimalPicker.btnShowAll)}</button>
           </div>`
       : `
-          <div class="no-fissures-msg">
+          <div class="vs-empty no-fissures-msg">
             <span class="warning-icon">ℹ</span>
             <div>
               <strong>${escapeHTML(state.showAllFarms ? (t.msgNoBountiesAllTitle || t.msgNoBountiesTitle) : (t.msgNoBountiesTitle || "No optimal missions active."))}</strong><br>
