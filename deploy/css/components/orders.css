@@ -165,11 +165,6 @@
     transform: translateY(1px);
 }
 
-.orders-btn:disabled {
-    opacity: 0.55;
-    cursor: default;
-}
-
 .orders-btn-ghost {
     padding: 7px 13px;
     font-size: 0.8rem;
@@ -385,7 +380,7 @@
 
 .orders-count {
     font-size: 0.74rem;
-    opacity: 0.5;
+    color: #949ba6;
 }
 
 .orders-list {
@@ -465,7 +460,7 @@
     box-shadow: inset 0 0 0 1px currentColor;
 }
 
-.order-act.toggle:hover {
+.order-act.toggle:hover:not(:disabled) {
     color: var(--wf-gold-text);
     border-color: rgba(197, 168, 86, 0.5);
     background: rgba(197, 168, 86, 0.1);
@@ -549,7 +544,7 @@ a.order-name:hover {
     font-size: 0.66rem;
     letter-spacing: 0.3px;
     text-transform: uppercase;
-    opacity: 0.45;
+    color: #949ba6;
 }
 
 .om-val {
@@ -594,7 +589,7 @@ a.order-name:hover {
 
 .om-sample {
     font-size: 0.7rem;
-    opacity: 0.5;
+    color: #949ba6;
 }
 
 .om-tag {
@@ -703,18 +698,18 @@ a.order-name:hover {
     transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
-.order-act:hover {
+.order-act:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.1);
     border-color: rgba(255, 255, 255, 0.28);
 }
 
-.order-act.ok:hover {
+.order-act.ok:hover:not(:disabled) {
     color: var(--wf-green);
     border-color: rgba(79, 189, 79, 0.55);
     background: rgba(79, 189, 79, 0.1);
 }
 
-.order-act.danger:hover {
+.order-act.danger:hover:not(:disabled) {
     color: var(--wf-error);
     border-color: rgba(255, 68, 68, 0.5);
     background: rgba(255, 68, 68, 0.09);

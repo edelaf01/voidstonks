@@ -463,3 +463,13 @@
   line-height: 1.5;
   color: var(--label-color);
 }
+
+button:disabled,
+[aria-disabled="true"],
+.copy-btn:disabled,
+.vos-btn:disabled,
+.order-act:disabled,
+.hud-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

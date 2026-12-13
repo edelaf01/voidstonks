@@ -269,7 +269,7 @@
 
 .lw-next {
     font-size: 0.68rem;
-    color: #7d838d;
+    color: #949ba6;
     white-space: nowrap;
 }
 
@@ -431,7 +431,7 @@
     font-size: 0.62rem;
     letter-spacing: 0.3px;
     text-transform: uppercase;
-    color: #7d838d;
+    color: #949ba6;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -463,7 +463,7 @@
     padding: 8px 10px;
     font-size: 0.68rem;
     font-style: italic;
-    color: #7d838d;
+    color: #949ba6;
     background: rgba(255, 255, 255, 0.03);
     border-radius: var(--radius-box);
 }

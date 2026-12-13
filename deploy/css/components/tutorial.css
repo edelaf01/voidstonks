@@ -233,11 +233,6 @@ html[data-shell="desktop"] .tutorial-trigger {
   display: none;
 }
 
-.tutorial-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 .tutorial-btn:focus-visible {
   outline: 2px solid var(--active-theme-color, var(--wf-blue));
   outline-offset: 2px;

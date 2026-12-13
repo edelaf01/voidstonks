@@ -773,7 +773,7 @@ option {
     box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
 }
 
-.copy-btn:hover {
+.copy-btn:hover:not(:disabled) {
     background: var(--active-theme-color, var(--wf-blue));
     color: #050505;
     box-shadow: 0 0 8px var(--active-theme-color, var(--wf-blue));
