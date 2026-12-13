@@ -499,10 +499,13 @@ export const OCRService = {
             if (itemMatches.some((m) => m.x >= z.x0 && m.x <= z.x1)) continue;
             const dentro = crudas.filter((w) => w.x >= z.x0 && w.x <= z.x1);
             if (!dentro.length) continue;
+            const meta = this.extractInventoryMetadata(dentro);
+            if (!meta.crafted && meta.owned == null) continue;
+            if (!/PRIME/.test(sinAcentos(dentro.map((w) => w.text).join(" ")).toUpperCase())) continue;
             const nombre = recuperaPorSufijo(dentro.map((w) => w.text), Object.keys(state.itemsDatabase || {}),
                 (a, b) => this.similarityOCR(a, b));
             if (nombre) {
-                itemMatches.push({ name: nombre, ratio: 0.7, tokens: 3, owned: 0, crafted: false, ownedRead: false,
+                itemMatches.push({ name: nombre, ratio: 0.7, tokens: 3, owned: meta.owned ?? 0, crafted: meta.crafted, ownedRead: meta.ownedRead === true,
                     x: dentro.reduce((a, w) => a + w.x, 0) / dentro.length });
             }
         }
