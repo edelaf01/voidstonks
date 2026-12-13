@@ -91,7 +91,7 @@
 
 .lang-trigger {
     border: 1px solid #444;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     display: flex;
     background: rgba(0, 0, 0, 0.4);
     color: #ccc;
@@ -111,16 +111,16 @@
 /* hover only where it exists: on touch it sticks after the first tap and eats the click */
 @media (hover: hover) {
     .lang-trigger:hover {
-        border-color: var(--wf-blue);
+        border-color: var(--active-theme-color, var(--wf-blue));
         color: #fff;
         background: rgba(0, 0, 0, 0.6);
-        box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+        box-shadow: 0 0 10px color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 25%, transparent);
     }
 }
 
 @media (hover: none) {
     .lang-trigger:active {
-        border-color: var(--wf-blue);
+        border-color: var(--active-theme-color, var(--wf-blue));
         color: #fff;
     }
 }
@@ -137,7 +137,7 @@
     flex-direction: column;
     display: flex;
     border: 1px solid #444;
-    border-radius: 4px;
+    border-radius: var(--radius-box);
 }
 
 .lang-trigger img,
@@ -161,16 +161,16 @@
 
 @media (hover: hover) {
     .lang-option-item:hover {
-        background: var(--wf-blue);
-        color: #000;
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--active-theme-color, var(--wf-blue));
         font-weight: 700;
     }
 }
 
 @media (hover: none) {
     .lang-option-item:active {
-        background: var(--wf-blue);
-        color: #000;
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--active-theme-color, var(--wf-blue));
     }
 }
 
@@ -336,7 +336,7 @@
 }
 
 .footer-separator {
-    color: #333;
+    color: #555;
     margin: 0 8px;
     font-weight: 100;
 }
@@ -344,12 +344,12 @@
 .footer-link,
 .contact-link,
 .footer-link-btn {
-    color: #888;
+    color: var(--label-color);
     text-decoration: none;
     font-weight: 600;
-    transition: all 0.3s ease;
+    transition: color 0.2s ease;
     padding: 2px 5px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     position: relative;
     background: transparent;
     border: none;
@@ -361,9 +361,9 @@
 .footer-link-btn:hover,
 .footer-link:hover,
 .contact-link:hover {
-    color: var(--wf-blue);
-    text-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
-    background: rgba(0, 229, 255, 0.05);
+    color: var(--active-theme-color, var(--wf-blue));
+    text-shadow: 0 0 8px color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 40%, transparent);
+    background: color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 5%, transparent);
 }
 
 .footer-disclaimer {
@@ -559,7 +559,7 @@
     color: #b9bfc8;
     background: none;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     transition: color 0.15s, background 0.15s;
 }
@@ -609,7 +609,7 @@
     font-size: 0.72rem;
     font-weight: 500;
     line-height: 1.3;
-    color: #8b95a3;
+    color: var(--label-color);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     line-clamp: 2;
@@ -645,13 +645,13 @@ label {
     color: #eee;
     font-size: 1em;
     outline: 0;
-    transition: all 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
     font-family: "Segoe UI", sans-serif;
 }
 
 .wf-input:focus {
     border-color: var(--active-theme-color) !important;
-    box-shadow: 0 0 8px var(--active-theme-color) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--active-theme-color) 35%, transparent) !important;
     background-color: #0f1113;
 }
 
@@ -660,7 +660,7 @@ select.wf-input {
     -webkit-appearance: none;
     padding-right: 30px;
     cursor: pointer;
-    background-image: url(data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2300E5FF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E);
+    background-image: url(data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23888888%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E);
     background-repeat: no-repeat;
     background-position: right 12px top 50%;
     background-size: 10px auto;
@@ -765,7 +765,7 @@ option {
     font-size: 1.1em;
     font-weight: 700;
     padding: 12px 30px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     letter-spacing: 1px;
     transition: all 0.2s ease;
@@ -786,7 +786,7 @@ option {
     color: var(--wf-blue);
     font-size: 0.85em;
     padding: 4px 10px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
     text-transform: uppercase;
     transition: 0.2s;
@@ -832,7 +832,7 @@ option {
     letter-spacing: 0.5px;
     color: #1a1e24;
     background: var(--wf-gold-text, #dda938);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     pointer-events: none;
 }
 
@@ -909,4 +909,22 @@ option {
     #mode-lfg {
         max-width: 1200px;
     }
+}
+
+.lang-trigger:focus-visible,
+.lang-option-item:focus-visible,
+.footer-link:focus-visible,
+.contact-link:focus-visible,
+.footer-link-btn:focus-visible,
+.tab-btn:focus-visible,
+.tab-fan-item:focus-visible,
+.wf-input:focus-visible,
+.dropdown-item:focus-visible,
+.action-btn.confirm:focus-visible,
+.copy-btn:focus-visible,
+.mini-action-btn:focus-visible,
+.dashed-btn:focus-visible,
+.alarm-add-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+    outline-offset: 2px;
 }

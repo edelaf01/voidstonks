@@ -261,7 +261,7 @@ function pintarRuta(cuerpo, fisuras, t) {
             : sinReliquias
                 ? t.routeEmptyNoRelics
                 : t.routeEmptyFiltered;
-        box.innerHTML = `<div class="fr-empty">${escapeHTML(msg)}</div>`;
+        box.innerHTML = `<div class="vs-empty fr-empty">${escapeHTML(msg)}</div>`;
         return;
     }
 
@@ -363,7 +363,7 @@ function pintarLista(raiz, todas, t) {
 
     if (todas.length === 0) {
         const sinReliquias = !Object.values(getRelicCounts()).some((n) => n > 0);
-        cards.innerHTML = `<div class="fr-empty">${escapeHTML(sinReliquias ? t.picksNoRelics : t.picksEmpty)}`
+        cards.innerHTML = `<div class="vs-empty fr-empty">${escapeHTML(sinReliquias ? t.picksNoRelics : t.picksEmpty)}`
             + (sinReliquias ? "</div>" : `<br><span class="fr-dim">${escapeHTML(t.picksEmptyHint)}</span></div>`);
         return;
     }
@@ -374,7 +374,7 @@ function pintarLista(raiz, todas, t) {
         return;
     }
     const [titulo, pista, n] = porQueVacio(todas, prefs, t);
-    cards.innerHTML = `<div class="fr-empty">${escapeHTML(titulo)}`
+    cards.innerHTML = `<div class="vs-empty fr-empty">${escapeHTML(titulo)}`
         + `<br><span class="fr-dim">${escapeHTML(String(pista || "").replace("{n}", String(n)))}</span></div>`;
 }
 

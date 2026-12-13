@@ -18,7 +18,10 @@
 .deeplink-back:hover,
 .deeplink-back:focus-visible {
   background: var(--wf-input-bg);
-  outline: 2px solid var(--active-theme-color, var(--wf-blue));
+}
+
+.deeplink-back:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
   outline-offset: 2px;
 }
 

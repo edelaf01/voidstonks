@@ -1,8 +1,3 @@
-:root {
-  --riven-gold: #d4af37;
-  --riven-cyan: #00e5ff;
-}
-
 .grade-summary-card.gsc {
   padding: 12px;
   background: linear-gradient(160deg, rgba(50, 25, 70, 0.55) 0%, rgba(22, 14, 34, 0.9) 55%, rgba(12, 8, 20, 0.95) 100%);
@@ -58,6 +53,7 @@
   gap: 6px;
   font-size: 1.55rem;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   color: var(--wf-gold-text, var(--riven-gold));
   line-height: 1.15;
   text-shadow: 0 0 14px rgba(212, 175, 55, 0.45), 0 2px 4px rgba(0, 0, 0, 0.6);
@@ -90,9 +86,9 @@
 }
 
 .gsc-badge.grade-s { box-shadow: 0 0 20px rgba(255, 215, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
-.gsc-badge.grade-a { box-shadow: 0 0 18px rgba(0, 229, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
-.gsc-badge.grade-b { box-shadow: 0 0 16px rgba(79, 189, 79, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
-.gsc-badge.grade-c,
+.gsc-badge.grade-a { box-shadow: 0 0 18px color-mix(in srgb, var(--grade-a) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
+.gsc-badge.grade-b { box-shadow: 0 0 16px color-mix(in srgb, var(--grade-b) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
+.gsc-badge.grade-c { box-shadow: 0 0 14px color-mix(in srgb, var(--grade-c) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
 .gsc-badge.grade-f { box-shadow: 0 0 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
 
 .gsc-grade-score {
@@ -148,7 +144,7 @@
   min-width: 16px;
   height: 16px;
   padding: 0 3px;
-  border-radius: 3px;
+  border-radius: var(--radius-ctl);
   font-size: 0.7rem;
   font-weight: 900;
   line-height: 1;
@@ -158,9 +154,9 @@
 }
 
 .gsc-mini-badge.grade-s { background: linear-gradient(135deg, gold, #b8860b); color: #000; }
-.gsc-mini-badge.grade-a { background: linear-gradient(135deg, #00e5ff, #09c); color: #000; }
-.gsc-mini-badge.grade-b { background: linear-gradient(135deg, #4fbd4f, #2e7d32); color: #fff; }
-.gsc-mini-badge.grade-c { background: #333; color: #999; }
+.gsc-mini-badge.grade-a { background: linear-gradient(135deg, var(--grade-a), color-mix(in srgb, var(--grade-a) 70%, #000)); color: #000; }
+.gsc-mini-badge.grade-b { background: linear-gradient(135deg, var(--grade-b), color-mix(in srgb, var(--grade-b) 70%, #000)); color: #000; }
+.gsc-mini-badge.grade-c { background: linear-gradient(135deg, var(--grade-c), color-mix(in srgb, var(--grade-c) 70%, #000)); color: #fff; }
 .gsc-mini-badge.grade-f { background: #333; color: #888; }
 
 .gsc-dot {
@@ -212,7 +208,7 @@
 }
 
 .gsc-flag {
-  border-radius: 6px;
+  border-radius: var(--radius-box);
   font-size: 0.75rem;
   line-height: 1.35;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -264,18 +260,18 @@
 
 .gsc-flag.cyan summary { color: var(--riven-cyan); }
 
-.gsc-flag.green summary { color: #00ff78; }
+.gsc-flag.green summary { color: var(--wf-green); }
 
-.gsc-flag.amber summary { color: #e0b000; }
+.gsc-flag.amber summary { color: var(--wf-gold-text); }
 
-.gsc-flag.red summary { color: #ff8888; }
+.gsc-flag.red summary { color: var(--wf-error); }
 
 .gsc-flag-line {
   font-size: 0.75rem;
   font-weight: 800;
   text-align: center;
   padding: 5px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-box);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -283,9 +279,9 @@
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
-.gsc-flag-line.green { color: #00ff78; border-color: rgba(0, 255, 120, 0.25); background: rgba(0, 255, 120, 0.06); }
-.gsc-flag-line.amber { color: #e0b000; border-color: rgba(224, 176, 0, 0.3); background: rgba(224, 176, 0, 0.07); }
-.gsc-flag-line.red { color: #ff6666; border-color: rgba(255, 68, 68, 0.3); background: rgba(255, 68, 68, 0.08); }
+.gsc-flag-line.green { color: var(--wf-green); border-color: rgba(0, 255, 120, 0.25); background: rgba(0, 255, 120, 0.06); }
+.gsc-flag-line.amber { color: var(--wf-gold-text); border-color: rgba(224, 176, 0, 0.3); background: rgba(224, 176, 0, 0.07); }
+.gsc-flag-line.red { color: var(--wf-error); border-color: rgba(255, 68, 68, 0.3); background: rgba(255, 68, 68, 0.08); }
 
 .grade-card.compact {
   padding: 5px 8px;
@@ -310,7 +306,7 @@
   width: 24px;
   height: 24px;
   font-size: 0.85em;
-  border-radius: 4px;
+  border-radius: var(--radius-ctl);
   margin-right: 8px;
 }
 
@@ -368,14 +364,6 @@
   .gsc-chip {
     font-size: 0.7rem;
   }
-}
-
-:root {
-  --grade-s: #ffd700;
-  --grade-a: #ff8c00;
-  --grade-b: #00e5ff;
-  --grade-c: #a879ec;
-  --grade-f: #ff4d4d;
 }
 
 .stats-table {
@@ -592,7 +580,7 @@
   min-width: 26px;
   font-size: 0.75rem;
   font-weight: bold;
-  color: #64748b;
+  color: var(--label-color);
 }
 
 #grading-inputs-container .gr-edge:last-child {
@@ -607,7 +595,7 @@
   box-sizing: border-box;
   padding: 2px 6px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
+  border-radius: var(--radius-ctl);
   background: rgba(0, 0, 0, 0.25);
 }
 
@@ -619,6 +607,7 @@
   background: transparent;
   text-align: right;
   font-weight: bold;
+  font-variant-numeric: tabular-nums;
   color: var(--wf-gold-text);
   appearance: textfield;
   -moz-appearance: textfield;
@@ -633,13 +622,13 @@
 #grading-inputs-container .gr-val span {
   font-size: 0.8rem;
   font-weight: bold;
-  color: #64748b;
+  color: var(--label-color);
 }
 
 #grading-inputs-container .gr-neg .gr-edge,
 #grading-inputs-container .gr-neg .gr-val input,
 #grading-inputs-container .gr-neg .gr-val span {
-  color: #ef4444;
+  color: var(--wf-error);
 }
 
 #grading-inputs-container .gr-neg .gr-val {
@@ -650,8 +639,8 @@
   flex-shrink: 0;
   padding: 3px 7px;
   font-size: 0.75rem;
-  border-color: #ef4444;
-  color: #ef4444;
+  border-color: var(--wf-error);
+  color: var(--wf-error);
 }
 
 @media (min-width: 993px) {
@@ -710,4 +699,19 @@
     order: 1;
     flex-basis: 100%;
   }
+}
+
+#grading-inputs-container .gr-val:focus-within,
+.gr-val:focus-within {
+  border-color: color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+}
+
+#g-rank:focus-visible,
+#grading-inputs-container .gr-add-btns button:focus-visible,
+#grading-inputs-container .riven-stat-search-input:focus-visible,
+#grading-inputs-container .gr-slider input:focus-visible,
+#grading-inputs-container .gr-val input:focus-visible,
+#grading-inputs-container .gr-row .gr-del:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+  outline-offset: 2px;
 }

@@ -1,6 +1,7 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML, showToast } from "../ui_components.js";
+import { showLoadingIn } from "../ui_loader.js";
 import { damageMeta, damageIconHtml } from "../../utils/damage_types.js";
 import { farmLinkHtml } from "../../utils/farm_links.js";
 import { fetchLichWeapons } from "../../services/farms/lich_weapons.service.js";
@@ -223,7 +224,7 @@ function alarmPanelHtml(vendors, t) {
 
   const rules = prefs.rules.filter((r) => r.kind === "weapon");
   const rulesHtml = rules.length === 0
-    ? `<div class="alarm-no-rules">${escapeHTML(L.alarms.noRules)}</div>`
+    ? `<div class="vs-empty alarm-no-rules">${escapeHTML(L.alarms.noRules)}</div>`
     : rules.map((r) => {
       const color = (r.element || "any") === "any"
         ? "#888"
@@ -391,11 +392,7 @@ export async function renderLichWeaponsTab(force = false) {
   const t = TEXTS[state.currentLang];
   const L = t.lichWeapons;
 
-  container.innerHTML = `
-      <div class="farm-loading">
-         <div class="spinner"></div>
-         <div>${escapeHTML(L.loading)}</div>
-      </div>`;
+  showLoadingIn(container, { label: L.loading });
 
   const vendors = await fetchLichWeapons(force);
 
@@ -413,7 +410,7 @@ export async function renderLichWeaponsTab(force = false) {
       return;
     }
     container.innerHTML = `
-        <div class="no-fissures-msg">
+        <div class="vs-empty no-fissures-msg">
           <span class="warning-icon">⚠</span>
           <div>
             <strong>${escapeHTML(L.emptyTitle)}</strong><br>

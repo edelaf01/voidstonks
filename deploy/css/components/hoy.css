@@ -3,7 +3,7 @@
   margin-bottom: 14px;
   padding: 10px 14px;
   background: var(--wf-card);
-  border: 1px solid var(--wf-border-ctl);
+  border: 1px solid var(--wf-border-box);
   border-left: 3px solid var(--hoy-accent);
   border-radius: var(--radius-box);
 }
@@ -95,9 +95,8 @@
 }
 
 .hoy-empty {
-  font-size: 0.8rem;
-  color: var(--label-color);
   padding: 2px 0;
+  text-align: left;
 }
 
 .hoy-foot {
@@ -121,4 +120,10 @@
     font-size: 0.78rem;
     gap: 8px;
   }
+}
+
+.hoy-head:focus-visible,
+.hoy-link:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+  outline-offset: 2px;
 }

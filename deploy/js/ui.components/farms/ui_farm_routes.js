@@ -327,7 +327,7 @@ async function applyFiltersAndRender(raiz, t) {
             return;
         }
         const [titulo, pista] = _allRoutes.length > 0 ? porQueVacio() : [t.empty, t.emptyHint];
-        cards.innerHTML = `<div class="fr-empty">${escapeHTML(titulo)}`
+        cards.innerHTML = `<div class="vs-empty fr-empty">${escapeHTML(titulo)}`
             + `<br><span class="fr-dim">${escapeHTML(pista)}</span></div>`;
     };
 

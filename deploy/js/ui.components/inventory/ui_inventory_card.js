@@ -210,7 +210,7 @@ function setsBodyHtml(t, momento, trMap, c) {
         <div class="inv-card-counts" tabindex="0" data-tooltip="${escapeHTML(cntTip)}" aria-label="${escapeHTML(cntTip)}"><span class="inv-up">▲ ${c.up} ${escapeHTML(t.cardSubiendo)}</span><span class="inv-down">▼ ${c.dn} ${escapeHTML(t.cardBajando)}</span></div>
         <div class="inv-card-group"><span class="inv-card-ctrl"><span class="inv-card-lab">${escapeHTML(t.cardPeriodo)}</span>${dSegHtml(t)}</span><span class="inv-card-ctrl"><span class="inv-card-lab">${escapeHTML(t.cardMostrar)}</span>${nSegHtml(t)}</span></div>
       </div>
-      ${head}${rows || `<div class="inv-card-empty">${escapeHTML(emptyMsg)}</div>`}${moreBtnHtml(t, visibles.length, ordenados.length, true)}`;
+      ${head}${rows || `<div class="vs-empty inv-card-empty">${escapeHTML(emptyMsg)}</div>`}${moreBtnHtml(t, visibles.length, ordenados.length, true)}`;
 }
 
 function sellBadgeHtml(t, f, ahora) {
@@ -247,7 +247,7 @@ function sellBodyHtml(t, lista, ahora) {
         return `<div class="inv-card-row is-sell sig-vender"><div class="inv-card-nm"><span class="inv-card-nm-top">${setNameBtnHtml(t, f.nombre, f.propio)}${own}${acts}</span><small>${escapeHTML(motivoSet(t, f))}${dvTxt ? ` · ${escapeHTML(dvTxt)}` : ""}</small></div><div class="inv-card-sp">${momentoSparkHtml(f)}</div><div class="inv-card-pr"${pAttrs}>${price}</div><div class="inv-card-cdw">${sellBadgeHtml(t, f, ahora)}</div></div>`;
     }).join("");
     return `<div class="inv-card-ctl is-flush"><div class="inv-card-note"><i aria-hidden="true"></i>${escapeHTML(t.cardNotaVender)}</div><span class="inv-card-ctrl"><span class="inv-card-lab">${escapeHTML(t.cardMostrar)}</span>${nSegHtml(t)}</span></div>
-      ${rows || `<div class="inv-card-empty">${escapeHTML(t.cardVacioVender)}</div>`}${moreBtnHtml(t, visibles.length, lista.length, false)}`;
+      ${rows || `<div class="vs-empty inv-card-empty">${escapeHTML(t.cardVacioVender)}</div>`}${moreBtnHtml(t, visibles.length, lista.length, false)}`;
 }
 
 function agrupaVault(vault, finActual, ahora, t) {
@@ -286,7 +286,7 @@ function agrupaVault(vault, finActual, ahora, t) {
 }
 
 function vaultBodyHtml(t, grupos, momentoMap, trMap) {
-    if (!grupos.length) return `<div class="inv-card-empty">${escapeHTML(t.cardVacioVault)}</div>`;
+    if (!grupos.length) return `<div class="vs-empty inv-card-empty">${escapeHTML(t.cardVacioVault)}</div>`;
     const items = grupos.map((g) => {
         const esVarzia = g.tipo === "resurgence_proxima" || g.tipo === "resurgence_actual";
         const heading = esVarzia

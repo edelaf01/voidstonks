@@ -32,6 +32,7 @@ import {
   requestNotifyPermission,
 } from "../../services/farms/alerts.service.js";
 import { escapeHTML, showToast } from "../ui_components.js";
+import { showLoadingIn } from "../ui_loader.js";
 import { setIntervalVisible } from "../../utils/intervalo_visible.js";
 
 const TAU_PLANETS = ["Fornax", "Perita"];
@@ -195,10 +196,10 @@ function buildFissurePanelShell(missionDiv) {
 
       <div class="fissure-arby-bar" id="fissure-arby-bar" style="display:none;"></div>
 
-      <div class="fissures-scroll-area" id="fissures-list-area">
-         <div class="fissure-loading"><div class="spinner"></div><span>${escapeHTML(t.fissurePrefs.loading)}</span></div>
-      </div>
+      <div class="fissures-scroll-area" id="fissures-list-area"></div>
     `;
+
+  showLoadingIn(missionDiv.querySelector("#fissures-list-area"), { label: t.fissurePrefs.loading });
 
   const header = document.getElementById("fissure-panel-header");
   const runner = document.getElementById("gauss-runner");
@@ -645,7 +646,7 @@ async function renderMissionList(forceRefetch = false) {
 
     if (efficientMissions.length === 0) {
       contentDiv.innerHTML = `
-            <div class="no-fissures-msg">
+            <div class="vs-empty no-fissures-msg">
                 <span class="warning-icon">⚠</span> ${escapeHTML(t.fissurePrefs.noneInTier)}
             </div>
         `;

@@ -45,7 +45,7 @@
   font-size: 0.78rem;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: #8a8f98;
+  color: var(--label-color);
 }
 
 .vs-skeleton-list {
@@ -69,7 +69,7 @@
 .vs-skeleton-icon,
 .vs-skeleton-line {
   display: block;
-  border-radius: 6px;
+  border-radius: var(--radius-box);
   background: linear-gradient(90deg,
       rgba(255, 255, 255, 0.05) 25%,
       rgba(255, 255, 255, 0.11) 50%,
@@ -292,7 +292,7 @@
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: #7f858e;
+  color: var(--label-color);
   font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
@@ -318,16 +318,15 @@
     flex-direction: column;
     gap: 4px;
     padding: 6px 5px;
-    font-size: 0.8rem;
+    text-align: left;
     font-style: italic;
-    color: var(--label-color);
 }
 
 .lfg-empty-hint {
     font-size: 0.75rem;
     font-style: normal;
     line-height: 1.4;
-    color: #8b95a3;
+    color: var(--label-color);
     max-width: 62ch;
 }
 
@@ -361,4 +360,106 @@
   outline: 2px solid var(--active-theme-color, var(--wf-blue));
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+.vs-tip-close:focus-visible,
+.vs-input-loading > input:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.vs-section-title {
+  color: var(--label-color);
+  margin-top: 0;
+}
+
+.vs-section-title,
+#lbl-index-title,
+#txt-variants-header,
+.gl-title,
+.gl-detail-name,
+.lw-title,
+.farms-title,
+.alarm-panel-title,
+.tr-col-title,
+.orders-section-title,
+.orders-inv-stale-head,
+.vosfor-ranking-title,
+.vosfor-rarity-header,
+.vosfor-summary-title,
+.vos-prob-title,
+#setResults .sets-bridge-title,
+#set-tracker.is-dropzone .tracker-title,
+.hoy-title,
+.farm-routes .fr-title,
+.duc-section-header,
+.presets-header > span {
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.vs-section-title,
+#lbl-index-title,
+#txt-variants-header,
+.gl-header,
+.gl-detail-head,
+.lw-header,
+.farms-header,
+.alarm-panel-title,
+.tr-col-title,
+.orders-section-head,
+.orders-inv > .orders-section-title,
+.orders-market > .orders-section-title,
+.orders-inv-stale-head,
+.vosfor-ranking-header:has(.vosfor-ranking-title),
+.vosfor-summary-title,
+.vos-prob-title,
+#setResults .sets-bridge-head,
+.tracker-title,
+.hoy-card:not(.is-collapsed) .hoy-head,
+.duc-section-header,
+.presets-header {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--wf-border-box);
+}
+
+.vs-section-title,
+#lbl-index-title,
+#txt-variants-header,
+.gl-header,
+.gl-detail-head,
+.lw-header,
+.alarm-panel-title,
+.tr-col-title,
+.orders-inv > .orders-section-head,
+.orders-inv > .orders-section-title,
+.orders-inv-stale-head,
+.vosfor-ranking-header:has(.vosfor-ranking-title),
+.vosfor-rarity-header,
+.vosfor-summary-title,
+.vos-prob-title,
+#setResults .sets-bridge-head,
+.tracker-title,
+.presets-header {
+  margin-bottom: 10px;
+}
+
+.vosfor-rarity-header {
+  padding-bottom: 6px;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+}
+
+.orders-inv > .orders-section-title {
+  display: block;
+}
+
+:where(.vs-empty) {
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--label-color);
 }

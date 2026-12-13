@@ -449,7 +449,7 @@ export class EELogParserUI {
     if (!el) return;
 
     if (!items.length) {
-      el.innerHTML = `<div class="no-results">${this.t.noColors}</div>`;
+      el.innerHTML = `<div class="vs-empty no-results">${this.t.noColors}</div>`;
       return;
     }
 
@@ -542,7 +542,7 @@ export class EELogParserUI {
     const t = this.t;
 
     if (!this.saved.length) {
-      el.innerHTML = `<div class="no-results">${t.savedEmpty}</div>`;
+      el.innerHTML = `<div class="vs-empty no-results">${t.savedEmpty}</div>`;
       return;
     }
 
