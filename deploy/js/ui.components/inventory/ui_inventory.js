@@ -1,6 +1,7 @@
 import { state, saveAppState, updateInventoryCount } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML, showToast, showCustomConfirm, emptyStateHtml, qtyToast } from "../ui_components.js";
+import { showLoadingIn } from "../ui_loader.js";
 
 import { renderRelicInvCounter } from "./ui_relics.js";
 import { trackBestSetForRelic } from "./ui_set_tracker.js";
@@ -103,7 +104,7 @@ export async function renderInventory() {
     return;
   }
 
-  list.innerHTML = `<div style="padding:40px; text-align:center; color:#00E5FF; font-weight:bold; letter-spacing:1px; animation: pulse 1s infinite alternate;">${escapeHTML(TEXTS[state.currentLang]?.inventory?.loading || "LOADING INVENTORY...")}</div>`;
+  showLoadingIn(list, { label: TEXTS[state.currentLang]?.inventory?.loading || "LOADING INVENTORY..." });
 
   globalThis.relicRenderId = (globalThis.relicRenderId || 0) + 1;
   const currentRenderId = globalThis.relicRenderId;

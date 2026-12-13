@@ -958,16 +958,6 @@ body {
   transform: rotate(90deg);
 }
 
-.fissure-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 30px 10px;
-  font-size: 0.85em;
-  color: #888;
-}
-
 .fissure-filters-panel {
   padding: 10px;
   border-bottom: 1px solid #333;
@@ -1488,11 +1478,7 @@ body {
 }
 
 .no-fissures-msg {
-  padding: 12px 10px;
   background: rgba(255, 255, 255, 0.02);
-  color: #6b7280;
-  font-size: 0.82em;
-  text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7134,10 +7120,6 @@ body[data-lang="en"] .header-guide-cta .lang-en {
   color: #868c96;
 }
 .duc-empty {
-  padding: 30px 20px;
-  text-align: center;
-  color: var(--label-color);
-  font-size: 0.9em;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7668,10 +7650,6 @@ body[data-lang="en"] .header-guide-cta .lang-en {
 
 .no-results {
   grid-column: 1 / -1;
-  text-align: center;
-  padding: 40px 20px;
-  color: #999;
-  font-size: 1.1em;
 }
 
 .kubrow-card {
@@ -8523,12 +8501,6 @@ body[data-lang="en"] .header-guide-cta .lang-en {
   color: #7d8590;
   font-weight: 600;
   font-size: 0.75rem;
-}
-
-.farm-routes .fr-empty {
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: #7d8590;
 }
 
 .farm-routes .fr-guide {

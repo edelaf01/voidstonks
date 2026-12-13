@@ -98,9 +98,9 @@ function renderHoy() {
 
   let bodyInner;
   if (!lastData.loaded) {
-    bodyInner = `<div class="hoy-empty">${escapeHTML(t.loading)}</div>`;
+    bodyInner = `<div class="vs-empty hoy-empty">${escapeHTML(t.loading)}</div>`;
   } else if (!lines.length) {
-    bodyInner = `<div class="hoy-empty">${escapeHTML(hasPrimeInventory() ? t.empty : t.emptyNoInv || t.empty)}</div>`;
+    bodyInner = `<div class="vs-empty hoy-empty">${escapeHTML(hasPrimeInventory() ? t.empty : t.emptyNoInv || t.empty)}</div>`;
   } else {
     bodyInner = `<ul class="hoy-list">${lines
       .map(

@@ -313,7 +313,7 @@ export const ScannerHUD = {
         this._muestraBloques();
 
         if (totalCount === 0) {
-            listContainer.innerHTML = `<div class="hud-empty">${escapeHTML(sh?.lblEmpty || "PRESS SCAN TO START")}</div>`;
+            listContainer.innerHTML = `<div class="vs-empty hud-empty">${escapeHTML(sh?.lblEmpty || "PRESS SCAN TO START")}</div>`;
             return;
         }
 

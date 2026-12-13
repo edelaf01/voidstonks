@@ -32,7 +32,7 @@ export function emptyStateHtml(message, scannerHint = "", mobileHint = "") {
   const hint = texto
     ? `<div style="margin-top:6px; font-size:0.85em;">${escapeHTML(texto)}</div>`
     : "";
-  return `<div style="padding:20px 16px; text-align:center; color:#888; line-height:1.5;">${escapeHTML(message)}${hint}</div>`;
+  return `<div class="vs-empty">${escapeHTML(message)}${hint}</div>`;
 }
 
 export function qtyToast(name, delta) {

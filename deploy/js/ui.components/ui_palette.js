@@ -215,7 +215,7 @@ function render() {
   list.textContent = "";
   if (!results.length) {
     const li = document.createElement("li");
-    li.className = "palette-empty";
+    li.className = "vs-empty palette-empty";
     li.textContent = t().empty;
     list.appendChild(li);
     input.removeAttribute("aria-activedescendant");

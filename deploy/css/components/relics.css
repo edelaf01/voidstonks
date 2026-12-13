@@ -21,7 +21,7 @@
     border-left-width: 4px;
     border-left-style: solid;
     padding: 12px 15px;
-    border-radius: 0 6px 6px 0;
+    border-radius: 0 var(--radius-box) var(--radius-box) 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -92,7 +92,7 @@
     color: #000;
     font-size: 0.65em;
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     font-weight: 900;
     letter-spacing: 0.5px;
     box-shadow: 0 0 8px #ff4444;
@@ -123,7 +123,7 @@
 
 .stage-header {
     background: #15171a;
-    color: #666;
+    color: var(--label-color);
     font-size: 0.7rem;
     font-weight: 800;
     padding: 4px 12px;
@@ -316,7 +316,7 @@
     font-size: 0.88em;
     font-weight: 800;
     background: rgba(255, 255, 255, 0.12);
-    border-radius: 8px;
+    border-radius: 999px;
     padding: 1px 6px;
     min-width: 10px;
     text-align: center;
@@ -365,7 +365,7 @@
 
 .farm-chip .chip-count {
     background: rgba(0, 0, 0, 0.4);
-    border-radius: 8px;
+    border-radius: 999px;
     padding: 0 5px;
     font-size: 0.9em;
 }
@@ -411,7 +411,7 @@
     font-size: 0.7em;
     color: #ccc;
     background: rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
+    border-radius: 999px;
     padding: 1px 7px;
     vertical-align: middle;
     margin-left: 6px;
@@ -438,7 +438,7 @@
     font-variant-numeric: tabular-nums;
     background: rgba(0, 0, 0, 0.3);
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     white-space: nowrap;
 }
 
@@ -474,7 +474,7 @@
     text-transform: uppercase;
     color: var(--wf-blue);
     background: rgba(0, 229, 255, 0.1);
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
 }
 
 .bounty-name {
@@ -492,7 +492,7 @@
     padding: 1px 6px;
     font-size: 0.7em;
     font-weight: 900;
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
     white-space: nowrap;
     color: var(--tier-color, #888);
     border: 1px solid color-mix(in srgb, var(--tier-color, #888) 40%, transparent);
@@ -533,7 +533,7 @@
     font-weight: 800;
     color: #8f8;
     background: rgba(136, 255, 136, 0.1);
-    border-radius: 3px;
+    border-radius: var(--radius-ctl);
 }
 
 .bounty-wrapper.optimal-farm {
@@ -552,7 +552,7 @@
     white-space: normal;
     background: rgba(255, 255, 255, 0.04);
     border-left: 3px solid #666;
-    border-radius: 0 4px 4px 0;
+    border-radius: 0 var(--radius-ctl) var(--radius-ctl) 0;
 }
 
 .bounty-condition-tag {
@@ -592,7 +592,7 @@
     color: #ddd;
     background: rgba(197, 168, 86, 0.08);
     border: 1px solid rgba(197, 168, 86, 0.35);
-    border-radius: 7px;
+    border-radius: var(--radius-box);
 }
 
 .farm-tip-title {
@@ -660,7 +660,7 @@
     border: 1px dashed #555;
     background: transparent;
     color: #aaa;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
 }
 
@@ -728,8 +728,8 @@
     align-items: center;
     gap: 8px;
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid #2c313a;
-    border-radius: 4px;
+    border: 1px solid var(--wf-border-box);
+    border-radius: var(--radius-box);
     padding: 6px 10px;
     font-size: 0.8em;
     color: #ddd;
@@ -760,16 +760,10 @@
     color: #f66;
 }
 
-.alarm-no-rules {
-    font-size: 0.78em;
-    color: #888;
-    line-height: 1.4;
-}
-
 .alarm-future-note {
     margin-top: 10px;
-    font-size: 0.7em;
-    color: #666;
+    font-size: 0.72rem;
+    color: var(--label-color);
     font-style: italic;
 }
 
@@ -810,8 +804,8 @@
     box-sizing: border-box;
     background: transparent;
     border: 1px solid #3a3f47;
-    border-radius: 4px;
-    color: #666;
+    border-radius: var(--radius-ctl);
+    color: var(--label-color);
     font-size: 1.05em;
     line-height: 1;
     padding: 0 8px;
@@ -837,8 +831,6 @@
     border-radius: 8px;
     padding: 28px 20px;
     margin: 10px 5px;
-    text-align: center;
-    color: #aaa;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -865,7 +857,7 @@
     border: 1px solid var(--wf-blue);
     color: var(--wf-blue);
     background: transparent;
-    border-radius: 4px;
+    border-radius: var(--radius-ctl);
     cursor: pointer;
 }
 
@@ -888,8 +880,8 @@
 
 .alarm-challenge-box {
     margin-bottom: 12px;
-    border: 1px solid #2c313a;
-    border-radius: 4px;
+    border: 1px solid var(--wf-border-box);
+    border-radius: var(--radius-box);
     padding: 8px 10px;
     background: rgba(0, 0, 0, 0.15);
 }
@@ -911,4 +903,17 @@
     overflow-y: auto;
     scrollbar-width: thin;
     font-size: 0.85em;
+}
+
+.farm-seg-btn:focus-visible,
+.farm-action-btn:focus-visible,
+.farm-chip:focus-visible,
+.faction-header-btn:focus-visible,
+.bounty-rewards-btn:focus-visible,
+.alarm-notif-btn:focus-visible,
+.alarm-rule-del:focus-visible,
+.optimal-star:focus-visible,
+.optimal-empty-btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
+    outline-offset: 2px;
 }

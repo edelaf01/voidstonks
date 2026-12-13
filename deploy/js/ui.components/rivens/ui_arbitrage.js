@@ -157,7 +157,7 @@ function renderArbList() {
     meta.textContent = `${t.updated || "Actualizado"}: ${when} · ${t.inventory || "inventario"}: ${inv}/${total} · ${ops.length} ${t.shown || "mostrados"}`;
   }
   if (!ops.length) {
-    list.innerHTML = `<div style="text-align:center;color:#888;font-size:0.78rem;padding:14px;font-style:italic;">${escapeHTML(t.empty || "Sin oportunidades con estos filtros.")}</div>`;
+    list.innerHTML = `<div class="vs-empty">${escapeHTML(t.empty || "Sin oportunidades con estos filtros.")}</div>`;
     return;
   }
   list.innerHTML = ops.map(arbRowHtml).join("");
