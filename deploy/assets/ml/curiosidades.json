@@ -1,5 +1,24 @@
 {
  "generado": "2026-12-14",
+ "serie_hasta": "2026-12-14",
+ "globales": [
+  {
+   "tipo": "global_weekly",
+   "fecha": "2026-12-14",
+   "suben": 164,
+   "bajan": 168
+  },
+  {
+   "tipo": "global_prima",
+   "valor": 2.1,
+   "armas": 61
+  },
+  {
+   "tipo": "global_cara",
+   "arma": "scoliac",
+   "valor": 505
+  }
+ ],
  "eventos": [
   {
    "weekly": "2026-12-14",
