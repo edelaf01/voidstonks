@@ -48,7 +48,9 @@
   --wf-forma: #a8b5c2;
   --wf-vaulted: #e04545;
   --wf-aya: #a545e0;
+  --wf-catulast: #f09038;
   --wf-riven: #a235e2;
+  --wf-purple: var(--wf-riven);
   --wf-lfg: #42f56c;
   --wf-vosfor: #9b59b6;
 
@@ -703,6 +705,12 @@ body {
   background: rgba(165, 69, 224, 0.15);
   color: var(--wf-aya);
   border: 1px solid rgba(165, 69, 224, 0.4);
+}
+
+.relic-status-tag.catulast {
+  background: rgba(240, 144, 56, 0.15);
+  color: var(--wf-catulast);
+  border: 1px solid rgba(240, 144, 56, 0.4);
 }
 
 .ducat-tag {
@@ -3778,15 +3786,15 @@ body.theme-vosfor {
   }
 
   .site-footer.in-scroll .footer-row {
-    gap: 8px 14px !important;
-    margin-top: 10px !important;
-    line-height: 1.9 !important;
+    gap: 2px var(--gap-ctl, 6px) !important;
+    margin-top: 8px !important;
+    line-height: 1.4 !important;
   }
 
   .site-footer.in-scroll .footer-link,
   .site-footer.in-scroll .contact-link,
   .site-footer.in-scroll .footer-link-btn {
-    padding: 8px 10px !important;
+    padding: 6px 8px !important;
   }
 
   .site-footer.in-scroll .footer-disclaimer {
