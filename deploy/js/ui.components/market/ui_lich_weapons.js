@@ -233,7 +233,7 @@ function alarmPanelHtml(vendors, t) {
           <div class="alarm-rule" data-rule-id="${escapeHTML(r.id)}">
               <span class="alarm-rule-dot" style="background:${color};"></span>
               <span class="alarm-rule-desc">${escapeHTML(ruleLabel(r, t))}</span>
-              <button type="button" class="alarm-rule-del" title="${escapeHTML(t.farmAlarms.delete)}">×</button>
+              <button type="button" class="alarm-rule-del" title="${escapeHTML(t.farmAlarms.delete)}" aria-label="${escapeHTML(t.farmAlarms.delete)}">×</button>
           </div>`;
     }).join("");
 

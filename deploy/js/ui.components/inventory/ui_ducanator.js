@@ -39,8 +39,10 @@ export function renderDucanatorView(list, opts = {}) {
   const sortDir = opts.sortDir || -1;
   const rerender = opts.rerender || null;
 
-  const rows = Object.entries(state.primeInventory)
-    .filter(([name, qty]) => !ownedOnly || qty > 0)
+  const baseEntries = Object.entries(state.primeInventory)
+    .filter(([name, qty]) => (!ownedOnly || qty > 0) && getPartDucats(name) > 0);
+
+  const rows = baseEntries
     .filter(([name]) => !searchInput || name.toLowerCase().includes(searchInput))
     .map(([name, qty]) => {
       const ducats = getPartDucats(name);
@@ -49,8 +51,7 @@ export function renderDucanatorView(list, opts = {}) {
       const eff = ducatRatio(ducats, plat === null ? 0 : plat);
       const { sobran, guardas } = keepSets ? copiasQueSobran(name, setDeps) : { sobran: qty, guardas: 0 };
       return { name, qty, ducats, plat, eff, sobran, guardas };
-    })
-    .filter((r) => r.ducats > 0);
+    });
 
   const effNum = (r) => (r.eff === Infinity ? Number.MAX_VALUE : r.eff);
   rows.sort((a, b) => {
@@ -131,8 +132,11 @@ export function renderDucanatorView(list, opts = {}) {
         ${th("ratio", dt.colRatio || "Ratio", "num")}
       </div>`;
 
-  const emptyMsg = dt.empty || "No prime parts with ducat value.";
-  const emptyHint = dt.emptyHint || "";
+  const hasBase = baseEntries.length > 0;
+  const emptyMsg = hasBase
+    ? (t.inventory?.emptyFilter || "No matches for these filters.")
+    : (dt.empty || "No prime parts with ducat value.");
+  const emptyHint = hasBase ? "" : (dt.emptyHint || "");
   const section = (label, items, kind) => items.length === 0 ? "" : `
       <div class="duc-section duc-section-${kind}">
         <div class="duc-section-header">

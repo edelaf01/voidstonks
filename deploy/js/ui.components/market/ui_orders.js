@@ -1153,7 +1153,7 @@ async function loadOrders() {
     if (!res.ok) {
         if (res.error === "unauthorized" || res.error === "no_token") {
             clearToken();
-            setView(VIEW.LOGIN, { error: "unauthorized" });
+            setView(VIEW.LOGIN, res.error === "unauthorized" ? { error: "unauthorized" } : null);
             return;
         }
         setView(VIEW.ERROR, { error: res.error });

@@ -632,12 +632,12 @@ export class MobileScanner {
       <div style="width:40px; height:4px; background:rgba(255,255,255,0.2); border-radius:2px; margin:0 auto 15px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <div style="color:#ff8c00; font-weight:900; font-size:12px; letter-spacing:2px;">⚠ ${escapeHTML(t.camNoResults)}</div>
-        <button onclick="this.closest('#scanner-no-results-panel').remove()" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
+        <button type="button" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" onclick="this.closest('#scanner-no-results-panel').remove()" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
       </div>
       <div style="color:#ccc; font-size:12px; margin-bottom:12px; line-height:1.4;">${escapeHTML(reason)}</div>
       <img src="${mainCvs.toDataURL("image/jpeg", 0.7)}" style="width:100%; border-radius:10px; border:1px solid #333; margin-bottom:12px;" />
       ${this.debugMode ? `<div style="color:#666; font-size:10px; font-family:monospace; background:rgba(255,255,255,0.05); border-radius:8px; padding:8px; white-space:pre-wrap; word-break:break-word;">${escapeHTML((trace || []).join("\n"))}</div>` : ""}
-      <button onclick="this.closest('#scanner-no-results-panel').remove()" style="width:100%; margin-top:14px; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.25); color:#00e5ff; font-size:12px; padding:10px; border-radius:10px; font-weight:900; cursor:pointer;">${escapeHTML(t.camRetry)}</button>
+      <button type="button" onclick="this.closest('#scanner-no-results-panel').remove()" style="width:100%; margin-top:14px; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.25); color:#00e5ff; font-size:12px; padding:10px; border-radius:10px; font-weight:900; cursor:pointer;">${escapeHTML(t.camRetry)}</button>
     `;
     document.body.appendChild(panel);
   }
@@ -749,7 +749,7 @@ export class MobileScanner {
       <div style="width: 40px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; margin: 0 auto 15px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div style="color:#00e5ff; font-weight:900; font-size:12px; letter-spacing:2px;">${t.title || "RECOMPENSAS"}</div>
-        <button onclick="this.closest('#scan-results-sheet').remove()" style="background:none; border:none; color:#fff; font-size:20px;">✕</button>
+        <button type="button" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" onclick="this.closest('#scan-results-sheet').remove()" style="background:none; border:none; color:#fff; font-size:20px;">✕</button>
       </div>
     `;
 
@@ -860,7 +860,7 @@ export class MobileScanner {
     picker.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
            <span style="color:#00e5ff; font-weight:900;">${escapeHTML(this.t.pickerTitle)}</span>
-           <button onclick="this.closest('#mobile-part-picker').remove()" style="background:none; border:none; color:#fff; font-size:24px;">✕</button>
+           <button type="button" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" onclick="this.closest('#mobile-part-picker').remove()" style="background:none; border:none; color:#fff; font-size:24px;">✕</button>
         </div>
         <input type="text" id="picker-search" placeholder="${escapeHTML(this.t.pickerSearch)}" style="width:100%; background:rgba(255,255,255,0.1); border:1px solid #333; border-radius:10px; padding:12px; color:#fff; font-size:16px;">
         <div id="picker-results" style="flex:1; overflow-y:auto; margin-top:15px; display:flex; flex-direction:column; gap:10px;"></div>

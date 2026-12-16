@@ -172,16 +172,16 @@ function buildFissurePanelShell(missionDiv) {
   }
 
   missionDiv.innerHTML = `
-      <div id="mission-toggle-btn" class="mission-toggle-btn" role="button" title="${t.lblFissures || "Fisuras Activas"}" aria-label="${t.lblFissures || "Fisuras Activas"}">
+      <button type="button" id="mission-toggle-btn" class="mission-toggle-btn vs-plain" title="${t.lblFissures || "Fisuras Activas"}" aria-label="${t.lblFissures || "Fisuras Activas"}">
          <img id="img-fissure-toggle" src="assets/fissureicon.webp" class="toggle-img" alt="${t.lblFissures || "Fisuras Activas"}">
          <span id="fissure-toggle-label" class="toggle-label">${t.lblFissuresShort || "Fisuras"}</span>
-      </div>
+      </button>
 
       <div class="panel-main-header" id="fissure-panel-header" style="cursor:pointer;">
           <svg class="gauss-icon" id="gauss-runner" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path d="M18.5,5.5 C18.5,5.5 14,8 12,10 C10,12 5,11 2,12 C5,13 9,14 11,16 C13,18 16,19 18.5,19 C16,17 14,14 14,12 C14,10 16,7 18.5,5.5 Z M22,2 L20,4 C20,4 17,7 17,12 C17,17 20,20 20,20 L22,22" fill="currentColor"/>
           </svg>
-          <span>${t.lblFissures}</span>
+          <span id="txt-fissure-title">${t.lblFissures}</span>
       </div>
 
       <div class="fissure-filters-bar">
@@ -368,6 +368,13 @@ function buildFissurePanelShell(missionDiv) {
         const prefs = getAlarmPrefs();
         prefs.sound = e.target.checked;
         saveAlarmPrefs(prefs);
+        return;
+      }
+      if (e.target.id === "fissure-alarm-list-filter") {
+        const prefs = getAlarmPrefs();
+        prefs.fissureUseListFilter = e.target.checked;
+        saveAlarmPrefs(prefs);
+        if (prefs.enabled && prefs.rules.some((r) => r.kind === "fissure")) startFissureAlarmWatcher();
         return;
       }
       if (e.target.id === "fissure-pref-railjack") {

@@ -1,14 +1,6 @@
 import { calculateRivenGrade } from "./utils/rivens/riven_logic.js";
 import { ORDERS_TEXTS } from "./assets/orders_texts.js";
-import {
-  TEXTS,
-  RIVEN_STATS,
-  DROP_CHANCES,
-  WORKER_URL,
-  RIVEN_BASE_STATS,
-  WEAPON_TYPE_IDX,
-  APP_VERSION,
-} from "./config.js";
+import { TEXTS } from "./config.js";
 import {
   showToast,
   showCustomConfirm,
@@ -43,6 +35,7 @@ import { renderFarmRoutes } from "./ui.components/farms/ui_farm_routes.js";
 import { renderInventory, updateInventoryPanelLabels } from "./ui.components/inventory/ui_inventory.js";
 import { renderPrimeInventory } from "./ui.components/inventory/ui_prime_inventory.js";
 import { ScannerHUD, renderOcrEngine } from "./ui.components/ui_scanner_hud.js";
+import { setupPriceBadgeCopy } from "./ui.components/ui_price_badge_copy.js";
 import { updateScannerLabels } from "./ui.components/ui_scanner_labels.js";
 globalThis.TEXTS = TEXTS;
 
@@ -212,17 +205,24 @@ const setTooltip = (id, text) => {
 const setTab = (id, text, tip) => {
   const el = document.getElementById(id);
   if (el) {
-    const img = el.querySelector("img");
-    el.innerHTML = "";
-    if (img) el.appendChild(img);
-    el.appendChild(document.createTextNode(" " + text));
+    const span = el.querySelector("span:not(.tab-wip-badge)");
+    if (span) {
+      span.textContent = text;
+    } else {
+      const img = el.querySelector("img");
+      el.innerHTML = "";
+      if (img) el.appendChild(img);
+      el.appendChild(document.createTextNode(" " + text));
+    }
     if (tip) el.dataset.tooltip = tip;
   }
 };
 
 const setPlaceholder = (id, text) => {
   const el = document.getElementById(id);
-  if (el && text) el.placeholder = text;
+  if (!el || !text) return;
+  el.placeholder = text;
+  if (!el.labels?.length) el.setAttribute("aria-label", text);
 };
 
 function syncInvToggle(mode) {
@@ -578,6 +578,8 @@ export function bindInputsToState() {
 export function setupGlobalClickListeners() {
   bindInputsToState();
 
+  setupPriceBadgeCopy();
+
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     const fondos = [...document.querySelectorAll(".modal-backdrop[onclick]")]
@@ -729,6 +731,11 @@ document.addEventListener("DOMContentLoaded", () => {
 export function updatePriceUI(element, price) {
   if (!element) return;
   element.classList.remove("loading");
+  element.dataset.price = String(Number(price) || 0);
+  if (element.classList.contains("price-badge") && element.dataset.item && (!element.title || element.dataset.copyTip)) {
+    element.title = (TEXTS[state.currentLang] || TEXTS.es).priceBadgeCopyTitle || "";
+    element.dataset.copyTip = "1";
+  }
   element.innerHTML = `${price}<span class="plat-icon-inline"></span>`;
   if (document.getElementById("relic-profit-display")) updateRelicTotal();
 }

@@ -15,6 +15,7 @@ export const SPECIAL_TIER_VALUE = 6;
 const DEFAULT_PREFS = {
   enabled: false,
   sound: true,
+  fissureUseListFilter: false,
   rules: [],
 };
 
@@ -33,6 +34,7 @@ export function getAlarmPrefs() {
     return {
       enabled: !!data.enabled,
       sound: data.sound !== false,
+      fissureUseListFilter: !!data.fissureUseListFilter,
       rules: Array.isArray(data.rules) ? data.rules : [],
     };
   } catch {
@@ -211,6 +213,21 @@ const MATCHERS = {
     return val(m.tier) >= val(minTier);
   },
 };
+
+export function alarmasQueCumplen(kind, items, now = Date.now()) {
+  const prefs = getAlarmPrefs();
+  const matcher = MATCHERS[kind];
+  if (!prefs.enabled || !matcher || !Array.isArray(items)) return [];
+  const hits = [];
+  for (const rule of prefs.rules) {
+    if ((rule.kind || "bounty") !== kind) continue;
+    for (const item of items) {
+      if ((Number(new Date(item.expiry)) || now + 1) <= now) continue;
+      if (matcher(rule, item)) hits.push({ rule, item });
+    }
+  }
+  return hits;
+}
 
 export function evaluateAlarms(kind, items) {
   const prefs = getAlarmPrefs();

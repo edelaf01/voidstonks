@@ -44,6 +44,10 @@ export function renderFissureAlarmToggles(t) {
           <input type="checkbox" id="fissure-alarm-sound" ${prefs.sound ? "checked" : ""}>
           <span class="lfg-label">${escapeHTML(t.farmAlarms.sound)}</span>
       </label>
+      <label class="lfg-checkbox-wrapper">
+          <input type="checkbox" id="fissure-alarm-list-filter" ${prefs.fissureUseListFilter ? "checked" : ""}>
+          <span class="lfg-label">${escapeHTML(t.fissureAlarms.useListFilter)}</span>
+      </label>
       ${browserRow}`;
 }
 
@@ -171,7 +175,7 @@ export function renderFissureAlarmRules(t) {
         <div class="alarm-rule" data-rule-id="${escapeHTML(r.id)}">
             <span class="alarm-rule-dot" style="background:${dotColor};"></span>
             <span class="alarm-rule-desc">${escapeHTML(parts.join(" · "))}</span>
-            <button type="button" class="alarm-rule-del" title="${escapeHTML(t.fissureAlarms.delete)}">×</button>
+            <button type="button" class="alarm-rule-del" title="${escapeHTML(t.fissureAlarms.delete)}" aria-label="${escapeHTML(t.fissureAlarms.delete)}">×</button>
         </div>`;
   }).join("");
 }

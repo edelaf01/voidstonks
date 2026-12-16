@@ -394,6 +394,7 @@ export function renderTradePresets() {
   if (!container) return;
 
   const t = TEXTS[state.currentLang].tradePresets || {};
+  const delLabel = TEXTS[state.currentLang].deleteItem || "Delete";
   const currentText = document.getElementById("trade-msg-input")?.value || "";
 
   let html = `<div class="presets-header">
@@ -416,7 +417,7 @@ export function renderTradePresets() {
       html += `
                 <div class="preset-chip" data-action="load-trade-preset" data-index="${index}" title="${escapeHTML(p.text)}">
                     <span class="p-name">${escapeHTML(p.name)}</span>
-                    <button class="p-del" data-action="delete-trade-preset" data-index="${index}">×</button>
+                    <button type="button" class="p-del" data-action="delete-trade-preset" data-index="${index}" aria-label="${escapeHTML(delLabel)}" title="${escapeHTML(delLabel)}">×</button>
                 </div>
             `;
     });
@@ -486,6 +487,7 @@ export function renderLFGPresets() {
   if (!container) return;
 
   const t = TEXTS[state.currentLang].lfgPresets;
+  const delLabel = TEXTS[state.currentLang].deleteItem || "Delete";
 
   let html = `<div class="presets-header">
                   <span style="font-size:0.85em; font-weight:bold; color:#888;">${escapeHTML(
@@ -508,7 +510,7 @@ export function renderLFGPresets() {
                     <span class="p-act">${escapeHTML(
         opts[p.activity] || p.activity.toUpperCase(),
       )}</span>
-                    <button class="p-del" data-action="delete-lfg-preset" data-index="${index}">×</button>
+                    <button type="button" class="p-del" data-action="delete-lfg-preset" data-index="${index}" aria-label="${escapeHTML(delLabel)}" title="${escapeHTML(delLabel)}">×</button>
                 </div>
             `;
     });
