@@ -19,6 +19,7 @@ export function textoFase(t, f) {
 export function textoMotivo(t, f) {
     if (f.motivo === "ventana") return textoFase(t, f);
     if (f.motivo === "bajoPrevio") return t.momentoMotivoBajoPrevio.replace("{pct}", f.pct);
+    if (f.motivo === "caida") return t.momentoMotivoCaida.replace("{pct}", f.pct);
     return "";
 }
 
@@ -31,7 +32,8 @@ export function tipSetsDe(t, f) {
 }
 
 function lineasTooltip(t, f) {
-    const lineas = [t[TIP[f.estado]].replace("{motivo}", textoMotivo(t, f))];
+    const claveTip = f.estado === "esperar" && f.motivo === "caida" ? "momentoTipBajando" : TIP[f.estado];
+    const lineas = [t[claveTip].replace("{motivo}", textoMotivo(t, f))];
     if (f.estado === "vender") lineas.push(`${t.momentoConfianzaEvento}: ${t[CONFIANZA[f.confianza]]}`);
     if (f.estado === "comprar" && f.mantener) lineas.push(t.momentoMantener.replace("{d}", f.mantener));
     if (f.rango) {

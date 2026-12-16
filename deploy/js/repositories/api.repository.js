@@ -146,7 +146,7 @@ export async function initializeOCRDatabase() {
 }
 
 export async function fetchActiveResurgence() {
-    const CACHE_KEY = "voidstonks_active_resurgence_list_v2";
+    const CACHE_KEY = "voidstonks_active_resurgence_list_v3";
     const ONE_DAY = 24 * 60 * 60 * 1000;
     try {
         const cached = await dbHelper.get(CACHE_KEY);
@@ -234,6 +234,12 @@ export async function getServerTime() {
 }
 
 let tendenciasP;
+let tendenciasCache = null;
+let tendenciasCacheAt = 0;
+
+export function getTendenciaCached(slug) {
+    return (slug && tendenciasCache?.t?.[slug]) || null;
+}
 
 export function fetchTendencias() {
     tendenciasP ??= cargaTendencias().finally(() => { tendenciasP = null; });
@@ -243,19 +249,43 @@ export function fetchTendencias() {
 async function cargaTendencias() {
     const CACHE_KEY = "voidstonks_tendencias_v1";
     const SEIS_HORAS = 6 * 60 * 60 * 1000;
+    if (tendenciasCache && (Date.now() - tendenciasCacheAt < SEIS_HORAS)) return tendenciasCache;
     let cached = null;
     try {
         cached = await dbHelper.get(CACHE_KEY);
-        if (cached?.data && cached?.timestamp && (Date.now() - cached.timestamp < SEIS_HORAS)) return cached.data;
+        if (cached?.data && cached?.timestamp && (Date.now() - cached.timestamp < SEIS_HORAS)) {
+            tendenciasCache = cached.data;
+            tendenciasCacheAt = cached.timestamp;
+            return cached.data;
+        }
 
         const res = await fetchRotating(`type=tendencias&b=${Math.floor(Date.now() / SEIS_HORAS)}`, { cache: "default" });
-        if (!res.ok) return cached?.data || null;
+        if (!res.ok) {
+            if (cached?.data) {
+                tendenciasCache = cached.data;
+                tendenciasCacheAt = cached.timestamp || 0;
+            }
+            return cached?.data || null;
+        }
         const data = await res.json();
-        if (!data?.t || !Object.keys(data.t).length) return cached?.data || null;
-        await dbHelper.set(CACHE_KEY, { timestamp: Date.now(), data });
+        if (!data?.t || !Object.keys(data.t).length) {
+            if (cached?.data) {
+                tendenciasCache = cached.data;
+                tendenciasCacheAt = cached.timestamp || 0;
+            }
+            return cached?.data || null;
+        }
+        const ahora = Date.now();
+        tendenciasCache = data;
+        tendenciasCacheAt = ahora;
+        await dbHelper.set(CACHE_KEY, { timestamp: ahora, data });
         return data;
     } catch (e) {
         console.warn("Error fetching tendencias:", e);
+        if (cached?.data) {
+            tendenciasCache = cached.data;
+            tendenciasCacheAt = cached.timestamp || 0;
+        }
         return cached?.data || null;
     }
 }

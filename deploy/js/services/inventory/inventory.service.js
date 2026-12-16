@@ -1,7 +1,7 @@
 import { state } from "../../state.js";
 import { dbHelper, MEMORY_CACHE, ensurePriceSnapshot, leeHistorialSets, guardaHistorialSets } from "../../repositories/storage.repository.js";
 import { getSlug } from "../../utils/slugs.utils.js";
-import { getPricesBatch, fetchTendencias } from "../../repositories/api.repository.js";
+import { getPricesBatch, fetchTendencias, getTendenciaCached } from "../../repositories/api.repository.js";
 import { veredictoVenta } from "../../utils/inventory/vender_ya.js";
 import { apuntaPrecios, diaDe, tendencias } from "../../utils/inventory/set_trend.js";
 import { senalMomento, cargaVaultEstimado } from "../../utils/inventory/momento.js";
@@ -9,6 +9,10 @@ import { calculateTotalFullSets } from "../../utils/ui_utils.js";
 import { edadMs } from "../../utils/edad_datos.js";
 
 let tendenciasActualizadas = null;
+
+export function tendenciaDeSlug(slug) {
+    return getTendenciaCached(slug);
+}
 
 export function getTendenciasAge() {
     return edadMs(tendenciasActualizadas);
