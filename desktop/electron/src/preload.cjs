@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld("voidstonksNativo", {
   guardarPermisos: (permisos, idioma) => ipcRenderer.invoke("vs:permisos", permisos, idioma ?? idiomaActual()),
   copiar: (texto) => (typeof texto === "string" ? ipcRenderer.invoke("vs:copiar", texto) : Promise.resolve(false)),
   paneles: (datos) => ipcRenderer.invoke("vs:paneles", datos, idiomaActual()),
+  atajoEscaneo: (activo) => ipcRenderer.invoke("vs:atajo", Boolean(activo)),
   wfm: (tipo, peticion) => ipcRenderer.invoke("vs:wfm", String(tipo), peticion),
   actualizacion: () => ipcRenderer.invoke("vs:actualizacion"),
   abrirReleases: () => ipcRenderer.invoke("vs:abrir-releases"),

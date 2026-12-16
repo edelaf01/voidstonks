@@ -156,7 +156,11 @@ function celdaGanancia(p, pz, t, sufijo = "") {
   return [{ texto: `${plantilla(t.relicsAtRef, { ref: t.relicsRefShort?.[g.refino] || g.refino })} ${pieza}${pct(g.chance)}${sufijo}`, tono: "naranja" }];
 }
 
-function filaSets(p, t, conRefino, iconoDe) {
+function celdaVaulted(p, t) {
+  return p.vaulted ? { texto: t.relicsVaulted || "Vaulted", tono: "rojo" } : { texto: "", tono: "apagado" };
+}
+
+function filaSets(p, t, conRefino, iconoDe, conVaulted = false) {
   const pz = p.clave || piezaClave(p.parts);
   const otras = p.otras ? ` +${p.otras}` : "";
   const estado = !pz ? { texto: "", tono: "apagado" }
@@ -164,6 +168,7 @@ function filaSets(p, t, conRefino, iconoDe) {
       : { texto: plantilla(t.relicsMissing, { set: sinPrime(pz.set), m: pz.missing, t: pz.total }) + otras, tono: "apagado" };
   return [
     { texto: `${p.relic} ×${p.owned}`, tono: "blanco" },
+    ...(conVaulted ? [celdaVaulted(p, t)] : []),
     estado,
     conImagen({ texto: pz ? `${corta(pz.name, pz.set)} ${pct(pz.chance)}` : "", tono: "gris" }, pz && iconoDe?.(pz.name)),
     pz?.price ? { texto: String(Math.round(pz.price)), tono: "oro", icono: "plat" } : { texto: "", tono: "oro" },
@@ -178,12 +183,13 @@ function celdaRuta(m, t) {
     : { texto: plantilla(t.relicsMissing, { set: sinPrime(m.set), m: m.quedan + 1, t: m.total }), tono: "apagado" };
 }
 
-function filaValor(p, t, conRefino, icono, iconoDe, conRuta = false) {
+function filaValor(p, t, conRefino, icono, iconoDe, conRuta = false, conVaulted = false) {
   const m = p.mejor || {};
   const sufijo = p.porVestigio > 0 && p.mejorRefino !== "Intact"
     ? ` · ${plantilla(t.relicsPerTrace, { n: p.porVestigio.toFixed(2), u: icono === "ducado" ? " duc" : "p" })}` : "";
   return [
     { texto: `${p.relic} ×${p.owned}`, tono: "blanco" },
+    ...(conVaulted ? [celdaVaulted(p, t)] : []),
     ...(conRuta ? [celdaRuta(m, t)] : []),
     conImagen({ texto: corta(m.name), tono: "gris" }, m.name && iconoDe?.(m.name)),
     conRuta && m.ruta === "ducats"
@@ -194,17 +200,27 @@ function filaValor(p, t, conRefino, icono, iconoDe, conRuta = false) {
   ];
 }
 
-function filasPorEra(picks, fila) {
-  const filas = [];
+function gruposPorEra(picks, resumenEras = null) {
+  const grupos = [];
   let usadas = 0;
   for (const era of ORDEN_ERAS) {
     const suyas = picks.filter((p) => p.tier === era).slice(0, Math.min(POR_ERA, MAX_RELIQUIAS - usadas));
     if (!suyas.length) continue;
-    filas.push([{ texto: era.toUpperCase(), tono: "cian" }], ...suyas.map(fila));
+    grupos.push({ era, suyas, resumen: resumenEras?.[era] || null });
     usadas += suyas.length;
     if (usadas >= MAX_RELIQUIAS) break;
   }
-  return filas;
+  return grupos;
+}
+
+function cabeceraEra(era, resumen, reliquiasEnApp, t) {
+  const titulo = era.toUpperCase();
+  if (!reliquiasEnApp || !resumen || !(resumen.n > 0)) return [{ texto: titulo, tono: "cian" }];
+  const p = resumen.ev > 0 ? (resumen.ev < 1 ? resumen.ev.toFixed(1) : String(Math.round(resumen.ev))) : "";
+  const chip = p
+    ? plantilla(t.relicsEraChip, { n: resumen.n, p })
+    : plantilla(t.relicsEraCount, { n: resumen.n });
+  return [{ texto: chip ? `${titulo} · ${chip}` : titulo, tono: "cian" }];
 }
 
 export const OBJETIVOS_BOTONES = ["valor", "sets", "plat", "ducados"];
@@ -248,20 +264,25 @@ function filaPorQueAhora(pq, t) {
   return celdas;
 }
 
-export function panelReliquias(picks, era, t, { reliquiasEnApp = 1, refino = null, escuadra = null, objetivo = "sets", iconoDe = null, ahora = null } = {}) {
+export function panelReliquias(picks, era, t, { reliquiasEnApp = 1, refino = null, escuadra = null, objetivo = "sets", iconoDe = null, ahora = null, resumenEras = null } = {}) {
   const sets = objetivo === "sets";
   const lista = sets ? unicasPorSet(picks || []) : (picks || []);
   const cuenta = sets && picks?.length ? plantilla(t.relicsUseful, { n: picks.length }) : "";
   const bloques = [{ tipo: "titulo", texto: [t.relicsTitle, era, cuenta].filter(Boolean).join(" · "), tono: "cian" }];
   if (escuadra) bloques.push(...controlesReliquias(t, { refino, escuadra, era, objetivo }));
   if (ahora) {
+    const esDuc = ahora.modo ? ahora.modo === "ducados" : objetivo === "ducados";
+    const celdaValor = ahora.valor > 0 || !ahora.siguiente
+      ? (esDuc ? { texto: String(ahora.valor), tono: "ducado", icono: "ducado" } : { texto: String(ahora.valor), tono: "oro", icono: "plat" })
+      : (ahora.dato ? { texto: ahora.dato, tono: "gris" } : null);
     bloques.push({
       tipo: "lista",
       filas: [[
-        { texto: t.relicsOpenNow, tono: "cian" },
+        { texto: ahora.siguiente ? (t.relicsNextRelic || t.relicsOpenNow) : t.relicsOpenNow, tono: "cian" },
         { texto: `${ahora.id} ${t.relicsRefShort?.[ahora.refino] || ahora.refino}`, tono: "blanco" },
+        ...(ahora.vaulted ? [celdaVaulted(ahora, t)] : []),
         { texto: corta(ahora.nodo), tono: "gris" },
-        (ahora.modo ? ahora.modo === "ducados" : objetivo === "ducados") ? { texto: String(ahora.valor), tono: "ducado", icono: "ducado" } : { texto: String(ahora.valor), tono: "oro", icono: "plat" },
+        ...(celdaValor ? [celdaValor] : []),
       ]],
     });
     if (ahora.porQue) {
@@ -274,8 +295,13 @@ export function panelReliquias(picks, era, t, { reliquiasEnApp = 1, refino = nul
     bloques.push({ tipo: "lista", filas: [[{ texto, tono: "gris" }]] });
     return { ...POS_RELIQUIAS, bloques };
   }
-  const fila = sets ? (p) => filaSets(p, t, !refino, iconoDe) : (p) => filaValor(p, t, !refino, objetivo === "ducados" ? "ducado" : "plat", iconoDe, objetivo === "valor");
-  const filas = era ? lista.slice(0, MAX_RELIQUIAS).map(fila) : filasPorEra(lista, fila);
+  const grupos = era ? null : gruposPorEra(lista, resumenEras);
+  const visibles = era ? lista.slice(0, MAX_RELIQUIAS) : grupos.flatMap((g) => g.suyas);
+  const conVaulted = visibles.some((p) => p.vaulted);
+  const fila = sets
+    ? (p) => filaSets(p, t, !refino, iconoDe, conVaulted)
+    : (p) => filaValor(p, t, !refino, objetivo === "ducados" ? "ducado" : "plat", iconoDe, objetivo === "valor", conVaulted);
+  const filas = era ? visibles.map(fila) : grupos.flatMap(({ era: e, suyas, resumen }) => [cabeceraEra(e, resumen, reliquiasEnApp, t), ...suyas.map(fila)]);
   bloques.push({ tipo: "separador" }, { tipo: "lista", filas });
   return { ...POS_RELIQUIAS, bloques };
 }

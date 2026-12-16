@@ -127,10 +127,49 @@ function paraLoQueTeLlevas(deps, refino) {
   });
 }
 
+export function resumenPorEra({ relicCounts, relicsDatabase, squadSize = 1, getPrice } = {}, refino = "Rad") {
+  if (!relicCounts || !Object.keys(relicCounts).length) return null;
+  const refinement = REFINEMENT_KEYS[refino] || "radiant";
+  const acc = {};
+  for (const [relic, owned] of Object.entries(relicCounts)) {
+    if (!(owned > 0)) continue;
+    const era = tierOfRelic(relic);
+    if (!era) continue;
+    const drops = dropsDe(relicsDatabase, relic);
+    const ev = drops.length ? relicOpenEV(drops, { refinement, squadSize, valueOf: (d) => getPrice?.(d.name) || 0 }) : 0;
+    const g = (acc[era] ||= { n: 0, totalEv: 0, pricedN: 0 });
+    g.n += owned;
+    if (ev > 0) {
+      g.totalEv += ev * owned;
+      g.pricedN += owned;
+    }
+  }
+  return Object.fromEntries(Object.entries(acc).map(([era, g]) => [
+    era,
+    { n: g.n, ev: g.pricedN > 0 ? g.totalEv / g.pricedN : 0 },
+  ]));
+}
+
 export function eligeReliquias(deps, { objetivo = "sets", refino = null, era = null } = {}) {
   const lista = objetivo === "valor" ? paraLoQueTeLlevas(deps, refino)
     : objetivo === "plat" ? paraValor(deps, refino, (d) => deps.getPrice?.(d.name) || 0)
       : objetivo === "ducados" ? paraValor(deps, refino, (d) => deps.getDucats?.(d.name) || 0)
         : paraSets(deps, refino);
   return era ? lista.filter((p) => p.tier === era) : lista;
+}
+
+export function siguienteReliquia(picks, objetivo) {
+  const top = picks?.[0];
+  if (!top) return null;
+  const valor = Math.round((objetivo === "sets" ? top.value : top.ev) || 0);
+  return {
+    id: top.relic,
+    refino: top.refino,
+    vaulted: !!top.vaulted,
+    nodo: `×${top.owned}`,
+    valor,
+    dato: valor > 0 ? "" : (top.odds > 0 ? `${Math.round(top.odds * 100)}%` : ""),
+    modo: objetivo === "ducados" ? "ducados" : "plat",
+    siguiente: true,
+  };
 }

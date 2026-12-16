@@ -1,4 +1,32 @@
+import { veredictoVenta } from "./vender_ya.js";
+import { diasParaVender, DIAS_PARA_VENDER } from "./dias_para_vender.js";
+
 export const Y_RECOMPENSAS = 0.44;
+export const VEREDICTO_VENTA_RECOMPENSA = {
+  PRECIO_MIN_VENDER: 8,
+  DIAS_MAX_VENDER: 3,
+};
+
+export function veredictoRecompensa(it, tendencia, hoy = Date.now()) {
+  const volumen = tendencia?.v;
+  if (!Number.isFinite(volumen) || volumen <= 0) return null;
+  const dv = diasParaVender({ volumen, qty: 1 });
+  if (!dv) return null;
+  const precio = it?.price > 0 ? it.price : (tendencia.p || 0);
+  const v = veredictoVenta({ precio, tendencia, hoy });
+  if (v.motivo === "vault" || v.motivo === "resurgenciaActual") return { accion: "guardar", dias: dv.dias };
+  const vender = v.urgente || (precio >= VEREDICTO_VENTA_RECOMPENSA.PRECIO_MIN_VENDER && dv.dias <= VEREDICTO_VENTA_RECOMPENSA.DIAS_MAX_VENDER);
+  return { accion: vender ? "vender" : "guardar", dias: dv.dias };
+}
+
+export function textoVeredictoRecompensa(veredicto, t) {
+  if (!veredicto || !t) return "";
+  if (veredicto.accion === "vender") {
+    const d = veredicto.dias > DIAS_PARA_VENDER.TOPE ? `${DIAS_PARA_VENDER.TOPE}+` : String(veredicto.dias);
+    return plantilla(t.verdictSellNow, { d });
+  }
+  return t.verdictKeep || "";
+}
 
 function numero(plat) {
   return plat < 10 ? plat.toFixed(1) : String(Math.round(plat));
@@ -30,7 +58,7 @@ function filasDelSet(it, d, t, precioDelSet = 0) {
   ];
 }
 
-function filasDetalle(it, v, tienes, t, desglose = null, precioDelSet = 0) {
+function filasDetalle(it, v, tienes, t, desglose = null, precioDelSet = 0, veredicto = null) {
   const filas = [];
   if (v?.set) {
     const fiable = typeof tienes === "number";
@@ -44,12 +72,16 @@ function filasDetalle(it, v, tienes, t, desglose = null, precioDelSet = 0) {
       texto: plantilla(t[`lblRoute_${v.route}`], { v: valor }), tono: TONO_DESTINO[v.route], icono: v.route === "ducats" ? "ducado" : "plat",
     }]);
   }
+  const txtVeredicto = textoVeredictoRecompensa(veredicto, t);
+  if (txtVeredicto) {
+    filas.push([{ texto: t.lblMarket, tono: "gris" }, { texto: txtVeredicto, tono: veredicto.accion === "vender" ? "verde" : "gris" }]);
+  }
   if (desglose) filas.push(...filasDelSet(it, desglose, t, precioDelSet));
   else if (typeof tienes === "number") filas.push([{ texto: t.lblInApp, tono: "gris" }, { texto: String(tienes), tono: tienes > 0 ? "blanco" : "apagado" }]);
   return filas;
 }
 
-export function panelesDeRecompensas(items, { anchoReferencia, mejor = null, mejores = null, cerca = null, precioSet = 0, valores = null, inventario = null, t, iconoDe = null, sets = null }) {
+export function panelesDeRecompensas(items, { anchoReferencia, mejor = null, mejores = null, cerca = null, precioSet = 0, valores = null, inventario = null, t, iconoDe = null, sets = null, esVaulted = null, tendenciaDe = null }) {
   const n = items.length;
   const invFiable = inventarioFiable(inventario) ? inventario : null;
   return items.map((it, i) => {
@@ -73,12 +105,14 @@ export function panelesDeRecompensas(items, { anchoReferencia, mejor = null, mej
     if (duc) porque.push({ texto: t.tagBestDuc, tipo: "duc" });
     if (porque.length) bloques.push({ tipo: "chips", chips: porque });
 
-    if (it.crafted) bloques.push({ tipo: "estado", texto: t.lblCrafted || "Crafted", tono: "apagado" });
-    else if (!it.ownedRead) bloques.push({ tipo: "estado", texto: t.lblUnread, tono: "naranja" });
-    else bloques.push({ tipo: "estado", texto: `${it.owned} ${t.lblSeen}`, tono: "verde" });
+    const marcaVaulted = (it.vaulted || esVaulted?.(it.name)) ? ` · ${t.tagVaulted || "VAULTED"}` : "";
+    if (it.crafted) bloques.push({ tipo: "estado", texto: `${t.lblCrafted || "Crafted"}${marcaVaulted}`, tono: "apagado" });
+    else if (!it.ownedRead) bloques.push({ tipo: "estado", texto: `${t.lblUnread}${marcaVaulted}`, tono: "naranja" });
+    else bloques.push({ tipo: "estado", texto: `${it.owned} ${t.lblSeen}${marcaVaulted}`, tono: "verde" });
 
     const desglose = sets && invFiable ? desgloseSet(it.name, { ...sets, primeInventory: invFiable }) : null;
-    const detalle = filasDetalle(it, valores?.get(it.name), invFiable ? (invFiable[it.name] || 0) : null, t, desglose, desglose ? sets.precioSetDe?.(desglose.set) || 0 : 0);
+    const veredicto = tendenciaDe ? veredictoRecompensa(it, tendenciaDe(it.name)) : null;
+    const detalle = filasDetalle(it, valores?.get(it.name), invFiable ? (invFiable[it.name] || 0) : null, t, desglose, desglose ? sets.precioSetDe?.(desglose.set) || 0 : 0, veredicto);
     if (detalle.length) bloques.push({ tipo: "lista", filas: detalle });
 
     const sinValor = !(it.price > 0) && !(it.ducats > 0);

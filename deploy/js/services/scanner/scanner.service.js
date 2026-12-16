@@ -1018,7 +1018,7 @@ export const ScannerService = {
         if (foundItems.length) RelicScreenService.marcaRecompensaPrime();
 
         const dbgPanel = document.getElementById("live-debug-snapshot");
-        if (dbgPanel?.style.display === "block" && ocrCanvas) {
+        if (dbgPanel && !dbgPanel.classList.contains("hidden") && dbgPanel.style.display === "block" && ocrCanvas) {
             const debugImg = document.getElementById("live-debug-snapshot-img");
             if (debugImg) debugImg.src = ocrCanvas.toDataURL("image/jpeg", 0.85);
         }

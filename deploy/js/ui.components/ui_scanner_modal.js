@@ -1,16 +1,17 @@
 import { state, saveAppState } from "../state.js";
 import { pickBestForSets } from "../utils/inventory/reward_set_pick.js";
 import { mejoresPorMoneda, pickBestReward, rankRewards } from "../utils/inventory/reward_value.js";
-import { getSetName, getRequiredCount } from "../utils/ui_utils.js";
+import { getSetName, getRequiredCount, getItemIcon, isPartVaulted } from "../utils/ui_utils.js";
 import { TEXTS } from "../config.js";
 import { getPriceValue } from "../services/market/prices.service.js";
+import { tendenciaDeSlug as getTendenciaCached } from "../services/inventory/inventory.service.js";
 import { getSlug } from "../utils/slugs.utils.js";
 import { showToast, escapeHTML } from "./ui_components.js";
 import { renderItemsInPiP } from "../utils/pip_overlay.js";
-import { panelesDeRecompensas } from "../utils/inventory/reward_labels.js";
+import { panelesDeRecompensas, veredictoRecompensa, textoVeredictoRecompensa } from "../utils/inventory/reward_labels.js";
 import { ClipboardService } from "../services/clipboard.service.js";
 import { SquadService } from "../services/scanner/squad.service.js";
-import { getItemIcon } from "../utils/ui_utils.js";
+import { conDepuracion } from "../services/desktop.service.js";
 import { chatLine } from "../utils/chat_link.js";
 
 ClipboardService.onPendingCopied = () => {
@@ -102,19 +103,28 @@ export const ScannerModal = {
 
         const cierra = pickBestForSets(itemsWithDetails, { setsDatabase: state.setsDatabase, primeInventory: state.primeInventory, getSetName, getRequiredCount });
         const valores = new Map(rankRewards(itemsWithDetails, this.valuationDeps()).map((r) => [r.name, r.value]));
+        const tReward = TEXTS[state.currentLang].rewardScanner;
+        const tendenciaDe = (name) => getTendenciaCached(getSlug(name));
         this.onPaneles?.(panelesDeRecompensas(itemsWithDetails, {
             anchoReferencia: width * scale, mejor: this.bestValue, mejores: mejoresPorMoneda(itemsWithDetails), cerca: cierra,
             precioSet: cierra ? Math.round(this.setPrices?.get(`${cierra.set} Set`) || 0) : 0,
-            valores, inventario: state.primeInventory, t: TEXTS[state.currentLang].rewardScanner, iconoDe: getItemIcon,
+            valores, inventario: state.primeInventory, t: tReward, iconoDe: getItemIcon,
             sets: { setsDatabase: state.setsDatabase, getSetName, getRequiredCount, precioSetDe: (set) => this.setPrices?.get(`${set} Set`) || 0 },
+            esVaulted: (name) => isPartVaulted(name),
+            tendenciaDe,
         }));
-        renderItemsInPiP(itemsWithDetails.map((item) => ({
-            ...item,
-            isBestValue: this.bestValue?.name === item.name,
-            gainPl: this.bestValue?.name === item.name ? this.bestValue.value.plat : 0,
-            isCompletingSet: !!cierra && cierra.name === item.name && cierra.left === 0,
-            setPrice: cierra && cierra.name === item.name ? Math.round(this.setPrices?.get(`${cierra.set} Set`) || 0) : 0,
-        })));
+        renderItemsInPiP(itemsWithDetails.map((item) => {
+            const veredicto = veredictoRecompensa(item, tendenciaDe(item.name));
+            return {
+                ...item,
+                isBestValue: this.bestValue?.name === item.name,
+                gainPl: this.bestValue?.name === item.name ? this.bestValue.value.plat : 0,
+                isCompletingSet: !!cierra && cierra.name === item.name && cierra.left === 0,
+                setPrice: cierra && cierra.name === item.name ? Math.round(this.setPrices?.get(`${cierra.set} Set`) || 0) : 0,
+                verdictText: textoVeredictoRecompensa(veredicto, tReward),
+                verdictSell: veredicto?.accion === "vender",
+            };
+        }));
     },
 
     handleAutoActions(items) {
@@ -335,6 +345,9 @@ export const ScannerModal = {
 
         const t = TEXTS[state.currentLang].rewardScanner;
         const appOwned = state.primeInventory?.[item.name] || 0;
+        const vaulted = isPartVaulted(item.name);
+        const veredicto = veredictoRecompensa(item, getTendenciaCached(getSlug(item.name)));
+        const veredictoTxt = textoVeredictoRecompensa(veredicto, t);
 
         const sinLectura = !item.crafted && !item.ownedRead;
         const statusColor = item.crafted ? "#888" : (sinLectura ? "#e0932f" : "#00ff78");
@@ -370,13 +383,14 @@ export const ScannerModal = {
                          style="border-color:${statusColor}; color:${statusColor}; font-weight:bold; border:1px solid; padding:2px 6px; border-radius:4px;">
                         ${statusText}
                     </div>
-                    <div class="app-owned-info" data-tooltip="${escapeHTML(t.lblInvTitle || "")}">${t.lblInv.toUpperCase()}: ${appOwned}</div>
+                    <div class="app-owned-info" data-tooltip="${escapeHTML(t.lblInvTitle || "")}">${t.lblInv.toUpperCase()}: ${appOwned}${vaulted ? ` · <span class="relic-status-tag vaulted">${escapeHTML(t.tagVaulted || "VAULTED")}</span>` : ""}</div>
                 </div>
                 <div class="modal-badge-name">${escapeHTML(item.name.toUpperCase())}</div>
                 <div class="modal-badge-row">
-                    <div class="modal-badge-price"><img src="assets/relic_contents/platinum.webp" class="currency-icon">${item.price || (item.ducats ? "?" : "—")}</div>
-                    <div class="modal-badge-ducats"><img src="assets/Ducats.webp" class="currency-icon">${item.ducats || (item.price ? 0 : "—")}</div>
+                    <div class="modal-badge-price"><img src="assets/relic_contents/platinum.webp" class="currency-icon" alt="">${item.price || (item.ducats ? "?" : "—")}</div>
+                    <div class="modal-badge-ducats"><img src="assets/Ducats.webp" class="currency-icon" alt="">${item.ducats || (item.price ? 0 : "—")}</div>
                 </div>
+                ${veredictoTxt ? `<div class="modal-badge-verdict ${veredicto.accion === "vender" ? "is-sell" : "is-keep"}">${escapeHTML(veredictoTxt)}</div>` : ""}
             </div>
             <div class="badge-add-inventory-hint">${t.addBtn}</div>
         </div>
@@ -423,6 +437,11 @@ globalThis.closeScanModal = () => {
 globalThis.toggleRewardsAutoSync = (val) => {
     state.autoSyncRewards = val;
     saveAppState();
+};
+
+globalThis.toggleRewardsDebug = () => {
+    if (!conDepuracion()) return;
+    document.getElementById("rewards-dbg-text")?.classList.toggle("hidden");
 };
 
 globalThis.toggleAutoCopyScanResults = (val) => {
@@ -565,8 +584,8 @@ function renderScanHistory() {
             const statsSpan = document.createElement("span");
             statsSpan.className = "scan-card-item-stats";
             statsSpan.innerHTML = `
-                <span><img src="assets/relic_contents/platinum.webp" class="scan-card-plat-icon"> ${item.price || 0}p</span>
-                <span style="color: var(--wf-gold-text);"><img src="assets/Ducats.webp" class="scan-card-ducat-icon"> ${item.ducats || 0}</span>
+                <span><img src="assets/relic_contents/platinum.webp" class="scan-card-plat-icon" alt=""> ${item.price || 0}p</span>
+                <span style="color: var(--wf-gold-text);"><img src="assets/Ducats.webp" class="scan-card-ducat-icon" alt=""> ${item.ducats || 0}</span>
             `;
             
             nameCol.appendChild(nameSpan);
