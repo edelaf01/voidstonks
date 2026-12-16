@@ -13,5 +13,14 @@
    "Fixed being unable to trade Caustic Scope (now Caustic Fortuity).",
    "Fixed the \"A Byte-Sized Adventure\" Somachord not appearing in player inventories after being purchased at Amir's Fables & Frontiers Store."
   ]
+ },
+ {
+  "version": "45.0.3",
+  "url": "https://www.warframe.com/en/patch-notes/pc/45-0-3",
+  "reliquias_candidatas": [],
+  "nombres_candidatos": [],
+  "snippets": [
+   "Fixed duplicate Rank Up Reward offerings appearing across ranks in the Cleaving Glaive Syndicate, as they were preventing players who claimed them to increase their Syndicate Rank."
+  ]
  }
 ]
