@@ -1302,7 +1302,13 @@
   padding-top: 8px;
   max-height: 125px;
   overflow-y: auto;
+  overflow-x: auto;
   border-top: 1px dashed rgba(155, 89, 182, 0.25);
+}
+
+#riven-history-table-container th,
+#riven-history-table-container td:first-child {
+  white-space: nowrap;
 }
 
 #riven-variants-carousel-section {

@@ -1958,6 +1958,14 @@ export function selectRivenWeapon(name) {
   }
 }
 
+const statNameToSlug = (val, weaponType) => {
+  if (!val) return null;
+  const internalName = normalizeStatName(val, weaponType);
+  const statDef = RIVEN_STATS.find((s) => normalizeStatName(s.name_en, weaponType) === internalName);
+  if (statDef?.spliced) return null;
+  return statDef?.slug || null;
+};
+
 export function openRivenMarket() {
   const inputVal = document.getElementById("rivenWeaponInput")?.value.trim();
   if (!inputVal) return showToast(TEXTS[state.currentLang]?.errNoWeapon || "Pick a weapon first.");
@@ -1965,19 +1973,11 @@ export function openRivenMarket() {
 
   let url = `https://warframe.market/auctions/search?type=riven&weapon_url_name=${getRivenSlug(inputVal)}&polarity=any&sort_by=price_asc`;
 
-  const getStatSlug = (id) => {
-    const val = document.getElementById(id)?.value;
-    if (!val) return null;
-    const internalName = normalizeStatName(val);
-    const statDef = RIVEN_STATS.find((s) => normalizeStatName(s.name_en) === internalName);
-    if (statDef?.spliced) return null;
-    return statDef?.slug || val;
-  };
-
-  const positives = ["rivenStat1", "rivenStat2", "rivenStat3"]
-    .map(getStatSlug)
+  const weaponType = state.weaponMap[inputVal]?.t;
+  const positives = ["g-stat1", "g-stat2", "g-stat3"]
+    .map((id) => statNameToSlug(document.getElementById(id)?.value, weaponType))
     .filter(Boolean);
-  const negative = getStatSlug("rivenStatNeg");
+  const negative = statNameToSlug(document.getElementById("g-statNeg")?.value, weaponType);
 
   if (positives.length > 0) url += `&positive_stats=${positives.join(",")}`;
   if (negative) url += `&negative_stats=${negative}`;
@@ -2358,7 +2358,8 @@ export function calculateModalGrade() {
           searchBtn.style.opacity = "0.6";
           searchBtn.style.cursor = "not-allowed";
           const originalHtml = searchBtn.innerHTML;
-          searchBtn.innerHTML = `<img src="assets/dmg/DmgVoidSmall64.webp" style="width:14px; height:14px; object-fit:contain; animation: spin 1s linear infinite;"> ${state.currentLang === "es" ? "Buscando..." : "Searching..."}`;
+          const ts = (TEXTS[state.currentLang] || TEXTS.en).rivenSimilar || TEXTS.en.rivenSimilar;
+          searchBtn.innerHTML = `<img src="assets/dmg/DmgVoidSmall64.webp" style="width:14px; height:14px; object-fit:contain; animation: spin 1s linear infinite;"> ${ts.searching}`;
 
           const positiveNames = stats.filter(s => s.value > 0).map(s => normalizeStatName(s.name, weaponData?.t));
           const negativeName = stats.find(s => s.value < 0) ? normalizeStatName(stats.find(s => s.value < 0).name, weaponData?.t) : null;
@@ -2372,24 +2373,25 @@ export function calculateModalGrade() {
               simContainer.style.maxHeight = "360px";
               simContainer.style.overflowY = "auto";
               if (error) {
-                const _msg = state.currentLang === "es"
-                  ? "Anuncios en vivo no disponibles ahora (warframe.market bloqueó la petición)"
-                  : "Live listings unavailable right now (warframe.market blocked the request)";
+                const _msg = ts.blocked;
                 simContainer.innerHTML = `<div style="font-size:12px; color:#f59e0b; text-align:center; padding:8px 0;">${_msg}</div>`;
                 return;
               }
               if (similar.length === 0) {
-                simContainer.innerHTML = `<div style="font-size:12px; color:#888; text-align:center; padding:8px 0;">${state.currentLang === "es" ? "No se encontraron rivens similares activos." : "No similar active listings found."}</div>`;
+                simContainer.innerHTML = `<div style="font-size:12px; color:#888; text-align:center; padding:8px 0;">${ts.none}</div>`;
                 return;
               }
 
-              const _wfmUrl = `https://warframe.market/auctions/search?type=riven&weapon_url_name=${getRivenSlug(weaponName)}&sort_by=price_asc`;
+              let _wfmUrl = `https://warframe.market/auctions/search?type=riven&weapon_url_name=${getRivenSlug(weaponName)}&sort_by=price_asc`;
+              const _posSlugs = positiveNames.map((n) => statNameToSlug(n, weaponData?.t)).filter(Boolean);
+              const _negSlug = statNameToSlug(negativeName, weaponData?.t);
+              if (_posSlugs.length > 0) _wfmUrl += `&positive_stats=${_posSlugs.join(",")}`;
+              if (_negSlug) _wfmUrl += `&negative_stats=${_negSlug}`;
               let simHtml = `<div style="display:flex; justify-content:space-between; align-items:center; margin:0 0 8px 0;">
-                  <h5 style="margin:0; color:#aaa; text-transform:uppercase; font-size:10px; letter-spacing:1px;">${state.currentLang === "es" ? "Rivens Similares Activos" : "Similar Live Listings"}</h5>
+                  <h5 style="margin:0; color:#aaa; text-transform:uppercase; font-size:10px; letter-spacing:1px;">${ts.title}</h5>
                   <a href="${_wfmUrl}" target="_blank" rel="noopener" style="font-size:10px; color:#00e5ff; text-decoration:none; border:1px solid rgba(0,229,255,0.35); border-radius:4px; padding:2px 7px; white-space:nowrap;">warframe.market ↗</a>
                 </div>`;
 
-              const _isEs = state.currentLang === "es";
               const _ingame = similar.filter(a => a.owner?.status === "ingame");
               const _src = _ingame.length >= 2 ? _ingame : similar;
               const _onlyIngame = _src === _ingame;
@@ -2397,12 +2399,12 @@ export function calculateModalGrade() {
               if (_simPrices.length) {
                 const _min = _simPrices[0];
                 const _med = _simPrices[Math.floor((_simPrices.length - 1) / 2)];
-                const _tag = _onlyIngame ? (_isEs ? "ingame" : "ingame") : (_isEs ? "todos" : "all");
+                const _tag = _onlyIngame ? ts.tagIngame : ts.tagAll;
                 const _plat = '<span class="plat-icon-inline" aria-hidden="true"></span>';
                 simHtml += `<div style="font-size:11px; color:#00e5ff; background:rgba(0,229,255,0.07); border:1px solid rgba(0,229,255,0.28); border-radius:6px; padding:7px 9px; margin-bottom:8px; line-height:1.4; font-variant-numeric:tabular-nums;">
-                  <b style="text-transform:uppercase; letter-spacing:0.5px;">${_isEs ? "Precio de mercado real" : "Real market price"}</b> <span style="opacity:.6; font-size:0.9em;">(${_tag})</span><br>
-                  <span style="color:#fff; font-weight:800; font-size:1.05em;">~${_med}${_plat}</span> ${_isEs ? "mediana" : "median"} · ${_isEs ? "desde" : "from"} <b>${_min}${_plat}</b>
-                  <span style="opacity:.65;">(${_simPrices.length} ${_isEs ? "anuncios" : "listings"})</span>
+                  <b style="text-transform:uppercase; letter-spacing:0.5px;">${ts.realPrice}</b> <span style="opacity:.6; font-size:0.9em;">(${_tag})</span><br>
+                  <span style="color:#fff; font-weight:800; font-size:1.05em;">~${_med}${_plat}</span> ${ts.median} · ${ts.from} <b>${_min}${_plat}</b>
+                  <span style="opacity:.65;">(${_simPrices.length} ${ts.listings})</span>
                 </div>`;
               }
 
@@ -2497,16 +2499,16 @@ export function calculateModalGrade() {
                 const _sellerNameSafe = escapeHTML(sellerName);
                 const _rivenNameSafe = escapeHTML(rivenName);
                 _whisperTexts.push(whisperText);
-                const _copiedMsg = state.currentLang === "es" ? "¡Mensaje de compra copiado!" : "Whisper copied to clipboard!";
+                const _copiedMsg = ts.copied;
 
                 simHtml += `<div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 6px;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <a href="${_auctionUrl}" target="_blank" rel="noopener" title="${_isEs ? "Ver este trade en warframe.market" : "View this trade on warframe.market"}" style="color: #dcb3ff; font-weight: bold; font-size: 11px; text-decoration: none;">[${_rivenNameSafe.toUpperCase()}] <span style="opacity:.7;">↗</span></a>
+                            <a href="${_auctionUrl}" target="_blank" rel="noopener" title="${ts.viewTrade}" style="color: #dcb3ff; font-weight: bold; font-size: 11px; text-decoration: none;">[${_rivenNameSafe.toUpperCase()}] <span style="opacity:.7;">↗</span></a>
                             <span style="color: var(--wf-gold-text); font-weight: bold; font-size: 12px;">${price} <img src="assets/relic_contents/platinum.webp" style="width:11px; vertical-align:middle;"></span>
                         </div>
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 10px;">
                             <span style="color: #aaa; flex: 1; min-width: 0; white-space: normal; word-break: break-word; line-height: 1.35;">${posHtml} <span style="color:#ff6666">${negHtml}</span></span>
-                            <a href="${_profileUrl}" target="_blank" rel="noopener" title="${_isEs ? "Perfil del vendedor (sus trades)" : "Seller profile (their trades)"}" style="display: flex; align-items: center; gap: 4px; font-size: 9px; color: #888; flex-shrink: 0; white-space: nowrap; text-decoration: none;">
+                            <a href="${_profileUrl}" target="_blank" rel="noopener" title="${ts.sellerProfile}" style="display: flex; align-items: center; gap: 4px; font-size: 9px; color: #888; flex-shrink: 0; white-space: nowrap; text-decoration: none;">
                                 <span style="width: 5px; height: 5px; border-radius: 50%; background: ${dotColor}; display: inline-block;"></span>
                                 ${_sellerNameSafe} <span style="opacity:.6;">↗</span>
                             </a>
@@ -2514,7 +2516,7 @@ export function calculateModalGrade() {
                         <button class="sim-whisper-btn" data-idx="${_simIdx}" data-toast="${escapeHTML(_copiedMsg)}"
                                 style="margin-top: 4px; width: 100%; font-size: 9px; padding: 4px 6px; border-radius: 4px; background: rgba(0, 255, 120, 0.1); border: 1px solid rgba(0, 255, 120, 0.2); color: #00ff78; cursor: pointer; transition: all 0.2s;"
                                 onmouseover="this.style.background='rgba(0, 255, 120, 0.2)'" onmouseout="this.style.background='rgba(0, 255, 120, 0.1)'">
-                            ${state.currentLang === "es" ? "Copiar Mensaje de Compra" : "Copy Purchase Whisper"}
+                            ${ts.copyWhisper}
                         </button>
                     </div>`;
               });
@@ -2523,8 +2525,9 @@ export function calculateModalGrade() {
               simContainer.querySelectorAll(".sim-whisper-btn").forEach(btn => {
                 btn.addEventListener("click", () => {
                   const w = _whisperTexts[Number(btn.dataset.idx)] || "";
-                  navigator.clipboard.writeText(w);
-                  showToast(btn.dataset.toast || "");
+                  navigator.clipboard.writeText(w)
+                    .then(() => showToast(btn.dataset.toast || ""))
+                    .catch(() => showToast((TEXTS[state.currentLang] || TEXTS.en).copyFailed, "error"));
                 });
               });
             })
@@ -2533,7 +2536,7 @@ export function calculateModalGrade() {
               const simContainer = document.getElementById("similar-rivens-container");
               if (simContainer) {
                 simContainer.style.display = "block";
-                simContainer.innerHTML = `<div style="font-size:12px; color:#ff6666; text-align:center; padding:8px 0;">${state.currentLang === "es" ? "Error al buscar. Inténtalo de nuevo." : "Search failed. Try again."}</div>`;
+                simContainer.innerHTML = `<div style="font-size:12px; color:#ff6666; text-align:center; padding:8px 0;">${ts.failed}</div>`;
               }
             })
             .finally(() => {
@@ -2587,7 +2590,7 @@ export function createGradingRowDOM(id) {
           oninput="syncRivenInputs('g-val${num}', 'g-slider${num}'); calculateModalGrade();" />
         <span>%</span>
       </div>
-      ${isNeg || num === "3" ? `<button class="mini-action-btn gr-del" onclick="removeGradingRow('${id}')">✕</button>` : ""}
+      ${isNeg || num === "3" ? `<button type="button" class="mini-action-btn gr-del" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).deleteItem)}" onclick="removeGradingRow('${id}')">✕</button>` : ""}
     `;
   return div;
 }

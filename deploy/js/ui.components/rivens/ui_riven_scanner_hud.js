@@ -73,6 +73,12 @@ export const RivenScannerHUD = {
         const body = this.container.querySelector(".riven-hud-body");
         if (body) {
             body.style.display = body.style.display === "none" ? "block" : "none";
+            const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
+            const label = body.style.display === "none" ? t.expand : t.collapse;
+            this.container.querySelectorAll("[data-hud-collapse]").forEach((btn) => {
+                btn.setAttribute("aria-label", label);
+                btn.title = label;
+            });
         }
     },
 
@@ -394,16 +400,16 @@ export const RivenScannerHUD = {
             if (_g) {
                 Object.assign(espejo, { grado: _g.grade, score: _g.score });
                 const _gc = _g.grade === "S" ? "#ffd700" : _g.grade === "A" ? "#ff8c00" : _g.grade === "B" ? "#00e5ff" : _g.grade === "C" ? "#a879ec" : "#ff4d4d";
-                gradeHero = `<span class="hud-cab-grado" style="--gc:${_gc};" title="${isEs ? "Grado (arma)" : "Grade (weapon)"}"><b>${_g.grade}</b>${_g.score}/100</span>`;
+                gradeHero = `<span class="hud-cab-grado" style="--gc:${_gc};" title="${t.gradeWeaponTitle}"><b>${_g.grade}</b>${_g.score}/100</span>`;
             }
 
             const histLoading = state.currentWeaponHistory?.weaponName === riven.weaponName && state.currentWeaponHistory.loading;
             const histHint = histLoading
-                ? `<span title="${isEs ? "Actualizando con historial de precios…" : "Updating with price history…"}" style="cursor:help;"> ⏳</span>`
+                ? `<span title="${t.histUpdating}" style="cursor:help;"> ⏳</span>`
                 : "";
             heroHtml = `
-                <div class="hud-cab" title="${isEs ? "Valor estimado y banda de precio" : "Estimated value and price band"}">
-                    <span class="lbl">${isEs ? "VALOR" : "VALUE"}${histHint}</span>
+                <div class="hud-cab" title="${t.valueTitle}">
+                    <span class="lbl">${t.value}${histHint}</span>
                     <strong class="val">${_vp.valor}${PLAT}</strong>
                     <span class="rango">${_vp.min}–${_vp.max}${PLAT}</span>
                     ${gradeHero}
@@ -412,11 +418,11 @@ export const RivenScannerHUD = {
 
             metricsHtml = `
                 <div class="hud-metrics-row">
-                    <div class="hud-chip" title="${isEs ? "Lo que vale si el roll es malo (para fusionar o revender barato)." : "What it's worth if the roll is bad (fusion fodder / cheap resale)."}"><span>${isEs ? "BASURA" : "TRASH"}</span><strong>~${tiers.trash}${PLAT}</strong></div>
-                    <div class="hud-chip" title="${isEs ? "Precio normal de un riven decente ya rerolleado en esta arma." : "Typical price for a decent rerolled riven on this weapon."}"><span>${isEs ? "BUENO" : "GOOD"}</span><strong>~${tiers.goodReroll}${PLAT}</strong></div>
-                    <div class="hud-chip" title="${isEs ? "Techo realista de esta arma con el roll perfecto (ventas reales, no asks troll)." : "Realistic ceiling for this weapon with the perfect roll (real sales, not troll asks)."}"><span>GODROLL</span><strong>~${tiers.godroll}${PLAT}</strong></div>
+                    <div class="hud-chip" title="${t.trashTitle}"><span>${t.trash}</span><strong>~${tiers.trash}${PLAT}</strong></div>
+                    <div class="hud-chip" title="${t.goodTitle}"><span>${t.good}</span><strong>~${tiers.goodReroll}${PLAT}</strong></div>
+                    <div class="hud-chip" title="${t.godrollTitle}"><span>GODROLL</span><strong>~${tiers.godroll}${PLAT}</strong></div>
                     ${mlChip}
-                    <div class="hud-chip score" title="${isEs ? "Nota global de ESTE roll de 0 a 100: combina qué stats tiene y cómo de altos salieron." : "Overall score of THIS roll from 0 to 100: combines which stats it has and how high they rolled."}"><span>${isEs ? "NOTA" : "ROLL"}</span><strong>${prediction.adjustedScore}/100</strong></div>
+                    <div class="hud-chip score" title="${t.rollScoreTitle}"><span>${t.rollScore}</span><strong>${prediction.adjustedScore}/100</strong></div>
                 </div>
             `;
         }
@@ -442,7 +448,7 @@ export const RivenScannerHUD = {
                 color: #ffd700;
                 background: rgba(255, 215, 0, 0.05);
             ">
-                ${isEs ? "ABRIR EN TASACIÓN" : "OPEN IN APPRAISAL"}
+                ${t.openAppraisal}
             </button>
         `;
 
@@ -460,10 +466,10 @@ export const RivenScannerHUD = {
             <div class="riven-hud-card">
                 <div class="riven-hud-header" ondblclick="globalThis.RivenScannerHUD.toggleCollapse()">
                     <span class="dot"></span>
-                    <span class="title">${isEs ? "RIVEN DETECTADO" : "RIVEN DETECTED"}</span>
+                    <span class="title">${t.detected}</span>
                     <div style="margin-left: auto; display: flex; gap: 4px;">
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
+                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); border: none; border-radius: 4px; color: white; cursor: pointer;" data-hud-collapse aria-label="${escapeHTML(t.collapse)}" title="${escapeHTML(t.collapse)}" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
+                        <button type="button" class="close-btn" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
                     </div>
                 </div>
                 <div class="riven-hud-body">
@@ -495,7 +501,7 @@ export const RivenScannerHUD = {
         avisa("riven", { tipo: "tirada", datos: {
             ...espejo, stats: filas.map(F.statOverlay),
             combinar,
-            rotulos: { valor: isEs ? "VALOR" : "VALUE", grado: isEs ? "GRADO" : "GRADE", tirada: TEXTS[state.currentLang].scannerHUD.rivenColRoll },
+            rotulos: { valor: t.value, grado: t.grade, tirada: TEXTS[state.currentLang].scannerHUD.rivenColRoll },
         } });
     },
 
@@ -562,8 +568,8 @@ export const RivenScannerHUD = {
                     <span class="dot comp"></span>
                     <span class="title">${t.compareTitle}</span>
                     <div style="margin-left: auto; display: flex; gap: 4px;">
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(0, 229, 255, 0.1); border: none; border-radius: 4px; color: #00e5ff; cursor: pointer;" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
+                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(0, 229, 255, 0.1); border: none; border-radius: 4px; color: #00e5ff; cursor: pointer;" data-hud-collapse aria-label="${escapeHTML(t.collapse)}" title="${escapeHTML(t.collapse)}" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
+                        <button type="button" class="close-btn" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
                     </div>
                 </div>
                 <div class="riven-hud-body">
