@@ -1,25 +1,78 @@
 {
- "generado": "2026-12-14",
- "serie_hasta": "2026-12-14",
+ "generado": "2026-12-16",
+ "serie_hasta": "2026-12-15",
  "globales": [
   {
    "tipo": "global_weekly",
-   "fecha": "2026-12-14",
-   "suben": 164,
-   "bajan": 168
+   "fecha": "2026-12-15",
+   "suben": 198,
+   "bajan": 185,
+   "desde": "2026-12-14"
   },
   {
    "tipo": "global_prima",
-   "valor": 2.1,
-   "armas": 61
+   "valor": 2.3,
+   "armas": 58
   },
   {
    "tipo": "global_cara",
-   "arma": "scoliac",
-   "valor": 505
+   "arma": "dabormu",
+   "valor": 392
   }
  ],
  "eventos": [
+  {
+   "weekly": "2026-12-15",
+   "dias_tras_weekly": 0,
+   "arma": "lacerten",
+   "fecha": "2026-12-15",
+   "desde": "2026-12-01",
+   "tipo": "volatil",
+   "pct": 44,
+   "de": 70,
+   "a": 101,
+   "pop_de": 4.9,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-15",
+   "dias_tras_weekly": 0,
+   "arma": "coda motovore",
+   "fecha": "2026-12-15",
+   "desde": "2026-12-01",
+   "tipo": "subida_venta",
+   "pct": 29,
+   "de": 68,
+   "a": 88,
+   "pop_de": 10.6,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-15",
+   "dias_tras_weekly": 0,
+   "arma": "akaten",
+   "fecha": "2026-12-15",
+   "desde": "2026-12-01",
+   "tipo": "bajada_venta",
+   "pct": -36,
+   "de": 170,
+   "a": 109,
+   "pop_de": 7.5,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-15",
+   "dias_tras_weekly": 0,
+   "arma": "haalvu",
+   "fecha": "2026-12-15",
+   "desde": "2026-12-01",
+   "tipo": "bajada_venta",
+   "pct": -35,
+   "de": 160,
+   "a": 104,
+   "pop_de": 14.8,
+   "fuente": "de"
+  },
   {
    "weekly": "2026-12-14",
    "dias_tras_weekly": 0,
@@ -31,58 +84,6 @@
    "de": 0.57,
    "a": 2.1,
    "pop_de": 9.4,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-14",
-   "dias_tras_weekly": 0,
-   "arma": "coda motovore",
-   "fecha": "2026-12-14",
-   "desde": "2026-12-01",
-   "tipo": "subida_venta",
-   "pct": 30,
-   "de": 68,
-   "a": 88,
-   "pop_de": 10.2,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-14",
-   "dias_tras_weekly": 0,
-   "arma": "akaten",
-   "fecha": "2026-12-14",
-   "desde": "2026-12-01",
-   "tipo": "bajada_venta",
-   "pct": -39,
-   "de": 170,
-   "a": 104,
-   "pop_de": 6.9,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-14",
-   "dias_tras_weekly": 0,
-   "arma": "lacerten",
-   "fecha": "2026-12-14",
-   "desde": "2026-12-01",
-   "tipo": "volatil",
-   "pct": 37,
-   "de": 70,
-   "a": 96,
-   "pop_de": 4.9,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-14",
-   "dias_tras_weekly": 0,
-   "arma": "haalvu",
-   "fecha": "2026-12-14",
-   "desde": "2026-12-01",
-   "tipo": "bajada_venta",
-   "pct": -33,
-   "de": 160,
-   "a": 106,
-   "pop_de": 14.8,
    "fuente": "de"
   },
   {
@@ -105,10 +106,23 @@
    "fecha": "2026-12-08",
    "desde": "2026-11-24",
    "tipo": "bajada_venta",
-   "pct": -26,
-   "de": 78,
+   "pct": -27,
+   "de": 79,
    "a": 58,
    "pop_de": 8.5,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-08",
+   "dias_tras_weekly": 0,
+   "arma": "balla",
+   "fecha": "2026-12-08",
+   "desde": "2026-11-24",
+   "tipo": "bajada_venta",
+   "pct": -27,
+   "de": 75,
+   "a": 54,
+   "pop_de": 6.1,
    "fuente": "de"
   }
  ]
