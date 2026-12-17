@@ -22,5 +22,14 @@
   "snippets": [
    "Fixed duplicate Rank Up Reward offerings appearing across ranks in the Cleaving Glaive Syndicate, as they were preventing players who claimed them to increase their Syndicate Rank."
   ]
+ },
+ {
+  "version": "45.0.4",
+  "url": "https://www.warframe.com/en/patch-notes/pc/45-0-4",
+  "reliquias_candidatas": [],
+  "nombres_candidatos": [],
+  "snippets": [
+   "Fixed Vendor items being able to appear in the Quick Buy section of the Market."
+  ]
  }
 ]
