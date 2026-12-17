@@ -31,5 +31,15 @@
   "snippets": [
    "Fixed Vendor items being able to appear in the Quick Buy section of the Market."
   ]
+ },
+ {
+  "version": "45.0.5",
+  "url": "https://www.warframe.com/en/patch-notes/pc/45-0-5",
+  "reliquias_candidatas": [],
+  "nombres_candidatos": [],
+  "snippets": [
+   "Reduced the cost of the Rain & Shine Right Gauntlet Blueprint at Vyathan from 15,000 Standing to 5,000 Standing.",
+   "Players who purchased this blueprint at the higher cost will have the Standing refunded in the form of Fornax Alliance Cards via a script after this hotfix."
+  ]
  }
 ]
