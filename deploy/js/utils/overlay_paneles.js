@@ -217,9 +217,11 @@ function cabeceraEra(era, resumen, reliquiasEnApp, t) {
   const titulo = era.toUpperCase();
   if (!reliquiasEnApp || !resumen || !(resumen.n > 0)) return [{ texto: titulo, tono: "cian" }];
   const p = resumen.ev > 0 ? (resumen.ev < 1 ? resumen.ev.toFixed(1) : String(Math.round(resumen.ev))) : "";
-  const chip = p
-    ? plantilla(t.relicsEraChip, { n: resumen.n, p })
-    : plantilla(t.relicsEraCount, { n: resumen.n });
+  const uno = resumen.n === 1;
+  const clave = p
+    ? (uno && t.relicsEraChipOne) || t.relicsEraChip
+    : (uno && t.relicsEraCountOne) || t.relicsEraCount;
+  const chip = plantilla(clave, { n: resumen.n, p });
   return [{ texto: chip ? `${titulo} · ${chip}` : titulo, tono: "cian" }];
 }
 
