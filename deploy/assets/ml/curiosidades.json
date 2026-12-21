@@ -1,5 +1,24 @@
 {
  "generado": "2026-12-21",
+ "serie_hasta": "2026-12-21",
+ "globales": [
+  {
+   "tipo": "global_weekly",
+   "fecha": "2026-12-21",
+   "suben": 150,
+   "bajan": 135
+  },
+  {
+   "tipo": "global_prima",
+   "valor": 2.5,
+   "armas": 60
+  },
+  {
+   "tipo": "global_cara",
+   "arma": "magistar",
+   "valor": 330
+  }
+ ],
  "eventos": [
   {
    "weekly": "2026-12-21",
