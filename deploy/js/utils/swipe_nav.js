@@ -69,7 +69,7 @@ function leerSubvista() {
     const v = localStorage.getItem(SUBVISTA_KEY);
     if (SUBVISTAS.includes(v)) return v;
   } catch {}
-  const dom = document.querySelector(".farms-sub-btn.active")?.dataset.subview;
+  const dom = document.querySelector("#mode-bounties .farms-sub-btn.active")?.dataset.subview;
   return SUBVISTAS.includes(dom) ? dom : null;
 }
 
