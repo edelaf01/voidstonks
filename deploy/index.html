@@ -92,6 +92,7 @@
   <link rel="stylesheet" href="css/components/riven-module.css?v=1.3" />
   <link rel="stylesheet" href="css/components/riven-tasacion.css?v=1.0" />
   <link rel="stylesheet" href="css/components/vosfor.css?v=1.9" />
+  <link rel="stylesheet" href="css/components/tools.css?v=1.0" />
   <link rel="stylesheet" href="css/components/orders.css?v=1.6" />
   <link rel="stylesheet" href="css/components/lich-weapons.css?v=1.1" />
   <link rel="stylesheet" href="css/components/traders.css?v=4.3" />
@@ -670,6 +671,13 @@
           <img src="assets/Ducats.webp" class="tab-icon-img" alt="Ducanator Icon" />
           <span id="tab-ducat-text">Ducados</span>
         </button>
+        <button id="btn-tools" class="tab-btn tools" role="tab" aria-selected="false" onclick="switchTab('tools')">
+          <svg class="tab-icon-img tab-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+          <span id="tab-tools-text">Herramientas</span>
+        </button>
 
         <button id="btn-tab-more" class="tab-btn tab-more-btn" type="button"
                 aria-haspopup="true" aria-expanded="false" aria-controls="tab-fan">
@@ -1163,6 +1171,7 @@
         </div>
         <div id="ducat-content" class="fissures-scroll-area"></div>
       </div>
+      <div id="mode-tools" class="hidden"><div id="tools-content"></div></div>
     </div>
 
     <div id="footer-relic" class="footer-output">

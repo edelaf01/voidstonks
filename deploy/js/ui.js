@@ -63,6 +63,7 @@ export function cargaRivens() {
 }
 
 function initTabContent(mode) {
+  if (mode === "tools") import("./ui.components/ui_tools.js").then((m) => m.renderToolsTab()).catch(console.error);
   if (mode === "riven") {
     cargaRivens().then((m) => m.initRivenMarketIndex()).catch(console.error);
     applyArbTexts();
@@ -260,6 +261,7 @@ function updateNavTabs(t) {
   setTab("btn-bounties", t.menuBounties || "Farms", t.tooltips.tabBounties);
   setTab("btn-vosfor", t.vosfor?.tabName || "Vosfor", t.vosfor?.tabTip);
   setTab("btn-ducat", t.ducanator?.tabTitle || "Ducanator", t.ducanator?.desc);
+  setTab("btn-tools", t.tools.tabName, t.tools.tabTip);
   setText("tab-orders-text", t.menuOrders || "Órdenes");
   const ordersWip = ORDERS_TEXTS[state.currentLang === "es" ? "es" : "en"];
   const ordersBtn = document.getElementById("btn-orders");
