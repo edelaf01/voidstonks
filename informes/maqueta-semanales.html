@@ -1,0 +1,3049 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoidStonks - Farms / Semanales (Maqueta)</title>
+  <style>
+    :root {
+      --wf-bg: #0f1115;
+      --wf-card: #1b1e23;
+      --wf-input-bg: #0a0b0d;
+      --wf-blue: #00e5ff;
+      --wf-green: #4fbd4f;
+      --wf-gold-text: #c5a856;
+      --wf-orokin: #d4af37;
+      --wf-error: #ff4444;
+      --wf-common: #cd7f32;
+      --wf-uncommon: #c0c0c0;
+      --wf-rare: #e6c200;
+      --wf-forma: #a8b5c2;
+      --wf-vaulted: #e04545;
+      --wf-riven: #a235e2;
+      --wf-lfg: #42f56c;
+      --wf-vosfor: #9b59b6;
+      --wf-panel-bg: #15171b;
+      --wf-border-ctl: #444;
+      --wf-border-box: #333;
+      --radius-ctl: 4px;
+      --radius-box: 6px;
+      --label-color: #888;
+      --active-theme-color: #ff8c00;
+      --wv-accent: var(--active-theme-color);
+      --wv-accent-soft: color-mix(in srgb, var(--wv-accent) 14%, transparent);
+      --wv-accent-mid: color-mix(in srgb, var(--wv-accent) 42%, transparent);
+      --wv-glass: rgba(16, 19, 25, 0.86);
+      --wv-glass-deep: rgba(11, 13, 18, 0.92);
+      --wv-text: #e8eaed;
+      --wv-muted: #9aa1ad;
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: var(--wv-accent) var(--wf-bg);
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #12141c;
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 140, 0, 0.11) 0%, transparent 56%),
+        linear-gradient(180deg, rgba(11, 13, 18, 0.82) 0%, rgba(15, 17, 21, 0.94) 100%),
+        url("../deploy/assets/fondo.webp");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--wv-text);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .wv-page {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+
+    .wv-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .wv-crumb {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--wv-muted);
+    }
+
+    .wv-crumb-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--wv-accent);
+      transform: rotate(45deg);
+      box-shadow: 0 0 10px var(--wv-accent);
+      flex-shrink: 0;
+    }
+
+    .wv-crumb-active {
+      color: #fff;
+    }
+
+    .wv-lang-switch {
+      display: inline-flex;
+      background: var(--wf-input-bg);
+      border: 1px solid var(--wf-border-ctl);
+      padding: 2px;
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    }
+
+    .wv-lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--wv-muted);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      padding: 5px 11px;
+      cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .wv-lang-btn:hover {
+      color: #fff;
+    }
+
+    .wv-lang-btn.is-active {
+      background: var(--wv-accent);
+      color: #140f08;
+    }
+
+    .wv-reset-bar {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 18px 24px;
+      align-items: center;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      background:
+        linear-gradient(135deg, rgba(255, 140, 0, 0.09) 0%, rgba(15, 18, 24, 0.92) 48%, rgba(12, 14, 19, 0.95) 100%);
+      border: 1px solid rgba(255, 140, 0, 0.28);
+      border-top: 2px solid var(--wv-accent);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 140, 0, 0.24);
+      backdrop-filter: blur(8px);
+    }
+
+    .wv-reset-bar::before,
+    .wv-reset-bar::after,
+    .wv-panel::before,
+    .wv-panel::after {
+      content: "";
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      pointer-events: none;
+    }
+
+    .wv-reset-bar::before,
+    .wv-panel::before {
+      top: -1px;
+      left: -1px;
+      border-top: 2px solid var(--wv-accent);
+      border-left: 2px solid var(--wv-accent);
+    }
+
+    .wv-reset-bar::after,
+    .wv-panel::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid color-mix(in srgb, var(--wv-accent) 65%, var(--wf-orokin));
+      border-right: 2px solid color-mix(in srgb, var(--wv-accent) 65%, var(--wf-orokin));
+    }
+
+    .wv-reset-left {
+      min-width: 0;
+    }
+
+    .wv-reset-eyebrow {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--wv-muted);
+    }
+
+    .wv-reset-utc {
+      padding: 1px 6px;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      color: var(--wf-gold-text);
+      background: rgba(197, 168, 86, 0.1);
+      border: 1px solid rgba(197, 168, 86, 0.3);
+    }
+
+    .wv-countdown-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+
+    .wv-countdown-big {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wv-cd-part {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+    }
+
+    .wv-cd-num {
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+      color: #fff;
+      text-shadow: 0 0 18px rgba(255, 140, 0, 0.42);
+    }
+
+    .wv-cd-unit {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--wv-accent);
+      text-transform: uppercase;
+    }
+
+    .wv-cd-sec {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--wv-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wv-week-prog {
+      margin-top: 12px;
+    }
+
+    .wv-week-track {
+      position: relative;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .wv-week-fill {
+      height: 100%;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--wv-accent) 65%, #b85c00) 0%, var(--wv-accent) 85%, #ffd28a 100%);
+      box-shadow: 0 0 12px rgba(255, 140, 0, 0.65);
+      transition: width 0.4s ease;
+    }
+
+    .wv-week-ticks {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      pointer-events: none;
+    }
+
+    .wv-week-ticks span {
+      border-right: 1px solid rgba(10, 12, 16, 0.72);
+    }
+
+    .wv-week-ticks span:last-child {
+      border-right: 0;
+    }
+
+    .wv-week-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 0.68rem;
+      color: var(--label-color);
+      letter-spacing: 0.04em;
+    }
+
+    .wv-reset-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .wv-visited-summary {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--wv-muted);
+    }
+
+    .wv-visited-count {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    .wv-visited-count.is-complete {
+      color: var(--wf-green);
+      text-shadow: 0 0 12px rgba(79, 189, 79, 0.5);
+    }
+
+    .wv-pips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .wv-pip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--wv-muted);
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+
+    .wv-pip:hover {
+      transform: translateY(-2px);
+      color: #fff;
+    }
+
+    .wv-pip:focus-visible {
+      outline: 2px solid var(--wv-accent);
+      outline-offset: 3px;
+    }
+
+    .wv-pip-hex {
+      position: relative;
+      width: 40px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #d6dbe2;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 140, 0, 0.36);
+      clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .wv-pip:hover .wv-pip-hex {
+      border-color: var(--wv-accent);
+      background: rgba(255, 140, 0, 0.16);
+      color: #fff;
+    }
+
+    .wv-pip.is-done .wv-pip-hex {
+      background: rgba(79, 189, 79, 0.24);
+      border-color: var(--wf-green);
+      color: #9bf39b;
+      box-shadow: inset 0 0 12px rgba(79, 189, 79, 0.35);
+    }
+
+    .wv-pip-check {
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      width: 10px;
+      height: 10px;
+      color: var(--wf-green);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .wv-pip.is-done .wv-pip-check {
+      opacity: 1;
+    }
+
+    .wv-pip-name {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      max-width: 54px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wv-vendors {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .wv-group-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 6px 0 -2px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--wf-green);
+    }
+
+    .wv-group-divider::before,
+    .wv-group-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(79, 189, 79, 0.42), transparent);
+    }
+
+    .wv-panel {
+      position: relative;
+      background:
+        linear-gradient(180deg, rgba(255, 140, 0, 0.075) 0%, rgba(16, 19, 25, 0.88) 76px, rgba(14, 16, 22, 0.92) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-top: 2px solid var(--wv-accent);
+      padding: 16px 18px 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(8px);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      scroll-margin-top: 18px;
+    }
+
+    .wv-panel.is-spotlight {
+      animation: wvSpotlight 1.15s ease;
+    }
+
+    @keyframes wvSpotlight {
+      0% {
+        box-shadow: 0 0 0 2px var(--wv-accent), 0 0 28px rgba(255, 140, 0, 0.55);
+      }
+      100% {
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+      }
+    }
+
+    .wv-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .wv-vendor-id {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .wv-vendor-badge {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--wv-accent);
+      background: rgba(255, 140, 0, 0.1);
+      border: 1px solid rgba(255, 140, 0, 0.42);
+      clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+    }
+
+    .wv-vendor-titles {
+      min-width: 0;
+    }
+
+    .wv-vendor-name-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .wv-vendor-name {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #fff;
+      line-height: 1.2;
+    }
+
+    .wv-vendor-tag {
+      padding: 2px 7px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--wf-orokin);
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid rgba(212, 175, 55, 0.36);
+    }
+
+    .wv-vendor-tag--pool {
+      color: var(--wv-accent);
+      background: rgba(255, 140, 0, 0.12);
+      border-color: rgba(255, 140, 0, 0.38);
+    }
+
+    .wv-vendor-place {
+      margin-top: 3px;
+      font-size: 0.76rem;
+      color: var(--wv-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .wv-visit-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-shrink: 0;
+      min-width: 126px;
+      padding: 10px 18px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #e4e8ee;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .wv-visit-btn:hover {
+      border-color: var(--wv-accent);
+      color: #fff;
+      background: linear-gradient(180deg, rgba(255, 140, 0, 0.24) 0%, rgba(255, 140, 0, 0.1) 100%);
+    }
+
+    .wv-visit-btn:active {
+      transform: scale(0.98);
+    }
+
+    .wv-visit-btn:focus-visible {
+      outline: 2px solid var(--wv-accent);
+      outline-offset: 2px;
+    }
+
+    .wv-visit-box {
+      width: 14px;
+      height: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid currentColor;
+      flex-shrink: 0;
+    }
+
+    .wv-visit-btn.is-visited {
+      color: #a4f5a4;
+      border-color: var(--wf-green);
+      background: linear-gradient(180deg, rgba(79, 189, 79, 0.28) 0%, rgba(79, 189, 79, 0.12) 100%);
+      padding: 7px 14px;
+      min-width: 112px;
+    }
+
+    .wv-visit-btn.is-visited .wv-visit-box {
+      background: var(--wf-green);
+      border-color: var(--wf-green);
+      color: #091309;
+    }
+
+    .wv-panel.is-visited {
+      padding: 11px 16px;
+      background: rgba(15, 19, 22, 0.72);
+      border: 1px solid rgba(79, 189, 79, 0.25);
+      border-top: 1px solid rgba(79, 189, 79, 0.28);
+      border-left: 3px solid var(--wf-green);
+      box-shadow: none;
+    }
+
+    .wv-panel.is-visited::before,
+    .wv-panel.is-visited::after {
+      display: none;
+    }
+
+    .wv-collapsed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .wv-collapsed-main {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .wv-collapsed-vendor {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 155px;
+      flex-shrink: 0;
+    }
+
+    .wv-collapsed-sigil {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--wf-green);
+      background: rgba(79, 189, 79, 0.14);
+      border: 1px solid rgba(79, 189, 79, 0.45);
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      flex-shrink: 0;
+    }
+
+    .wv-collapsed-name {
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #c2cad4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wv-collapsed-summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.76rem;
+      color: var(--wv-muted);
+      overflow: hidden;
+    }
+
+    .wv-collapsed-thumb {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .wv-collapsed-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #cfd5de;
+      font-weight: 600;
+    }
+
+    .wv-collapsed-extra {
+      flex-shrink: 0;
+      font-size: 0.68rem;
+      color: var(--label-color);
+      padding-left: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .wv-notice {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 14px;
+      padding: 8px 12px;
+      font-size: 0.76rem;
+      color: #e8cf86;
+      background: rgba(212, 175, 55, 0.09);
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      border-left: 3px solid var(--wf-orokin);
+    }
+
+    .wv-notice-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--wf-orokin);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .wv-featured-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: stretch;
+      margin-bottom: 16px;
+    }
+
+    .wv-featured-band--solo {
+      grid-template-columns: 1fr;
+    }
+
+    .wv-featured-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 16px 18px;
+      background:
+        radial-gradient(circle at 22% 50%, rgba(255, 140, 0, 0.2) 0%, rgba(255, 140, 0, 0.04) 48%, transparent 75%),
+        rgba(12, 14, 20, 0.84);
+      border: 1px solid rgba(255, 140, 0, 0.44);
+      box-shadow: 0 0 26px rgba(255, 140, 0, 0.13), inset 0 0 24px rgba(255, 140, 0, 0.05);
+    }
+
+    .wv-featured-card-wrap {
+      position: relative;
+      flex-shrink: 0;
+      --carta-mod-w: 150px;
+      filter: drop-shadow(0 0 18px rgba(255, 140, 0, 0.28));
+    }
+
+    .wv-featured-info {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .wv-this-week-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 3px 10px;
+      font-size: 0.67rem;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #140f08;
+      background: var(--wv-accent);
+      clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+    }
+
+    .wv-featured-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.25;
+      letter-spacing: 0.02em;
+    }
+
+    .wv-featured-price-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+    }
+
+    .wv-featured-cost {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      background: rgba(255, 140, 0, 0.12);
+      border: 1px solid rgba(255, 140, 0, 0.36);
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wv-featured-cost img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+
+    .wv-featured-cost-name {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #e7c79d;
+    }
+
+    .wv-pill-limit {
+      padding: 3px 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #cfd5de;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .wv-pill-rank {
+      padding: 3px 8px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--wf-gold-text);
+      background: rgba(197, 168, 86, 0.12);
+      border: 1px solid rgba(197, 168, 86, 0.4);
+      white-space: nowrap;
+    }
+
+    .wv-upcoming-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 12px 14px;
+      background: rgba(10, 12, 17, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .wv-upcoming-title {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--wv-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .wv-upcoming-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .wv-upcoming-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+      gap: 10px;
+    }
+
+    .wv-upcoming-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 6px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      opacity: 0.72;
+      transition: opacity 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .wv-upcoming-item:hover {
+      opacity: 1;
+      border-color: rgba(255, 140, 0, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .wv-upcoming-date {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--wf-gold-text);
+    }
+
+    .wv-upcoming-mini {
+      --carta-mod-w: 68px;
+    }
+
+    .wv-upcoming-cost {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--wv-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wv-upcoming-cost img {
+      width: 13px;
+      height: 13px;
+      object-fit: contain;
+    }
+
+    .wv-shelf {
+      margin-top: 4px;
+    }
+
+    .wv-shelf + .wv-shelf {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .wv-shelf-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-bottom: 12px;
+    }
+
+    .wv-shelf-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--wv-muted);
+    }
+
+    .wv-shelf-count {
+      padding: 1px 6px;
+      font-size: 0.66rem;
+      color: #cfd5de;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .wv-prob-legend {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.68rem;
+      color: var(--wv-muted);
+    }
+
+    .wv-prob-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .wv-prob-swatch {
+      width: 12px;
+      height: 4px;
+      display: inline-block;
+    }
+
+    .wv-prob-swatch--muy_probable {
+      background: var(--wf-green);
+      box-shadow: 0 0 6px var(--wf-green);
+    }
+
+    .wv-prob-swatch--probable {
+      background: var(--wf-orokin);
+      box-shadow: 0 0 6px var(--wf-orokin);
+    }
+
+    .wv-prob-swatch--posible {
+      background: #6b7688;
+    }
+
+    .wv-shelf-grid {
+      --carta-mod-w: 128px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+      gap: 14px 12px;
+      justify-items: center;
+      align-items: start;
+    }
+
+    .wv-slot {
+      width: var(--carta-mod-w);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      transition: transform 0.16s ease;
+    }
+
+    .wv-slot:hover {
+      transform: translateY(-3px);
+    }
+
+    .wv-slot-frame {
+      position: relative;
+      width: var(--carta-mod-w);
+      line-height: 0;
+    }
+
+    .wv-slot--prob .wv-slot-frame::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      top: -4px;
+      height: 3px;
+      z-index: 9;
+      pointer-events: none;
+    }
+
+    .wv-slot--prob-muy_probable .wv-slot-frame::before {
+      background: var(--wf-green);
+      box-shadow: 0 0 8px rgba(79, 189, 79, 0.75);
+    }
+
+    .wv-slot--prob-probable .wv-slot-frame::before {
+      background: var(--wf-orokin);
+      box-shadow: 0 0 8px rgba(212, 175, 55, 0.75);
+    }
+
+    .wv-slot--prob-posible .wv-slot-frame::before {
+      background: #606a7a;
+    }
+
+    .wv-slot-prob-tag {
+      margin-top: 4px;
+      text-align: center;
+      font-size: 0.61rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 1px 4px;
+      border-left: 2px solid transparent;
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .wv-slot--prob-muy_probable .wv-slot-prob-tag {
+      color: #8ee88e;
+      border-left-color: var(--wf-green);
+      background: rgba(79, 189, 79, 0.1);
+    }
+
+    .wv-slot--prob-probable .wv-slot-prob-tag {
+      color: #f0d37c;
+      border-left-color: var(--wf-orokin);
+      background: rgba(212, 175, 55, 0.1);
+    }
+
+    .wv-slot--prob-posible .wv-slot-prob-tag {
+      color: var(--wv-muted);
+      border-left-color: #606a7a;
+    }
+
+    .wv-slot-foot {
+      margin-top: 5px;
+      padding: 4px 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: rgba(8, 10, 14, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 1px solid rgba(255, 255, 255, 0.13);
+      min-height: 25px;
+    }
+
+    .wv-slot-cost {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wv-slot-cost img {
+      width: 15px;
+      height: 15px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .wv-slot-limit {
+      font-size: 0.63rem;
+      font-weight: 700;
+      color: var(--wv-muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wv-single-shelf {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 14px 16px;
+      background: rgba(11, 14, 20, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .wv-single-card-wrap {
+      --carta-mod-w: 138px;
+      flex-shrink: 0;
+    }
+
+    .wv-single-info {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .wv-unconfirmed-box {
+      padding: 14px 16px;
+      border: 1px dashed rgba(212, 175, 55, 0.45);
+      background: rgba(212, 175, 55, 0.06);
+      color: var(--wf-orokin);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .carta-mod {
+      --_w: var(--carta-mod-w, 128px);
+      --_ink: #e8ecef;
+      position: relative;
+      display: inline-block;
+      width: var(--_w);
+      aspect-ratio: 128 / 190;
+      flex-shrink: 0;
+      overflow: hidden;
+      user-select: none;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--_ink);
+    }
+
+    .carta-mod--bronze {
+      --_ink: #e0b39e;
+    }
+
+    .carta-mod--silver {
+      --_ink: #e8ecef;
+    }
+
+    .carta-mod--gold {
+      --_ink: #feebc1;
+    }
+
+    .carta-mod--legendary {
+      --_ink: #edf4fa;
+    }
+
+    .carta-mod--riven {
+      --_ink: #d4b8f5;
+    }
+
+    .carta-mod__capa {
+      position: absolute;
+      display: block;
+      pointer-events: none;
+      max-width: none;
+    }
+
+    .carta-mod__bg {
+      left: 0;
+      top: -18.42%;
+      width: 100%;
+      height: 134.74%;
+      z-index: 1;
+    }
+
+    .carta-mod--riven .carta-mod__bg {
+      filter: sepia(0.55) hue-rotate(232deg) saturate(2.4) brightness(0.95);
+      clip-path: inset(17% 4% 19% 4%);
+    }
+
+    .carta-mod__art {
+      left: 3.2%;
+      top: 4.5%;
+      width: 93.6%;
+      height: 67.5%;
+      object-fit: cover;
+      object-position: center;
+      z-index: 2;
+      mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+    }
+
+    .carta-mod__side-light {
+      top: 9.87%;
+      width: 6.25%;
+      height: 67.37%;
+      z-index: 3;
+    }
+
+    .carta-mod__side-light--izq {
+      left: 0;
+      transform: scaleX(-1);
+    }
+
+    .carta-mod__side-light--der {
+      right: 0;
+    }
+
+    .carta-mod--riven .carta-mod__side-light--izq {
+      left: 2.2%;
+    }
+
+    .carta-mod--riven .carta-mod__side-light--der {
+      right: 2.2%;
+    }
+
+    .carta-mod__frame-top {
+      left: 0;
+      top: 0.44%;
+      width: 100%;
+      height: 16.84%;
+      z-index: 4;
+    }
+
+    .carta-mod--riven .carta-mod__frame-top {
+      top: 0.5%;
+      height: 28%;
+    }
+
+    .carta-mod__frame-bottom {
+      left: 0;
+      top: 69.16%;
+      width: 100%;
+      height: 33.68%;
+      z-index: 4;
+    }
+
+    .carta-mod--legendary .carta-mod__frame-bottom {
+      top: 68%;
+    }
+
+    .carta-mod--riven .carta-mod__frame-bottom {
+      top: 68.5%;
+      height: 31.2%;
+    }
+
+    .carta-mod__corner-light {
+      top: 77.24%;
+      width: 25%;
+      height: 16.84%;
+      z-index: 5;
+    }
+
+    .carta-mod__corner-light--izq {
+      left: -1%;
+      transform: scaleX(-1);
+    }
+
+    .carta-mod__corner-light--der {
+      right: -1%;
+    }
+
+    .carta-mod--legendary .carta-mod__corner-light {
+      top: 78.8%;
+    }
+
+    .carta-mod--riven .carta-mod__corner-light {
+      top: 76.5%;
+    }
+
+    .carta-mod--riven .carta-mod__corner-light--izq {
+      left: 1.5%;
+    }
+
+    .carta-mod--riven .carta-mod__corner-light--der {
+      right: 1.5%;
+    }
+
+    .carta-mod__tab {
+      position: absolute;
+      left: 9.5%;
+      top: 74.5%;
+      width: 81%;
+      height: 13.5%;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 calc(var(--_w) * 0.065);
+      box-sizing: border-box;
+    }
+
+    .carta-mod--riven .carta-mod__tab {
+      top: 75%;
+    }
+
+    .carta-mod__tab-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+    }
+
+    .carta-mod__nombre {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      text-align: center;
+      font-size: calc(var(--_w) * 0.074);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--_ink);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
+    .carta-mod__backer {
+      position: absolute;
+      top: 6.2%;
+      right: 3.2%;
+      width: 26%;
+      height: 9.2%;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 calc(var(--_w) * 0.024) 0 calc(var(--_w) * 0.055);
+      box-sizing: border-box;
+    }
+
+    .carta-mod--riven .carta-mod__backer {
+      top: 8.5%;
+      right: 5.5%;
+    }
+
+    .carta-mod__backer-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+    }
+
+    .carta-mod__coste {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(var(--_w) * 0.015);
+      line-height: 1;
+    }
+
+    .carta-mod__drenaje,
+    .carta-mod__pol-texto {
+      font-size: calc(var(--_w) * 0.082);
+      font-weight: 700;
+      color: var(--_ink);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    }
+
+    .carta-mod__polaridad {
+      width: calc(var(--_w) * 0.085);
+      height: calc(var(--_w) * 0.085);
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      filter: brightness(0) invert(1);
+    }
+
+    .carta-mod__copias {
+      position: absolute;
+      top: 6.2%;
+      left: 4.5%;
+      z-index: 7;
+      padding: calc(var(--_w) * 0.012) calc(var(--_w) * 0.035);
+      border-radius: calc(var(--_w) * 0.025);
+      background: rgba(10, 12, 16, 0.85);
+      border: 1px solid var(--_ink);
+      font-size: calc(var(--_w) * 0.078);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--_ink);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    }
+
+    .carta-mod--riven .carta-mod__copias {
+      top: 8.5%;
+      left: 6.5%;
+    }
+
+    .carta-mod__pips {
+      position: absolute;
+      left: 16%;
+      right: 16%;
+      top: 92.6%;
+      height: 3.6%;
+      z-index: 7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(var(--_w) * 0.004);
+      pointer-events: none;
+    }
+
+    .carta-mod--legendary .carta-mod__pips {
+      top: 93.4%;
+    }
+
+    .carta-mod__pip {
+      width: calc(var(--_w) * 0.054);
+      height: calc(var(--_w) * 0.054);
+      object-fit: contain;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .ficha-tienda {
+      --_w: var(--carta-mod-w, 128px);
+      --_tone: #9fb0c4;
+      --_ink: #e8ecef;
+      position: relative;
+      display: inline-block;
+      width: var(--_w);
+      aspect-ratio: 128 / 190;
+      flex-shrink: 0;
+      overflow: hidden;
+      user-select: none;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--_ink);
+      background:
+        radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--_tone) 24%, transparent) 0%, rgba(16, 19, 26, 0.96) 72%),
+        linear-gradient(180deg, #1a1f28 0%, #0d1016 100%);
+      border: 1px solid color-mix(in srgb, var(--_tone) 46%, rgba(255, 255, 255, 0.14));
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65), inset 0 1px 0 color-mix(in srgb, var(--_tone) 45%, transparent);
+    }
+
+    .ficha-tienda::before {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border: 1px solid color-mix(in srgb, var(--_tone) 22%, transparent);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .ficha-tienda::after {
+      content: "";
+      position: absolute;
+      left: 14%;
+      right: 14%;
+      bottom: 4.5%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--_tone), transparent);
+      opacity: 0.7;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .ficha-tienda--orokin {
+      --_tone: #d4af37;
+      --_ink: #feebc1;
+    }
+
+    .ficha-tienda--kuva {
+      --_tone: #d94646;
+      --_ink: #ffd4d4;
+    }
+
+    .ficha-tienda--catalyst {
+      --_tone: #00e5ff;
+      --_ink: #d4f8ff;
+    }
+
+    .ficha-tienda--crimson {
+      --_tone: #e04848;
+      --_ink: #ffd2d2;
+    }
+
+    .ficha-tienda--amber {
+      --_tone: #e6c200;
+      --_ink: #fff0b3;
+    }
+
+    .ficha-tienda--azure {
+      --_tone: #3cb0ff;
+      --_ink: #d4eeff;
+    }
+
+    .ficha-tienda--violet {
+      --_tone: #a235e2;
+      --_ink: #e4ccff;
+    }
+
+    .ficha-tienda--topaz {
+      --_tone: #ff8c00;
+      --_ink: #ffe0b8;
+    }
+
+    .ficha-tienda--booster {
+      --_tone: #cd7f32;
+      --_ink: #f3d6c2;
+    }
+
+    .ficha-tienda--bp .ficha-tienda__grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.08) 1px, transparent 1px);
+      background-size: calc(var(--_w) * 0.12) calc(var(--_w) * 0.12);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .ficha-tienda__art-wrap {
+      position: absolute;
+      left: 6%;
+      top: 7%;
+      width: 88%;
+      height: 64%;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ficha-tienda__img {
+      max-width: 84%;
+      max-height: 84%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+      pointer-events: none;
+    }
+
+    .ficha-tienda__qty {
+      position: absolute;
+      top: 6.2%;
+      left: 5%;
+      z-index: 7;
+      padding: calc(var(--_w) * 0.014) calc(var(--_w) * 0.04);
+      background: rgba(9, 11, 16, 0.88);
+      border: 1px solid color-mix(in srgb, var(--_tone) 75%, #fff);
+      font-size: calc(var(--_w) * 0.078);
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--_ink);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    }
+
+    .ficha-tienda__badge {
+      position: absolute;
+      top: 6.2%;
+      right: 5%;
+      z-index: 7;
+      padding: calc(var(--_w) * 0.014) calc(var(--_w) * 0.036);
+      background: rgba(9, 11, 16, 0.88);
+      border: 1px solid color-mix(in srgb, var(--_tone) 70%, transparent);
+      font-size: calc(var(--_w) * 0.064);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.1;
+      color: var(--_ink);
+    }
+
+    .ficha-tienda__tab {
+      position: absolute;
+      left: 6%;
+      top: 74.5%;
+      width: 88%;
+      height: 14.5%;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 calc(var(--_w) * 0.045);
+      background: linear-gradient(180deg, rgba(19, 23, 31, 0.95) 0%, rgba(11, 13, 19, 0.97) 100%);
+      border-top: 1px solid color-mix(in srgb, var(--_tone) 58%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--_tone) 34%, transparent);
+      clip-path: polygon(6% 0, 94% 0, 100% 50%, 94% 100%, 6% 100%, 0 50%);
+      box-sizing: border-box;
+    }
+
+    .ficha-tienda__nombre {
+      width: 100%;
+      text-align: center;
+      font-size: calc(var(--_w) * 0.074);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--_ink);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 860px) {
+      .wv-reset-bar {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      .wv-reset-right {
+        align-items: flex-start;
+      }
+
+      .wv-pips {
+        justify-content: flex-start;
+      }
+
+      .wv-featured-band {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .wv-page {
+        padding: 12px 10px 36px;
+      }
+
+      .wv-reset-bar {
+        padding: 14px 14px;
+      }
+
+      .wv-pips {
+        gap: 6px;
+      }
+
+      .wv-pip-hex {
+        width: 38px;
+        height: 34px;
+        font-size: 0.72rem;
+      }
+
+      .wv-pip-name {
+        max-width: 46px;
+        font-size: 0.58rem;
+      }
+
+      .wv-cd-num {
+        font-size: 1.55rem;
+      }
+
+      .wv-panel {
+        padding: 13px 11px 14px;
+      }
+
+      .wv-panel-head {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .wv-vendor-badge {
+        width: 34px;
+        height: 34px;
+        font-size: 0.78rem;
+      }
+
+      .wv-vendor-name {
+        font-size: 0.94rem;
+        letter-spacing: 0.11em;
+      }
+
+      .wv-visit-btn {
+        min-width: 108px;
+        padding: 8px 13px;
+        font-size: 0.7rem;
+      }
+
+      .wv-featured-stage,
+      .wv-single-shelf {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px;
+      }
+
+      .wv-featured-card-wrap {
+        --carta-mod-w: 128px;
+        align-self: center;
+      }
+
+      .wv-single-card-wrap {
+        --carta-mod-w: 122px;
+        align-self: center;
+      }
+
+      .wv-featured-title {
+        font-size: 1rem;
+      }
+
+      .wv-upcoming-strip {
+        grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+        gap: 7px;
+      }
+
+      .wv-upcoming-mini {
+        --carta-mod-w: 58px;
+      }
+
+      .wv-shelf-grid {
+        --carta-mod-w: 102px;
+        grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
+        gap: 11px 8px;
+      }
+
+      .wv-slot-foot {
+        padding: 3px 4px;
+      }
+
+      .wv-slot-cost {
+        font-size: 0.68rem;
+      }
+
+      .wv-slot-limit {
+        font-size: 0.59rem;
+      }
+
+      .wv-collapsed-row {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .wv-collapsed-main {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .wv-collapsed-vendor {
+        min-width: 0;
+      }
+
+      .wv-collapsed-summary {
+        flex: 1 1 100%;
+      }
+    }
+
+    @media (max-width: 350px) {
+      .wv-shelf-grid {
+        --carta-mod-w: 120px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wv-page">
+    <div class="wv-topbar">
+      <div class="wv-crumb">
+        <span class="wv-crumb-dot"></span>
+        <span>FARMS</span>
+        <span>/</span>
+        <span class="wv-crumb-active" id="crumb-subview">SEMANALES</span>
+      </div>
+      <div class="wv-lang-switch" role="group" aria-label="Language">
+        <button type="button" class="wv-lang-btn is-active" data-lang="es">ES</button>
+        <button type="button" class="wv-lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+    <div id="app"></div>
+  </main>
+
+  <script>
+    const VENDORS_DATA = {
+      version: 1,
+      generado: "2026-12-21T01:12:45.692Z",
+      avisos: [],
+      vendedores: [
+        {
+          id: "teshin",
+          nombre: { es: "Teshin", en: "Teshin" },
+          lugar: { es: "Repetidores (Camino de Acero)", en: "Relays (Steel Path)" },
+          manifiesto: "/Lotus/Types/Game/VendorManifests/Hubs/TeshinHardModeVendorManifest",
+          ancla: { lunes: "2026-12-21", indice: 7, longitud: 8 },
+          ciclo: [
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod",
+              nombre: { en: "Shotgun Riven Mod", es: "Mod agrietado de escopeta" },
+              coste: { cantidad: 75, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 0,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp"
+            },
+            {
+              uniqueName: "/Lotus/Types/Recipes/Components/UmbraFormaBlueprint",
+              nombre: { en: "Umbra Forma Blueprint", es: "Plano de Forma Umbra" },
+              coste: { cantidad: 150, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/Kuva",
+              nombre: { en: "Kuva", es: "Kuva" },
+              cantidad: 50000,
+              coste: { cantidad: 55, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/Randomized/RawModularPistolRandomMod",
+              nombre: { en: "Kitgun Riven Mod", es: "Mod agrietado de kitgun" },
+              coste: { cantidad: 75, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 0,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp"
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/Forma",
+              nombre: { en: "Forma", es: "Forma" },
+              cantidad: 3,
+              coste: { cantidad: 75, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/Randomized/RawModularMeleeRandomMod",
+              nombre: { en: "Zaw Riven Mod", es: "Mod agrietado de zaw" },
+              coste: { cantidad: 75, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 0,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp"
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/FusionBundles/EvergreenLoginRewardFusionBundle",
+              nombre: { en: "Endo", es: "Endo" },
+              cantidad: 30000,
+              coste: { cantidad: 150, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod",
+              nombre: { en: "Rifle Riven Mod", es: "Mod agrietado de rifle" },
+              coste: { cantidad: 75, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 0,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp"
+            }
+          ],
+          fijos: [
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/Kuva",
+              nombre: { en: "Kuva", es: "Kuva" },
+              cantidad: 10000,
+              coste: { cantidad: 15, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 25,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/BoosterPacks/RandomSyndicateProjectionPack",
+              nombre: { en: "Relic Pack", es: "Paquete de reliquias" },
+              coste: { cantidad: 15, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 25,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+              nombre: { en: "Veiled Riven Cipher", es: "Cifrador de mod Agrietado velado" },
+              coste: { cantidad: 20, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/SteelEssence", en: "Steel Essence", es: "Esencia de Acero" } },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 0
+            }
+          ]
+        },
+        {
+          id: "bird3",
+          nombre: { es: "Bird 3", en: "Bird 3" },
+          lugar: { es: "Sanctum Anatomica (Deimos)", en: "Sanctum Anatomica (Deimos)" },
+          manifiesto: "/Lotus/Types/Game/VendorManifests/EntratiLabs/EntratiLabVendorManifest",
+          ancla: { lunes: "2026-12-14", indice: 2, longitud: 3, orden: ["crimson", "amber", "azure"] },
+          ciclo: [
+            {
+              clave: "crimson",
+              uniqueName: "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmar",
+              nombre: { en: "Crimson Archon Shard", es: "Fragmento Carmesí de Arconte" },
+              coste: { cantidad: 30000, moneda: { uniqueName: "EntratiLabSyndicate", en: "Cavia Standing", es: "Reputación de Cavia" }, rangoMinimo: 5 },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 3
+            },
+            {
+              clave: "amber",
+              uniqueName: "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalNira",
+              nombre: { en: "Amber Archon Shard", es: "Fragmento Ámbar de Arconte" },
+              coste: { cantidad: 30000, moneda: { uniqueName: "EntratiLabSyndicate", en: "Cavia Standing", es: "Reputación de Cavia" }, rangoMinimo: 5 },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 3
+            },
+            {
+              clave: "azure",
+              uniqueName: "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBoreal",
+              nombre: { en: "Azure Archon Shard", es: "Fragmento Celeste de Arconte" },
+              coste: { cantidad: 30000, moneda: { uniqueName: "EntratiLabSyndicate", en: "Cavia Standing", es: "Reputación de Cavia" }, rangoMinimo: 5 },
+              limiteSemanal: 1,
+              rotatedWeekly: true,
+              bin: 3
+            }
+          ]
+        },
+        {
+          id: "yonta",
+          nombre: { es: "Arquimediana Yonta", en: "Archimedean Yonta" },
+          lugar: { es: "Chrysalith (Zariman)", en: "Chrysalith (Zariman)" },
+          manifiesto: "/Lotus/Types/Game/VendorManifests/Zariman/ArchimedeanVendorManifest",
+          fijos: [
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/Kuva",
+              nombre: { en: "Kuva", es: "Kuva" },
+              cantidad: 35000,
+              coste: { cantidad: 5, moneda: { uniqueName: "/Lotus/Types/Gameplay/Zariman/Resources/VoidAngelItem", en: "Voidplume Pinion", es: "Rémige de Pluma del Vacío" } },
+              limiteSemanal: 1,
+              bin: 0
+            }
+          ]
+        },
+        {
+          id: "palladino",
+          nombre: { es: "Palladino", en: "Palladino" },
+          lugar: { es: "Estela de Hierro (Tierra)", en: "Iron Wake (Earth)" },
+          manifiesto: "/Lotus/Types/Game/VendorManifests/Hubs/IronwakeDondaVendorManifest",
+          fijos: [
+            {
+              uniqueName: "/Lotus/Types/BoosterPacks/RivenModPack",
+              nombre: { en: "Veiled Riven", es: "Riven velado" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 2,
+              bin: 0,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp"
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/Kuva",
+              nombre: { en: "Kuva", es: "Kuva" },
+              cantidad: 35000,
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 1,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/StoreItems/CreditBundles/150000Credits",
+              nombre: { en: "150,000 Credits", es: "150 000 créditos" },
+              coste: { cantidad: 5, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 1,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalABronze",
+              nombre: { en: "Requiem I Relic", es: "Reliquia Réquiem I" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 10,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalBBronze",
+              nombre: { en: "Requiem II Relic", es: "Reliquia Réquiem II" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 10,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalCBronze",
+              nombre: { en: "Requiem III Relic", es: "Reliquia Réquiem III" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 10,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalDBronze",
+              nombre: { en: "Requiem IV Relic", es: "Reliquia Réquiem IV" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 10,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/FusionBundles/CircuitSilverSteelPathFusionBundle",
+              nombre: { en: "Endo", es: "Endo" },
+              cantidad: 6000,
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 1,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/Restoratives/Consumable/NemesisBait",
+              nombre: { en: "Requiem Ultimatum", es: "Ultimátum Réquiem" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 1,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+              nombre: { en: "Veiled Riven Cipher", es: "Cifrador de mod Agrietado velado" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 1,
+              bin: 0
+            },
+            {
+              uniqueName: "/Lotus/Types/Gameplay/Eidolon/Resources/SentientSecretItem",
+              nombre: { en: "Riven Transmuter", es: "Transmutador de Agrietados" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Items/MiscItems/RivenFragment", en: "Riven Sliver", es: "Fragmento de Agrietado" } },
+              limiteSemanal: 3,
+              bin: 0
+            }
+          ]
+        },
+        {
+          id: "acrithis",
+          nombre: { es: "Acrithis", en: "Acrithis" },
+          lugar: { es: "Dormizona / Duviri", en: "Dormizone / Duviri" },
+          manifiesto: "/Lotus/Types/Game/VendorManifests/Duviri/AcrithisVendorManifest",
+          sorteo: { elige: 5, bin: 2 },
+          posible: [
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/Kuva",
+              nombre: { en: "Kuva", es: "Kuva" },
+              cantidad: 10000,
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.4,
+              prob: "muy_probable"
+            },
+            {
+              uniqueName: "/Lotus/Types/Recipes/Components/FormaBlueprint",
+              nombre: { en: "Forma Blueprint", es: "Plano de Forma" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.3,
+              prob: "probable"
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/Randomized/RawMeleeRandomMod",
+              nombre: { en: "Melee Riven Mod", es: "Mod agrietado de cuerpo a cuerpo" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp",
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/Randomized/RawPistolRandomMod",
+              nombre: { en: "Pistol Riven Mod", es: "Mod agrietado de pistola" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp",
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod",
+              nombre: { en: "Rifle Riven Mod", es: "Mod agrietado de rifle" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp",
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod",
+              nombre: { en: "Shotgun Riven Mod", es: "Mod agrietado de escopeta" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp",
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Upgrades/Mods/Randomized/RawSentinelWeaponRandomMod",
+              nombre: { en: "Companion Weapon Riven Mod", es: "Mod Agrietado de arma para compañero" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              riven: true,
+              img: "assets/mods/veiled_riven.webp",
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/WeaponPrimaryArcaneUnlocker",
+              nombre: { en: "Primary Arcane Adapter", es: "Adaptador de Arcano Primario" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/WeaponSecondaryArcaneUnlocker",
+              nombre: { en: "Secondary Arcane Adapter", es: "Adaptador de Arcano Secundario" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/UtilityUnlocker",
+              nombre: { en: "Exilus Warframe Adapter", es: "Adaptador Exilus de warframe" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+              nombre: { en: "Exilus Weapon Adapter", es: "Adaptador Exilus de arma" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Types/Recipes/Components/OrokinCatalystBlueprint",
+              nombre: { en: "Orokin Catalyst Blueprint", es: "Plano de Catalizador orokin" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              prob: "posible"
+            },
+            {
+              uniqueName: "/Lotus/Types/Recipes/Components/OrokinReactorBlueprint",
+              nombre: { en: "Orokin Reactor Blueprint", es: "Plano de Reactor orokin" },
+              coste: { cantidad: 10, moneda: { uniqueName: "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem", en: "Pathos Clamp", es: "Abrazadera de Pathos" } },
+              limiteSemanal: 1,
+              bin: 2,
+              peso: 0.1,
+              prob: "posible"
+            }
+          ]
+        },
+        {
+          id: "natahgasa",
+          nombre: { es: "Natahgasa", en: "Natahgasa" },
+          lugar: { es: "Fornax, Lastbloom Lounge (Tau)", en: "Fornax, Lastbloom Lounge (Tau)" },
+          manifiesto: null,
+          provisional: true,
+          fijos: [
+            {
+              uniqueName: "/Lotus/Types/StoreItems/Packages/SyndicateVosforPack",
+              nombre: { en: "Vosfor Cache", es: "Alijo de vósforo" },
+              cantidad: 5
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/Kuva",
+              nombre: { en: "Kuva", es: "Kuva" },
+              cantidad: 100000
+            }
+          ],
+          posible: [
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+              nombre: { en: "Veiled Riven Cipher", es: "Cifrador de mod Agrietado velado" }
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/FormaUmbra",
+              nombre: { en: "Umbra Forma", es: "Forma Umbra" }
+            },
+            {
+              uniqueName: "/Lotus/Types/StoreItems/Boosters/AffinityBooster3DayStoreItem",
+              nombre: { en: "3 Day Affinity Booster", es: "Potenciador de afinidad de 3 días" }
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+              nombre: { en: "Exilus Weapon Adapter", es: "Adaptador Exilus de arma" }
+            },
+            {
+              uniqueName: "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBorealMythic",
+              nombre: { en: "Tauforged Azure Archon Shard", es: "Fragmento Celeste de Arconte Tauforjado" }
+            },
+            {
+              uniqueName: "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalViolet",
+              nombre: { en: "Violet Archon Shard", es: "Fragmento Violeta de Arconte" }
+            },
+            {
+              uniqueName: "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalNiraMythic",
+              nombre: { en: "Tauforged Amber Archon Shard", es: "Fragmento Ámbar de Arconte Tauforjado" }
+            },
+            {
+              uniqueName: "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalOrange",
+              nombre: { en: "Topaz Archon Shard", es: "Fragmento Topacio de Arconte" }
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/FormaAura",
+              nombre: { en: "Omni Forma", es: "Forma Omni" }
+            },
+            {
+              uniqueName: "/Lotus/Types/Items/MiscItems/RivenSplicer",
+              nombre: { en: "Riven Splicer", es: "Empalmador de Agrietados" }
+            },
+            {
+              nombre: { en: "Archgun Exilus Adapter", es: "Adaptador Exilus de archcañón" }
+            },
+            {
+              uniqueName: "/Lotus/Types/StoreItems/Boosters/ModDropChanceBoosterStoreItem",
+              nombre: { en: "Mod Drop Chance Booster", es: "Potenciador de probabilidad de hallazgo de mods" }
+            }
+          ]
+        }
+      ]
+    };
+
+    const TEXTS = {
+      es: {
+        subview: "SEMANALES",
+        resetLabel: "Reinicio semanal",
+        resetUtc: "Lunes 00:00 UTC",
+        weekElapsed: "{pct}% de la semana transcurrida",
+        weekStart: "Lun 00:00",
+        weekEnd: "Próx. lun",
+        visitedHeader: "Visitados",
+        visitedBtn: "Visitado",
+        visitedDivider: "Visitados esta semana ({n})",
+        thisWeek: "Esta semana",
+        upcomingWeeks: "Próximas semanas",
+        cappedStock: "Fijos con tope",
+        fixedStock: "Fijos",
+        possibleStock: "Posible esta semana",
+        randomPickTitle: "{n} de estos esta semana",
+        poolTag: "{n} de {total}",
+        unconfirmedTag: "Sin confirmar",
+        cycleUnconfirmed: "Ciclo sin confirmar",
+        provisionalNotice: "Sin confirmar: stock visto en rotaciones anteriores",
+        perWeek: "{n}/sem",
+        rankRequired: "Rango {n}",
+        bpBadge: "Plano",
+        tauBadge: "Tau",
+        moreItems: "+{n} más",
+        prob: {
+          muy_probable: "Muy probable",
+          probable: "Probable",
+          posible: "Posible"
+        },
+        units: { d: "d", h: "h", m: "m", s: "s" }
+      },
+      en: {
+        subview: "WEEKLY",
+        resetLabel: "Weekly reset",
+        resetUtc: "Monday 00:00 UTC",
+        weekElapsed: "{pct}% of week elapsed",
+        weekStart: "Mon 00:00",
+        weekEnd: "Next Mon",
+        visitedHeader: "Visited",
+        visitedBtn: "Visited",
+        visitedDivider: "Visited this week ({n})",
+        thisWeek: "This week",
+        upcomingWeeks: "Upcoming weeks",
+        cappedStock: "Capped stock",
+        fixedStock: "Fixed",
+        possibleStock: "May appear this week",
+        randomPickTitle: "{n} of these this week",
+        poolTag: "{n} of {total}",
+        unconfirmedTag: "Unconfirmed",
+        cycleUnconfirmed: "Cycle unconfirmed",
+        provisionalNotice: "Unconfirmed: stock seen in past rotations",
+        perWeek: "{n}/wk",
+        rankRequired: "Rank {n}",
+        bpBadge: "BP",
+        tauBadge: "Tau",
+        moreItems: "+{n} more",
+        prob: {
+          muy_probable: "Very likely",
+          probable: "Likely",
+          posible: "Possible"
+        },
+        units: { d: "d", h: "h", m: "m", s: "s" }
+      }
+    };
+
+    const VENDOR_SIGILS = {
+      teshin: { code: "T", short: { es: "Teshin", en: "Teshin" } },
+      bird3: { code: "B3", short: { es: "Bird 3", en: "Bird 3" } },
+      yonta: { code: "Y", short: { es: "Yonta", en: "Yonta" } },
+      palladino: { code: "P", short: { es: "Palladino", en: "Palladino" } },
+      acrithis: { code: "A", short: { es: "Acrithis", en: "Acrithis" } },
+      natahgasa: { code: "N", short: { es: "Natahgasa", en: "Natahgasa" } }
+    };
+
+    const ASSET_BASE = "maqueta-semanales-assets";
+    const MOD_FRAME_BASE = "../deploy/assets/mod_frame";
+    const DEPLOY_BASE = "../deploy";
+
+    const ITEM_ICONS = {
+      "/Lotus/Types/Items/MiscItems/SteelEssence": "steel_essence.webp",
+      "/Lotus/Types/Recipes/Components/UmbraFormaBlueprint": "umbra_forma.webp",
+      "/Lotus/Types/Items/MiscItems/FormaUmbra": "umbra_forma.webp",
+      "/Lotus/Types/Items/MiscItems/Kuva": "kuva.webp",
+      "/Lotus/Types/Items/MiscItems/Forma": "forma.webp",
+      "/Lotus/Types/Recipes/Components/FormaBlueprint": "forma.webp",
+      "/Lotus/Upgrades/Mods/FusionBundles/EvergreenLoginRewardFusionBundle": "endo.webp",
+      "/Lotus/Upgrades/Mods/FusionBundles/CircuitSilverSteelPathFusionBundle": "endo.webp",
+      "/Lotus/Types/BoosterPacks/RandomSyndicateProjectionPack": "relic_pack.webp",
+      "/Lotus/Types/Items/MiscItems/RivenIdentifier": "riven_cipher.webp",
+      "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmar": "archon_shard_crimson.webp",
+      "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalNira": "archon_shard_amber.webp",
+      "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBoreal": "archon_shard_azure.webp",
+      "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBorealMythic": "archon_shard_azure_tau.webp",
+      "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalNiraMythic": "archon_shard_amber_tau.webp",
+      "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalViolet": "archon_shard_violet.webp",
+      "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalOrange": "archon_shard_topaz.webp",
+      "EntratiLabSyndicate": "cavia_standing.webp",
+      "/Lotus/Types/Gameplay/Zariman/Resources/VoidAngelItem": "voidplume_pinion.webp",
+      "/Lotus/Types/Items/MiscItems/RivenFragment": "riven_sliver.webp",
+      "/Lotus/Types/StoreItems/CreditBundles/150000Credits": "credits.webp",
+      "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalABronze": "requiem_relic.webp",
+      "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalBBronze": "requiem_relic.webp",
+      "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalCBronze": "requiem_relic.webp",
+      "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalDBronze": "requiem_relic.webp",
+      "/Lotus/Types/Restoratives/Consumable/NemesisBait": "requiem_ultimatum.webp",
+      "/Lotus/Types/Gameplay/Eidolon/Resources/SentientSecretItem": "riven_transmuter.webp",
+      "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem": "pathos_clamp.webp",
+      "/Lotus/Types/Items/MiscItems/WeaponPrimaryArcaneUnlocker": "primary_arcane_adapter.webp",
+      "/Lotus/Types/Items/MiscItems/WeaponSecondaryArcaneUnlocker": "secondary_arcane_adapter.webp",
+      "/Lotus/Types/Items/MiscItems/UtilityUnlocker": "exilus_warframe_adapter.webp",
+      "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker": "exilus_weapon_adapter.webp",
+      "/Lotus/Types/Recipes/Components/OrokinCatalystBlueprint": "orokin_catalyst.webp",
+      "/Lotus/Types/Recipes/Components/OrokinReactorBlueprint": "orokin_reactor.webp",
+      "/Lotus/Types/StoreItems/Packages/SyndicateVosforPack": "vosfor.webp",
+      "/Lotus/Types/StoreItems/Boosters/AffinityBooster3DayStoreItem": "affinity_booster_3d.webp",
+      "/Lotus/Types/StoreItems/Boosters/ModDropChanceBoosterStoreItem": "mod_drop_booster_3d.webp",
+      "/Lotus/Types/Items/MiscItems/FormaAura": "omni_forma.webp",
+      "/Lotus/Types/Items/MiscItems/RivenSplicer": "riven_splicer.webp"
+    };
+
+    const NAME_FALLBACK_ICONS = {
+      "Archgun Exilus Adapter": "archgun_exilus_adapter.svg"
+    };
+
+    const RAREZAS = {
+      common: "bronze",
+      bronze: "bronze",
+      uncommon: "silver",
+      silver: "silver",
+      rare: "gold",
+      gold: "gold",
+      legendary: "legendary",
+      primed: "legendary",
+      riven: "riven",
+      omega: "riven"
+    };
+
+    const POLARIDADES = {
+      ap_attack: "madurai",
+      madurai: "madurai",
+      ap_defense: "vazarin",
+      vazarin: "vazarin",
+      ap_tactic: "naramon",
+      naramon: "naramon",
+      ap_power: "zenurik",
+      zenurik: "zenurik",
+      ap_ward: "unairu",
+      unairu: "unairu",
+      ap_precept: "penjaga",
+      penjaga: "penjaga",
+      ap_umbra: "umbra",
+      umbra: "umbra",
+      ap_universal: "universal",
+      ap_any: "universal",
+      universal: "universal",
+      any: "universal",
+      aura: "universal",
+      koneski: "koneski",
+      koneksi: "koneski"
+    };
+
+    const MS_SEMANA = 7 * 86400000;
+    const state = {
+      lang: "es",
+      visited: {},
+      targetMs: 0,
+      tickTimer: null
+    };
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function inicioSemana(ms = Date.now()) {
+      const d = new Date(ms);
+      return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    }
+
+    function finSemana(ms = Date.now()) {
+      return inicioSemana(ms) + MS_SEMANA;
+    }
+
+    function semanasDesde(isoLunes, ms = Date.now()) {
+      return Math.floor((ms - Date.parse(isoLunes)) / MS_SEMANA);
+    }
+
+    function indiceCiclo(isoLunes, base, n, ms = Date.now()) {
+      return (((base + semanasDesde(isoLunes, ms)) % n) + n) % n;
+    }
+
+    function stockDeLaSemana(vendedor, ms = Date.now(), avisos = []) {
+      if (!vendedor) return { exacto: [], fijos: [], posible: [], sinConfirmar: false };
+      const fijos = Array.isArray(vendedor.fijos) ? vendedor.fijos : [];
+      const posible = Array.isArray(vendedor.posible) ? vendedor.posible : [];
+      const id = typeof vendedor.id === "string" ? vendedor.id.toLowerCase() : "";
+      const tieneAviso = Boolean(
+        id && Array.isArray(avisos) && avisos.some((a) => typeof a === "string" && a.toLowerCase().includes(id))
+      );
+      let sinConfirmar = Boolean(vendedor.sinConfirmar || tieneAviso);
+      let exacto = [];
+      if (Array.isArray(vendedor.ciclo) && vendedor.ancla) {
+        const { ciclo, ancla } = vendedor;
+        if (!ciclo.length || ciclo.length !== ancla.longitud) {
+          sinConfirmar = true;
+        } else if (!sinConfirmar) {
+          const item = ciclo[indiceCiclo(ancla.lunes, ancla.indice, ciclo.length, ms)];
+          if (item) exacto = [item];
+        }
+      }
+      return { exacto, fijos, posible, sinConfirmar };
+    }
+
+    function proximasSemanas(vendedor, ms = Date.now()) {
+      if (!Array.isArray(vendedor.ciclo) || !vendedor.ancla || vendedor.ciclo.length !== vendedor.ancla.longitud) {
+        return [];
+      }
+      const n = vendedor.ciclo.length;
+      const count = Math.min(3, n - 1);
+      const baseStart = inicioSemana(ms);
+      const out = [];
+      for (let step = 1; step <= count; step += 1) {
+        const fechaMs = baseStart + step * MS_SEMANA;
+        const idx = indiceCiclo(vendedor.ancla.lunes, vendedor.ancla.indice, n, fechaMs);
+        out.push({ fechaMs, item: vendedor.ciclo[idx] });
+      }
+      return out;
+    }
+
+    function textoLocal(obj, lang) {
+      if (!obj) return "";
+      if (typeof obj === "string") return obj;
+      return obj[lang] || obj.en || obj.es || "";
+    }
+
+    function formatNumero(n, lang) {
+      return Number(n).toLocaleString(lang === "es" ? "es-ES" : "en-US", {
+        useGrouping: "always"
+      });
+    }
+
+    function formatFechaCorta(ms, lang) {
+      return new Intl.DateTimeFormat(lang === "es" ? "es-ES" : "en-US", {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC"
+      }).format(new Date(ms));
+    }
+
+    function resolveDeployImg(rel) {
+      if (!rel) return "";
+      if (rel.startsWith("assets/")) return `${DEPLOY_BASE}/${rel}`;
+      return rel;
+    }
+
+    function resolveItemIcon(item) {
+      if (item.img) return resolveDeployImg(item.img);
+      const file = (item.uniqueName && ITEM_ICONS[item.uniqueName])
+        || (item.nombre?.en && NAME_FALLBACK_ICONS[item.nombre.en])
+        || "";
+      return file ? `${ASSET_BASE}/${file}` : "";
+    }
+
+    function resolveCurrencyIcon(moneda) {
+      const file = moneda?.uniqueName ? ITEM_ICONS[moneda.uniqueName] : "";
+      return file ? `${ASSET_BASE}/${file}` : "";
+    }
+
+    function toneDeObjeto(item) {
+      const u = item.uniqueName || "";
+      if (u.includes("ArchonCrystalAmar")) return "crimson";
+      if (u.includes("ArchonCrystalNira")) return "amber";
+      if (u.includes("ArchonCrystalBoreal")) return "azure";
+      if (u.includes("ArchonCrystalViolet")) return "violet";
+      if (u.includes("ArchonCrystalOrange")) return "topaz";
+      if (u.includes("Kuva")) return "kuva";
+      if (u.includes("OrokinCatalyst")) return "catalyst";
+      if (u.includes("Forma") || u.includes("OrokinReactor") || u.includes("Projection")) return "orokin";
+      if (u.includes("Booster")) return "booster";
+      return "steel";
+    }
+
+    function capaImg(cls, src) {
+      return `<img class="${cls}" src="${src}" alt="" loading="lazy">`;
+    }
+
+    function cartaModHtml({
+      nombre = "",
+      img,
+      rareza,
+      polaridad,
+      drenaje,
+      rango = 0,
+      rangoMax = 0,
+      copias,
+      riven = false
+    } = {}) {
+      const esRiven = Boolean(riven);
+      const tier = esRiven ? "riven" : RAREZAS[String(rareza || "").trim().toLowerCase()] || "bronze";
+      const bgTier = tier === "riven" ? "silver" : tier;
+      const nombreEsc = escapeHTML(nombre);
+      const imgEsc = img ? escapeHTML(resolveDeployImg(img)) : "";
+
+      const rRaw = Math.max(0, Math.floor(Number(rango) || 0));
+      const rMax = esRiven ? 0 : Math.max(0, Math.min(10, Math.floor(Number(rangoMax) || 0)));
+      const rPip = Math.min(rRaw, rMax);
+
+      const tieneDrenaje = drenaje !== undefined && drenaje !== null && drenaje !== "" && Number.isFinite(Number(drenaje));
+      const base = tieneDrenaje ? Number(drenaje) : null;
+      const drenajeTexto = base === null ? "" : base < 0 ? `+${Math.abs(base) + rRaw}` : String(base + rRaw);
+      const polKey = esRiven ? "" : POLARIDADES[String(polaridad || "").trim().toLowerCase()] || "";
+
+      let backerHtml = "";
+      if (esRiven) {
+        backerHtml = `<div class="carta-mod__backer">${capaImg("carta-mod__backer-bg", `${MOD_FRAME_BASE}/${tier}_top_right_backer.webp`)}<span class="carta-mod__coste"><span class="carta-mod__drenaje">?</span><span class="carta-mod__pol-texto">?</span></span></div>`;
+      } else if (drenajeTexto || polKey) {
+        const drenajeEl = drenajeTexto ? `<span class="carta-mod__drenaje">${drenajeTexto}</span>` : "";
+        const polEl = polKey ? capaImg("carta-mod__polaridad", `${MOD_FRAME_BASE}/polarity_${polKey}.webp`) : "";
+        backerHtml = `<div class="carta-mod__backer">${capaImg("carta-mod__backer-bg", `${MOD_FRAME_BASE}/${tier}_top_right_backer.webp`)}<span class="carta-mod__coste">${drenajeEl}${polEl}</span></div>`;
+      }
+
+      const nCopias = Math.floor(Number(copias) || 0);
+      const copiasHtml = nCopias > 1 ? `<span class="carta-mod__copias">x${nCopias}</span>` : "";
+
+      let pipsHtml = "";
+      if (rMax > 0) {
+        let items = "";
+        for (let i = 0; i < rMax; i += 1) {
+          const pipSrc = i < rPip ? `${MOD_FRAME_BASE}/rank_slot_active.webp` : `${MOD_FRAME_BASE}/rank_slot_empty.webp`;
+          items += capaImg("carta-mod__pip", pipSrc);
+        }
+        pipsHtml = `<div class="carta-mod__pips">${items}</div>`;
+      }
+
+      const artHtml = imgEsc ? capaImg("carta-mod__capa carta-mod__art", imgEsc) : "";
+
+      return `<div class="carta-mod carta-mod--${tier}" title="${nombreEsc}">`
+        + capaImg("carta-mod__capa carta-mod__bg", `${MOD_FRAME_BASE}/${bgTier}_background.webp`)
+        + artHtml
+        + capaImg("carta-mod__capa carta-mod__frame-top", `${MOD_FRAME_BASE}/${tier}_frame_top.webp`)
+        + capaImg("carta-mod__capa carta-mod__frame-bottom", `${MOD_FRAME_BASE}/${tier}_frame_bottom.webp`)
+        + capaImg("carta-mod__capa carta-mod__side-light carta-mod__side-light--izq", `${MOD_FRAME_BASE}/${tier}_side_light.webp`)
+        + capaImg("carta-mod__capa carta-mod__side-light carta-mod__side-light--der", `${MOD_FRAME_BASE}/${tier}_side_light.webp`)
+        + capaImg("carta-mod__capa carta-mod__corner-light carta-mod__corner-light--izq", `${MOD_FRAME_BASE}/${tier}_corner_lights.webp`)
+        + capaImg("carta-mod__capa carta-mod__corner-light carta-mod__corner-light--der", `${MOD_FRAME_BASE}/${tier}_corner_lights.webp`)
+        + `<div class="carta-mod__tab">${capaImg("carta-mod__tab-bg", `${MOD_FRAME_BASE}/${tier}_lower_tab.webp`)}<span class="carta-mod__nombre">${nombreEsc}</span></div>`
+        + backerHtml
+        + copiasHtml
+        + pipsHtml
+        + `</div>`;
+    }
+
+    function fichaTiendaHtml(item, lang, t) {
+      const nombre = textoLocal(item.nombre, lang);
+      const nombreEsc = escapeHTML(nombre);
+      const iconSrc = resolveItemIcon(item);
+      const tone = toneDeObjeto(item);
+      const isBp = /Blueprint$/i.test(item.uniqueName || "");
+      const isTau = /Mythic$/i.test(item.uniqueName || "");
+      const qty = Number(item.cantidad);
+      const qtyHtml = Number.isFinite(qty) && qty > 1
+        ? `<span class="ficha-tienda__qty">x${escapeHTML(formatNumero(qty, lang))}</span>`
+        : "";
+      const badgeText = isBp ? t.bpBadge : isTau ? t.tauBadge : "";
+      const badgeHtml = badgeText ? `<span class="ficha-tienda__badge">${escapeHTML(badgeText)}</span>` : "";
+      const gridHtml = isBp ? `<span class="ficha-tienda__grid"></span>` : "";
+      const imgHtml = iconSrc ? `<img class="ficha-tienda__img" src="${escapeHTML(iconSrc)}" alt="" loading="lazy">` : "";
+      const cls = `ficha-tienda ficha-tienda--${tone}${isBp ? " ficha-tienda--bp" : ""}`;
+
+      return `<div class="${cls}" title="${nombreEsc}">`
+        + gridHtml
+        + `<div class="ficha-tienda__art-wrap">${imgHtml}</div>`
+        + qtyHtml
+        + badgeHtml
+        + `<div class="ficha-tienda__tab"><span class="ficha-tienda__nombre">${nombreEsc}</span></div>`
+        + `</div>`;
+    }
+
+    function visualObjetoHtml(item, lang, t) {
+      const nombre = textoLocal(item.nombre, lang);
+      if (item.riven || item.mod) {
+        return item.riven
+          ? cartaModHtml({ riven: true, nombre, img: item.img, copias: item.cantidad })
+          : cartaModHtml({
+              nombre,
+              img: item.img,
+              rareza: item.mod.rareza,
+              polaridad: item.mod.polaridad,
+              drenaje: item.mod.drenaje ?? item.mod.drenajeBase,
+              rango: item.mod.rango ?? 0,
+              rangoMax: item.mod.rangoMax ?? 0,
+              copias: item.cantidad
+            });
+      }
+      return fichaTiendaHtml(item, lang, t);
+    }
+
+    function etiquetaObjeto(item, lang) {
+      const nombre = textoLocal(item.nombre, lang);
+      const qty = Number(item.cantidad);
+      if (Number.isFinite(qty) && qty > 1) {
+        const num = formatNumero(qty, lang);
+        return qty >= 1000 ? `${num} ${nombre}` : `${num}x ${nombre}`;
+      }
+      return nombre;
+    }
+
+    function slotHtml(item, lang, t) {
+      const probSlug = item.prob ? String(item.prob).replace(/[^a-z0-9_-]/gi, "") : "";
+      const probLabel = probSlug ? t.prob[probSlug] : "";
+      const probCls = probSlug ? ` wv-slot--prob wv-slot--prob-${escapeHTML(probSlug)}` : "";
+      const probTagHtml = probLabel
+        ? `<div class="wv-slot-prob-tag">${escapeHTML(probLabel)}</div>`
+        : "";
+
+      let footHtml = "";
+      const hasCost = Boolean(item.coste && item.coste.cantidad !== undefined && item.coste.cantidad !== null);
+      const hasLimit = Number(item.limiteSemanal) > 0;
+      if (hasCost || hasLimit) {
+        const moneda = item.coste?.moneda;
+        const currIcon = resolveCurrencyIcon(moneda);
+        const currName = textoLocal(moneda, lang);
+        const costInner = hasCost
+          ? `<span class="wv-slot-cost" title="${escapeHTML(currName)}">${currIcon ? `<img src="${escapeHTML(currIcon)}" alt="" loading="lazy">` : ""}<span>${escapeHTML(formatNumero(item.coste.cantidad, lang))}</span></span>`
+          : `<span></span>`;
+        const limitInner = hasLimit
+          ? `<span class="wv-slot-limit">${escapeHTML(t.perWeek.replace("{n}", String(item.limiteSemanal)))}</span>`
+          : "";
+        footHtml = `<div class="wv-slot-foot">${costInner}${limitInner}</div>`;
+      }
+
+      return `<div class="wv-slot${probCls}">
+        <div class="wv-slot-frame">${visualObjetoHtml(item, lang, t)}</div>
+        ${probTagHtml}
+        ${footHtml}
+      </div>`;
+    }
+
+    function checkSvg(size = 10) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 6.2L4.8 9L10.2 3.2" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>`;
+    }
+
+    function featuredPriceHtml(item, lang, t) {
+      const parts = [];
+      if (item.coste) {
+        const currIcon = resolveCurrencyIcon(item.coste.moneda);
+        const currName = textoLocal(item.coste.moneda, lang);
+        const amount = item.coste.cantidad !== undefined ? formatNumero(item.coste.cantidad, lang) : "";
+        parts.push(`<div class="wv-featured-cost">${currIcon ? `<img src="${escapeHTML(currIcon)}" alt="">` : ""}<span>${escapeHTML(amount)}</span><span class="wv-featured-cost-name">${escapeHTML(currName)}</span></div>`);
+      }
+      if (Number(item.limiteSemanal) > 0) {
+        parts.push(`<span class="wv-pill-limit">${escapeHTML(t.perWeek.replace("{n}", String(item.limiteSemanal)))}</span>`);
+      }
+      if (Number(item.coste?.rangoMinimo) > 0) {
+        parts.push(`<span class="wv-pill-rank">${escapeHTML(t.rankRequired.replace("{n}", String(item.coste.rangoMinimo)))}</span>`);
+      }
+      return `<div class="wv-featured-price-row">${parts.join("")}</div>`;
+    }
+
+    function featuredBandHtml(vendedor, stock, now, lang, t) {
+      if (stock.sinConfirmar) {
+        return `<div class="wv-featured-band wv-featured-band--solo"><div class="wv-unconfirmed-box">${escapeHTML(t.thisWeek)}: ${escapeHTML(t.cycleUnconfirmed)}</div></div>`;
+      }
+      if (!stock.exacto.length) return "";
+
+      const item = stock.exacto[0];
+      const upcoming = proximasSemanas(vendedor, now);
+      const upcomingHtml = upcoming.length
+        ? `<div class="wv-upcoming-box">
+            <div class="wv-upcoming-title">${escapeHTML(t.upcomingWeeks)}</div>
+            <div class="wv-upcoming-strip">${upcoming.map((u) => {
+              const currIcon = resolveCurrencyIcon(u.item.coste?.moneda);
+              const costNum = u.item.coste?.cantidad !== undefined ? formatNumero(u.item.coste.cantidad, lang) : "";
+              return `<div class="wv-upcoming-item" title="${escapeHTML(etiquetaObjeto(u.item, lang))}">
+                <span class="wv-upcoming-date">${escapeHTML(formatFechaCorta(u.fechaMs, lang))}</span>
+                <div class="wv-upcoming-mini">${visualObjetoHtml(u.item, lang, t)}</div>
+                ${costNum ? `<span class="wv-upcoming-cost">${currIcon ? `<img src="${escapeHTML(currIcon)}" alt="" loading="lazy">` : ""}${escapeHTML(costNum)}</span>` : ""}
+              </div>`;
+            }).join("")}</div>
+          </div>`
+        : "";
+
+      return `<div class="wv-featured-band${upcomingHtml ? "" : " wv-featured-band--solo"}">
+        <div class="wv-featured-stage">
+          <div class="wv-featured-card-wrap">${visualObjetoHtml(item, lang, t)}</div>
+          <div class="wv-featured-info">
+            <span class="wv-this-week-pill">${escapeHTML(t.thisWeek)}</span>
+            <div class="wv-featured-title">${escapeHTML(etiquetaObjeto(item, lang))}</div>
+            ${featuredPriceHtml(item, lang, t)}
+          </div>
+        </div>
+        ${upcomingHtml}
+      </div>`;
+    }
+
+    function shelfHtml(title, items, lang, t, opts = {}) {
+      if (!items.length) return "";
+      if (opts.singleHighlight && items.length === 1) {
+        const it = items[0];
+        return `<section class="wv-shelf">
+          <div class="wv-shelf-head">
+            <div class="wv-shelf-title">${escapeHTML(title)}</div>
+          </div>
+          <div class="wv-single-shelf">
+            <div class="wv-single-card-wrap">${visualObjetoHtml(it, lang, t)}</div>
+            <div class="wv-single-info">
+              <div class="wv-featured-title">${escapeHTML(etiquetaObjeto(it, lang))}</div>
+              ${featuredPriceHtml(it, lang, t)}
+            </div>
+          </div>
+        </section>`;
+      }
+
+      const legendHtml = opts.showProbLegend
+        ? `<div class="wv-prob-legend">
+            <span class="wv-prob-legend-item"><span class="wv-prob-swatch wv-prob-swatch--muy_probable"></span>${escapeHTML(t.prob.muy_probable)}</span>
+            <span class="wv-prob-legend-item"><span class="wv-prob-swatch wv-prob-swatch--probable"></span>${escapeHTML(t.prob.probable)}</span>
+            <span class="wv-prob-legend-item"><span class="wv-prob-swatch wv-prob-swatch--posible"></span>${escapeHTML(t.prob.posible)}</span>
+          </div>`
+        : "";
+
+      return `<section class="wv-shelf">
+        <div class="wv-shelf-head">
+          <div class="wv-shelf-title">${escapeHTML(title)}<span class="wv-shelf-count">${items.length}</span></div>
+          ${legendHtml}
+        </div>
+        <div class="wv-shelf-grid">${items.map((it) => slotHtml(it, lang, t)).join("")}</div>
+      </section>`;
+    }
+
+    function resumenColapsado(vendedor, stock, lang, t) {
+      if (stock.exacto.length) {
+        const main = stock.exacto[0];
+        const extra = stock.fijos.length ? t.moreItems.replace("{n}", String(stock.fijos.length)) : "";
+        return { icon: resolveItemIcon(main), text: etiquetaObjeto(main, lang), extra };
+      }
+      if (stock.fijos.length) {
+        const main = stock.fijos[0];
+        const extraCount = stock.fijos.length - 1 + stock.posible.length;
+        const extra = extraCount > 0 ? t.moreItems.replace("{n}", String(extraCount)) : "";
+        return { icon: resolveItemIcon(main), text: etiquetaObjeto(main, lang), extra };
+      }
+      if (stock.posible.length) {
+        const main = stock.posible[0];
+        const elige = Number(vendedor.sorteo?.elige);
+        const text = elige > 0 ? t.randomPickTitle.replace("{n}", String(elige)) : t.possibleStock;
+        return { icon: resolveItemIcon(main), text, extra: `${stock.posible.length}` };
+      }
+      return { icon: "", text: t.cycleUnconfirmed, extra: "" };
+    }
+
+    function vendorPanelHtml(vendedor, stock, isVisited, now, lang, t) {
+      const idEsc = escapeHTML(vendedor.id);
+      const nombre = textoLocal(vendedor.nombre, lang);
+      const lugar = textoLocal(vendedor.lugar, lang);
+      const sigil = VENDOR_SIGILS[vendedor.id]?.code || nombre.slice(0, 1).toUpperCase();
+
+      if (isVisited) {
+        const sum = resumenColapsado(vendedor, stock, lang, t);
+        return `<article id="vendor-${idEsc}" class="wv-panel is-visited" data-vendor-id="${idEsc}">
+          <div class="wv-collapsed-row">
+            <div class="wv-collapsed-main">
+              <div class="wv-collapsed-vendor">
+                <span class="wv-collapsed-sigil">${escapeHTML(sigil)}</span>
+                <span class="wv-collapsed-name">${escapeHTML(nombre)}</span>
+              </div>
+              <div class="wv-collapsed-summary">
+                ${sum.icon ? `<img class="wv-collapsed-thumb" src="${escapeHTML(sum.icon)}" alt="">` : ""}
+                <span class="wv-collapsed-text">${escapeHTML(sum.text)}</span>
+                ${sum.extra ? `<span class="wv-collapsed-extra">${escapeHTML(sum.extra)}</span>` : ""}
+              </div>
+            </div>
+            <button type="button" class="wv-visit-btn is-visited" data-toggle-vendor="${idEsc}" aria-pressed="true">
+              <span class="wv-visit-box">${checkSvg(10)}</span>
+              <span>${escapeHTML(t.visitedBtn)}</span>
+            </button>
+          </div>
+        </article>`;
+      }
+
+      let tagHtml = "";
+      if (vendedor.provisional) {
+        tagHtml = `<span class="wv-vendor-tag">${escapeHTML(t.unconfirmedTag)}</span>`;
+      } else if (Number(vendedor.sorteo?.elige) > 0 && stock.posible.length) {
+        const txt = t.poolTag
+          .replace("{n}", String(vendedor.sorteo.elige))
+          .replace("{total}", String(stock.posible.length));
+        tagHtml = `<span class="wv-vendor-tag wv-vendor-tag--pool">${escapeHTML(txt)}</span>`;
+      }
+
+      const noticeHtml = vendedor.provisional
+        ? `<div class="wv-notice"><span class="wv-notice-dot"></span><span>${escapeHTML(t.provisionalNotice)}</span></div>`
+        : "";
+
+      const featuredHtml = featuredBandHtml(vendedor, stock, now, lang, t);
+      const fijosTitle = vendedor.provisional ? t.fixedStock : t.cappedStock;
+      const singleHighlight = !stock.exacto.length && !stock.posible.length && stock.fijos.length === 1;
+      const fijosHtml = shelfHtml(fijosTitle, stock.fijos, lang, t, { singleHighlight });
+
+      const elige = Number(vendedor.sorteo?.elige);
+      const posibleTitle = elige > 0 ? t.randomPickTitle.replace("{n}", String(elige)) : t.possibleStock;
+      const posibleHtml = shelfHtml(posibleTitle, stock.posible, lang, t, {
+        showProbLegend: stock.posible.some((it) => Boolean(it.prob))
+      });
+
+      return `<article id="vendor-${idEsc}" class="wv-panel" data-vendor-id="${idEsc}">
+        <header class="wv-panel-head">
+          <div class="wv-vendor-id">
+            <div class="wv-vendor-badge">${escapeHTML(sigil)}</div>
+            <div class="wv-vendor-titles">
+              <div class="wv-vendor-name-row">
+                <h2 class="wv-vendor-name">${escapeHTML(nombre)}</h2>
+                ${tagHtml}
+              </div>
+              <div class="wv-vendor-place">${escapeHTML(lugar)}</div>
+            </div>
+          </div>
+          <button type="button" class="wv-visit-btn" data-toggle-vendor="${idEsc}" aria-pressed="false">
+            <span class="wv-visit-box"></span>
+            <span>${escapeHTML(t.visitedBtn)}</span>
+          </button>
+        </header>
+        ${noticeHtml}
+        ${featuredHtml}
+        ${fijosHtml}
+        ${posibleHtml}
+      </article>`;
+    }
+
+    function countdownParts(ms) {
+      const safe = Math.max(0, ms);
+      const total = Math.floor(safe / 1000);
+      const d = Math.floor(total / 86400);
+      const h = Math.floor((total % 86400) / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      return {
+        d: String(d),
+        h: String(h).padStart(2, "0"),
+        m: String(m).padStart(2, "0"),
+        s: String(s).padStart(2, "0")
+      };
+    }
+
+    function updateClockDom(now) {
+      const t = TEXTS[state.lang];
+      const left = state.targetMs - now;
+      const p = countdownParts(left);
+      const cdEl = document.getElementById("wv-countdown");
+      if (cdEl) {
+        cdEl.innerHTML = `<span class="wv-cd-part"><span class="wv-cd-num">${p.d}</span><span class="wv-cd-unit">${t.units.d}</span></span>`
+          + `<span class="wv-cd-part"><span class="wv-cd-num">${p.h}</span><span class="wv-cd-unit">${t.units.h}</span></span>`
+          + `<span class="wv-cd-part"><span class="wv-cd-num">${p.m}</span><span class="wv-cd-unit">${t.units.m}</span></span>`
+          + `<span class="wv-cd-sec">${p.s}${t.units.s}</span>`;
+      }
+      const start = state.targetMs - MS_SEMANA;
+      const pct = Math.max(0, Math.min(100, ((now - start) / MS_SEMANA) * 100));
+      const fillEl = document.getElementById("wv-week-fill");
+      if (fillEl) fillEl.style.width = `${pct.toFixed(2)}%`;
+      const pctEl = document.getElementById("wv-week-pct");
+      if (pctEl) pctEl.textContent = t.weekElapsed.replace("{pct}", String(Math.round(pct)));
+    }
+
+    function startTicker() {
+      if (state.tickTimer) clearInterval(state.tickTimer);
+      state.tickTimer = setInterval(() => {
+        const now = Date.now();
+        if (now >= state.targetMs) {
+          render();
+          return;
+        }
+        updateClockDom(now);
+      }, 1000);
+    }
+
+    function render() {
+      const lang = state.lang;
+      const t = TEXTS[lang];
+      const now = Date.now();
+      state.targetMs = finSemana(now);
+      const avisos = Array.isArray(VENDORS_DATA.avisos) ? VENDORS_DATA.avisos : [];
+      const vendors = VENDORS_DATA.vendedores;
+      const visitedCount = vendors.filter((v) => Boolean(state.visited[v.id])).length;
+
+      document.documentElement.lang = lang;
+      const crumb = document.getElementById("crumb-subview");
+      if (crumb) crumb.textContent = t.subview;
+      document.querySelectorAll(".wv-lang-btn").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.lang === lang);
+      });
+
+      const pipsHtml = vendors.map((v) => {
+        const done = Boolean(state.visited[v.id]);
+        const meta = VENDOR_SIGILS[v.id] || { code: v.id.slice(0, 1).toUpperCase(), short: v.nombre };
+        const fullName = textoLocal(v.nombre, lang);
+        const shortName = textoLocal(meta.short, lang);
+        return `<button type="button" class="wv-pip${done ? " is-done" : ""}" data-jump-vendor="${escapeHTML(v.id)}" title="${escapeHTML(fullName)}">
+          <span class="wv-pip-hex">${escapeHTML(meta.code)}<span class="wv-pip-check">${checkSvg(9)}</span></span>
+          <span class="wv-pip-name">${escapeHTML(shortName)}</span>
+        </button>`;
+      }).join("");
+
+      const pending = [];
+      const doneList = [];
+      for (const v of vendors) {
+        const stock = stockDeLaSemana(v, now, avisos);
+        if (state.visited[v.id]) {
+          doneList.push(vendorPanelHtml(v, stock, true, now, lang, t));
+        } else {
+          pending.push(vendorPanelHtml(v, stock, false, now, lang, t));
+        }
+      }
+
+      const dividerHtml = pending.length && doneList.length
+        ? `<div class="wv-group-divider">${escapeHTML(t.visitedDivider.replace("{n}", String(doneList.length)))}</div>`
+        : "";
+
+      const app = document.getElementById("app");
+      app.innerHTML = `<section class="wv-reset-bar">
+          <div class="wv-reset-left">
+            <div class="wv-reset-eyebrow">
+              <span>${escapeHTML(t.resetLabel)}</span>
+              <span class="wv-reset-utc">${escapeHTML(t.resetUtc)}</span>
+            </div>
+            <div class="wv-countdown-row">
+              <div class="wv-countdown-big" id="wv-countdown"></div>
+            </div>
+            <div class="wv-week-prog">
+              <div class="wv-week-track">
+                <div class="wv-week-fill" id="wv-week-fill"></div>
+                <div class="wv-week-ticks"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              </div>
+              <div class="wv-week-meta">
+                <span>${escapeHTML(t.weekStart)}</span>
+                <span id="wv-week-pct"></span>
+                <span>${escapeHTML(t.weekEnd)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="wv-reset-right">
+            <div class="wv-visited-summary">
+              <span>${escapeHTML(t.visitedHeader)}</span>
+              <span class="wv-visited-count${visitedCount === vendors.length ? " is-complete" : ""}">${visitedCount}/${vendors.length}</span>
+            </div>
+            <div class="wv-pips">${pipsHtml}</div>
+          </div>
+        </section>
+        <section class="wv-vendors">${pending.join("")}${dividerHtml}${doneList.join("")}</section>`;
+
+      updateClockDom(now);
+      startTicker();
+    }
+
+    document.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+
+      const langBtn = target.closest(".wv-lang-btn");
+      if (langBtn) {
+        const nextLang = langBtn.dataset.lang === "en" ? "en" : "es";
+        if (nextLang !== state.lang) {
+          state.lang = nextLang;
+          render();
+        }
+        return;
+      }
+
+      const toggleBtn = target.closest("[data-toggle-vendor]");
+      if (toggleBtn) {
+        const id = toggleBtn.dataset.toggleVendor;
+        if (state.visited[id]) delete state.visited[id];
+        else state.visited[id] = true;
+        render();
+        return;
+      }
+
+      const jumpBtn = target.closest("[data-jump-vendor]");
+      if (jumpBtn) {
+        const id = jumpBtn.dataset.jumpVendor;
+        const panel = document.getElementById(`vendor-${id}`);
+        if (panel) {
+          panel.scrollIntoView({ behavior: "smooth", block: "start" });
+          panel.classList.remove("is-spotlight");
+          void panel.offsetWidth;
+          panel.classList.add("is-spotlight");
+        }
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,913 @@
+{
+ "version": 1,
+ "generado": "2026-12-21T02:13:11.583Z",
+ "avisos": [],
+ "vendedores": [
+  {
+   "id": "teshin",
+   "nombre": {
+    "es": "Teshin",
+    "en": "Teshin"
+   },
+   "lugar": {
+    "es": "Repetidores (Camino de Acero)",
+    "en": "Relays (Steel Path)"
+   },
+   "manifiesto": "/Lotus/Types/Game/VendorManifests/Hubs/TeshinHardModeVendorManifest",
+   "ancla": {
+    "lunes": "2026-12-21",
+    "indice": 7,
+    "longitud": 8
+   },
+   "ciclo": [
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod",
+     "nombre": {
+      "en": "Shotgun Riven Mod",
+      "es": "Mod agrietado de escopeta"
+     },
+     "coste": {
+      "cantidad": 75,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 0,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Recipes/Components/UmbraFormaBlueprint",
+     "nombre": {
+      "en": "Umbra Forma Blueprint",
+      "es": "Plano de Forma Umbra"
+     },
+     "coste": {
+      "cantidad": 150,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/Kuva",
+     "nombre": {
+      "en": "Kuva",
+      "es": "Kuva"
+     },
+     "cantidad": 50000,
+     "coste": {
+      "cantidad": 55,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawModularPistolRandomMod",
+     "nombre": {
+      "en": "Kitgun Riven Mod",
+      "es": "Mod agrietado de kitgun"
+     },
+     "coste": {
+      "cantidad": 75,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 0,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/Forma",
+     "nombre": {
+      "en": "Forma",
+      "es": "Forma"
+     },
+     "cantidad": 3,
+     "coste": {
+      "cantidad": 75,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawModularMeleeRandomMod",
+     "nombre": {
+      "en": "Zaw Riven Mod",
+      "es": "Mod agrietado de zaw"
+     },
+     "coste": {
+      "cantidad": 75,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 0,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp"
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/FusionBundles/EvergreenLoginRewardFusionBundle",
+     "nombre": {
+      "en": "Endo",
+      "es": "Endo"
+     },
+     "cantidad": 30000,
+     "coste": {
+      "cantidad": 150,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod",
+     "nombre": {
+      "en": "Rifle Riven Mod",
+      "es": "Mod agrietado de rifle"
+     },
+     "coste": {
+      "cantidad": 75,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 0,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp"
+    }
+   ],
+   "fijos": [
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/Kuva",
+     "nombre": {
+      "en": "Kuva",
+      "es": "Kuva"
+     },
+     "cantidad": 10000,
+     "coste": {
+      "cantidad": 15,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 25,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/BoosterPacks/RandomSyndicateProjectionPack",
+     "nombre": {
+      "en": "Relic Pack",
+      "es": "Paquete de reliquias"
+     },
+     "coste": {
+      "cantidad": 15,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 25,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+     "nombre": {
+      "en": "Veiled Riven Cipher",
+      "es": "Cifrador de mod agrietado velado"
+     },
+     "coste": {
+      "cantidad": 20,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/SteelEssence",
+       "en": "Steel Essence",
+       "es": "Esencia de acero"
+      }
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 0
+    }
+   ]
+  },
+  {
+   "id": "bird3",
+   "nombre": {
+    "es": "Bird 3",
+    "en": "Bird 3"
+   },
+   "lugar": {
+    "es": "Sanctum Anatomica (Deimos)",
+    "en": "Sanctum Anatomica (Deimos)"
+   },
+   "manifiesto": "/Lotus/Types/Game/VendorManifests/EntratiLabs/EntratiLabVendorManifest",
+   "ancla": {
+    "lunes": "2026-12-14",
+    "indice": 2,
+    "longitud": 3,
+    "orden": [
+     "crimson",
+     "amber",
+     "azure"
+    ]
+   },
+   "ciclo": [
+    {
+     "clave": "crimson",
+     "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmar",
+     "nombre": {
+      "en": "Crimson Archon Shard",
+      "es": "Fragmento carmesí de Arconte"
+     },
+     "coste": {
+      "cantidad": 30000,
+      "moneda": {
+       "uniqueName": "EntratiLabSyndicate",
+       "en": "Cavia Standing",
+       "es": "Reputación de Cavia"
+      },
+      "rangoMinimo": 5
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 3
+    },
+    {
+     "clave": "amber",
+     "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalNira",
+     "nombre": {
+      "en": "Amber Archon Shard",
+      "es": "Fragmento ámbar de Arconte"
+     },
+     "coste": {
+      "cantidad": 30000,
+      "moneda": {
+       "uniqueName": "EntratiLabSyndicate",
+       "en": "Cavia Standing",
+       "es": "Reputación de Cavia"
+      },
+      "rangoMinimo": 5
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 3
+    },
+    {
+     "clave": "azure",
+     "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBoreal",
+     "nombre": {
+      "en": "Azure Archon Shard",
+      "es": "Fragmento celeste de Arconte"
+     },
+     "coste": {
+      "cantidad": 30000,
+      "moneda": {
+       "uniqueName": "EntratiLabSyndicate",
+       "en": "Cavia Standing",
+       "es": "Reputación de Cavia"
+      },
+      "rangoMinimo": 5
+     },
+     "limiteSemanal": 1,
+     "rotatedWeekly": true,
+     "bin": 3
+    }
+   ]
+  },
+  {
+   "id": "yonta",
+   "nombre": {
+    "es": "Arquimediana Yonta",
+    "en": "Archimedean Yonta"
+   },
+   "lugar": {
+    "es": "Chrysalith (Zariman)",
+    "en": "Chrysalith (Zariman)"
+   },
+   "manifiesto": "/Lotus/Types/Game/VendorManifests/Zariman/ArchimedeanVendorManifest",
+   "fijos": [
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/Kuva",
+     "nombre": {
+      "en": "Kuva",
+      "es": "Kuva"
+     },
+     "cantidad": 35000,
+     "coste": {
+      "cantidad": 5,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Zariman/Resources/VoidAngelItem",
+       "en": "Voidplume Pinion",
+       "es": "Rémige de pluma del Vacío"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 0
+    }
+   ]
+  },
+  {
+   "id": "palladino",
+   "nombre": {
+    "es": "Palladino",
+    "en": "Palladino"
+   },
+   "lugar": {
+    "es": "Estela de Hierro (Tierra)",
+    "en": "Iron Wake (Earth)"
+   },
+   "manifiesto": "/Lotus/Types/Game/VendorManifests/Hubs/IronwakeDondaVendorManifest",
+   "fijos": [
+    {
+     "uniqueName": "/Lotus/Types/BoosterPacks/RivenModPack",
+     "nombre": {
+      "en": "Veiled Riven",
+      "es": "Riven velado"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 2,
+     "bin": 0,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/Kuva",
+     "nombre": {
+      "en": "Kuva",
+      "es": "Kuva"
+     },
+     "cantidad": 35000,
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/CreditBundles/150000Credits",
+     "nombre": {
+      "en": "Credits",
+      "es": "Créditos"
+     },
+     "cantidad": 150000,
+     "coste": {
+      "cantidad": 5,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalABronze",
+     "nombre": {
+      "en": "Requiem I Relic",
+      "es": "Reliquia Réquiem I"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 10,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalBBronze",
+     "nombre": {
+      "en": "Requiem II Relic",
+      "es": "Reliquia Réquiem II"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 10,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalCBronze",
+     "nombre": {
+      "en": "Requiem III Relic",
+      "es": "Reliquia Réquiem III"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 10,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalDBronze",
+     "nombre": {
+      "en": "Requiem IV Relic",
+      "es": "Reliquia Réquiem IV"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 10,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/FusionBundles/CircuitSilverSteelPathFusionBundle",
+     "nombre": {
+      "en": "Endo",
+      "es": "Endo"
+     },
+     "cantidad": 6000,
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/Restoratives/Consumable/NemesisBait",
+     "nombre": {
+      "en": "Requiem Ultimatum",
+      "es": "Ultimátum Réquiem"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+     "nombre": {
+      "en": "Veiled Riven Cipher",
+      "es": "Cifrador de mod agrietado velado"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 0
+    },
+    {
+     "uniqueName": "/Lotus/Types/Gameplay/Eidolon/Resources/SentientSecretItem",
+     "nombre": {
+      "en": "Riven Transmuter",
+      "es": "Transmutador de agrietados"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Items/MiscItems/RivenFragment",
+       "en": "Riven Sliver",
+       "es": "Fragmento de agrietado"
+      }
+     },
+     "limiteSemanal": 3,
+     "bin": 0
+    }
+   ]
+  },
+  {
+   "id": "acrithis",
+   "nombre": {
+    "es": "Acrithis",
+    "en": "Acrithis"
+   },
+   "lugar": {
+    "es": "Dormizona / Duviri",
+    "en": "Dormizone / Duviri"
+   },
+   "manifiesto": "/Lotus/Types/Game/VendorManifests/Duviri/AcrithisVendorManifest",
+   "sorteo": {
+    "elige": 5,
+    "bin": 2
+   },
+   "posible": [
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/Kuva",
+     "nombre": {
+      "en": "Kuva",
+      "es": "Kuva"
+     },
+     "cantidad": 10000,
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.4,
+     "prob": "muy_probable"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint",
+     "nombre": {
+      "en": "Forma Blueprint",
+      "es": "Plano de Forma"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.3,
+     "prob": "probable"
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawMeleeRandomMod",
+     "nombre": {
+      "en": "Melee Riven Mod",
+      "es": "Mod agrietado de cuerpo a cuerpo"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp",
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawPistolRandomMod",
+     "nombre": {
+      "en": "Pistol Riven Mod",
+      "es": "Mod agrietado de pistola"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp",
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod",
+     "nombre": {
+      "en": "Rifle Riven Mod",
+      "es": "Mod agrietado de rifle"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp",
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod",
+     "nombre": {
+      "en": "Shotgun Riven Mod",
+      "es": "Mod agrietado de escopeta"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp",
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Upgrades/Mods/Randomized/RawSentinelWeaponRandomMod",
+     "nombre": {
+      "en": "Companion Weapon Riven Mod",
+      "es": "Mod agrietado de arma para compañero"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "riven": true,
+     "img": "assets/mods/veiled_riven.webp",
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponPrimaryArcaneUnlocker",
+     "nombre": {
+      "en": "Primary Arcane Adapter",
+      "es": "Adaptador de arcano primario"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponSecondaryArcaneUnlocker",
+     "nombre": {
+      "en": "Secondary Arcane Adapter",
+      "es": "Adaptador de arcano secundario"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/UtilityUnlocker",
+     "nombre": {
+      "en": "Exilus Warframe Adapter",
+      "es": "Adaptador Exilus de warframe"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+     "nombre": {
+      "en": "Exilus Weapon Adapter",
+      "es": "Adaptador Exilus de arma"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Recipes/Components/OrokinCatalystBlueprint",
+     "nombre": {
+      "en": "Orokin Catalyst Blueprint",
+      "es": "Plano de catalizador Orokin"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "prob": "posible"
+    },
+    {
+     "uniqueName": "/Lotus/Types/Recipes/Components/OrokinReactorBlueprint",
+     "nombre": {
+      "en": "Orokin Reactor Blueprint",
+      "es": "Plano de reactor Orokin"
+     },
+     "coste": {
+      "cantidad": 10,
+      "moneda": {
+       "uniqueName": "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem",
+       "en": "Pathos Clamp",
+       "es": "Abrazadera de Pathos"
+      }
+     },
+     "limiteSemanal": 1,
+     "bin": 2,
+     "peso": 0.1,
+     "prob": "posible"
+    }
+   ]
+  },
+  {
+   "id": "natahgasa",
+   "nombre": {
+    "es": "Natahgasa",
+    "en": "Natahgasa"
+   },
+   "lugar": {
+    "es": "Fornax, Lastbloom Lounge (Tau)",
+    "en": "Fornax, Lastbloom Lounge (Tau)"
+   },
+   "manifiesto": null,
+   "provisional": true,
+   "fijos": [
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/DistillPoints",
+     "nombre": {
+      "en": "Vosfor",
+      "es": "Vósforo"
+     },
+     "cantidad": 1000,
+     "lotes": 5
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/Kuva",
+     "nombre": {
+      "en": "Kuva",
+      "es": "Kuva"
+     },
+     "cantidad": 100000,
+     "lotes": 5
+    }
+   ],
+   "semanaVista": "2026-12-21",
+   "posible": [
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+     "nombre": {
+      "en": "Veiled Riven Cipher",
+      "es": "Cifrador de mod agrietado velado"
+     }
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/FormaUmbra",
+     "nombre": {
+      "en": "Umbra Forma",
+      "es": "Forma Umbra"
+     }
+    },
+    {
+     "uniqueName": "/Lotus/Types/Boosters/AffinityBooster3DayStoreItem",
+     "nombre": {
+      "en": "3 Day Affinity Booster",
+      "es": "Potenciador de afinidad de 3 días"
+     },
+     "duracionDias": 3
+    },
+    {
+     "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+     "nombre": {
+      "en": "Exilus Weapon Adapter",
+      "es": "Adaptador Exilus de arma"
+     }
+    },
+    {
+     "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBorealMythic",
+     "nombre": {
+      "en": "Tauforged Azure Archon Shard",
+      "es": "Fragmento celeste de Arconte tauforjado"
+     }
+    },
+    {
+     "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalViolet",
+     "nombre": {
+      "en": "Violet Archon Shard",
+      "es": "Fragmento violeta de Arconte"
+     }
+    }
+   ]
+  }
+ ]
+}

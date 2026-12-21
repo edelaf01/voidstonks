@@ -93,6 +93,8 @@
   <link rel="stylesheet" href="css/components/riven-tasacion.css?v=1.0" />
   <link rel="stylesheet" href="css/components/vosfor.css?v=1.9" />
   <link rel="stylesheet" href="css/components/tools.css?v=1.0" />
+  <link rel="stylesheet" href="css/components/carta-mod.css?v=1.0" />
+  <link rel="stylesheet" href="css/components/vendedores.css?v=2.0" />
   <link rel="stylesheet" href="css/components/orders.css?v=1.6" />
   <link rel="stylesheet" href="css/components/lich-weapons.css?v=1.1" />
   <link rel="stylesheet" href="css/components/traders.css?v=4.3" />
@@ -1132,6 +1134,10 @@
             aria-selected="false" onclick="globalThis.switchFarmsSubview('traders')">
             <span class="farms-sub-label">Vendedores</span>
           </button>
+          <button type="button" class="farms-sub-btn" data-subview="weekly" role="tab"
+            aria-selected="false" onclick="globalThis.switchFarmsSubview('weekly')">
+            <span class="farms-sub-label">Semanales</span>
+          </button>
         </div>
         <div id="invasions-banner" class="hidden"></div>
         <div id="goals-container"></div>
@@ -1143,6 +1149,7 @@
         </div>
         <div id="lich-weapons-container" class="hidden"></div>
         <div id="traders-container" class="hidden"></div>
+        <div id="weekly-vendors-container" class="hidden"></div>
       </div>
 
       <div id="mode-ducat" class="hidden">

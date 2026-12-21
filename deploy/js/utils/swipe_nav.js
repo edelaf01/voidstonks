@@ -4,7 +4,7 @@ const MIN_DX = 72;
 const MAX_MS = 700;
 const RATIO = 1.7;
 const EDGE_PX = 24;
-const SUBVISTAS = ["goals", "bounties", "weapons", "traders"];
+const SUBVISTAS = ["goals", "bounties", "weapons", "traders", "weekly"];
 const SUBVISTA_KEY = "vs_farms_subview_v1";
 const IGNORADO =
   'input, textarea, select, [contenteditable], [draggable="true"], .tabs, #tab-fan, #tab-fan-overlay, [role="dialog"], [aria-modal="true"], [role="slider"], canvas';
