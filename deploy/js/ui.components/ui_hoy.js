@@ -12,11 +12,13 @@ import { getRelicCounts, relicKey } from "../utils/inventory/relic_counts.js";
 import { MEMORY_CACHE } from "../services/market/prices.service.js";
 import { getSlug } from "../utils/slugs.utils.js";
 import { DISMISS_PREFIX, recorta, limpiaDescartesAntiguos } from "../utils/hoy_lineas.js";
+import { missionMinutes, normalizeTier } from "../utils/inventory/relic_route.js";
 
 const STORAGE_KEY = "voidstonks_hoy_collapsed";
 const REFRESH_MS = 60 * 1000;
 const DAY_MS = 86400000;
 const CONF_BONUS = { alta: 15, media: 8, baja: 0 };
+const TIER_ICONS = new Set(["lith", "meso", "neo", "axi", "requiem"]);
 
 let initialized = false;
 let loadGen = 0;
@@ -31,6 +33,8 @@ let lastData = {
   planFirma: "",
   alarmas: [],
   tieneReglas: false,
+  fisuras: [],
+  arby: null,
   loaded: false,
 };
 
@@ -111,12 +115,27 @@ function firmaFisuras(fisuras) {
     .join(";");
 }
 
-async function cargaFarm() {
-  const [{ fetchAllFissures }, alertas] = await Promise.all([
+function filtraFisurasHoy(fisuras, prefs) {
+  const elegidas = fisuras.filter((f) => (
+    f.isStorm
+      ? Boolean(prefs.includeRailjack) && prefs.railjackTypes.includes(f.type)
+      : prefs.missionTypes.includes(f.type) || (prefs.includeOmnia && f.tier === "Omnia")
+  ));
+  if (elegidas.length) return elegidas;
+  const sinStorm = fisuras.filter((f) => !f.isStorm);
+  return sinStorm.length ? sinStorm : fisuras;
+}
+
+async function cargaFarm(inv) {
+  const [fisSvc, alertas] = await Promise.all([
     import("../services/farms/fissures.service.js"),
     import("../services/farms/alerts.service.js"),
   ]);
-  const fisuras = (await fetchAllFissures().catch(() => [])) || [];
+  const [fisurasRaw, arbyLista] = await Promise.all([
+    fisSvc.fetchAllFissures().catch(() => []),
+    inv ? Promise.resolve([]) : fisSvc.fetchActiveArbitration().catch(() => []),
+  ]);
+  const fisuras = Array.isArray(fisurasRaw) ? fisurasRaw : [];
   const ahora = serverNow();
   const firma = firmaFisuras(fisuras);
   let plan = lastData.plan;
@@ -132,7 +151,8 @@ async function cargaFarm() {
   const prefs = alertas.getAlarmPrefs();
   const tieneReglas = prefs.rules.some((r) => (r.kind || "bounty") === "fissure");
   const alarmas = alertas.alarmasQueCumplen("fissure", fisuras, ahora);
-  return { plan, planFirma: firma, alarmas, tieneReglas };
+  const fisurasHoy = inv ? [] : filtraFisurasHoy(fisuras, fisSvc.getFissurePrefs());
+  return { plan, planFirma: firma, alarmas, tieneReglas, fisuras: fisurasHoy, arby: arbyLista?.[0] || null };
 }
 
 function setsCercanos() {
@@ -168,53 +188,54 @@ function modoLabel(type) {
   return modes[String(type || "").toLowerCase()] || type || "";
 }
 
-function lineasMercado(data, t, ocultos) {
-  if (!hasPrimeInventory()) return [];
+function lineasMercado(data, t, ocultos, inv) {
   const out = [];
-  const vistos = new Set();
-  const comprando = new Set();
-  for (const f of data.sets || []) {
-    if (f.estado === "comprar" && f.propio) {
-      comprando.add(f.nombre.toLowerCase());
-      continue;
+  if (inv) {
+    const vistos = new Set();
+    const comprando = new Set();
+    for (const f of data.sets || []) {
+      if (f.estado === "comprar" && f.propio) {
+        comprando.add(f.nombre.toLowerCase());
+        continue;
+      }
+      if (f.estado !== "vender" || !f.propio) continue;
+      vistos.add(f.nombre.toLowerCase());
+      out.push({
+        id: `sell:${f.slug || f.nombre}`,
+        tipo: "sell",
+        titulo: t.sellVerb.replace("{n}", f.nombre),
+        dato: [`${f.precio}p`, variacion(f.precio, f.p7)].filter(Boolean).join(" "),
+        plazo: "",
+        prioridad: 80 + (CONF_BONUS[f.confianza] || 0),
+        accion: { tab: "set", ctx: f.nombre },
+        icono: getItemIcon(`${f.nombre} Set`),
+        conf: f.confianza,
+      });
     }
-    if (f.estado !== "vender" || !f.propio) continue;
-    vistos.add(f.nombre.toLowerCase());
-    out.push({
-      id: `sell:${f.slug || f.nombre}`,
-      tipo: "sell",
-      titulo: t.sellVerb.replace("{n}", f.nombre),
-      dato: [`${f.precio}p`, variacion(f.precio, f.p7)].filter(Boolean).join(" "),
-      plazo: "",
-      prioridad: 80 + (CONF_BONUS[f.confianza] || 0),
-      accion: { tab: "set", ctx: f.nombre },
-      icono: getItemIcon(`${f.nombre} Set`),
-      conf: f.confianza,
-    });
-  }
-  for (const u of data.urgentes || []) {
-    if (u.motivo !== "resurgenciaProxima" && u.motivo !== "bajando") continue;
-    if (!/\s+Set$/i.test(u.name) || ocultos.has(u.name.toLowerCase())) continue;
-    const base = u.name.replace(/\s+Set$/i, "");
-    const clave = base.toLowerCase();
-    if (vistos.has(clave)) continue;
-    const bajando = u.motivo === "bajando";
-    if (bajando && comprando.has(clave)) continue;
-    vistos.add(clave);
-    out.push({
-      id: `${bajando ? "drop" : "sell"}:${u.name}`,
-      tipo: bajando ? "drop" : "sell",
-      titulo: (bajando ? t.dropNow : t.sellVerb).replace("{n}", base),
-      dato: [`${u.precio}p`, variacion(u.precio, u.p7)].filter(Boolean).join(" "),
-      plazo: "",
-      prioridad: bajando ? 30 : 70,
-      accion: { tab: "set", ctx: base },
-      icono: getItemIcon(u.name),
-      conf: bajando ? "" : "alta",
-    });
+    for (const u of data.urgentes || []) {
+      if (u.motivo !== "resurgenciaProxima" && u.motivo !== "bajando") continue;
+      if (!/\s+Set$/i.test(u.name) || ocultos.has(u.name.toLowerCase())) continue;
+      const base = u.name.replace(/\s+Set$/i, "");
+      const clave = base.toLowerCase();
+      if (vistos.has(clave)) continue;
+      const bajando = u.motivo === "bajando";
+      if (bajando && comprando.has(clave)) continue;
+      vistos.add(clave);
+      out.push({
+        id: `${bajando ? "drop" : "sell"}:${u.name}`,
+        tipo: bajando ? "drop" : "sell",
+        titulo: (bajando ? t.dropNow : t.sellVerb).replace("{n}", base),
+        dato: [`${u.precio}p`, variacion(u.precio, u.p7)].filter(Boolean).join(" "),
+        plazo: "",
+        prioridad: bajando ? 30 : 70,
+        accion: { tab: "set", ctx: base },
+        icono: getItemIcon(u.name),
+        conf: bajando ? "" : "alta",
+      });
+    }
   }
   for (const f of data.sets || []) {
-    if (f.estado !== "comprar" || !(f.propio || f.confianza === "alta")) continue;
+    if (f.estado !== "comprar" || !((inv && f.propio) || f.confianza === "alta")) continue;
     const pct = Number.isFinite(f.pct) ? f.pct : 0;
     out.push({
       id: `buy:${f.slug || f.nombre}`,
@@ -231,7 +252,12 @@ function lineasMercado(data, t, ocultos) {
   return out;
 }
 
-function lineasFarm(data, t) {
+function iconoFisura(tier) {
+  const k = String(normalizeTier(tier) || "").toLowerCase();
+  return TIER_ICONS.has(k) ? `assets/relic_tiers/${k}.webp` : "assets/fissureicon.webp";
+}
+
+function lineasFarm(data, t, inv) {
   const out = [];
   const paso = data.plan?.pasos?.[0];
   const r = paso?.reliquias?.[0];
@@ -251,26 +277,70 @@ function lineasFarm(data, t) {
       icono: getItemIcon(mejor?.nombre),
     });
   }
-  for (const c of data.cercanos || []) {
-    const nota = [etiquetaProgresoSet(c.p), c.precio ? `${c.precio}p` : ""]
-      .filter(Boolean)
-      .join(" · ");
+  if (inv) {
+    for (const c of data.cercanos || []) {
+      const nota = [etiquetaProgresoSet(c.p), c.precio ? `${c.precio}p` : ""]
+        .filter(Boolean)
+        .join(" · ");
+      out.push({
+        id: `near:${c.set}`,
+        tipo: "near",
+        titulo: c.set,
+        nota,
+        dato: c.reliquia ? t.freeRelic.replace("{r}", c.reliquia) : "",
+        plazo: "",
+        prioridad: 60 - c.faltan * 10 + Math.min(c.precio / 10, 20),
+        accion: { tab: "set", ctx: c.set },
+        icono: getItemIcon(`${c.set} Set`),
+      });
+    }
+    return out;
+  }
+  const ahora = serverNow();
+  const arby = data.arby;
+  if (arby && (!arby.expiry || Date.parse(arby.expiry) > ahora)) {
+    const modo = modoLabel(arby.type);
+    const arbyT = TEXTS[state.currentLang]?.arbitration || TEXTS.es.arbitration;
+    const tierTxt = arby.tier
+      ? (arby.tier === "Special" ? (arbyT?.tierSpecial || "*") : `Tier ${arby.tier}`)
+      : "";
     out.push({
-      id: `near:${c.set}`,
-      tipo: "near",
-      titulo: c.set,
-      nota,
-      dato: c.reliquia ? t.freeRelic.replace("{r}", c.reliquia) : "",
-      plazo: "",
-      prioridad: 60 - c.faltan * 10 + Math.min(c.precio / 10, 20),
-      accion: { tab: "set", ctx: c.set },
-      icono: getItemIcon(`${c.set} Set`),
+      id: `arby:${arby.node || ""}|${arby.expiry || ""}`,
+      tipo: "arby",
+      titulo: modo ? t.arbyNow.replace("{n}", modo) : (arbyT?.title || ""),
+      nota: arby.node || "",
+      dato: tierTxt,
+      plazo: arby.expiry ? formatRestante(arby.expiry) : "",
+      prioridad: 90,
+      accion: { act: "fissures" },
+      icono: "assets/farm.webp",
+    });
+  }
+  const ordenadas = (data.fisuras || [])
+    .filter((f) => f && (!f.expiry || Date.parse(f.expiry) > ahora))
+    .sort((a, b) =>
+      (missionMinutes(a.type) - missionMinutes(b.type))
+      || ((a.isSP ? 1 : 0) - (b.isSP ? 1 : 0))
+      || ((Date.parse(b.expiry) || 0) - (Date.parse(a.expiry) || 0)),
+    );
+  for (let i = 0; i < ordenadas.length && i < 6; i++) {
+    const f = ordenadas[i];
+    out.push({
+      id: `fissure:${f.tier || ""}|${f.node || ""}|${f.isSP ? 1 : 0}|${f.expiry || ""}`,
+      tipo: "fissure",
+      titulo: `${f.tier || ""} ${modoLabel(f.type)}`.trim(),
+      nota: f.node || "",
+      dato: f.isStorm ? "RJ" : f.isSP ? "SP" : "",
+      plazo: f.expiry ? formatRestante(f.expiry) : "",
+      prioridad: 80 - i,
+      accion: { act: "fissures" },
+      icono: iconoFisura(f.tier),
     });
   }
   return out;
 }
 
-function lineasLimitado(data, t) {
+function lineasLimitado(data, t, inv) {
   const out = [];
   const ahora = serverNow();
   const vistos = new Set();
@@ -319,20 +389,20 @@ function lineasLimitado(data, t) {
     });
   }
   for (const v of data.vault || []) {
-    if (!v.propio || (v.tipo !== "resurgence_proxima" && v.tipo !== "resurgence_actual" && v.tipo !== "vault")) continue;
+    if ((inv && !v.propio) || (v.tipo !== "resurgence_proxima" && v.tipo !== "resurgence_actual" && v.tipo !== "vault")) continue;
     const base = String(v.nombre || "").replace(/\s+Set$/i, "");
     const proxima = v.tipo === "resurgence_proxima";
     const actual = v.tipo === "resurgence_actual";
     const finValido = actual && v.h && Date.parse(v.h) > ahora;
-    const dias = !proxima && !actual ? Math.max(0, Math.floor((ahora - Date.parse(v.d)) / DAY_MS)) : 0;
+    const dias = !proxima && !actual ? Math.max(0, Math.floor((ahora - Date.parse(v.d)) / DAY_MS) || 0) : 0;
     out.push({
       id: `vault:${v.slug}|${v.tipo}`,
       tipo: "vault",
       titulo: base,
-      nota: proxima ? t.sellBeforeBack : actual ? t.inResurgence : t.vaultRecent.replace("{n}", dias),
+      nota: proxima ? (inv ? t.sellBeforeBack : t.nextResurgence) : actual ? t.inResurgence : t.vaultRecent.replace("{n}", dias),
       dato: proxima ? "" : v.precio ? `${v.precio}p` : "",
-      plazo: proxima ? formatRestante(v.d) : finValido ? formatRestante(v.h) : "",
-      prioridad: proxima ? 80 : actual ? 70 : 55,
+      plazo: proxima ? (v.d ? formatRestante(v.d) : "") : finValido ? formatRestante(v.h) : "",
+      prioridad: inv ? (proxima ? 80 : actual ? 70 : 55) : (proxima ? 65 : actual ? 60 : 55),
       accion: { tab: "set", ctx: base },
       icono: getItemIcon(v.nombre),
       clave: String(v.nombre || "").toLowerCase(),
@@ -341,19 +411,18 @@ function lineasLimitado(data, t) {
   return out;
 }
 
-function construyeBloques(data, t) {
+function construyeBloques(data, t, inv = hasPrimeInventory()) {
   const ocultos = descartados();
-  const limitado = recorta(lineasLimitado(data, t), ocultos);
+  const limitado = recorta(lineasLimitado(data, t, inv), ocultos);
   const enLimitado = new Set(limitado.filter((l) => l.clave).map((l) => l.clave));
   return [
-    { key: "market", titulo: t.blkMarket, lineas: recorta(lineasMercado(data, t, enLimitado), ocultos) },
-    { key: "farm", titulo: t.blkFarm, lineas: recorta(lineasFarm(data, t), ocultos) },
+    { key: "market", titulo: t.blkMarket, lineas: recorta(lineasMercado(data, t, enLimitado, inv), ocultos) },
+    { key: "farm", titulo: t.blkFarm, lineas: recorta(lineasFarm(data, t, inv), ocultos) },
     { key: "limited", titulo: t.blkLimited, lineas: limitado },
   ];
 }
 
-function vacioBloque(key, data, t) {
-  const inv = hasPrimeInventory();
+function vacioBloque(key, data, t, inv = hasPrimeInventory()) {
   let texto;
   let act = "";
   let label = "";
@@ -398,29 +467,37 @@ function esqueleto() {
   return `<ul class="hoy-list">${fila}${fila}</ul>`;
 }
 
+export function hoyBodyHtml(data, { t = textos(), inv = hasPrimeInventory(), fresh = null } = {}) {
+  const bloques = construyeBloques(data, t, inv);
+  const visibles = !inv && data.loaded ? bloques.filter((b) => b.lineas.length > 0) : bloques;
+  const total = data.loaded ? visibles.reduce((n, b) => n + b.lineas.length, 0) : 0;
+
+  const bodyInner = visibles
+    .map((b) => {
+      let contenido;
+      if (!data.loaded) contenido = esqueleto();
+      else if (!b.lineas.length) contenido = vacioBloque(b.key, data, t, inv);
+      else contenido = `<ul class="hoy-list">${b.lineas.map((l) => filaHtml(l, t)).join("")}</ul>`;
+      return `<section class="hoy-block hoy-block--${b.key}"><h3 class="hoy-block-title">${escapeHTML(b.titulo)}</h3>${contenido}</section>`;
+    })
+    .join("");
+
+  const invHintHtml = !inv && data.loaded
+    ? `<div class="hoy-empty hoy-inv-hint"><span>${escapeHTML(t.invHint)}</span><button type="button" class="hoy-empty-act" data-act="import" aria-label="${escapeHTML(t.importInv)}">${escapeHTML(t.importInv)}</button></div>`
+    : "";
+  const footHtml = fresh
+    ? `<div class="hoy-foot${fresh.warn ? " hoy-foot--warn" : ""}">${escapeHTML(fresh.text)}</div>`
+    : "";
+  return { html: `${bodyInner}${invHintHtml}${footHtml}`, total };
+}
+
 function renderHoy() {
   if (!initialized) return;
   const card = document.getElementById("hoy-card");
   if (!card) return;
   const t = textos();
   const collapsed = isCollapsed();
-  const fresh = getFreshnessInfo();
-  const bloques = construyeBloques(lastData, t);
-  const total = lastData.loaded ? bloques.reduce((n, b) => n + b.lineas.length, 0) : 0;
-
-  const bodyInner = bloques
-    .map((b) => {
-      let contenido;
-      if (!lastData.loaded) contenido = esqueleto();
-      else if (!b.lineas.length) contenido = vacioBloque(b.key, lastData, t);
-      else contenido = `<ul class="hoy-list">${b.lineas.map((l) => filaHtml(l, t)).join("")}</ul>`;
-      return `<section class="hoy-block hoy-block--${b.key}"><h3 class="hoy-block-title">${escapeHTML(b.titulo)}</h3>${contenido}</section>`;
-    })
-    .join("");
-
-  const footHtml = fresh
-    ? `<div class="hoy-foot${fresh.warn ? " hoy-foot--warn" : ""}">${escapeHTML(fresh.text)}</div>`
-    : "";
+  const { html, total } = hoyBodyHtml(lastData, { t, inv: hasPrimeInventory(), fresh: getFreshnessInfo() });
   const countHtml = collapsed && total
     ? `<span class="hoy-count">${escapeHTML(t.actionsCount.replace("{n}", total))}</span>`
     : "";
@@ -428,7 +505,7 @@ function renderHoy() {
   const activo = document.activeElement;
   const keepHead = card.contains(activo) && activo.classList.contains("hoy-head");
   card.classList.toggle("is-collapsed", collapsed);
-  card.innerHTML = `<button type="button" class="hoy-head" aria-expanded="${String(!collapsed)}" aria-controls="hoy-body"><span class="hoy-title">${escapeHTML(t.title)}</span>${countHtml}<span class="hoy-chev" aria-hidden="true"></span></button><div id="hoy-body" class="hoy-body${collapsed ? " hidden" : ""}" aria-busy="${String(!lastData.loaded)}">${bodyInner}${footHtml}</div>`;
+  card.innerHTML = `<button type="button" class="hoy-head" aria-expanded="${String(!collapsed)}" aria-controls="hoy-body"><span class="hoy-title">${escapeHTML(t.title)}</span>${countHtml}<span class="hoy-chev" aria-hidden="true"></span></button><div id="hoy-body" class="hoy-body${collapsed ? " hidden" : ""}" aria-busy="${String(!lastData.loaded)}">${html}</div>`;
   if (keepHead) card.querySelector(".hoy-head")?.focus();
 }
 
@@ -438,9 +515,9 @@ async function refreshHoy() {
   const [sets, urgentes, vault, traders, farm] = await Promise.all([
     momentoSets().catch(() => []),
     inv ? ventaUrgente().catch(() => []) : Promise.resolve([]),
-    inv ? cicloVault().catch(() => []) : Promise.resolve([]),
+    cicloVault().catch(() => []),
     cargaTraders().catch(() => null),
-    cargaFarm().catch(() => null),
+    cargaFarm(inv).catch(() => null),
   ]);
   if (gen !== loadGen) return;
   let cercanos = [];
@@ -459,6 +536,8 @@ async function refreshHoy() {
     planFirma: farm ? farm.planFirma : lastData.planFirma,
     alarmas: farm ? farm.alarmas : [],
     tieneReglas: farm ? farm.tieneReglas : lastData.tieneReglas,
+    fisuras: farm ? farm.fisuras : lastData.fisuras,
+    arby: farm ? farm.arby : lastData.arby,
     loaded: true,
   };
   renderHoy();
@@ -476,15 +555,20 @@ function abreRutas() {
   });
 }
 
-function abreAlarmas() {
+function abreFisuras() {
   irA("relic");
   document.getElementById("best-missions-container")?.classList.add("open");
+}
+
+function abreAlarmas() {
+  abreFisuras();
   const tg = document.getElementById("fissure-filters-toggle");
   if (tg && tg.getAttribute("aria-expanded") !== "true") tg.click();
 }
 
 function ejecutaAccion(act) {
   if (act === "routes") abreRutas();
+  else if (act === "fissures") abreFisuras();
   else if (act === "alarms") abreAlarmas();
   else if (act === "import") globalThis.importInventory?.();
 }
@@ -531,6 +615,7 @@ export function initHoy() {
     }
     const actBtn = e.target.closest("[data-act]");
     if (actBtn) {
+      e.stopPropagation();
       ejecutaAccion(actBtn.dataset.act);
       return;
     }

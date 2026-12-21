@@ -462,7 +462,7 @@ export async function initFissurePanel(forceRefetch = false) {
   }
 
   await renderMissionList(forceRefetch);
-  renderArbitrationBar();
+  renderArbitrationBar(forceRefetch);
 
   updateFissurePanelTexts();
 
@@ -475,11 +475,11 @@ export async function initFissurePanel(forceRefetch = false) {
   }
 }
 
-async function renderArbitrationBar() {
+async function renderArbitrationBar(force = true) {
   const box = document.getElementById("fissure-arby-bar");
   if (!box) return;
   try {
-    const arby = await fetchArbitration(true);
+    const arby = await fetchArbitration(force);
     let cur = arby?.current;
     let upcoming = arby?.upcoming || [];
     const syncedNow = new Date(Date.now() - (globalThis._serverTimeOffset || 0));

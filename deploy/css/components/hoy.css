@@ -212,6 +212,12 @@
   text-align: left;
 }
 
+.hoy-block + .hoy-inv-hint {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wf-border-box);
+}
+
 .hoy-empty-act {
   flex-shrink: 0;
   padding: 2px 8px;
@@ -274,6 +280,12 @@
   .hoy-row {
     font-size: 0.78rem;
     gap: 8px;
+  }
+
+  .hoy-inv-hint {
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    gap: 6px 10px;
   }
 }
 
