@@ -38,7 +38,7 @@ import { setHistoryBlock, marcarVarzia } from "./ui_set_history.js";
 import { syncCtxHash } from "../../utils/deeplinks.js";
 let debounceTimer;
 globalThis.DEFAULT_WEAPON_SVG = DEFAULT_WEAPON_SVG;
-globalThis.DEFAULT_WEAPON_DATA_URL = "data:image/svg+xml;utf8," + encodeURIComponent(DEFAULT_WEAPON_SVG);
+globalThis.DEFAULT_WEAPON_DATA_URL = DEFAULT_WEAPON_SVG;
 
 
 function selectShowcaseSet(setName) {
