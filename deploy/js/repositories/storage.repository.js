@@ -314,12 +314,12 @@ export function guardaHistorialSets(historial) {
     try { localStorage.setItem(CLAVE_HISTORIAL_SETS, JSON.stringify(historial)); } catch {}
 }
 
-const CLAVE_BLOOD_RUSH = "vs_blood_rush";
+const CLAVE_MELEE_DUPLICATE = "vs_melee_duplicate";
 
-export function leeBloodRushGuardado() {
-    try { return JSON.parse(localStorage.getItem(CLAVE_BLOOD_RUSH)); } catch { return null; }
+export function leeMeleeDuplicateGuardado() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_MELEE_DUPLICATE)); } catch { return null; }
 }
 
-export function guardaBloodRushGuardado(config) {
-    try { localStorage.setItem(CLAVE_BLOOD_RUSH, JSON.stringify(config)); } catch {}
+export function guardaMeleeDuplicateGuardado(config) {
+    try { localStorage.setItem(CLAVE_MELEE_DUPLICATE, JSON.stringify(config)); } catch {}
 }

@@ -1,12 +1,15 @@
 import { state } from "../../state.js";
 import { getItemIcon, DEFAULT_WEAPON_SVG } from "../ui_utils.js";
 
-export const DEFAULT_WEAPON_DATA_URL = "data:image/svg+xml;utf8," + encodeURIComponent(DEFAULT_WEAPON_SVG);
+export const DEFAULT_WEAPON_DATA_URL = DEFAULT_WEAPON_SVG;
 
 export function getWeaponImagePath(weaponName, details) {
   let imgPath = weaponName.toUpperCase().includes("PRIME")
     ? getItemIcon(weaponName)
     : "";
+  if (imgPath && /\/prime_[^/]+$/i.test(imgPath) && !/^prime\b/i.test(weaponName.trim())) {
+    imgPath = "";
+  }
 
   if (!imgPath && details?.localImage) {
     let rawPath = details.localImage.replace(".png", ".webp");

@@ -27,7 +27,7 @@ export function renderFarmsTab() {
   document.getElementById("traders-container")?.classList.toggle("hidden", view !== "traders");
   document.getElementById("weekly-vendors-container")?.classList.toggle("hidden", view !== "weekly");
 
-  document.querySelectorAll(".farms-sub-btn").forEach((btn) => {
+  document.querySelectorAll("#mode-bounties .farms-sub-btn").forEach((btn) => {
     const active = btn.dataset.subview === view;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", String(active));
