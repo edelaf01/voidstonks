@@ -69,11 +69,6 @@
   outline-offset: 2px;
 }
 
-.deeplink-share:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .deeplink-share-icon {
   width: 16px;
   height: 16px;

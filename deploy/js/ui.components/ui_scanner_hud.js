@@ -213,7 +213,8 @@ export const ScannerHUD = {
     },
 
     isDebugOpen() {
-        return document.getElementById("live-debug-snapshot")?.style.display === "block";
+        const el = document.getElementById("live-debug-snapshot");
+        return Boolean(el && !el.classList.contains("hidden") && el.style.display === "block");
     },
 
     updateDebugSnapshot(dataUrl) {

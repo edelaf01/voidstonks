@@ -52,3 +52,28 @@ export function extractFamilyName(weaponName) {
 
   return name;
 }
+
+export function getNakedName(name) {
+  if (!name) return "";
+  let s = name.toLowerCase().replaceAll("_", " ").trim();
+
+  if (s === "dual decurions" || s === "prisma dual decurions") s = "dual decurion";
+  if (s === "pangolin sword") s = "pangolin";
+
+  const prefixes = [...VARIANT_PREFIXES.map(p => p.toLowerCase()), "prime "];
+  const suffixes = VARIANT_SUFFIXES.map(x => x.toLowerCase());
+
+  for (const pre of prefixes) {
+    if (s.startsWith(pre)) {
+      s = s.substring(pre.length);
+      break;
+    }
+  }
+  for (const suf of suffixes) {
+    if (s.endsWith(suf)) {
+      s = s.substring(0, s.length - suf.length);
+      break;
+    }
+  }
+  return s.trim();
+}

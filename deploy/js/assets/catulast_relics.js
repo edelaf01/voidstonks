@@ -1,0 +1,26 @@
+export const CATULAST_COST = 7500;
+
+export const CATULAST_RELICS = Object.freeze({
+  "AXI A27": 2,
+  "AXI N26": 2,
+  "LITH G16": 2,
+  "LITH M11": 2,
+  "LITH M12": 2,
+  "LITH V20": 2,
+  "MESO B14": 2,
+  "MESO C16": 2,
+  "MESO E9": 2,
+  "MESO S24": 2,
+  "MESO V19": 2,
+  "NEO R7": 2,
+  "NEO R8": 2,
+  "AXI B13": 3,
+  "AXI S22": 3,
+  "LITH N27": 3,
+  "LITH O8": 3,
+  "NEO A26": 3,
+  "NEO L9": 3,
+  "AXI F6": 4,
+  "MESO S23": 4,
+  "NEO D11": 4,
+});

@@ -52,6 +52,7 @@ import "./ui.components/farms/ui_goals_panel.js";
 import { initTabFan } from "./ui.components/ui_tab_fan.js?v=1.1";
 import { initMobileFooter } from "./ui.components/ui_mobile_footer.js?v=1.0";
 import { esEscritorio } from "./utils/shell.js";
+import { conDepuracion } from "./services/desktop.service.js";
 import { initSwipeNav } from "./utils/swipe_nav.js";
 import { initPalette } from "./ui.components/ui_palette.js";
 import { initTutorial } from "./ui.components/ui_tutorial.js";
@@ -87,6 +88,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     keepPanelInertWhileClosed(document.getElementById(id));
   }
   preloadCriticalAssets();
+  if (conDepuracion()) {
+    for (const id of ["btn-debug-toggle", "rewards-dbg-toggle", "live-debug-snapshot"]) {
+      document.getElementById(id)?.classList.remove("hidden");
+    }
+  }
   setupScannerDrawer();
   initPiP();
   initVosforTab().catch(console.error);
@@ -356,6 +362,7 @@ exposeGlobals({
   handleRivenInput: conRivens("handleRivenInput"),
   openRivenMarket: conRivens("openRivenMarket"),
   openGradingModal: conRivens("openGradingModal"),
+  loadRivenRollFromLink: conRivens("loadRivenRollFromLink"),
   selectRivenWeapon: conRivens("selectRivenWeapon"),
   toggleLangDropdown,
   setLanguageManual,

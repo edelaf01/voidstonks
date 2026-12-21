@@ -216,3 +216,29 @@ test("una regla antigua con un solo desafío se sigue entendiendo", () => {
   assert.deepEqual(A.ruleChallenges({ challenges: ["B", "A"] }), ["A", "B"], "ordenadas");
   assert.deepEqual(A.ruleChallenges({}), []);
 });
+
+test("alarmasQueCumplen devuelve la coincidencia también en una segunda llamada", () => {
+  limpio();
+  A.addAlarmRule({ kind: "fissure", tier: "Lith" });
+  const f = { node: "Hepit (Void)", type: "Capture", tier: "Lith", expiry: enUnaHora() };
+  const now = Date.now();
+
+  assert.equal(A.alarmasQueCumplen("fissure", [f], now).length, 1);
+  assert.equal(A.alarmasQueCumplen("fissure", [f], now).length, 1);
+});
+
+test("alarmasQueCumplen no devuelve nada con alarmas apagadas ni con misiones caducadas", () => {
+  limpio();
+  A.addAlarmRule({ kind: "fissure", tier: "Lith" });
+  const now = Date.now();
+  const caducada = {
+    node: "Hepit (Void)", type: "Capture", tier: "Lith",
+    expiry: new Date(now - 60_000).toISOString(),
+  };
+  assert.deepEqual(A.alarmasQueCumplen("fissure", [caducada], now), []);
+
+  const prefs = A.getAlarmPrefs();
+  A.saveAlarmPrefs({ ...prefs, enabled: false });
+  const activa = { node: "Hepit (Void)", type: "Capture", tier: "Lith", expiry: enUnaHora() };
+  assert.deepEqual(A.alarmasQueCumplen("fissure", [activa], now), []);
+});

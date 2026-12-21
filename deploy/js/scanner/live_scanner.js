@@ -1,6 +1,7 @@
 import { loadVosforData, requestAllPacks, requestPackStats, bestBalancedPackRate, arcaneVerdict, onArcaneStats } from "../services/vosfor.service.js";
 import { filaArcano, esContextoArcanos } from "../utils/inventory/arcanos_disolucion.js";
 import { DEBUG_ACTIVO } from "../utils/debug_log.js";
+import { conDepuracion } from "../services/desktop.service.js";
 import { state, saveAppState } from "../state.js";
 import { applyRewardCommit, undoRewardCommit, aplicaTradeo } from "../utils/inventory/reward_commit.js";
 import { pendingManualAdds, ultimaEleccion } from "./reward_sync.js";
@@ -33,10 +34,13 @@ import { APP_VERSION } from "../config.js";
 import { piezasParaBaro, copiasQueSobran } from "../utils/inventory/baro_picks.js";
 import { ducadosDePieza } from "../utils/inventory/catalog_parts.js";
 import { ducatsBeatSale } from "../utils/inventory/reward_value.js";
-import { getSetName, getRequiredCount } from "../utils/ui_utils.js";
-import { getPriceValue, MEMORY_CACHE } from "../services/market/prices.service.js";
+import { getSetName, getRequiredCount, isRelicVaulted } from "../utils/ui_utils.js";
+import { getPriceValue, MEMORY_CACHE, ensurePriceSnapshot } from "../services/market/prices.service.js";
+import { fetchTendencias } from "../repositories/api.repository.js";
 import { getSlug } from "../utils/slugs.utils.js";
-import { eligeReliquias, OBJETIVOS } from "../utils/inventory/relic_objetivos.js";
+import { eligeReliquias, resumenPorEra, OBJETIVOS, siguienteReliquia } from "../utils/inventory/relic_objetivos.js";
+import { tierOfRelic } from "../utils/inventory/relic_picks.js";
+import { ORDEN_ERAS } from "../utils/overlay_paneles.js";
 import { getRelicCounts } from "../utils/inventory/relic_counts.js";
 import { getPlayerOdds } from "../utils/inventory/relic_drop_odds.utils.js";
 import { fetchAllFissures } from "../services/farms/fissures.service.js";
@@ -56,6 +60,7 @@ globalThis._WF_THEMES = WF_THEMES_VOTABLES;
 let DEBUG_MODE = false;
 
 globalThis.toggleScannerDebug = () => {
+  if (!conDepuracion()) return;
   DEBUG_MODE = !DEBUG_MODE;
   globalThis._scannerDebug = DEBUG_MODE;
   const btn = document.getElementById("btn-debug-toggle");
@@ -188,6 +193,8 @@ export async function startLiveSession() {
 
     RelicScreenService.reset();
     DucatKioskService.reset();
+    reiniciaMision();
+    precargaMercado();
 
     enciendeGrabadora(DEBUG_ACTIVO);
 
@@ -217,6 +224,7 @@ export async function startLiveSession() {
 
 export function stopLiveSession() {
   avisa("escaner-parado");
+  reiniciaMision();
   if (liveStream) {
     liveStream.getTracks().forEach((track) => track.stop());
     liveStream = null;
@@ -252,9 +260,28 @@ globalThis.showRivenAppraisal = async (parsedL, parsedR, captura) => {
 };
 
 let eraElegida = null;
+let eraMision = null;
+let trasRonda = false;
+let enMisionActual = false;
 let cualquierRefino = false;
 let objetivoElegido = "valor";
 let eligiendoReliquia = false;
+
+const normalizaEra = (era) => {
+  const up = String(era || "").toUpperCase();
+  return ORDEN_ERAS.find((e) => e.toUpperCase() === up) || null;
+};
+
+function precargaMercado() {
+  fetchTendencias().catch(() => null);
+  ensurePriceSnapshot().catch(() => null);
+}
+
+function reiniciaMision() {
+  eraMision = null;
+  trasRonda = false;
+  enMisionActual = false;
+}
 
 function primeraApertura(plan, modo) {
   const paso = plan?.pasos?.[0];
@@ -266,31 +293,43 @@ function primeraApertura(plan, modo) {
 
 async function pintaReliquias(era = eraElegida) {
   eraElegida = era;
+  precargaMercado();
   const fissures = await fetchAllFissures().catch(() => []);
   const relicCounts = getRelicCounts();
   const { squadSize } = getPlayerOdds();
-  const refino = cualquierRefino ? null : DROP_CHANCES[state.refinement] ? state.refinement : "Rad";
+  const refinoBase = DROP_CHANCES[state.refinement] ? state.refinement : "Rad";
+  const refino = cualquierRefino ? null : refinoBase;
   const precio = (n) => Number.parseInt(MEMORY_CACHE.get(getSlug(n)) || 0, 10) || 0;
   const picks = eligeReliquias({
     setsDatabase: state.setsDatabase, primeInventory: state.primeInventory, getSetName, getRequiredCount, squadSize,
     relicCounts, relicsDatabase: state.relicsDatabase, fissures, tablas: DROP_CHANCES,
     getPrice: precio,
     getDucats: ducadosDePieza,
-  }, { objetivo: objetivoElegido, refino, era });
+  }, { objetivo: objetivoElegido, refino, era }).map((p) => ({ ...p, vaulted: isRelicVaulted(p.relic) }));
+  const resumenEras = era ? null : resumenPorEra({ relicCounts, relicsDatabase: state.relicsDatabase, squadSize, getPrice: precio }, refino || refinoBase);
   let ahora = null;
-  try {
-    ahora = primeraApertura(planDesdePrefs({
-      fisuras: fissures,
-      era,
-      precios: { valor: precio, set: (s) => precio(`${s} Set`), ducados: ducadosDePieza },
-    }), getRelicPicksPrefs().modo);
-  } catch { ahora = null; }
+  if (trasRonda && era) {
+    ahora = siguienteReliquia(picks, objetivoElegido);
+  } else {
+    try {
+      ahora = primeraApertura(planDesdePrefs({
+        fisuras: fissures,
+        era,
+        precios: { valor: precio, set: (s) => precio(`${s} Set`), ducados: ducadosDePieza },
+      }), getRelicPicksPrefs().modo);
+      if (ahora) ahora.vaulted = isRelicVaulted(ahora.id);
+    } catch { ahora = null; }
+  }
   avisa("reliquias", {
-    picks, era, opciones: { reliquiasEnApp: Object.keys(relicCounts).length, refino, escuadra: squadSize, objetivo: objetivoElegido, ahora },
+    picks, era, opciones: { reliquiasEnApp: Object.keys(relicCounts).length, refino, escuadra: squadSize, objetivo: objetivoElegido, ahora, resumenEras },
   });
 }
 
-RelicScreenService.onEra = (era) => pintaReliquias(era);
+RelicScreenService.onEra = (era) => {
+  if (!era && trasRonda && eraMision) return;
+  if (era && enMisionActual) eraMision = era;
+  pintaReliquias(era);
+};
 
 function alAccionReliquias(accion) {
   const [clave, valor] = accion.split(":");
@@ -300,30 +339,57 @@ function alAccionReliquias(accion) {
     //TODO maybe switch case here
   } else if (clave === "objetivo" && OBJETIVOS.includes(valor)) objetivoElegido = valor;
   else if (clave === "escuadra") globalThis.setSquadSize?.(valor);
-  else if (clave === "era") eraElegida = valor === "ALL" ? null : valor;
-  else return;
+  else if (clave === "era") {
+    eraElegida = valor === "ALL" ? null : valor;
+    if (trasRonda) eraMision = eraElegida;
+  } else return;
   pintaReliquias();
 }
 
-async function alElegirReliquia(ahora, mision) {
+async function alElegirReliquia(ahora, mision, enMision, recompensas) {
+  if (enMision === false) reiniciaMision();
+  if (enMision) {
+    enMisionActual = true;
+    if (recompensas) trasRonda = true;
+    if (!eraMision && eraElegida) eraMision = eraElegida;
+  }
+  if (ahora || enMision) precargaMercado();
   const abre = ahora && !eligiendoReliquia;
   eligiendoReliquia = ahora;
   if (!abre) return;
+  if (enMision && trasRonda) {
+    const era = eraMision || eraElegida || eraDeLaMision(mision, await fetchAllFissures().catch(() => []));
+    if (era) {
+      eraElegida = era;
+      eraMision = era;
+    }
+    pintaReliquias(eraElegida);
+    return;
+  }
   eraElegida = null;
   RelicScreenService.olvidaEra();
   const era = eraDeLaMision(mision, await fetchAllFissures().catch(() => []));
-  if (era) eraElegida = era;
+  if (era) {
+    eraElegida = era;
+    if (enMision) eraMision = era;
+  }
   pintaReliquias();
 }
 
 escucha("overlay-reliquias", alAccionReliquias);
 escucha("reliquia-abierta", (nombre) => gastaReliquiaAbierta(nombre, true));
-escucha("eligiendo-reliquia", ({ ahora, mision }) => alElegirReliquia(ahora, mision));
+escucha("eligiendo-reliquia", ({ ahora, mision, enMision, recompensas }) => alElegirReliquia(ahora, mision, enMision, recompensas));
 let paginaArcanosActiva = null;
 let promesaPacksPuesta = false;
 
 escucha("contexto", async (ctx) => {
-  if (ctx === "RELICS") pintaReliquias(eraElegida);
+  if (ctx === "REWARD") {
+    trasRonda = true;
+    if (!eraMision && eraElegida) eraMision = eraElegida;
+  } else if (ctx === "MISSION_COMPLETE") {
+    reiniciaMision();
+  }
+  if (ctx === "RELICS") pintaReliquias(trasRonda && eraMision ? eraMision : eraElegida);
   if (esContextoArcanos(ctx)) {
     const data = await loadVosforData();
     ScannerService.tablaArcanos = data.tradables;
@@ -570,6 +636,9 @@ function commitMissionCompleteRewards(items, gastada = null) {
 const unidades = (inventario) => applyRelicCounts(inventario, []).reduce((n, i) => n + Number(i.count), 0);
 
 function gastaReliquiaAbierta(nombre, delLog = false) {
+  const era = normalizaEra(tierOfRelic(nombre));
+  if (era) eraMision = era;
+  trasRonda = true;
   if (!state.autoAddMissionRewards || (!delLog && pistasDelLog.reliquiaPorGastar())) return;
   const previo = (state.inventory || []).map((i) => (typeof i === "string" ? i : { ...i }));
   const nuevo = restaReliquia(state.inventory, nombre);

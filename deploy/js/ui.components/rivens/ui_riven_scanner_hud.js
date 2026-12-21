@@ -9,8 +9,11 @@ import { rotuloBanda, rotuloConfianza } from "../../utils/rivens/riven_tooltips.
 import { statsBuscadosDelArma } from "../../services/rivens/riven_appraisal.service.js";
 import { avisa, escucha } from "../../utils/ganchos.js";
 import { rivenFingerprint } from "../../utils/rivens/riven_naming.js";
+import { encodeRivenHash } from "../../utils/riven_link.js";
+import { copiarEnlaceRiven } from "../../utils/deeplinks.js";
 
 const PLAT = '<span class="plat-icon-inline" aria-hidden="true"></span>';
+const UMBRAL_CONFIANZA_ENLACE = 0.8;
 
 const AVISO_BANDA = {
     trash: {
@@ -73,6 +76,12 @@ export const RivenScannerHUD = {
         const body = this.container.querySelector(".riven-hud-body");
         if (body) {
             body.style.display = body.style.display === "none" ? "block" : "none";
+            const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
+            const label = body.style.display === "none" ? t.expand : t.collapse;
+            this.container.querySelectorAll("[data-hud-collapse]").forEach((btn) => {
+                btn.setAttribute("aria-label", label);
+                btn.title = label;
+            });
         }
     },
 
@@ -394,16 +403,16 @@ export const RivenScannerHUD = {
             if (_g) {
                 Object.assign(espejo, { grado: _g.grade, score: _g.score });
                 const _gc = _g.grade === "S" ? "#ffd700" : _g.grade === "A" ? "#ff8c00" : _g.grade === "B" ? "#00e5ff" : _g.grade === "C" ? "#a879ec" : "#ff4d4d";
-                gradeHero = `<span class="hud-cab-grado" style="--gc:${_gc};" title="${isEs ? "Grado (arma)" : "Grade (weapon)"}"><b>${_g.grade}</b>${_g.score}/100</span>`;
+                gradeHero = `<span class="hud-cab-grado" style="--gc:${_gc};" title="${t.gradeWeaponTitle}"><b>${_g.grade}</b>${_g.score}/100</span>`;
             }
 
             const histLoading = state.currentWeaponHistory?.weaponName === riven.weaponName && state.currentWeaponHistory.loading;
             const histHint = histLoading
-                ? `<span title="${isEs ? "Actualizando con historial de precios…" : "Updating with price history…"}" style="cursor:help;"> ⏳</span>`
+                ? `<span title="${t.histUpdating}" style="cursor:help;"> ⏳</span>`
                 : "";
             heroHtml = `
-                <div class="hud-cab" title="${isEs ? "Valor estimado y banda de precio" : "Estimated value and price band"}">
-                    <span class="lbl">${isEs ? "VALOR" : "VALUE"}${histHint}</span>
+                <div class="hud-cab" title="${t.valueTitle}">
+                    <span class="lbl">${t.value}${histHint}</span>
                     <strong class="val">${_vp.valor}${PLAT}</strong>
                     <span class="rango">${_vp.min}–${_vp.max}${PLAT}</span>
                     ${gradeHero}
@@ -412,11 +421,11 @@ export const RivenScannerHUD = {
 
             metricsHtml = `
                 <div class="hud-metrics-row">
-                    <div class="hud-chip" title="${isEs ? "Lo que vale si el roll es malo (para fusionar o revender barato)." : "What it's worth if the roll is bad (fusion fodder / cheap resale)."}"><span>${isEs ? "BASURA" : "TRASH"}</span><strong>~${tiers.trash}${PLAT}</strong></div>
-                    <div class="hud-chip" title="${isEs ? "Precio normal de un riven decente ya rerolleado en esta arma." : "Typical price for a decent rerolled riven on this weapon."}"><span>${isEs ? "BUENO" : "GOOD"}</span><strong>~${tiers.goodReroll}${PLAT}</strong></div>
-                    <div class="hud-chip" title="${isEs ? "Techo realista de esta arma con el roll perfecto (ventas reales, no asks troll)." : "Realistic ceiling for this weapon with the perfect roll (real sales, not troll asks)."}"><span>GODROLL</span><strong>~${tiers.godroll}${PLAT}</strong></div>
+                    <div class="hud-chip" title="${t.trashTitle}"><span>${t.trash}</span><strong>~${tiers.trash}${PLAT}</strong></div>
+                    <div class="hud-chip" title="${t.goodTitle}"><span>${t.good}</span><strong>~${tiers.goodReroll}${PLAT}</strong></div>
+                    <div class="hud-chip" title="${t.godrollTitle}"><span>GODROLL</span><strong>~${tiers.godroll}${PLAT}</strong></div>
                     ${mlChip}
-                    <div class="hud-chip score" title="${isEs ? "Nota global de ESTE roll de 0 a 100: combina qué stats tiene y cómo de altos salieron." : "Overall score of THIS roll from 0 to 100: combines which stats it has and how high they rolled."}"><span>${isEs ? "NOTA" : "ROLL"}</span><strong>${prediction.adjustedScore}/100</strong></div>
+                    <div class="hud-chip score" title="${t.rollScoreTitle}"><span>${t.rollScore}</span><strong>${prediction.adjustedScore}/100</strong></div>
                 </div>
             `;
         }
@@ -437,13 +446,16 @@ export const RivenScannerHUD = {
 
         const actionBtnHtml = `
             <button class="action-btn primary" onclick="globalThis.RivenScannerHUD.openCalculator(0)" style="
-                margin-top: 8px;
+                flex: 1;
+                width: auto;
+                min-width: 0;
                 border-color: rgba(255, 215, 0, 0.3);
                 color: #ffd700;
                 background: rgba(255, 215, 0, 0.05);
             ">
-                ${isEs ? "ABRIR EN TASACIÓN" : "OPEN IN APPRAISAL"}
+                ${t.openAppraisal}
             </button>
+            ${this._copyLinkBtnHtml(riven, 0, t, true)}
         `;
 
         const capBtnHtml = this.lastCapture
@@ -460,10 +472,10 @@ export const RivenScannerHUD = {
             <div class="riven-hud-card">
                 <div class="riven-hud-header" ondblclick="globalThis.RivenScannerHUD.toggleCollapse()">
                     <span class="dot"></span>
-                    <span class="title">${isEs ? "RIVEN DETECTADO" : "RIVEN DETECTED"}</span>
+                    <span class="title">${t.detected}</span>
                     <div style="margin-left: auto; display: flex; gap: 4px;">
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
+                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); border: none; border-radius: 4px; color: white; cursor: pointer;" data-hud-collapse aria-label="${escapeHTML(t.collapse)}" title="${escapeHTML(t.collapse)}" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
+                        <button type="button" class="close-btn" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
                     </div>
                 </div>
                 <div class="riven-hud-body">
@@ -486,7 +498,7 @@ export const RivenScannerHUD = {
                     ${this._cicloHtml(riven, meta, calculateRivenGrade, isEs)}
                     ${objetivoFusionHtml(combinar, isEs)}
 
-                    <div class="riven-hud-actions" style="display: flex; flex-direction: column;">
+                    <div class="riven-hud-actions" style="display: flex; gap: 6px;">
                         ${actionBtnHtml}
                     </div>
                 </div>
@@ -495,7 +507,7 @@ export const RivenScannerHUD = {
         avisa("riven", { tipo: "tirada", datos: {
             ...espejo, stats: filas.map(F.statOverlay),
             combinar,
-            rotulos: { valor: isEs ? "VALOR" : "VALUE", grado: isEs ? "GRADO" : "GRADE", tirada: TEXTS[state.currentLang].scannerHUD.rivenColRoll },
+            rotulos: { valor: t.value, grado: t.grade, tirada: TEXTS[state.currentLang].scannerHUD.rivenColRoll },
         } });
     },
 
@@ -537,12 +549,18 @@ export const RivenScannerHUD = {
         const winnerText = winIdx === 1 ? t.new : t.current;
 
         const actionBtnHtml = `
-            <button class="action-btn" onclick="globalThis.RivenScannerHUD.openCalculator(0)" style="flex: 1; border-color: rgba(255, 215, 0, 0.3); color: #ffd700; background: rgba(255, 215, 0, 0.05);">
-                ${t.gradeActual}
-            </button>
-            <button class="action-btn primary" onclick="globalThis.RivenScannerHUD.openCalculator(1)" style="flex: 1; border-color: rgba(0, 229, 255, 0.3); color: #00e5ff; background: rgba(0, 229, 255, 0.05);">
-                ${t.gradeNuevo}
-            </button>
+            <div class="riven-hud-action-col">
+                <button class="action-btn" onclick="globalThis.RivenScannerHUD.openCalculator(0)" style="border-color: rgba(255, 215, 0, 0.3); color: #ffd700; background: rgba(255, 215, 0, 0.05);">
+                    ${t.gradeActual}
+                </button>
+                ${this._copyLinkBtnHtml(rollA, 0, t)}
+            </div>
+            <div class="riven-hud-action-col">
+                <button class="action-btn primary" onclick="globalThis.RivenScannerHUD.openCalculator(1)" style="border-color: rgba(0, 229, 255, 0.3); color: #00e5ff; background: rgba(0, 229, 255, 0.05);">
+                    ${t.gradeNuevo}
+                </button>
+                ${this._copyLinkBtnHtml(rollB, 1, t)}
+            </div>
         `;
 
         const capBtnHtml = this.lastCapture
@@ -562,8 +580,8 @@ export const RivenScannerHUD = {
                     <span class="dot comp"></span>
                     <span class="title">${t.compareTitle}</span>
                     <div style="margin-left: auto; display: flex; gap: 4px;">
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(0, 229, 255, 0.1); border: none; border-radius: 4px; color: #00e5ff; cursor: pointer;" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
-                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
+                        <button class="close-btn" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(0, 229, 255, 0.1); border: none; border-radius: 4px; color: #00e5ff; cursor: pointer;" data-hud-collapse aria-label="${escapeHTML(t.collapse)}" title="${escapeHTML(t.collapse)}" onclick="globalThis.RivenScannerHUD.toggleCollapse()">_</button>
+                        <button type="button" class="close-btn" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: rgba(255,50,50,0.2); border: none; border-radius: 4px; color: white; cursor: pointer;" onclick="globalThis.RivenScannerHUD.cierraManual()">✕</button>
                     </div>
                 </div>
                 <div class="riven-hud-body">
@@ -615,6 +633,44 @@ export const RivenScannerHUD = {
             ],
             rotulos: { mejor: t.verdictBetter, tirada: TEXTS[state.currentLang].scannerHUD.rivenColRoll },
         } });
+    },
+
+    _enlaceDeLectura(riven) {
+        if (!riven || riven.validation?.valid === false || !riven.weaponName || !riven.stats?.length) {
+            return { ok: false, roll: null, bajaConfianza: false };
+        }
+        const roll = {
+            weapon: riven.weaponName,
+            rank: 8,
+            polarity: riven.polarity || "None",
+            rolls: riven.rolls ?? null,
+            mr: riven.mr ?? null,
+            stats: riven.stats,
+        };
+        if (!encodeRivenHash(roll)) return { ok: false, roll: null, bajaConfianza: false };
+        const conf = riven.validation?.confidence;
+        return { ok: true, roll, bajaConfianza: typeof conf === "number" && conf < UMBRAL_CONFIANZA_ENLACE };
+    },
+
+    _copyLinkBtnHtml(riven, rollIndex, t, inline = false) {
+        const enlace = this._enlaceDeLectura(riven);
+        const label = (TEXTS[state.currentLang]?.deeplinks || TEXTS.en.deeplinks).copyRoll;
+        const title = !enlace.ok
+            ? t.copyLinkDisabledTitle
+            : enlace.bajaConfianza ? t.copyLinkLowConfTitle : t.copyLinkTitle;
+        const style = inline ? ' style="flex: 0 0 auto; width: auto; white-space: nowrap;"' : "";
+        return `<button type="button" class="action-btn" data-hud-copy="${rollIndex}" onclick="globalThis.RivenScannerHUD.copyLink(${rollIndex})" title="${escapeHTML(title)}"${enlace.ok ? "" : " disabled"}${style}>${escapeHTML(label)}</button>`;
+    },
+
+    async copyLink(rollIndex) {
+        const riven = rollIndex === 1 ? this.lastR : (this.lastL || this.lastR);
+        const enlace = this._enlaceDeLectura(riven);
+        if (!enlace.ok) return false;
+        const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
+        return copiarEnlaceRiven(
+            enlace.roll,
+            enlace.bajaConfianza ? { mensajeOk: t.copyLinkLowConfCopied, tipoOk: "warning", duracionOk: 4500 } : undefined,
+        );
     },
 
     async openCalculator(rollIndex) {

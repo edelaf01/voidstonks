@@ -7,6 +7,7 @@ import {
   escucharAccionesDelOverlay,
   actualizacionDelLanzador,
   abrirReleasesEnLanzador,
+  atajoEscaneoEnLanzador,
 } from "../repositories/launcher.repository.js";
 import { oneTimeNoticeSeen, markOneTimeNoticeSeen, leePanelesOcultos, guardaPanelesOcultos } from "../repositories/storage.repository.js";
 import { DEBUG_ACTIVO } from "../utils/debug_log.js";
@@ -53,6 +54,13 @@ export function buscarActualizacionNativa({ pide = actualizacionDelLanzador } = 
 
 export function abrirReleasesNativo({ abre = abrirReleasesEnLanzador } = {}) {
   return enLanzador() ? abre() : Promise.resolve(false);
+}
+
+export async function configuraAtajoEscaneo(activo, { configura = atajoEscaneoEnLanzador } = {}) {
+  if (!enLanzador()) return false;
+  const ok = await configura(!!activo);
+  if (!ok && activo) capacidades = null;
+  return ok;
 }
 
 const CLAVE_AUTOCOPIA = "vs_autocopia_escritorio";

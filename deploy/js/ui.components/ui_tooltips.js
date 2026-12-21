@@ -138,7 +138,7 @@ export function getRelicDropTooltip(tierName) {
     html += buildGroupedSourcesHtml(sources);
   } else {
     const status = getRelicStatus(tierName);
-    html += `<div style="color:#888; font-style:italic; font-size:0.85em; margin-top:8px;">${escapeHTML(status.text)}</div>`;
+    html += `<div style="color:#888; font-style:italic; font-size:0.85em; margin-top:8px;">${escapeHTML(status.title ? `${status.text} (${status.title})` : status.text)}</div>`;
   }
 
   return html;

@@ -1,14 +1,6 @@
 import { calculateRivenGrade } from "./utils/rivens/riven_logic.js";
 import { ORDERS_TEXTS } from "./assets/orders_texts.js";
-import {
-  TEXTS,
-  RIVEN_STATS,
-  DROP_CHANCES,
-  WORKER_URL,
-  RIVEN_BASE_STATS,
-  WEAPON_TYPE_IDX,
-  APP_VERSION,
-} from "./config.js";
+import { TEXTS } from "./config.js";
 import {
   showToast,
   showCustomConfirm,
@@ -43,6 +35,7 @@ import { renderFarmRoutes } from "./ui.components/farms/ui_farm_routes.js";
 import { renderInventory, updateInventoryPanelLabels } from "./ui.components/inventory/ui_inventory.js";
 import { renderPrimeInventory } from "./ui.components/inventory/ui_prime_inventory.js";
 import { ScannerHUD, renderOcrEngine } from "./ui.components/ui_scanner_hud.js";
+import { setupPriceBadgeCopy } from "./ui.components/ui_price_badge_copy.js";
 import { updateScannerLabels } from "./ui.components/ui_scanner_labels.js";
 globalThis.TEXTS = TEXTS;
 
@@ -70,6 +63,7 @@ export function cargaRivens() {
 }
 
 function initTabContent(mode) {
+  if (mode === "tools") import("./ui.components/ui_tools.js").then((m) => m.renderToolsTab()).catch(console.error);
   if (mode === "riven") {
     cargaRivens().then((m) => m.initRivenMarketIndex()).catch(console.error);
     applyArbTexts();
@@ -212,17 +206,24 @@ const setTooltip = (id, text) => {
 const setTab = (id, text, tip) => {
   const el = document.getElementById(id);
   if (el) {
-    const img = el.querySelector("img");
-    el.innerHTML = "";
-    if (img) el.appendChild(img);
-    el.appendChild(document.createTextNode(" " + text));
+    const span = el.querySelector("span:not(.tab-wip-badge)");
+    if (span) {
+      span.textContent = text;
+    } else {
+      const img = el.querySelector("img");
+      el.innerHTML = "";
+      if (img) el.appendChild(img);
+      el.appendChild(document.createTextNode(" " + text));
+    }
     if (tip) el.dataset.tooltip = tip;
   }
 };
 
 const setPlaceholder = (id, text) => {
   const el = document.getElementById(id);
-  if (el && text) el.placeholder = text;
+  if (!el || !text) return;
+  el.placeholder = text;
+  if (!el.labels?.length) el.setAttribute("aria-label", text);
 };
 
 function syncInvToggle(mode) {
@@ -260,6 +261,7 @@ function updateNavTabs(t) {
   setTab("btn-bounties", t.menuBounties || "Farms", t.tooltips.tabBounties);
   setTab("btn-vosfor", t.vosfor?.tabName || "Vosfor", t.vosfor?.tabTip);
   setTab("btn-ducat", t.ducanator?.tabTitle || "Ducanator", t.ducanator?.desc);
+  setTab("btn-tools", t.tools.tabName, t.tools.tabTip);
   setText("tab-orders-text", t.menuOrders || "Órdenes");
   const ordersWip = ORDERS_TEXTS[state.currentLang === "es" ? "es" : "en"];
   const ordersBtn = document.getElementById("btn-orders");
@@ -348,7 +350,11 @@ function updateStaticTexts(t) {
   setText("riven-web-orders-label", t.rivenWebOrders);
 
   setText("txt-mod-preview", t.lblModPreview);
-  setText("txt-weapon-guide", t.lblWeaponGuide);
+  setText("gr-tab-similar", t.grTabSimilar);
+  setText("gr-tab-guide", t.grTabGuide);
+  setText("gr-tab-compare", t.grTabCompare);
+  setText("gr-similar-empty", globalThis.activeGradingRolls ? t.grSimilarEmptyCompare : t.grSimilarEmpty);
+  setText("gr-compare-empty", t.grCompareEmpty);
   setText("txt-variants-header", t.rivenIndex?.variantsLabel || "VARIANTS");
 
   setText("lbl-lfg-activity", t.lblLfgActivity);
@@ -578,6 +584,8 @@ export function bindInputsToState() {
 export function setupGlobalClickListeners() {
   bindInputsToState();
 
+  setupPriceBadgeCopy();
+
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     const fondos = [...document.querySelectorAll(".modal-backdrop[onclick]")]
@@ -729,6 +737,11 @@ document.addEventListener("DOMContentLoaded", () => {
 export function updatePriceUI(element, price) {
   if (!element) return;
   element.classList.remove("loading");
+  element.dataset.price = String(Number(price) || 0);
+  if (element.classList.contains("price-badge") && element.dataset.item && (!element.title || element.dataset.copyTip)) {
+    element.title = (TEXTS[state.currentLang] || TEXTS.es).priceBadgeCopyTitle || "";
+    element.dataset.copyTip = "1";
+  }
   element.innerHTML = `${price}<span class="plat-icon-inline"></span>`;
   if (document.getElementById("relic-profit-display")) updateRelicTotal();
 }

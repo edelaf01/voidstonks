@@ -57,6 +57,9 @@ def varzia(trader):
     agenda = sorted((e for e in trader.get("schedule") or [] if e.get("expiry")), key=lambda e: e["expiry"])
     actual = next((e for e in agenda if e["expiry"] == fin), None)
     res = {"fin": fin, "n": del_pack(actual["item"]) if actual else []}
+    prev = next((e for e in reversed(agenda) if e["expiry"][:10] < fin[:10]), None)
+    if prev:
+        res["ini"] = prev["expiry"]
     sig = next((e for e in agenda if e["expiry"] > fin), None)
     if sig:
         fin_sig = sig["expiry"]
@@ -205,6 +208,7 @@ def main():
     res = {}
     for nombre in WFCD_FICHEROS:
         res.update(eventos(pide_json(WFCD.format(nombre=nombre))))
+    primes = {k: v for k, v in res.items() if not k.startswith("_")}
     try:
         vault, baro = de_traders()
     except Exception as e:
@@ -213,7 +217,26 @@ def main():
     if not vault:
         vault, baro = warframestat()
     vz = (varzia(vault) if vault else None) or previo(args.salida, "_varzia")
+    unv_prev = previo(args.salida, "_unvaults")
     if vz:
+        for bloque in (vz, vz.get("sig")):
+            if not isinstance(bloque, dict) or "n" not in bloque:
+                continue
+            validos = []
+            for n in bloque.get("n") or []:
+                if n in primes:
+                    validos.append(n)
+                else:
+                    print(f"Nombre desconocido en _varzia: {n}")
+            bloque["n"] = validos
+        fin_dia = (vz.get("fin") or "")[:10]
+        if fin_dia and not vz.get("ini"):
+            ini = next(
+                (p[0][:10] for n in vz.get("n") or [] for p in (unv_prev or {}).get(n) or [] if p and len(p) >= 2 and p[0] and p[1] and p[1][:10] == fin_dia),
+                None,
+            )
+            if ini:
+                vz["ini"] = ini
         res["_varzia"] = vz
     nom = {}
     for resolver in (nombres_de, nombres):
@@ -226,10 +249,9 @@ def main():
         nom = {**(previo(args.salida, "_nombres") or {}), **nom}
     if nom:
         res["_nombres"] = nom
-    primes = {k: v for k, v in res.items() if not k.startswith("_")}
     for n, ve in vault_estimado(primes, datetime.date.today()).items():
         res[n]["ve"] = ve
-    unv = unvaults(previo(args.salida, "_unvaults"), vz, vault, nom, primes)
+    unv = unvaults(unv_prev, vz, vault, nom, primes)
     if unv:
         res["_unvaults"] = unv
     if not any(not k.startswith("_") for k in res):

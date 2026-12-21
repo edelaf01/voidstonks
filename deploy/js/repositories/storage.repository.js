@@ -172,6 +172,14 @@ async function processQueue() {
     const currentBatch = new Map(PENDING_REQUESTS);
     PENDING_REQUESTS.clear();
 
+    const requeue = (slug) => {
+        if (!currentBatch.has(slug)) return;
+        const resolvers = currentBatch.get(slug) || [];
+        const existing = PENDING_REQUESTS.get(slug);
+        PENDING_REQUESTS.set(slug, existing ? existing.concat(resolvers) : resolvers);
+        currentBatch.delete(slug);
+    };
+
     for (let i = 0; i < slugsToFetch.length; i += 25) {
         const chunk = slugsToFetch.slice(i, i + 25);
         if (chunk.length === 0) continue;
@@ -190,10 +198,7 @@ async function processQueue() {
                         RETRY_COUNTS.delete(slug);
                     } else {
                         RETRY_COUNTS.set(slug, retries);
-                        if (!PENDING_REQUESTS.has(slug)) {
-                            PENDING_REQUESTS.set(slug, currentBatch.get(slug) || []);
-                            currentBatch.delete(slug);
-                        }
+                        requeue(slug);
                     }
                 } else {
                     if (price > 0) savePriceToCache(slug, price);
@@ -216,12 +221,10 @@ async function processQueue() {
                     RETRY_COUNTS.delete(slug);
                 } else {
                     RETRY_COUNTS.set(slug, retries);
-                    if (!PENDING_REQUESTS.has(slug)) {
-                        PENDING_REQUESTS.set(slug, currentBatch.get(slug) || []);
-                        currentBatch.delete(slug);
-                    }
+                    requeue(slug);
                 }
             });
+            slugsToFetch.slice(i + 25).forEach(requeue);
             break;
         }
     }
@@ -270,6 +273,7 @@ export function getPriceValue(itemName, itemSlug) {
 }
 
 export function addToQueue(itemName, element) {
+    if (element?.dataset && itemName) element.dataset.item = itemName;
     const slug = getSlug(itemName);
     getPriceValue(itemName, slug).then((price) => {
         if (globalThis.updatePriceUI) globalThis.updatePriceUI(element, price);
@@ -308,4 +312,14 @@ export function leeHistorialSets() {
 
 export function guardaHistorialSets(historial) {
     try { localStorage.setItem(CLAVE_HISTORIAL_SETS, JSON.stringify(historial)); } catch {}
+}
+
+const CLAVE_BLOOD_RUSH = "vs_blood_rush";
+
+export function leeBloodRushGuardado() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_BLOOD_RUSH)); } catch { return null; }
+}
+
+export function guardaBloodRushGuardado(config) {
+    try { localStorage.setItem(CLAVE_BLOOD_RUSH, JSON.stringify(config)); } catch {}
 }

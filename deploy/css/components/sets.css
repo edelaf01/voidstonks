@@ -153,6 +153,12 @@
     border-color: #6a2a4b;
 }
 
+.status-badge.status-catulast {
+    background: rgba(240, 144, 56, 0.15);
+    color: var(--wf-catulast);
+    border-color: rgba(240, 144, 56, 0.45);
+}
+
 .total-profit-box {
     background: var(--wf-panel-bg);
     padding: 15px;
@@ -377,6 +383,10 @@
     color: #bbb;
     border-color: #555;
     background: rgba(255, 255, 255, 0.05);
+}
+
+.price-badge[data-item]:not(.untradable) {
+    cursor: pointer;
 }
 
 #setResults {

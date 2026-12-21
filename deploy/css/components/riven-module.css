@@ -60,116 +60,547 @@
   background: radial-gradient(circle at center, #231b2d 0%, var(--riven-card-bg) 100%);
 }
 
-.riven-preview-container {
-  perspective: 1000px;
-}
-
 .riven-card-dynamic {
-  width: 260px;
-  background: linear-gradient(135deg, #1e132b 0%, #39224f 50%, #1e132b 100%);
-  border: 2px solid #a38baf;
-  border-radius: 12px;
-  padding: 16px;
-  color: #fff;
+  width: min(270px, 100%);
+  height: auto;
+  min-height: 400px;
+  margin: 0 auto;
+  padding: 18px 16px 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  box-sizing: border-box;
+  font-family: inherit;
+  color: #e2e8f0;
+  border: 1px solid rgba(163, 139, 175, 0.55);
+  border-radius: 11px;
+  outline: 1px solid rgba(163, 139, 175, 0.22);
+  outline-offset: -6px;
+  background-color: #1e132b;
+  background-image:
+    radial-gradient(ellipse 85% 42% at 50% 0%, rgba(162, 53, 226, 0.24) 0%, rgba(155, 89, 182, 0.08) 48%, transparent 75%),
+    repeating-linear-gradient(135deg, rgba(163, 139, 175, 0.035) 0 1px, transparent 1px 9px),
+    linear-gradient(160deg, #1e132b 0%, #2a1a3d 48%, #39224f 100%);
+  box-shadow:
+    0 8px 24px rgba(30, 19, 43, 0.65),
+    0 0 22px rgba(162, 53, 226, 0.24);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 0 20px var(--riven-purple-glow), inset 0 0 40px rgba(0, 0, 0, 0.6);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: none;
 }
 
 .riven-card-dynamic:hover {
-  transform: translateY(-5px) rotateX(5deg) rotateY(5deg);
-  box-shadow: 0 10px 30px var(--riven-purple-glow), inset 0 0 40px rgba(0, 0, 0, 0.6);
+  border-color: rgba(162, 53, 226, 0.72);
+  box-shadow:
+    0 10px 28px rgba(30, 19, 43, 0.72),
+    0 0 30px rgba(162, 53, 226, 0.36);
 }
 
 .riven-card-dynamic::before {
-  content: '';
+  content: "";
   position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(160, 100, 220, 0.15) 0%, transparent 60%);
+  top: 0;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: 120px;
+  height: 9px;
+  background: linear-gradient(90deg, transparent 0%, rgba(163, 139, 175, 0.72) 34%, var(--wf-riven) 50%, rgba(163, 139, 175, 0.72) 66%, transparent 100%);
+  clip-path: polygon(
+    0 4px,
+    calc(50% - 4px) 4px,
+    50% 0,
+    calc(50% + 4px) 4px,
+    100% 4px,
+    100% 5px,
+    calc(50% + 4px) 5px,
+    50% 9px,
+    calc(50% - 4px) 5px,
+    0 5px
+  );
   pointer-events: none;
+  z-index: 2;
+}
+
+.riven-card-dynamic::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -60%;
+  width: 55%;
+  height: 140%;
+  background: linear-gradient(90deg, transparent 0%, rgba(226, 232, 240, 0.05) 35%, rgba(162, 53, 226, 0.22) 50%, rgba(226, 232, 240, 0.05) 65%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
 }
 
 .riven-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  position: relative;
+  z-index: 1;
 }
 
 .riven-polarity {
-  font-size: 1.2rem;
-  font-weight: bold;
+  min-width: 24px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(162, 53, 226, 0.65);
+  background: rgba(162, 53, 226, 0.14);
+  color: #a38baf;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.riven-polarity:hover {
+  border-color: var(--wf-riven);
+  background: rgba(162, 53, 226, 0.28);
+  color: #e2e8f0;
 }
 
 .riven-rank-dots {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
 }
 
 .rank-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #333;
-  border: 1px solid #555;
+  width: 6px;
+  height: 6px;
+  box-sizing: border-box;
+  border-radius: 1px;
+  border: 1px solid #94a3b8;
+  background: transparent;
+  box-shadow: none;
+  transform: rotate(45deg);
+  cursor: pointer;
 }
 
 .rank-dot.active {
-  background: #fff;
-  box-shadow: 0 0 5px #fff;
+  background: var(--wf-riven);
+  border-color: #a38baf;
+  box-shadow: 0 0 6px rgba(162, 53, 226, 0.65);
 }
 
-.riven-body {
-  text-align: center;
+.rank-dot:hover {
+  border-color: var(--wf-riven);
+  outline: 1px solid rgba(162, 53, 226, 0.7);
+  outline-offset: 1px;
+}
+
+.riven-drain {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid #334155;
+  background: rgba(51, 65, 85, 0.42);
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.riven-art-placeholder {
+  position: relative;
+  height: 114px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2px 0;
+  z-index: 1;
+}
+
+.riven-art-placeholder::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 2px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(162, 53, 226, 0.38) 0%, rgba(155, 89, 182, 0.14) 50%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.riven-art-placeholder img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-height: 114px;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 12px rgba(30, 19, 43, 0.75)) drop-shadow(0 0 12px rgba(162, 53, 226, 0.32));
 }
 
 .riven-title {
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--riven-purple);
-  text-shadow: 0 0 5px var(--riven-purple-glow);
-  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin: 0 0 4px;
+  padding: 0;
+  text-align: center;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  text-shadow: none;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.2;
+  position: relative;
+  z-index: 1;
 }
 
-.riven-weapon-img {
-  width: 100%;
-  max-width: 180px;
-  height: auto;
-  margin: 10px auto;
+.riven-title-weapon {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #a38baf;
+  line-height: 1.3;
+}
+
+.riven-card-variant-selector {
+  border-bottom: 1px dotted var(--wf-riven);
+  padding-bottom: 2px;
+  cursor: pointer;
+}
+
+.riven-card-variant-selector::before {
+  content: "\2039\00a0";
+}
+
+.riven-card-variant-selector::after {
+  content: "\00a0\203a";
+}
+
+.riven-card-variant-selector:hover {
+  color: #e2e8f0;
+  border-bottom-color: #a38baf;
+  text-shadow: 0 0 10px rgba(162, 53, 226, 0.65);
+}
+
+.riven-title-roll {
   display: block;
-  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.3));
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  text-shadow: 0 0 12px rgba(162, 53, 226, 0.45);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  line-height: 1.2;
 }
 
 .riven-stats-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  row-gap: 3px;
+  column-gap: 10px;
   text-align: left;
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: 400;
+  font-size: 0.8125rem;
+  margin: 2px 0;
+  position: relative;
+  z-index: 1;
 }
 
-.stat-positive {
-  color: #81a1c1;
+.riven-stat-line {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 4.7em minmax(0, 1fr);
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 4px 8px 4px 7px;
+  border-left: 2px solid transparent;
+  border-radius: 0 4px 4px 0;
+  line-height: 1.3;
+  cursor: pointer;
 }
 
-.stat-negative {
-  color: var(--riven-red);
+.riven-stat-line:hover {
+  border-left-color: var(--wf-riven);
+  background: rgba(162, 53, 226, 0.12);
+}
+
+.riven-stat-line.positive {
+  color: #e2e8f0;
+}
+
+.riven-stat-line.negative {
+  color: #94a3b8;
+}
+
+.riven-stat-value {
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.riven-stat-input {
+  font: inherit;
+  color: inherit;
+  font-weight: inherit;
+  font-variant-numeric: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-align: right;
+  background: transparent;
+  border: none;
+  border-bottom: 1px dotted var(--wf-riven);
+  border-radius: 0;
+  padding: 0 1px;
+  margin: 0;
+  min-width: 2.4ch;
+  max-width: 9ch;
+  box-sizing: content-box;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  cursor: text;
+}
+
+.riven-stat-input::-webkit-inner-spin-button,
+.riven-stat-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.riven-stat-input:hover {
+  border-bottom-color: #dcb3ff;
+  background: rgba(162, 53, 226, 0.14);
+}
+
+.riven-stat-input:focus {
+  border-bottom: 1px solid var(--wf-riven);
+  background: rgba(162, 53, 226, 0.18);
+}
+
+.riven-stat-input:focus-visible {
+  border-bottom: 1px solid var(--wf-riven);
+  background: rgba(162, 53, 226, 0.22);
+  outline: 2px solid var(--wf-riven);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.riven-stat-name {
+  min-width: 0;
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 640px) {
+  .riven-stat-line {
+    min-height: 44px;
+    align-items: center;
+    box-sizing: border-box;
+  }
+
+  .riven-stat-input {
+    font-size: 16px;
+    max-width: 7ch;
+  }
+}
+
+.riven-stats-divider {
+  grid-column: 1 / -1;
+  height: 1px;
+  margin: 4px 6px;
+  background: linear-gradient(90deg, transparent 0%, #334155 18%, #334155 82%, transparent 100%);
+}
+
+.riven-stats-empty {
+  grid-column: 1 / -1;
+  font-size: 0.85em;
+  color: #94a3b8;
+  text-align: center;
+  margin: 10px 0;
 }
 
 .riven-footer {
   display: flex;
   justify-content: space-between;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid rgba(163, 139, 175, 0.22);
   padding-top: 10px;
-  font-size: 0.85rem;
-  color: #ccc;
+  margin-top: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #a38baf;
+  position: relative;
+  z-index: 1;
+}
+
+.riven-card-mr,
+.riven-card-rolls {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(162, 53, 226, 0.55);
+  background: rgba(162, 53, 226, 0.1);
+  color: #a38baf;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.riven-card-mr:hover,
+.riven-card-rolls:hover {
+  border-color: var(--wf-riven);
+  background: rgba(162, 53, 226, 0.22);
+  color: #e2e8f0;
+}
+
+.comparison-cards-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+}
+
+.riven-roll-slot {
+  flex: 0 0 auto;
+  width: min(282px, 100%);
+  display: flex;
+  box-sizing: border-box;
+  zoom: 0.85;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 4px;
+  box-shadow: none;
+  opacity: 0.75;
+}
+
+.riven-roll-slot.riven-roll-active {
+  border-color: var(--wf-riven);
+  box-shadow:
+    0 0 22px rgba(162, 53, 226, 0.42),
+    0 0 8px rgba(155, 89, 182, 0.35);
+  opacity: 1;
+}
+
+.riven-roll-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+  width: 100%;
+}
+
+.riven-roll-tab {
+  flex: 1;
+  padding: 8px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-weight: 600;
+  background: rgba(162, 53, 226, 0.08);
+  border: 1px solid rgba(163, 139, 175, 0.28);
+  color: #a38baf;
+  cursor: pointer;
+}
+
+.riven-roll-tab:hover {
+  border-color: var(--wf-riven);
+  background: rgba(162, 53, 226, 0.18);
+  color: #e2e8f0;
+}
+
+.riven-roll-tab.active {
+  background: rgba(162, 53, 226, 0.24);
+  border-color: var(--wf-riven);
+  color: #e2e8f0;
+  box-shadow: 0 0 14px rgba(162, 53, 226, 0.35);
+}
+
+.riven-polarity:focus-visible,
+.rank-dot:focus-visible,
+.riven-card-variant-selector:focus-visible,
+.riven-stat-line:focus-visible,
+.riven-card-mr:focus-visible,
+.riven-card-rolls:focus-visible,
+.riven-roll-tab:focus-visible {
+  outline: 2px solid var(--wf-riven);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes riven-sheen {
+    0% {
+      transform: translateX(0%) skewX(-22deg);
+      opacity: 0;
+    }
+    18% {
+      opacity: 1;
+    }
+    82% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(350%) skewX(-22deg);
+      opacity: 0;
+    }
+  }
+
+  .riven-card-dynamic {
+    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  }
+
+  .riven-card-dynamic:hover {
+    transform: translateY(-2px);
+  }
+
+  .riven-card-dynamic:hover::after {
+    animation: riven-sheen 700ms ease-out 1 forwards;
+  }
+
+  .riven-polarity,
+  .rank-dot,
+  .riven-card-variant-selector,
+  .riven-stat-line,
+  .riven-stat-input,
+  .riven-card-mr,
+  .riven-card-rolls,
+  .riven-roll-slot,
+  .riven-roll-tab {
+    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+  }
 }
 
 .valuation-results {
@@ -1302,7 +1733,13 @@
   padding-top: 8px;
   max-height: 125px;
   overflow-y: auto;
+  overflow-x: auto;
   border-top: 1px dashed rgba(155, 89, 182, 0.25);
+}
+
+#riven-history-table-container th,
+#riven-history-table-container td:first-child {
+  white-space: nowrap;
 }
 
 #riven-variants-carousel-section {

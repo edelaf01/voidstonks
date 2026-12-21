@@ -32,6 +32,11 @@ function ms(fecha) {
     return Number.isFinite(t) ? t : null;
 }
 
+function diaIso(fecha) {
+    const t = ms(fecha);
+    return t === null ? null : new Date(t).toISOString().slice(0, 10);
+}
+
 function puntosDe(d, s) {
     if (!Array.isArray(s) || !Array.isArray(d)) return [];
     const puntos = [];
@@ -172,17 +177,29 @@ export function caidaTipica(historial, eventos) {
 
 function eventosDe(nombre, eventos, vc) {
     const lista = [];
-    for (const [inicio, fin] of eventos?._unvaults?.[nombre] || []) lista.push({ tipo: "unvault", inicio, fin });
+    const unvs = eventos?._unvaults?.[nombre] || [];
+    for (const [inicio, fin] of unvs) lista.push({ tipo: "unvault", inicio, fin });
     const v = eventos?._varzia;
     if (v?.n?.includes(nombre) && ms(v.fin) !== null) {
-        lista.push({ tipo: "varzia", inicio: new Date(ms(v.fin) - MOMENTO.VARZIA_DIAS * DIA_MS).toISOString().slice(0, 10), fin: v.fin.slice(0, 10) });
+        const fin = diaIso(v.fin);
+        const iniVarzia = diaIso(v.ini);
+        const match = iniVarzia ? null : unvs.find(([i, f]) => diaIso(f) === fin && diaIso(i) !== null);
+        const inicio = iniVarzia || (match && diaIso(match[0])) || new Date(ms(v.fin) - MOMENTO.VARZIA_DIAS * DIA_MS).toISOString().slice(0, 10);
+        lista.push({ tipo: "varzia", inicio, fin });
     }
     if (v?.sig?.n?.includes(nombre) && ms(v.sig.ini) !== null) {
-        lista.push({ tipo: "varzia", inicio: v.sig.ini.slice(0, 10), fin: (v.sig.fin || "").slice(0, 10) || null });
+        lista.push({ tipo: "varzia", inicio: diaIso(v.sig.ini), fin: diaIso(v.sig.fin) });
     }
     if (vc?.t === "resurgence_proxima" && ms(vc.d) !== null) lista.push({ tipo: "varzia", inicio: vc.d, fin: vc.h || null });
+    const varzias = new Set(lista.filter((e) => e.tipo === "varzia" && diaIso(e.inicio) && diaIso(e.fin)).map((e) => `${diaIso(e.inicio)}|${diaIso(e.fin)}`));
     const vistos = new Set();
-    return lista.filter((e) => ms(e.inicio) !== null && !vistos.has(`${e.tipo}${e.inicio}`) && vistos.add(`${e.tipo}${e.inicio}`));
+    return lista.filter((e) => {
+        const ini = diaIso(e.inicio);
+        if (!ini) return false;
+        if (e.tipo === "unvault" && varzias.has(`${ini}|${diaIso(e.fin)}`)) return false;
+        const clave = `${e.tipo}${ini}`;
+        return !vistos.has(clave) && vistos.add(clave);
+    });
 }
 
 function faseDe(dias, vigente) {
@@ -258,6 +275,14 @@ export function senalMomento({ nombre, historial, eventos, tendencia, precio, pr
             const dias = (hoy - ms(activo.evento.inicio)) / DIA_MS;
             const confianza = dias >= MOMENTO.COMPRA_ALTA_DIAS && actual <= previo * (1 - MOMENTO.COMPRA_ALTA_DESCUENTO) ? "alta" : "media";
             return { ...base, estado: "comprar", confianza, motivo: "bajoPrevio", pct: Math.round((1 - actual / previo) * 100), mantener: MOMENTO.MANTENER_DIAS };
+        }
+    }
+
+    if (propio && t.p7 > 0 && actual >= MOMENTO.VENDER_PRECIO_MIN && volumen !== null && volumen >= VENDER_YA.VOLUMEN_MIN) {
+        const baja = (t.p7 - actual) / t.p7;
+        if (baja >= VENDER_YA.CAIDA_MIN) {
+            const vende = fase === "espera";
+            return { ...base, estado: vende ? "vender" : "esperar", confianza: vende ? "media" : "baja", motivo: "caida", pct: Math.round(baja * 100) };
         }
     }
 

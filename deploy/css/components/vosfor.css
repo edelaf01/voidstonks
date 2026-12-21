@@ -1954,9 +1954,8 @@ select.vosfor-select {
 
 .vos-sind-detalle {
     font-size: 0.66rem;
-    color: var(--vos-faint);
+    color: #949ba6;
     font-weight: 400;
-    opacity: 0.55;
     transition: opacity 0.15s;
 }
 
@@ -2810,7 +2809,7 @@ select.vosfor-select {
         color: var(--vos-bright);
     }
 
-    .vos-btn:hover,
+    .vos-btn:hover:not(:disabled),
     .vos-sind-filtro-x:hover {
         color: var(--vos-accent);
         border-color: var(--vos-accent);

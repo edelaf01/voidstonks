@@ -1,0 +1,147 @@
+{
+ "vendedores": {
+  "teshin": {
+   "nombre": { "es": "Teshin", "en": "Teshin" },
+   "lugar": { "es": "Repetidores (Camino de Acero)", "en": "Relays (Steel Path)" }
+  },
+  "bird3": {
+   "nombre": { "es": "Bird 3", "en": "Bird 3" },
+   "lugar": { "es": "Sanctum Anatomica (Deimos)", "en": "Sanctum Anatomica (Deimos)" }
+  },
+  "yonta": {
+   "nombre": { "es": "Arquimediana Yonta", "en": "Archimedean Yonta" },
+   "lugar": { "es": "Chrysalith (Zariman)", "en": "Chrysalith (Zariman)" }
+  },
+  "palladino": {
+   "nombre": { "es": "Palladino", "en": "Palladino" },
+   "lugar": { "es": "Estela de Hierro (Tierra)", "en": "Iron Wake (Earth)" }
+  },
+  "acrithis": {
+   "nombre": { "es": "Acrithis", "en": "Acrithis" },
+   "lugar": { "es": "Dormizona / Duviri", "en": "Dormizone / Duviri" }
+  },
+  "natahgasa": {
+   "nombre": { "es": "Natahgasa", "en": "Natahgasa" },
+   "lugar": { "es": "Fornax, Lastbloom Lounge (Tau)", "en": "Fornax, Lastbloom Lounge (Tau)" }
+  }
+ },
+ "nombres": {
+  "/Lotus/Types/BoosterPacks/RivenModPack": {
+   "en": "Veiled Riven",
+   "es": "Riven velado"
+  },
+  "/Lotus/Types/CreditBundles/150000Credits": {
+   "en": "Credits",
+   "es": "Créditos"
+  },
+  "/Lotus/Types/Boosters/AffinityBooster3DayStoreItem": {
+   "en": "3 Day Affinity Booster",
+   "es": "Potenciador de afinidad de 3 días"
+  },
+  "/Lotus/Types/Boosters/ModDropChanceBooster": {
+   "en": "3 Day Mod Drop Chance Booster",
+   "es": "Potenciador de probabilidad de hallazgo de mods de 3 días"
+  }
+ },
+ "teshin": {
+  "lunes": "2026-12-21",
+  "indice": 7,
+  "longitud": 8,
+  "orden": [
+   "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod",
+   "/Lotus/Types/Recipes/Components/UmbraFormaBlueprint",
+   "/Lotus/Types/Items/MiscItems/Kuva",
+   "/Lotus/Upgrades/Mods/Randomized/RawModularPistolRandomMod",
+   "/Lotus/Types/Items/MiscItems/Forma",
+   "/Lotus/Upgrades/Mods/Randomized/RawModularMeleeRandomMod",
+   "/Lotus/Upgrades/Mods/FusionBundles/EvergreenLoginRewardFusionBundle",
+   "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod"
+  ]
+ },
+ "bird3": {
+  "lunes": "2026-12-14",
+  "indice": 2,
+  "orden": ["crimson", "amber", "azure"],
+  "fragmentos": {
+   "crimson": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmar",
+   "amber": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalNira",
+   "azure": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBoreal"
+  }
+ },
+ "natahgasa": {
+  "fijos": [
+   {
+    "uniqueName": "/Lotus/Types/StoreItems/Packages/SyndicateVosforPack",
+    "nombre": { "en": "Vosfor Cache" },
+    "cantidad": 5
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/Kuva",
+    "nombre": { "en": "Kuva" },
+    "cantidad": 100000,
+    "lotes": 5
+   }
+  ],
+  "semana": {
+   "lunes": "2026-12-21",
+   "objetos": [
+    "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+    "/Lotus/Types/Items/MiscItems/FormaUmbra",
+    "/Lotus/Types/Boosters/AffinityBooster3DayStoreItem",
+    "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+    "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBorealMythic",
+    "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalViolet"
+   ]
+  },
+  "posible": [
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/RivenIdentifier",
+    "nombre": { "en": "Veiled Riven Cipher" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/FormaUmbra",
+    "nombre": { "en": "Umbra Forma" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/StoreItems/Boosters/AffinityBooster3DayStoreItem",
+    "nombre": { "en": "3 Day Affinity Booster" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+    "nombre": { "en": "Exilus Weapon Adapter" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBorealMythic",
+    "nombre": { "en": "Tauforged Azure Archon Shard" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalViolet",
+    "nombre": { "en": "Violet Archon Shard" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalNiraMythic",
+    "nombre": { "en": "Tauforged Amber Archon Shard" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalOrange",
+    "nombre": { "en": "Topaz Archon Shard" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/FormaAura",
+    "nombre": { "en": "Omni Forma" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/RivenSplicer",
+    "nombre": { "en": "Riven Splicer" }
+   },
+   {
+    "nombre": { "en": "Archgun Exilus Adapter", "es": "Adaptador Exilus de archcañón" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/StoreItems/Boosters/ModDropChanceBoosterStoreItem",
+    "nombre": { "en": "Mod Drop Chance Booster" },
+    "duracionDias": 3
+   }
+  ]
+ }
+}

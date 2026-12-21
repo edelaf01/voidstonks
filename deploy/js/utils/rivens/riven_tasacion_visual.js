@@ -59,6 +59,14 @@ export function nivelConfianza({ mape, confianza }) {
   return nivelPorMape(mape) ?? (confianza === "baja" ? "baja" : null);
 }
 
+export function textoConfianzaTasacion(nivel, isEs) {
+  if (nivel === "alta") return isEs ? "Confianza alta" : "High confidence";
+  if (nivel === "media") return isEs ? "Confianza media" : "Medium confidence";
+  if (nivel === "baja") return isEs ? "Confianza baja" : "Low confidence";
+  if (nivel === "unavailable") return isEs ? "Confianza no disponible" : "Confidence unavailable";
+  return isEs ? "Sin historial suficiente" : "Not enough history";
+}
+
 export function tierDeScore(score) {
   if (score >= 98) return { tier: "SSS", tierColor: "grade-s" };
   if (score >= 90) return { tier: "S+", tierColor: "grade-s" };
@@ -109,4 +117,15 @@ export function precioJusto({ heuristico, ml, mape, confianza, puntuacion, tipic
     justo = Math.min(justo, Math.round(base * tope));
   }
   return { justo, pesoMl };
+}
+
+export function nivelDeLetra(letra) {
+  return nivelDeCorte("FCBAS".indexOf(String(letra ?? "").charAt(0).toUpperCase()), [1, 3]);
+}
+
+export function nivelDeCorte(valor, cortes = [1 / 3, 2 / 3]) {
+  if (!Number.isFinite(valor)) return null;
+  if (valor < cortes[0]) return "bajo";
+  if (valor >= cortes[1]) return "alto";
+  return "medio";
 }

@@ -2,7 +2,7 @@ import { esEscritorio, carcasaActiva } from "../utils/shell.js";
 import {
   enLanzador, capacidadesNativas, copiarNativo, activaOverlay, mostrarPaneles, quitarPaneles,
   quitarTodosAlSalir, estrenaAutoCopia, duracionRecompensas, leePanelesOcultos, guardaPanelesOcultos, conDepuracion,
-  buscarActualizacionNativa, abrirReleasesNativo,
+  buscarActualizacionNativa, abrirReleasesNativo, configuraAtajoEscaneo,
 } from "../services/desktop.service.js";
 import { ClipboardService } from "../services/clipboard.service.js";
 import { EELogLive } from "../services/scanner/eelog_live.service.js";
@@ -118,6 +118,11 @@ async function refrescaCapacidades() {
   activaOverlay(caps?.permisos?.overlay);
   if (caps?.permisos?.eelog) EELogLive.iniciar();
   else EELogLive.parar();
+  if (caps?.permisos?.atajo) {
+    if (!(await configuraAtajoEscaneo(true))) caps.permisos.atajo = false;
+  } else if (caps?.atajo) {
+    await configuraAtajoEscaneo(false);
+  }
   return caps;
 }
 

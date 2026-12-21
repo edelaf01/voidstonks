@@ -7,6 +7,7 @@ import { CONTEXTOS_RIVEN } from "../utils/vision/context_latch.js";
 import { duermePorLog, firmaPorLog, tarjetasPorLog, armaRivenPorLog, rejillaListaPorLog, cambioPantallaPorLog, recompensasAbiertasPorLog, enMisionPorLog, paraVigiaDelJuego } from "../services/scanner/log_gate.service.js";
 import { EELogLive } from "../services/scanner/eelog_live.service.js";
 import { getItemIcon } from "../utils/ui_utils.js";
+import { showToast } from "./ui_components.js";
 import { state } from "../state.js";
 import { TEXTS } from "../config.js";
 
@@ -59,6 +60,14 @@ export function conectaEscaner() {
     mostrarPaneles("inventario", [panelInventario(datos, TEXTS[state.currentLang].scannerHUD)]);
   });
   alPulsarEnOverlay("inventario", (accion) => avisa("overlay-inventario", accion));
+  alPulsarEnOverlay("atajo", (accion) => {
+    if (accion !== "escanear") return;
+    if (typeof globalThis.manualPrecisionScan === "function") {
+      Promise.resolve(globalThis.manualPrecisionScan()).catch(console.warn);
+    } else {
+      showToast(TEXTS[state.currentLang]?.scanner?.toastStartFirst);
+    }
+  });
 
   escucha("arcanos", (datos) => {
     const panel = datos && panelArcanos(datos.filas, TEXTS[state.currentLang]);
@@ -70,6 +79,13 @@ export function conectaEscaner() {
   EELogLive.onConstruido = (nombre) => avisa("construido", nombre);
   EELogLive.onVendido = (venta) => avisa("vendido", venta);
   EELogLive.escuchar((live) => {
-    if (live.estado === "leyendo") avisa("eligiendo-reliquia", { ahora: !!live.juego.eligiendoReliquia, mision: live.juego.mision });
+    if (live.estado === "leyendo") {
+      avisa("eligiendo-reliquia", {
+        ahora: !!live.juego.eligiendoReliquia,
+        mision: live.juego.mision,
+        enMision: !!live.juego.enMision,
+        recompensas: !!live.juego.recompensas,
+      });
+    }
   });
 }

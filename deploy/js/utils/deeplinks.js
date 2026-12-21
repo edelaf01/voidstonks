@@ -2,9 +2,13 @@ import { state, TABS } from "../state.js";
 import { TEXTS } from "../config.js";
 import { exposeGlobals } from "./global_registry.js";
 import { writeTabHash, readHashState } from "./tab_hash.js";
+import { esEscritorio } from "./shell.js";
+import { parseRivenCtx, encodeRivenHash } from "./riven_link.js";
+
+const WEB_BASE_URL = "https://voidstonks.com/";
 
 const MAX_PILA = 8;
-const SUBVISTAS = ["goals", "bounties", "weapons", "traders"];
+const SUBVISTAS = ["goals", "bounties", "weapons", "traders", "weekly"];
 const SHARE_TABS = new Set(["relic", "set", "riven"]);
 const SHARE_ICON_SVG = '<svg class="deeplink-share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>';
 const pila = [];
@@ -39,11 +43,28 @@ function ctxCompartible() {
 }
 
 function aplicarTextosCompartir() {
-  if (!shareBtn || !shareLabel) return;
-  const label = textos().share;
-  shareLabel.textContent = label;
-  shareBtn.setAttribute("aria-label", label);
-  shareBtn.title = label;
+  const t = textos();
+  if (shareBtn && shareLabel) {
+    shareLabel.textContent = t.share;
+    shareBtn.setAttribute("aria-label", t.share);
+    shareBtn.title = t.share;
+  }
+  const gradingBtn = document.getElementById("btn-grading-share");
+  const gradingLabel = document.getElementById("txt-grading-share");
+  if (gradingBtn && gradingLabel && t.copyRoll) {
+    gradingLabel.textContent = t.copyRoll;
+    gradingBtn.setAttribute("aria-label", t.copyRoll);
+    gradingBtn.title = t.copyRoll;
+  }
+  const imageBtn = document.getElementById("btn-grading-image");
+  const imageLabel = document.getElementById("txt-grading-image");
+  if (imageBtn && imageLabel && t.copyImage) {
+    imageLabel.textContent = t.copyImage;
+    imageBtn.setAttribute("aria-label", t.copyImage);
+    imageBtn.title = imageBtn.disabled
+      ? (imageBtn.dataset?.disabledReason === "pending" ? t.copyImagePending : t.copyImageNeedStats) || t.copyImage
+      : t.copyImage;
+  }
 }
 
 async function copiarTexto(texto) {
@@ -72,18 +93,37 @@ async function copiarTexto(texto) {
   return ok;
 }
 
+export function urlCompartible(hash) {
+  const base = globalThis.document?.documentElement && esEscritorio()
+    ? WEB_BASE_URL
+    : globalThis.location.href;
+  const url = new URL(base);
+  url.hash = hash;
+  return url.href;
+}
+
+export async function copiarEnlaceHash(hash, { mensajeOk, tipoOk = "success", duracionOk = 2500 } = {}) {
+  if (!hash) return false;
+  const ok = await copiarTexto(urlCompartible(hash));
+  const t = textos();
+  globalThis.showToast?.(ok ? (mensajeOk || t.copied) : t.copyError, {
+    type: ok ? tipoOk : "error",
+    duration: ok ? duracionOk : 3500,
+    tag: "deeplink-share",
+  });
+  return ok;
+}
+
+export async function copiarEnlaceRiven(roll, opciones) {
+  const hash = roll ? encodeRivenHash(roll) : null;
+  if (!hash) return false;
+  return copiarEnlaceHash(hash, opciones);
+}
+
 async function copiarEnlaceActual() {
   const ctx = ctxCompartible();
   if (!ctx) return;
-  const url = new URL(globalThis.location.href);
-  url.hash = `#${state.activeTab}/${encodeURIComponent(ctx)}`;
-  const ok = await copiarTexto(url.href);
-  const t = textos();
-  globalThis.showToast?.(ok ? t.copied : t.copyError, {
-    type: ok ? "success" : "error",
-    duration: ok ? 2500 : 3500,
-    tag: "deeplink-share",
-  });
+  await copiarEnlaceHash(`#${state.activeTab}/${encodeURIComponent(ctx)}`);
 }
 
 function ensureShareBtn() {
@@ -133,6 +173,11 @@ export function syncCtxHash(tab, ctx = "") {
   syncShareBtn();
 }
 
+function ctxParaHash(tab, ctx) {
+  if (tab !== "riven" || !ctx) return ctx;
+  return parseRivenCtx(ctx)?.weapon || "";
+}
+
 export function aplicarCtx(tab, ctx) {
   if (!ctx) return;
   if (tab === "relic") {
@@ -145,7 +190,22 @@ export function aplicarCtx(tab, ctx) {
     if (input) input.value = ctx;
     globalThis.searchSet?.();
   } else if (tab === "riven") {
-    Promise.resolve(globalThis.selectRivenWeapon?.(ctx)).catch(console.error);
+    const parsed = parseRivenCtx(ctx);
+    if (!parsed) return;
+    const { weapon, roll } = parsed;
+    ctxPorTab.riven = weapon;
+    if (state.activeTab === "riven" && !inicialPendiente) {
+      writeTabHash("riven", weapon);
+      syncShareBtn();
+    }
+    Promise.resolve(globalThis.selectRivenWeapon?.(weapon))
+      .then(() => {
+        if (!roll) return;
+        if (globalThis.activeGradingRolls) globalThis.closeGradingModal?.();
+        return Promise.resolve(globalThis.openGradingModal?.())
+          .then(() => globalThis.loadRivenRollFromLink?.(roll));
+      })
+      .catch(console.error);
   } else if (tab === "bounties" && SUBVISTAS.includes(ctx)) {
     globalThis.switchFarmsSubview?.(ctx);
   }
@@ -185,11 +245,12 @@ function mostrarChip(actual) {
 }
 
 function irA(tab, ctx) {
+  const hashCtx = ctxParaHash(tab, ctx);
   saltando = true;
   try {
     globalThis.switchTab(tab);
     aplicarCtx(tab, ctx);
-    writeTabHash(tab, ctx || ctxPorTab[tab] || "");
+    writeTabHash(tab, hashCtx || ctxPorTab[tab] || "");
   } finally {
     saltando = false;
   }

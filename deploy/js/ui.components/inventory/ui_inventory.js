@@ -184,7 +184,7 @@ export async function renderInventory() {
             <div class="inv-name-group" data-action="select-relic-from-inv" data-relic="${escapeHTML(itemName)}">
                 <div class="inv-name">${escapeHTML(itemName)}</div>
                 <div class="inv-meta">
-                   <span class="relic-status-tag ${status.key}">${escapeHTML(status.text)}</span>
+                   <span class="relic-status-tag ${status.key}"${status.title ? ` title="${escapeHTML(status.title)}"` : ""}>${escapeHTML(status.text)}</span>
                    <span id="duc-${safeId}" class="ducat-tag">... <span class="ducat-icon-inline"></span></span>
                    <span id="ratio-${safeId}" class="ratio-tag" title="${escapeHTML((TEXTS[state.currentLang].ducanator || {}).effTitle || "Ducados por platino")}">...</span>
                 </div>
@@ -203,6 +203,11 @@ export async function renderInventory() {
     });
 
     if (globalThis.relicRenderId !== currentRenderId) return;
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="vs-empty">${escapeHTML(TEXTS[state.currentLang]?.inventory?.emptyFilter || "No matches for these filters.")}</div>`;
+      return;
+    }
 
     list.innerHTML = "";
     list.appendChild(fragment);

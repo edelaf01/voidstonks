@@ -2,8 +2,8 @@ import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { showToast } from "../ui_components.js";
-import { sendBrowserNotification, startAlarmWatcher } from "../../services/farms/alerts.service.js";
-import { fetchAllFissures, fetchActiveArbitration } from "../../services/farms/fissures.service.js";
+import { getAlarmPrefs, sendBrowserNotification, startAlarmWatcher } from "../../services/farms/alerts.service.js";
+import { fetchAllFissures, fetchBestFissures, fetchActiveArbitration } from "../../services/farms/fissures.service.js";
 
 export function handleFissureAlarmHits(hits) {
   const t = TEXTS[state.currentLang];
@@ -23,7 +23,11 @@ export function handleFissureAlarmHits(hits) {
 }
 
 export function startFissureAlarmWatcher() {
-  startAlarmWatcher(() => fetchAllFissures(), handleFissureAlarmHits, "fissure");
+  startAlarmWatcher(
+    () => (getAlarmPrefs().fissureUseListFilter ? fetchBestFissures() : fetchAllFissures()),
+    handleFissureAlarmHits,
+    "fissure",
+  );
 }
 
 export function handleArbitrationAlarmHits(hits) {

@@ -48,3 +48,7 @@ export async function actualizacionDelLanzador() {
 export async function abrirReleasesEnLanzador() {
   return puente()?.abrirReleases?.().catch(() => false) ?? false;
 }
+
+export async function atajoEscaneoEnLanzador(activo) {
+  return puente()?.atajoEscaneo?.(activo)?.catch(() => false) ?? false;
+}

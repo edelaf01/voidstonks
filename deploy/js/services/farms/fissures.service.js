@@ -204,27 +204,33 @@ function fillArbyTier(m) {
 }
 
 let _arbyCache = { data: null };
+let _arbyInflight = null;
 
 export async function fetchArbitration(force = false) {
     const cached = _arbyCache.data;
     if (!force && cached?.current && new Date(cached.current.expiry) > new Date(Date.now() - (globalThis._serverTimeOffset || 0))) {
         return cached;
     }
-    try {
-        const res = await getArbitration(force);
-        if (!res.ok) throw new Error(`Arbitration HTTP ${res.status}`);
-        const payload = await res.json();
-        const data = payload?.data ?? payload ?? null;
-        if (data?.current) {
-            fillArbyTier(data.current);
-            (data.upcoming || []).forEach(fillArbyTier);
-            _arbyCache = { data };
-        }
-        return data?.current ? data : cached;
-    } catch (e) {
-        console.error("Error obteniendo Arbitration:", e);
-        return cached || null;
+    if (force || !_arbyInflight) {
+        _arbyInflight = (async () => {
+            try {
+                const res = await getArbitration(force);
+                if (!res.ok) throw new Error(`Arbitration HTTP ${res.status}`);
+                const payload = await res.json();
+                const data = payload?.data ?? payload ?? null;
+                if (data?.current) {
+                    fillArbyTier(data.current);
+                    (data.upcoming || []).forEach(fillArbyTier);
+                    _arbyCache = { data };
+                }
+                return data?.current ? data : _arbyCache.data;
+            } catch (e) {
+                console.error("Error obteniendo Arbitration:", e);
+                return _arbyCache.data || null;
+            }
+        })().finally(() => { _arbyInflight = null; });
     }
+    return _arbyInflight;
 }
 
 export async function fetchActiveArbitration() {

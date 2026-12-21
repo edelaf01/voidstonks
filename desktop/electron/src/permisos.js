@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 export const PERMISOS_CONOCIDOS = ["eelog", "clip", "overlay"];
+export const PERMISOS_OPCIONALES = ["atajo"];
 
 export function creaPermisos(ruta) {
   let cargados = null;
@@ -29,6 +30,9 @@ export function creaPermisos(ruta) {
         concedidos[id] = p.concedidos[id] === true;
         if (!p.preguntados.includes(id)) pendientes.push(id);
       }
+      for (const id of PERMISOS_OPCIONALES) {
+        concedidos[id] = p.concedidos[id] === true;
+      }
       return { concedidos, pendientes };
     },
 
@@ -41,6 +45,10 @@ export function creaPermisos(ruta) {
         if (typeof nuevos[id] !== "boolean") continue;
         concedidos[id] = nuevos[id];
         if (!preguntados.includes(id)) preguntados.push(id);
+      }
+      for (const id of PERMISOS_OPCIONALES) {
+        if (typeof nuevos[id] !== "boolean") continue;
+        concedidos[id] = nuevos[id];
       }
       const nuevo = { concedidos, preguntados };
       fs.mkdirSync(path.dirname(ruta), { recursive: true, mode: 0o700 });

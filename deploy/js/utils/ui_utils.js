@@ -1,6 +1,7 @@
 import { state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { getSlug } from "./slugs.utils.js";
+import { CATULAST_RELICS } from "../assets/catulast_relics.js";
 
 const iconPathCache = new Map();
 const setNameCache = new Map();
@@ -204,8 +205,32 @@ export function etiquetaProgresoSet(p) {
 }
 
 export function getRelicStatus(relicName) {
-  const clean = typeof relicName === "string" ? relicName.replace(/\s+Relic$/i, "") : "";
-  const key = state.relicStatusDB?.[relicName] || state.relicStatusDB?.[clean] || "vaulted";
+  const clean = typeof relicName === "string" ? relicName.replace(/\s+Relic$/i, "").trim() : "";
+  const upper = clean.toUpperCase();
+  const catulastRank = upper ? CATULAST_RELICS[upper] : undefined;
+  const key = (upper && state.activeResurgenceList?.has(upper))
+    ? "aya"
+    : catulastRank
+      ? "catulast"
+      : (state.relicStatusDB?.[relicName] || state.relicStatusDB?.[clean] || "vaulted");
   const t = TEXTS[state.currentLang] || TEXTS.en;
-  return { key, text: t[key] || t.vaulted || "VAULTED" };
+  const text = t[key] || t.vaulted || "VAULTED";
+  if (key === "catulast") {
+    const title = (t.catulastRank || "Cleaving Glaive rank {n}").replace("{n}", catulastRank);
+    return { key, text, title };
+  }
+  return { key, text };
+}
+
+export function isRelicVaulted(relicName, statusDB = state.relicStatusDB, resurgence = state.activeResurgenceList) {
+  const clean = typeof relicName === "string" ? relicName.replace(/\s+Relic$/i, "").trim() : "";
+  const upper = clean.toUpperCase();
+  if (!clean || resurgence?.has(upper) || CATULAST_RELICS[upper]) return false;
+  return (statusDB?.[relicName] || statusDB?.[clean]) === "vaulted";
+}
+
+export function isPartVaulted(partName, itemsDB = state.itemsDatabase, statusDB = state.relicStatusDB, resurgence = state.activeResurgenceList) {
+  const relics = itemsDB?.[partName];
+  if (!Array.isArray(relics) || !relics.length) return false;
+  return relics.every((r) => isRelicVaulted(r?.relic, statusDB, resurgence));
 }

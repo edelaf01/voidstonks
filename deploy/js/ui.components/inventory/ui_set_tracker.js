@@ -454,7 +454,11 @@ export function renderSetTracker() {
     const arrowLink = document.createElement("a");
     arrowLink.href = `https://warframe.market/items/${partSlug}`;
     arrowLink.target = "_blank";
+    arrowLink.rel = "noopener noreferrer";
     arrowLink.className = "market-link-icon";
+    arrowLink.textContent = "↗";
+    arrowLink.title = `warframe.market: ${nameText}`;
+    arrowLink.setAttribute("aria-label", `warframe.market: ${nameText}`);
     arrowLink.style.flexShrink = "0";
     arrowLink.onclick = (e) => e.stopPropagation();
 

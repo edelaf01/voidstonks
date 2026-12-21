@@ -382,6 +382,18 @@
   color: #00e5ff;
 }
 
+.modal-badge-verdict {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--label-color);
+  line-height: 1.1;
+}
+
+.modal-badge-verdict.is-sell {
+  color: var(--wf-green);
+}
+
 .currency-icon {
   width: 16px;
   height: 16px;
@@ -1154,7 +1166,7 @@
 }
 
 .stat-pill.muted {
-  color: rgba(255, 255, 255, 0.25);
+  color: #949ba6;
   background: none;
 }
 

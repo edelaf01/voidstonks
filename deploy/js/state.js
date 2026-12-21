@@ -1,7 +1,7 @@
 import { rawState, get, set, subscribe } from "./store/state.store.js";
 import { exposeGlobals } from "./utils/global_registry.js";
 
-export const TABS = ["relic", "set", "riven", "lfg", "bounties", "vosfor", "ducat", "orders"];
+export const TABS = ["relic", "set", "riven", "lfg", "bounties", "vosfor", "ducat", "orders", "tools"];
 
 const INV_TIERS = ["ALL", "LITH", "MESO", "NEO", "AXI", "REQUIEM"];
 const INV_GOALS = ["sets", "plat", "ducats", "ratio", "recent"];

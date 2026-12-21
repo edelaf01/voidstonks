@@ -1,8 +1,8 @@
-import { app, BrowserWindow, clipboard, desktopCapturer, dialog, ipcMain, Menu, safeStorage, screen, session, shell } from "electron";
+import { app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, safeStorage, screen, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { arrancaServidor, PREFIJO_OVERLAY } from "./servidor.js";
-import { creaPermisos, PERMISOS_CONOCIDOS } from "./permisos.js";
+import { creaPermisos, PERMISOS_CONOCIDOS, PERMISOS_OPCIONALES } from "./permisos.js";
 import { creaLectorEELog, rutaEELog } from "./eelog.js";
 import { peticionValida } from "./paneles.js";
 import { estadoDelJuego, puedePintar, ventanaDelJuego } from "./juego.js";
@@ -20,6 +20,7 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ_PAQUETE = path.resolve(AQUI, "..");
 const DESARROLLO = !app.isPackaged;
 const PERMITIDOS = new Set(["clipboard-sanitized-write", "notifications", "media", "display-capture", "fullscreen"]);
+const ATAJO_ESCANEO = "CommandOrControl+Shift+S";
 
 app.setName("VoidStonks");
 if (process.platform === "win32") app.setAppUserModelId("com.voidstonks.app");
@@ -75,6 +76,27 @@ app.whenReady().then(async () => {
     },
   });
   const esDeLaApp = (e) => !!principal && e.sender === principal.webContents && origenDe(e.senderFrame?.url) === origen;
+  let atajoActivo = false;
+  const activaAtajo = () => {
+    if (atajoActivo) return true;
+    try {
+      atajoActivo = globalShortcut.register(ATAJO_ESCANEO, () => {
+        if (principal && !principal.isDestroyed() && !principal.webContents.isDestroyed()) {
+          principal.webContents.send("vs:accion", "atajo", "escanear");
+        }
+      });
+    } catch {
+      atajoActivo = false;
+    }
+    return atajoActivo;
+  };
+  const quitaAtajo = () => {
+    if (!atajoActivo) return;
+    atajoActivo = false;
+    try {
+      globalShortcut.unregister(ATAJO_ESCANEO);
+    } catch {}
+  };
 
   session.defaultSession.webRequest.onHeadersReceived({ urls: HOSTS_PROPIOS }, (detalles, responde) => {
     responde({ responseHeaders: conCorsDeLaApp(detalles.responseHeaders, origen) });
@@ -109,6 +131,7 @@ app.whenReady().then(async () => {
       clip: true,
       eelog: rutaEELog(),
       overlay: puedePintar(),
+      atajo: true,
       permisos: concedidos,
       pendientes,
     };
@@ -118,7 +141,7 @@ app.whenReady().then(async () => {
   ipcMain.handle("vs:permisos", (e, nuevos, idioma) => {
     if (!esDeLaApp(e) || !nuevos || typeof nuevos !== "object") return false;
     const tarea = colaPermisos.then(async () => {
-      const solicitados = PERMISOS_CONOCIDOS.filter((id) => nuevos[id] === true && !permisos.concedido(id));
+      const solicitados = [...PERMISOS_CONOCIDOS, ...PERMISOS_OPCIONALES].filter((id) => nuevos[id] === true && !permisos.concedido(id));
       if (solicitados.length > 0) {
         if (!principal || principal.isDestroyed()) return false;
         const es = idiomaDe(idioma) === "es";
@@ -126,6 +149,7 @@ app.whenReady().then(async () => {
           eelog: ["Leer el registro del juego (EE.log)", "Read the game log (EE.log)"],
           clip: ["Copiar con el juego delante", "Copy while the game has focus"],
           overlay: ["Etiquetas encima del juego", "Labels over the game"],
+          atajo: ["Atajo de escaneo (Ctrl+Shift+S)", "Scan hotkey (Ctrl+Shift+S)"],
         };
         const lista = solicitados.map((id) => `• ${etiquetas[id]?.[es ? 0 : 1] || id}`).join("\n");
         const res = await dialog.showMessageBox(principal, {
@@ -148,10 +172,25 @@ app.whenReady().then(async () => {
       }
       if (!permisos.concedido("overlay")) overlay.quitaTodos();
       if (!permisos.concedido("eelog")) paraTodosLosSeguidores();
+      if (!permisos.concedido("atajo")) quitaAtajo();
       return ok;
     });
     colaPermisos = tarea.catch(() => {});
     return tarea;
+  });
+
+  ipcMain.handle("vs:atajo", (e, activo) => {
+    if (!esDeLaApp(e)) return false;
+    if (!activo) {
+      quitaAtajo();
+      return true;
+    }
+    if (!permisos.concedido("atajo")) return false;
+    if (activaAtajo()) return true;
+    try {
+      permisos.guardar({ atajo: false });
+    } catch {}
+    return false;
   });
 
   ipcMain.handle("vs:copiar", (e, texto) => {
@@ -243,6 +282,7 @@ app.whenReady().then(async () => {
     paraTodosLosSeguidores();
     vigia.paraTodos();
     reiniciaWfm();
+    quitaAtajo();
     overlay.cierra();
   };
   principal.on("closed", () => {
@@ -293,6 +333,7 @@ app.whenReady().then(async () => {
     vigia.paraTodos();
     abortaWfm.abort();
     abortaActualizacion.abort();
+    quitaAtajo();
     overlay.cierra();
     servidor.cerrar();
   });

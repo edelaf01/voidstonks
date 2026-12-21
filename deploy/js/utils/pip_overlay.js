@@ -161,6 +161,10 @@ function buildPipContent(targetDoc) {
       padding-top: 4px; margin-top: 2px;
       transition: color 0.2s;
     }
+    .pip-badge-verdict {
+      font-size: 8px; font-weight: 700; color: #8a93a0;
+    }
+    .pip-badge-verdict.is-sell { color: #00ff78; }
     .pip-badge:hover .pip-badge-add { color: #00e5ff; }
   `;
     targetDoc.head.appendChild(style);
@@ -198,7 +202,7 @@ function getLang() {
 
 function makeBadgeEl(doc, item) {
     const { name, price, ducats, owned, appOwned, isBestPl, isBestEff, isCompletingSet, isSelected,
-        isBestValue, gainPl, setPrice } = item;
+        isBestValue, gainPl, setPrice, verdictText, verdictSell } = item;
     const lang = getLang();
     const t = lang === "en"
         ? { add: "CLICK TO ADD", inv: "OWNED", owned: "SEEN" }
@@ -234,6 +238,7 @@ function makeBadgeEl(doc, item) {
       <div class="pip-price"><img src="assets/relic_contents/platinum.webp"> ${price > 0 ? price : "-"}</div>
       ${ducatHtml}
     </div>
+    ${verdictText ? `<div class="pip-badge-verdict${verdictSell ? " is-sell" : ""}">${escapeHTML(verdictText)}</div>` : ""}
     ${isForma ? "" : `<div class="pip-badge-add">${t.add}</div>`}
   `;
 

@@ -54,7 +54,7 @@ export async function fetchRivenWeapons() {
                 }
             }
 
-            fetchWeaponCombatStats();
+            cargaCombatStats();
 
             if (typeof globalThis.refreshCurrentRivenMetaStats === "function") {
                 globalThis.refreshCurrentRivenMetaStats();
@@ -122,10 +122,18 @@ export async function fetchRivenWeapons() {
         const { updateDucatsDB } = await import("../inventory/relics.service.js");
         updateDucatsDB(data);
         
-        fetchWeaponCombatStats();
+        cargaCombatStats();
     } catch (e) {
         console.error("Error weapons local:", e);
     }
+}
+
+let combatStatsPromise = null;
+export function cargaCombatStats() {
+    combatStatsPromise ||= fetchWeaponCombatStats().then((ok) => {
+        if (!ok || !Object.keys(state.combatStatsDB || {}).length) combatStatsPromise = null;
+    });
+    return combatStatsPromise;
 }
 
 async function fetchWeaponCombatStats() {
@@ -133,13 +141,14 @@ async function fetchWeaponCombatStats() {
     const ONE_WEEK = 7 * 24 * 60 * 60 * 1000;
     try {
         const cached = await dbHelper.get(CACHE_KEY);
-        if (cached?.data && cached?.timestamp && (Date.now() - cached.timestamp < ONE_WEEK)) {
+        if (cached?.data && cached?.timestamp && (Date.now() - cached.timestamp < ONE_WEEK) && Object.values(cached.data).some((v) => v?.type === "Melee")) {
             state.combatStatsDB = await applyCombatOverrides(cached.data);
-            return;
+            return true;
         }
 
         const statsDB = {};
         const categories = ["Primary", "Secondary", "Melee", "Arch-Gun", "SentinelWeapons"];
+        let allOk = true;
         
         await Promise.all(categories.map(async (cat) => {
             const res = await fetch(`https://cdn.jsdelivr.net/gh/WFCD/warframe-items@master/data/json/${cat}.json`);
@@ -271,13 +280,17 @@ async function fetchWeaponCombatStats() {
                         };
                     }
                 });
+            } else {
+                allOk = false;
             }
         }));
 
-        dbHelper.set(CACHE_KEY, { timestamp: Date.now(), data: statsDB });
+        if (allOk) dbHelper.set(CACHE_KEY, { timestamp: Date.now(), data: statsDB });
         state.combatStatsDB = await applyCombatOverrides(statsDB);
+        return allOk;
     } catch (e) {
         console.error("Error fetching combat stats:", e);
+        return false;
     }
 }
 

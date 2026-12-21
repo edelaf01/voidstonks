@@ -35,6 +35,9 @@ jobs:
       - name: Sincronizar con WFCD
         run: python scripts/actualizar_contenido.py
 
+      - name: Sincronizar vendedores semanales
+        run: node scripts/vendedores_semanales.mjs
+
       - name: Tests de los datos
         run: >-
           node --test tests/catalog-parts.test.mjs tests/item-match-fuzz.test.mjs tests/rivens-service.test.mjs
@@ -44,7 +47,7 @@ jobs:
         run: |
           git config user.email "actions@github.com"
           git config user.name "Contenido Bot"
-          git add deploy/assets/json deploy/assets/relic_contents deploy/js/services/rivens/rivens.service.js scripts/contenido_pendiente.json scripts/vendedores.json
+          git add deploy/assets/json deploy/assets/mods deploy/assets/relic_contents deploy/js/services/rivens/rivens.service.js scripts/contenido_pendiente.json scripts/vendedores.json
           if [ -f scripts/novedades_vendedores.json ]; then
             git add scripts/novedades_vendedores.json
           fi

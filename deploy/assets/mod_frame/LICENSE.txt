@@ -1,0 +1,7 @@
+Assets in this directory were converted to WebP from WFCD/genesis-assets:
+https://github.com/WFCD/genesis-assets
+Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
+
+Original Warframe mod frame and polarity artwork is copyright Digital Extremes Ltd.
+Used under the Digital Extremes Fan Content Policy (unofficial, non-commercial fan project;
+not affiliated with or endorsed by Digital Extremes Ltd.).

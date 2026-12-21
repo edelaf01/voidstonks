@@ -401,7 +401,7 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
         }
 
         const tier = info.tier || info.relic.split(" ")[0];
-        const { key: stKey, text: stTxt } = getRelicStatus(info.relic);
+        const { key: stKey, text: stTxt, title: stTitle } = getRelicStatus(info.relic);
 
         let tooltipAttr = `data-tooltip-relic="${info.relic}"`;
 
@@ -420,7 +420,7 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
             </div>
             <div class="chip-footer">
                 <span class="rarity-text ${rc}">${escapeHTML(rl)}</span>
-                <span class="status-badge ${stKey === "aya" ? "status-aya" : stKey}" ${tooltipAttr}>${escapeHTML(
+                <span class="status-badge ${stKey === "aya" || stKey === "catulast" ? `status-${stKey}` : stKey}" ${tooltipAttr}${stTitle ? ` title="${escapeHTML(stTitle)}"` : ""}>${escapeHTML(
           stTxt,
         )}</span>
             </div>`;

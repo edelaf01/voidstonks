@@ -1,6 +1,8 @@
-import { guardarPermisos } from "../services/desktop.service.js";
+import { guardarPermisos, configuraAtajoEscaneo } from "../services/desktop.service.js";
+import { TEXTS } from "../config.js";
 
 const bilingue = (es, en) => `<span class="lang-es">${es}</span><span class="lang-en">${en}</span>`;
+const ERROR_GUARDAR = bilingue("No se pudo guardar. ¿Sigue abierto el lanzador?", "Could not save. Is the launcher still running?");
 
 const PERMISOS = [
   {
@@ -30,6 +32,12 @@ const PERMISOS = [
       "Price and ducats under each card on the rewards screen, like WFInfo. The labels can't be clicked: the mouse stays in the game. Panels with buttons (relics, rivens, inventory) can.",
     ],
   },
+  {
+    id: "atajo",
+    disponible: (caps) => Boolean(caps?.atajo),
+    titulo: [TEXTS.es.desktopPermissions.scanHotkeyTitle, TEXTS.en.desktopPermissions.scanHotkeyTitle],
+    texto: [TEXTS.es.desktopPermissions.scanHotkeyHelp, TEXTS.en.desktopPermissions.scanHotkeyHelp],
+  },
 ];
 
 let modal = null;
@@ -55,7 +63,7 @@ export function abrirPermisos(caps, { alGuardar } = {}) {
         <button type="button" class="ds-permisos-luego">${bilingue("Ahora no", "Not now")}</button>
         <button type="button" class="ds-permisos-guardar">${bilingue("Guardar", "Save")}</button>
       </div>
-      <p class="ds-permisos-error" hidden>${bilingue("No se pudo guardar. ¿Sigue abierto el lanzador?", "Could not save. Is the launcher still running?")}</p>
+      <p class="ds-permisos-error" hidden>${ERROR_GUARDAR}</p>
     </div>`;
   document.body.appendChild(modal);
 
@@ -66,8 +74,19 @@ export function abrirPermisos(caps, { alGuardar } = {}) {
   modal.querySelector(".ds-permisos-guardar").addEventListener("click", async () => {
     const elegidos = Object.fromEntries(PERMISOS.map((p) => [p.id, false]));
     for (const caja of modal.querySelectorAll("[data-permiso]")) elegidos[caja.dataset.permiso] = caja.checked;
+    const errorEl = modal.querySelector(".ds-permisos-error");
+    errorEl.hidden = true;
     if (!(await guardarPermisos(elegidos))) {
-      modal.querySelector(".ds-permisos-error").hidden = false;
+      errorEl.innerHTML = ERROR_GUARDAR;
+      errorEl.hidden = false;
+      return;
+    }
+    if (caps?.atajo && elegidos.atajo && !(await configuraAtajoEscaneo(true))) {
+      const cajaAtajo = modal.querySelector('[data-permiso="atajo"]');
+      if (cajaAtajo) cajaAtajo.checked = false;
+      errorEl.innerHTML = bilingue(TEXTS.es.desktopPermissions.scanHotkeyFailed, TEXTS.en.desktopPermissions.scanHotkeyFailed);
+      errorEl.hidden = false;
+      alGuardar?.({ ...elegidos, atajo: false });
       return;
     }
     modal.remove();

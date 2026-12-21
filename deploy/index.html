@@ -87,16 +87,19 @@
   <link rel="stylesheet" href="css/components/riven-scanner.css?v=1.0" />
   <link rel="stylesheet" href="css/components/modals.css?v=4.1" />
   <link rel="stylesheet" href="css/components/header.css?v=1.4" />
-  <link rel="stylesheet" href="styles.css?v=4.2" />
-  <link rel="stylesheet" href="css/components/riven-grader.css?v=1.3" />
-  <link rel="stylesheet" href="css/components/riven-module.css?v=1.1" />
+  <link rel="stylesheet" href="styles.css?v=4.3" />
+  <link rel="stylesheet" href="css/components/riven-grader.css?v=1.6" />
+  <link rel="stylesheet" href="css/components/riven-module.css?v=1.3" />
   <link rel="stylesheet" href="css/components/riven-tasacion.css?v=1.0" />
   <link rel="stylesheet" href="css/components/vosfor.css?v=1.9" />
+  <link rel="stylesheet" href="css/components/tools.css?v=1.0" />
+  <link rel="stylesheet" href="css/components/carta-mod.css?v=1.0" />
+  <link rel="stylesheet" href="css/components/vendedores.css?v=2.0" />
   <link rel="stylesheet" href="css/components/orders.css?v=1.6" />
   <link rel="stylesheet" href="css/components/lich-weapons.css?v=1.1" />
   <link rel="stylesheet" href="css/components/traders.css?v=4.3" />
   <link rel="stylesheet" href="css/components/goals.css?v=1.0" />
-  <link rel="stylesheet" href="css/components/hoy.css?v=1.0" />
+  <link rel="stylesheet" href="css/components/hoy.css?v=1.1" />
   <link rel="stylesheet" href="css/components/ui-kit.css?v=4.1" />
   <link rel="stylesheet" href="css/components/deeplinks.css?v=1.0" />
   <link rel="stylesheet" href="css/components/swipe.css?v=1.0" />
@@ -173,7 +176,7 @@
           onclick="globalThis.reiniciaTutorialEscaner()" title="Tutorial del escáner">
           ?
         </button>
-        <button type="button" id="btn-debug-toggle" class="hud-icon-btn" onclick="globalThis.toggleScannerDebug()"
+        <button type="button" id="btn-debug-toggle" class="hud-icon-btn hidden" onclick="globalThis.toggleScannerDebug()"
           title="Enseña la imagen que está leyendo el OCR">
           DIAG
         </button>
@@ -227,7 +230,7 @@
 
       <div class="hud-subactions" id="hud-subactions" style="display: none"></div>
 
-      <div id="live-debug-snapshot" class="hud-debug" style="display: none">
+      <div id="live-debug-snapshot" class="hud-debug hidden" style="display: none">
         <div class="hud-debug-head">
           <span id="lbl-ocr-debug" class="hud-debug-label">Lo que lee el OCR</span>
           <span class="hud-debug-actions">
@@ -292,13 +295,13 @@
   </script>
 
   <div id="scan-success-modal" class="hidden">
-    <div class="modal-backdrop"></div>
+    <div class="modal-backdrop" onclick="closeScanModal()"></div>
     <div class="scan-result-card">
       <div class="scan-header">
         <div style="display:flex; align-items:center; gap:10px;">
           <h3 id="lbl-rewards-title">REWARDS DETECTED</h3>
-          <button id="rewards-dbg-toggle" class="orokin-btn-mini" style="font-size:10px; padding:2px 5px;"
-            onclick="document.getElementById('rewards-dbg-text').classList.toggle('hidden')">DIAG</button>
+          <button id="rewards-dbg-toggle" class="orokin-btn-mini hidden" style="font-size:10px; padding:2px 5px;"
+            onclick="globalThis.toggleRewardsDebug?.()">DIAG</button>
         </div>
         <div class="reward-sync-controls"
           style="display: flex; align-items: center; gap: 8px; margin-right: auto; margin-left: 20px;">
@@ -321,7 +324,7 @@
             📋 COPY
           </button>
         </div>
-        <button class="close-modal-btn" onclick="closeScanModal()">✕</button>
+        <button type="button" class="close-modal-btn" aria-label="Cerrar" onclick="closeScanModal()">✕</button>
       </div>
 
       <div id="rewards-dbg-text" class="hidden"
@@ -670,6 +673,13 @@
           <img src="assets/Ducats.webp" class="tab-icon-img" alt="Ducanator Icon" />
           <span id="tab-ducat-text">Ducados</span>
         </button>
+        <button id="btn-tools" class="tab-btn tools" role="tab" aria-selected="false" onclick="switchTab('tools')">
+          <svg class="tab-icon-img tab-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+          <span id="tab-tools-text">Herramientas</span>
+        </button>
 
         <button id="btn-tab-more" class="tab-btn tab-more-btn" type="button"
                 aria-haspopup="true" aria-expanded="false" aria-controls="tab-fan">
@@ -753,6 +763,7 @@
             <span id="lbl-content">Contenido:</span>
             <span class="relic-inv-add">
               <span id="txt-relic-inv-count">En tu inventario: 0</span>
+              <button type="button" class="mini-action-btn" id="btn-relic-inv-sub" data-action="modify-inv" data-amount="-1" disabled>-1</button>
               <button class="mini-action-btn" id="btn-relic-inv-add" data-action="add-current-to-inv">+1</button>
             </span>
           </div>
@@ -1123,6 +1134,10 @@
             aria-selected="false" onclick="globalThis.switchFarmsSubview('traders')">
             <span class="farms-sub-label">Vendedores</span>
           </button>
+          <button type="button" class="farms-sub-btn" data-subview="weekly" role="tab"
+            aria-selected="false" onclick="globalThis.switchFarmsSubview('weekly')">
+            <span class="farms-sub-label">Semanales</span>
+          </button>
         </div>
         <div id="invasions-banner" class="hidden"></div>
         <div id="goals-container"></div>
@@ -1134,6 +1149,7 @@
         </div>
         <div id="lich-weapons-container" class="hidden"></div>
         <div id="traders-container" class="hidden"></div>
+        <div id="weekly-vendors-container" class="hidden"></div>
       </div>
 
       <div id="mode-ducat" class="hidden">
@@ -1162,6 +1178,7 @@
         </div>
         <div id="ducat-content" class="fissures-scroll-area"></div>
       </div>
+      <div id="mode-tools" class="hidden"><div id="tools-content"></div></div>
     </div>
 
     <div id="footer-relic" class="footer-output">
@@ -1462,14 +1479,33 @@
   <div id="grading-modal" class="hidden">
     <div class="modal-backdrop" onclick="closeGradingModal()"></div>
     <div class="scan-result-card gr-card">
-      <div class="scan-header">
+      <div class="scan-header gr-modal-header">
         <h3 id="grading-modal-title">TASADOR DE RIVENS</h3>
-        <button class="close-modal-btn" onclick="closeGradingModal()">
+        <div class="gr-header-actions">
+          <button type="button" id="btn-grading-share" class="deeplink-share" onclick="copyRivenRollLink()" disabled>
+            <svg class="deeplink-share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+            <span id="txt-grading-share">Copiar enlace</span>
+          </button>
+          <button type="button" id="btn-grading-image" class="deeplink-share" onclick="copyRivenRollImage()" data-disabled-reason="stats" title="Elige al menos 2 stats positivos con valor" aria-label="Copiar imagen" disabled>
+            <svg class="deeplink-share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span id="txt-grading-image">Copiar imagen</span>
+          </button>
+        </div>
+        <button type="button" class="close-modal-btn" onclick="closeGradingModal()">
           ✕
         </button>
       </div>
 
       <div class="content-area riven-grader-grid">
+
+        <div class="gr-col gr-col-panel gr-panel-card">
+          <div id="txt-mod-preview" class="gr-col-title">
+            VISTA PREVIA DEL MOD</div>
+
+          <div id="grading-modal-results" class="grading-results hidden"></div>
+
+          <div id="modal-riven-preview-container"></div>
+        </div>
 
         <div class="gr-col gr-col-inputs">
           <div id="g-modal-variants-section" style="display: none;">
@@ -1508,20 +1544,22 @@
           </div>
         </div>
 
-        <div class="gr-col gr-col-panel">
-          <div id="txt-mod-preview" class="gr-col-title">
-            VISTA PREVIA DEL MOD</div>
-
-          <div id="grading-modal-results" class="grading-results hidden"></div>
-
-          <div id="modal-riven-preview-container"></div>
-        </div>
-
-        <div class="gr-col gr-col-panel">
-          <div id="txt-weapon-guide" class="gr-col-title">
-            GUÍA DEL ARMA</div>
-
-          <div id="modal-meta-stats-container"></div>
+        <div class="gr-col gr-col-panel gr-panel-tabs">
+          <div class="gr-tabs" role="tablist">
+            <button type="button" id="gr-tab-similar" class="gr-tab" role="tab" aria-selected="false" aria-controls="gr-panel-similar" tabindex="-1">Comparables</button>
+            <button type="button" id="gr-tab-guide" class="gr-tab" role="tab" aria-selected="true" aria-controls="gr-panel-guide" tabindex="0">Guía del arma</button>
+            <button type="button" id="gr-tab-compare" class="gr-tab" role="tab" aria-selected="false" aria-controls="gr-panel-compare" tabindex="-1">Comparar tiradas</button>
+          </div>
+          <div id="gr-panel-similar" class="gr-tabpanel" role="tabpanel" aria-labelledby="gr-tab-similar" hidden>
+            <p id="gr-similar-empty" class="gr-tab-empty">Añade al menos dos stats positivos para buscar rivens parecidos.</p>
+            <div id="gr-similar-slot"></div>
+          </div>
+          <div id="gr-panel-guide" class="gr-tabpanel" role="tabpanel" aria-labelledby="gr-tab-guide">
+            <div id="modal-meta-stats-container"></div>
+          </div>
+          <div id="gr-panel-compare" class="gr-tabpanel" role="tabpanel" aria-labelledby="gr-tab-compare" hidden>
+            <p id="gr-compare-empty" class="gr-tab-empty">La comparación aparece al escanear una tirada nueva en el juego.</p>
+          </div>
         </div>
       </div>
     </div>

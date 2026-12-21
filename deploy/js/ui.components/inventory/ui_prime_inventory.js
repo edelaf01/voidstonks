@@ -369,11 +369,13 @@ export function renderPrimeInventory() {
 
   if (setNames.length === 0) {
     const inv = TEXTS[state.currentLang]?.inventory;
-    list.innerHTML = emptyStateHtml(
-      inv?.emptyParts || "No prime parts saved yet.",
-      inv?.emptyScannerHint,
-      inv?.emptyScannerHintMobile,
-    );
+    list.innerHTML = Object.keys(groups).length > 0
+      ? emptyStateHtml(inv?.emptyFilter || "No matches for these filters.")
+      : emptyStateHtml(
+          inv?.emptyParts || "No prime parts saved yet.",
+          inv?.emptyScannerHint,
+          inv?.emptyScannerHintMobile,
+        );
     return;
   }
 

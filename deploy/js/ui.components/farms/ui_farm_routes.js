@@ -218,6 +218,7 @@ function headHtml(count, t) {
 const MAX_ROUTES = 8;
 
 let _allRoutes = [];
+let _hasPartialSets = false;
 let _allPicks = [];
 
 const _renderTokens = new WeakMap();
@@ -326,7 +327,8 @@ async function applyFiltersAndRender(raiz, t) {
             cards.innerHTML = rutas.map((r) => routeHtml(r, t)).join("");
             return;
         }
-        const [titulo, pista] = _allRoutes.length > 0 ? porQueVacio() : [t.empty, t.emptyHint];
+        let [titulo, pista] = _allRoutes.length > 0 ? porQueVacio() : [t.empty, t.emptyHint];
+        if (_allRoutes.length === 0 && _hasPartialSets) [titulo, pista] = [t.emptyNoRelics, t.emptyNoRelicsHint];
         cards.innerHTML = `<div class="vs-empty fr-empty">${escapeHTML(titulo)}`
             + `<br><span class="fr-dim">${escapeHTML(pista)}</span></div>`;
     };
@@ -441,7 +443,12 @@ async function renderRoutesInto(raiz) {
                 return raw ? (Number.parseInt(raw, 10) || 0) : 0;
             },
         }),
-    }, Number.MAX_SAFE_INTEGER)
+    }, Number.MAX_SAFE_INTEGER);
+    _hasPartialSets = _allRoutes.some((route) =>
+        (state.setsDatabase[route.setName] || []).some(
+            (p) => (state.primeInventory?.[p] || 0) > route.built * (getRequiredCount(route.setName, p) || 1),
+        ));
+    _allRoutes = _allRoutes
         .map((route) => ({ ...route, missing: route.missing.filter((m) => partState(m.relics[0]) !== "need") }))
         .filter((route) => route.missing.length > 0);
 

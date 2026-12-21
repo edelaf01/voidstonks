@@ -1,0 +1,69 @@
+export const ICONOS_ITEMS = {
+  "/Lotus/Types/Items/MiscItems/SteelEssence": "assets/items/steel_essence.webp",
+  "/Lotus/Types/Recipes/Components/UmbraFormaBlueprint": "assets/relic_contents/umbra_forma.webp",
+  "/Lotus/Types/Items/MiscItems/FormaUmbra": "assets/relic_contents/umbra_forma.webp",
+  "/Lotus/Types/Items/MiscItems/Kuva": "assets/relic_contents/kuva.webp",
+  "/Lotus/Types/Items/MiscItems/Forma": "assets/relic_contents/forma.webp",
+  "/Lotus/Types/Recipes/Components/FormaBlueprint": "assets/relic_contents/forma.webp",
+  "/Lotus/Upgrades/Mods/FusionBundles/EvergreenLoginRewardFusionBundle": "assets/items/endo.webp",
+  "/Lotus/Upgrades/Mods/FusionBundles/CircuitSilverSteelPathFusionBundle": "assets/items/endo.webp",
+  "/Lotus/Types/BoosterPacks/RandomSyndicateProjectionPack": "assets/items/relic_pack.webp",
+  "/Lotus/Types/Items/MiscItems/RivenIdentifier": "assets/items/riven_cipher.webp",
+  "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmar": "assets/items/archon_shard_crimson.webp",
+  "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalNira": "assets/items/archon_shard_amber.webp",
+  "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBoreal": "assets/items/archon_shard_azure.webp",
+  "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBorealMythic": "assets/items/archon_shard_azure_tau.webp",
+  "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalNiraMythic": "assets/items/archon_shard_amber_tau.webp",
+  "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalViolet": "assets/items/archon_shard_violet.webp",
+  "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalOrange": "assets/items/archon_shard_topaz.webp",
+  EntratiLabSyndicate: "assets/items/cavia_standing.webp",
+  "/Lotus/Types/Gameplay/Zariman/Resources/VoidAngelItem": "assets/relic_contents/voidplume_pinion.webp",
+  "/Lotus/Types/Items/MiscItems/RivenFragment": "assets/relic_contents/riven_sliver.webp",
+  "/Lotus/Types/CreditBundles/150000Credits": "assets/relic_contents/credits.webp",
+  "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalABronze": "assets/relic_tiers/requiem.webp",
+  "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalBBronze": "assets/relic_tiers/requiem.webp",
+  "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalCBronze": "assets/relic_tiers/requiem.webp",
+  "/Lotus/Types/Game/Projections/T5VoidProjectionImmortalDBronze": "assets/relic_tiers/requiem.webp",
+  "/Lotus/Types/Restoratives/Consumable/NemesisBait": "assets/items/requiem_ultimatum.webp",
+  "/Lotus/Types/Gameplay/Eidolon/Resources/SentientSecretItem": "assets/items/riven_transmuter.webp",
+  "/Lotus/Types/Gameplay/Duviri/Resource/DuviriDragonDropItem": "assets/relic_contents/pathos_clamp.webp",
+  "/Lotus/Types/Items/MiscItems/WeaponPrimaryArcaneUnlocker": "assets/items/primary_arcane_adapter.webp",
+  "/Lotus/Types/Items/MiscItems/WeaponSecondaryArcaneUnlocker": "assets/items/secondary_arcane_adapter.webp",
+  "/Lotus/Types/Items/MiscItems/UtilityUnlocker": "assets/relic_contents/exilus_warframe_adapter.webp",
+  "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker": "assets/relic_contents/exilus_weapon_adapter.webp",
+  "/Lotus/Types/Recipes/Components/OrokinCatalystBlueprint": "assets/items/orokin_catalyst.webp",
+  "/Lotus/Types/Recipes/Components/OrokinReactorBlueprint": "assets/items/orokin_reactor.webp",
+  "/Lotus/Types/Items/MiscItems/DistillPoints": "assets/relic_contents/vosfor.webp",
+  "/Lotus/Types/Boosters/AffinityBooster3DayStoreItem": "assets/items/affinity_booster_3d.webp",
+  "/Lotus/Types/Boosters/ModDropChanceBooster": "assets/items/mod_drop_booster_3d.webp",
+  "/Lotus/Types/Items/MiscItems/FormaAura": "assets/relic_contents/aura_forma.webp",
+  "/Lotus/Types/Items/MiscItems/RivenSplicer": "assets/items/riven_splicer.webp",
+};
+
+const ICONOS_POR_NOMBRE = {
+  "Archgun Exilus Adapter": "assets/items/archgun_exilus_adapter.svg",
+  "Adaptador Exilus de archcañón": "assets/items/archgun_exilus_adapter.svg",
+};
+
+export function iconoItem(item) {
+  if (!item || typeof item !== "object") return "";
+  if (typeof item.img === "string" && item.img) return item.img;
+  if (typeof item.uniqueName === "string" && ICONOS_ITEMS[item.uniqueName]) {
+    return ICONOS_ITEMS[item.uniqueName];
+  }
+  if (item.riven) return "assets/mods/veiled_riven.webp";
+  if (typeof item.nombre === "string") return ICONOS_POR_NOMBRE[item.nombre] || "";
+  if (item.nombre && typeof item.nombre === "object") {
+    return ICONOS_POR_NOMBRE[item.nombre.en] || ICONOS_POR_NOMBRE[item.nombre.es] || "";
+  }
+  return "";
+}
+
+export function iconoMoneda(moneda) {
+  if (!moneda || typeof moneda !== "object") return "";
+  if (typeof moneda.img === "string" && moneda.img) return moneda.img;
+  if (typeof moneda.uniqueName === "string" && ICONOS_ITEMS[moneda.uniqueName]) {
+    return ICONOS_ITEMS[moneda.uniqueName];
+  }
+  return "";
+}

@@ -189,6 +189,170 @@ test("senalMomento recomienda esperar en sinEvento", () => {
   assert.equal(r.motivo, null);
 });
 
+test("senalMomento solo recomienda vender por caida en la fase de espera sin pisar comprar ni ventana", () => {
+  const sinEv = senalMomento({
+    nombre: "Ash Prime",
+    eventos: { "Ash Prime": { v: true } },
+    tendencia: { p7: 100, v: 2 },
+    precio: 80,
+    propio: true,
+    hoy: Date.parse("2026-09-01"),
+  });
+  assert.equal(sinEv.fase, "sinEvento");
+  assert.equal(sinEv.estado, "esperar");
+  assert.equal(sinEv.motivo, "caida");
+  assert.equal(sinEv.confianza, "baja");
+  assert.equal(sinEv.pct, 20);
+
+  const espera = senalMomento({
+    nombre: "Ash Prime",
+    eventos: {
+      "Ash Prime": {},
+      _unvaults: { "Ash Prime": [["2026-01-01", "2026-02-15"]] },
+    },
+    tendencia: { p7: 100, v: 1 },
+    precio: 85,
+    propio: true,
+    hoy: Date.parse("2026-01-20"),
+  });
+  assert.equal(espera.fase, "espera");
+  assert.equal(espera.estado, "vender");
+  assert.equal(espera.motivo, "caida");
+  assert.equal(espera.confianza, "media");
+  assert.equal(espera.pct, 15);
+
+  const noPropio = senalMomento({
+    nombre: "Ash Prime",
+    eventos: { "Ash Prime": { v: true } },
+    tendencia: { p7: 100, v: 2 },
+    precio: 80,
+    propio: false,
+    hoy: Date.parse("2026-09-01"),
+  });
+  assert.equal(noPropio.estado, "esperar");
+  assert.equal(noPropio.motivo, null);
+
+  const sinVol = senalMomento({
+    nombre: "Ash Prime",
+    eventos: { "Ash Prime": { v: true } },
+    tendencia: { p7: 100 },
+    precio: 80,
+    propio: true,
+    hoy: Date.parse("2026-09-01"),
+  });
+  assert.equal(sinVol.estado, "esperar");
+  assert.equal(sinVol.motivo, null);
+
+  const compra = senalMomento({
+    nombre: "Ash Prime",
+    historial: {
+      d: fechasSemanales("2025-12-11", 4),
+      s: { "Ash Prime Set": [100, 100, 100, 95] },
+    },
+    eventos: {
+      "Ash Prime": {},
+      _unvaults: { "Ash Prime": [["2026-01-01", "2026-03-01"]] },
+    },
+    tendencia: { p7: 100, v: 5 },
+    precio: 75,
+    propio: true,
+    hoy: Date.parse("2026-03-10"),
+  });
+  assert.equal(compra.fase, "compra");
+  assert.equal(compra.estado, "comprar");
+  assert.equal(compra.motivo, "bajoPrevio");
+
+  const bloqueado = senalMomento({
+    nombre: "Ash Prime",
+    eventos: {
+      "Ash Prime": {},
+      _unvaults: { "Ash Prime": [["2026-01-01", "2026-01-29"], ["2026-02-15", "2026-03-15"]] },
+    },
+    tendencia: { p7: 100, v: 5 },
+    precio: 75,
+    propio: true,
+    hoy: Date.parse("2026-02-10"),
+  });
+  assert.equal(bloqueado.fase, "anuncio");
+  assert.equal(bloqueado.estado, "esperar");
+  assert.equal(bloqueado.motivo, null);
+});
+
+test("senalMomento usa inicio real de Varzia, deduplica y mantiene el hueco", () => {
+  const conIni = senalMomento({
+    nombre: "Sevagoth Prime",
+    eventos: {
+      "Sevagoth Prime": {},
+      _unvaults: { "Sevagoth Prime": [["2026-11-27", "2027-01-07"]] },
+      _varzia: { ini: "2026-11-27T19:00:00.000Z", fin: "2027-01-07T19:20:00.000Z", n: ["Sevagoth Prime"] },
+    },
+    precio: 80,
+    hoy: Date.parse("2026-12-16"),
+  });
+  assert.equal(conIni.fase, "espera");
+  assert.equal(conIni.estado, "esperar");
+  assert.deepEqual(conIni.evento, { tipo: "varzia", inicio: "2026-11-27", fin: "2027-01-07" });
+
+  const desdeUnvault = senalMomento({
+    nombre: "Sevagoth Prime",
+    eventos: {
+      "Sevagoth Prime": {},
+      _unvaults: { "Sevagoth Prime": [["2026-11-27", "2027-01-07"]] },
+      _varzia: { fin: "2027-01-07T19:20:00.000Z", n: ["Sevagoth Prime"] },
+    },
+    precio: 80,
+    hoy: Date.parse("2026-12-16"),
+  });
+  assert.equal(desdeUnvault.fase, "espera");
+  assert.deepEqual(desdeUnvault.evento, { tipo: "varzia", inicio: "2026-11-27", fin: "2027-01-07" });
+
+  const fallback = senalMomento({
+    nombre: "Sevagoth Prime",
+    eventos: {
+      "Sevagoth Prime": {},
+      _varzia: { fin: "2027-01-07T19:20:00.000Z", n: ["Sevagoth Prime"] },
+    },
+    precio: 80,
+    hoy: Date.parse("2026-12-16"),
+  });
+  assert.equal(fallback.fase, "semana1");
+  assert.equal(fallback.estado, "vender");
+  assert.deepEqual(fallback.evento, { tipo: "varzia", inicio: "2026-12-10", fin: "2027-01-07" });
+
+  const huecoCorto = senalMomento({
+    nombre: "Sevagoth Prime",
+    eventos: {
+      "Sevagoth Prime": {},
+      _unvaults: { "Sevagoth Prime": [["2026-11-27", "2027-01-07"]] },
+      _varzia: {
+        ini: "2026-11-27T19:00:00.000Z",
+        fin: "2027-01-07T19:20:00.000Z",
+        n: ["Sevagoth Prime"],
+        sig: { ini: "2027-01-07T19:20:00.000Z", fin: "2027-02-04T19:00:00.000Z", n: ["Sevagoth Prime"] },
+      },
+    },
+    precio: 80,
+    hoy: Date.parse("2027-01-01"),
+  });
+  assert.equal(huecoCorto.fase, "anuncio");
+  assert.equal(huecoCorto.estado, "esperar");
+
+  const huecoOk = senalMomento({
+    nombre: "Sevagoth Prime",
+    eventos: {
+      "Sevagoth Prime": {},
+      _unvaults: { "Sevagoth Prime": [["2026-11-27", "2027-01-07"]] },
+      _varzia: { ini: "2026-11-27T19:00:00.000Z", fin: "2027-01-07T19:20:00.000Z", n: ["Sevagoth Prime"] },
+    },
+    tendencia: { vc: { t: "resurgence_proxima", d: "2027-02-01" } },
+    precio: 80,
+    hoy: Date.parse("2027-01-25"),
+  });
+  assert.equal(huecoOk.fase, "anuncio");
+  assert.equal(huecoOk.estado, "vender");
+  assert.equal(huecoOk.confianza, "media");
+});
+
 test("precioBajoPrediccion detecta referencia baja y rechaza null", () => {
   assert.equal(precioBajoPrediccion({ ref: 14 }), true);
   assert.equal(precioBajoPrediccion({ ref: 15 }), false);

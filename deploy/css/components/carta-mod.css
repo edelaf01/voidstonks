@@ -1,0 +1,297 @@
+.carta-mod {
+  --_w: var(--carta-mod-w, 128px);
+  --_ink: #e8ecef;
+  position: relative;
+  display: inline-block;
+  width: var(--_w);
+  aspect-ratio: 128 / 190;
+  flex-shrink: 0;
+  overflow: hidden;
+  user-select: none;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--_ink);
+}
+
+.carta-mod--bronze {
+  --_ink: #e0b39e;
+}
+
+.carta-mod--silver {
+  --_ink: #e8ecef;
+}
+
+.carta-mod--gold {
+  --_ink: #feebc1;
+}
+
+.carta-mod--legendary {
+  --_ink: #edf4fa;
+}
+
+.carta-mod--riven {
+  --_ink: #d4b8f5;
+}
+
+.carta-mod__capa {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  max-width: none;
+}
+
+.carta-mod__bg {
+  left: 0;
+  top: -18.42%;
+  width: 100%;
+  height: 134.74%;
+  z-index: 1;
+}
+
+.carta-mod--riven .carta-mod__bg {
+  filter: sepia(0.55) hue-rotate(232deg) saturate(2.4) brightness(0.95);
+  clip-path: inset(17% 4% 19% 4%);
+}
+
+.carta-mod__art {
+  left: 3.2%;
+  top: 4.5%;
+  width: 93.6%;
+  height: 67.5%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 2;
+  mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
+}
+
+.carta-mod__side-light {
+  top: 9.87%;
+  width: 6.25%;
+  height: 67.37%;
+  z-index: 3;
+}
+
+.carta-mod__side-light--izq {
+  left: 0;
+  transform: scaleX(-1);
+}
+
+.carta-mod__side-light--der {
+  right: 0;
+}
+
+.carta-mod--riven .carta-mod__side-light--izq {
+  left: 2.2%;
+}
+
+.carta-mod--riven .carta-mod__side-light--der {
+  right: 2.2%;
+}
+
+.carta-mod__frame-top {
+  left: 0;
+  top: 0.44%;
+  width: 100%;
+  height: 16.84%;
+  z-index: 4;
+}
+
+.carta-mod--riven .carta-mod__frame-top {
+  top: 0.5%;
+  height: 28%;
+}
+
+.carta-mod__frame-bottom {
+  left: 0;
+  top: 69.16%;
+  width: 100%;
+  height: 33.68%;
+  z-index: 4;
+}
+
+.carta-mod--legendary .carta-mod__frame-bottom {
+  top: 68%;
+}
+
+.carta-mod--riven .carta-mod__frame-bottom {
+  top: 68.5%;
+  height: 31.2%;
+}
+
+.carta-mod__corner-light {
+  top: 77.24%;
+  width: 25%;
+  height: 16.84%;
+  z-index: 5;
+}
+
+.carta-mod__corner-light--izq {
+  left: -1%;
+  transform: scaleX(-1);
+}
+
+.carta-mod__corner-light--der {
+  right: -1%;
+}
+
+.carta-mod--legendary .carta-mod__corner-light {
+  top: 78.8%;
+}
+
+.carta-mod--riven .carta-mod__corner-light {
+  top: 76.5%;
+}
+
+.carta-mod--riven .carta-mod__corner-light--izq {
+  left: 1.5%;
+}
+
+.carta-mod--riven .carta-mod__corner-light--der {
+  right: 1.5%;
+}
+
+.carta-mod__tab {
+  position: absolute;
+  left: 9.5%;
+  top: 74.5%;
+  width: 81%;
+  height: 13.5%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 calc(var(--_w) * 0.065);
+  box-sizing: border-box;
+}
+
+.carta-mod--riven .carta-mod__tab {
+  top: 75%;
+}
+
+.carta-mod__tab-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.carta-mod__nombre {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  text-align: center;
+  font-size: calc(var(--_w) * 0.074);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--_ink);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.carta-mod__backer {
+  position: absolute;
+  top: 6.2%;
+  right: 3.2%;
+  width: 26%;
+  height: 9.2%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 calc(var(--_w) * 0.024) 0 calc(var(--_w) * 0.055);
+  box-sizing: border-box;
+}
+
+.carta-mod--riven .carta-mod__backer {
+  top: 8.5%;
+  right: 5.5%;
+}
+
+.carta-mod__backer-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.carta-mod__coste {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--_w) * 0.015);
+  line-height: 1;
+}
+
+.carta-mod__drenaje,
+.carta-mod__pol-texto {
+  font-size: calc(var(--_w) * 0.082);
+  font-weight: 700;
+  color: var(--_ink);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.carta-mod__polaridad {
+  width: calc(var(--_w) * 0.085);
+  height: calc(var(--_w) * 0.085);
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: brightness(0) invert(1);
+}
+
+.carta-mod__copias {
+  position: absolute;
+  top: 6.2%;
+  left: 4.5%;
+  z-index: 7;
+  padding: calc(var(--_w) * 0.012) calc(var(--_w) * 0.035);
+  border-radius: calc(var(--_w) * 0.025);
+  background: rgba(10, 12, 16, 0.85);
+  border: 1px solid var(--_ink);
+  font-size: calc(var(--_w) * 0.078);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--_ink);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.carta-mod--riven .carta-mod__copias {
+  top: 8.5%;
+  left: 6.5%;
+}
+
+.carta-mod__pips {
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 92.6%;
+  height: 3.6%;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--_w) * 0.004);
+  pointer-events: none;
+}
+
+.carta-mod--legendary .carta-mod__pips {
+  top: 93.4%;
+}
+
+.carta-mod__pip {
+  width: calc(var(--_w) * 0.054);
+  height: calc(var(--_w) * 0.054);
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}

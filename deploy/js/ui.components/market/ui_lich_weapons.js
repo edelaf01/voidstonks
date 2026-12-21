@@ -233,7 +233,7 @@ function alarmPanelHtml(vendors, t) {
           <div class="alarm-rule" data-rule-id="${escapeHTML(r.id)}">
               <span class="alarm-rule-dot" style="background:${color};"></span>
               <span class="alarm-rule-desc">${escapeHTML(ruleLabel(r, t))}</span>
-              <button type="button" class="alarm-rule-del" title="${escapeHTML(t.farmAlarms.delete)}">×</button>
+              <button type="button" class="alarm-rule-del" title="${escapeHTML(t.farmAlarms.delete)}" aria-label="${escapeHTML(t.farmAlarms.delete)}">×</button>
           </div>`;
     }).join("");
 
@@ -502,7 +502,7 @@ function startRotationTimers(vendors, t) {
 
 const SUBVIEW_KEY = "vs_farms_subview_v1";
 
-const FARMS_SUBVIEWS = ["goals", "bounties", "weapons", "traders"];
+const FARMS_SUBVIEWS = ["goals", "bounties", "weapons", "traders", "weekly"];
 
 export function getFarmsSubview() {
   const v = localStorage.getItem(SUBVIEW_KEY);
