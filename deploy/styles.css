@@ -5203,11 +5203,12 @@ button[onclick*="importInventory"]:hover {
 }
 
 .riven-weapon-img {
-  width: 120px;
+  width: 100%;
+  margin: 10px auto;
   height: auto;
   object-fit: contain;
   transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s ease;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.3));
   opacity: 1;
 }
 
@@ -5635,7 +5636,7 @@ button[onclick*="importInventory"]:hover {
 }
 
 .riven-weapon-img {
-  max-width: 100%;
+  max-width: 180px;
   height: auto;
   display: block;
 }
@@ -6537,128 +6538,6 @@ button[onclick*="importInventory"]:hover {
   width: 100%;
   max-width: 320px;
   margin-left: auto;
-}
-
-.riven-card-dynamic {
-  width: 290px;
-  height: 420px;
-  margin: 0 auto;
-  background: linear-gradient(135deg, #1e132b 0%, #39224f 50%, #1e132b 100%);
-  border: 2px solid #a38baf;
-  border-radius: 12px;
-  box-shadow: 
-    0 0 20px rgba(119, 68, 161, 0.4),
-    inset 0 0 40px rgba(0, 0, 0, 0.6);
-  padding: 16px;
-  color: #fff;
-  font-family: var(--wf-font, 'Arial', sans-serif);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  position: relative;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.riven-card-dynamic::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(160, 100, 220, 0.15) 0%, transparent 60%);
-  pointer-events: none;
-}
-
-.riven-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 1.1rem;
-  font-weight: bold;
-}
-
-.riven-rank-dots {
-  display: flex;
-  gap: 4px;
-}
-
-.rank-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1px solid #a38baf;
-  background: transparent;
-  box-sizing: border-box;
-}
-
-.rank-dot.active {
-  background: #a38baf;
-  box-shadow: 0 0 5px #a38baf;
-}
-
-.riven-art-placeholder {
-  height: 120px;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(163, 139, 175, 0.3);
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.riven-art-placeholder img {
-  max-height: 90%;
-  max-width: 95%;
-  object-fit: contain;
-  filter: drop-shadow(0 0 8px rgba(160, 100, 220, 0.5));
-}
-
-.riven-title {
-  text-align: center;
-  font-size: 1.15rem;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin: 8px 0;
-  color: #e0d0f0;
-  text-shadow: 0 0 5px rgba(160, 100, 220, 0.8);
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.riven-stats-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 0.95rem;
-  font-weight: bold;
-}
-
-.riven-stat-line {
-  line-height: 1.2;
-}
-
-.riven-stat-line.positive {
-  color: #a4c9eb;
-}
-
-.riven-stat-line.negative {
-  color: #eb7a7a;
-}
-
-.riven-footer {
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid rgba(163, 139, 175, 0.3);
-  padding-top: 12px;
-  margin-top: auto;
-  font-size: 0.9rem;
-  color: #a38baf;
-  font-weight: bold;
 }
 
 .ic-variants-inline-row {

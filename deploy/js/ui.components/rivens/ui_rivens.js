@@ -1,11 +1,13 @@
 import { state } from "../../state.js";
 import { cargaScript } from "../../utils/carga_script.js";
 import { seEstaMirando } from "../../utils/shell.js";
-import { syncCtxHash } from "../../utils/deeplinks.js";
+import { syncCtxHash, copiarEnlaceRiven } from "../../utils/deeplinks.js";
+import { encodeRivenHash } from "../../utils/riven_link.js";
+import { buildShareCardData, shareCardToPngBlob, copyOrDownloadShareCard } from "../../utils/rivens/riven_share_card.js";
 import { renderIndexFilters, indexCountHtml, indexEmptyHtml } from "./ui_riven_index_filters.js";
 import { META_KEYS, EXCLUDED_COMPONENTS, isBaseWeapon, applyIndexFilters } from "../../utils/rivens/riven_index_filter.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
-import { getWeaponImagePath } from "../../utils/rivens/weapon_image.js";
+import { getWeaponImagePath, getWeaponDetails, DEFAULT_WEAPON_DATA_URL } from "../../utils/rivens/weapon_image.js";
 import {
   _curioEventosDe,
   renderCuriosidades,
@@ -20,14 +22,29 @@ import {
   buildAppraisalWarningsHtml,
   buildAppraisalCardHTML,
   buildStatsTable,
+  nombreStatVisible,
   parchearTasacion,
   generateRollResultsDOM,
 } from "./ui_riven_appraisal.js";
+import {
+  restaurandoFocoCarta,
+  ajustarAnchoInput,
+  parsearValorCarta,
+  sincronizarFilaDesdeCarta,
+  activarConTeclado,
+  capturarFocoCarta,
+  restaurarFocoCarta,
+  activarPestanaTasador,
+  engancharPestanasTasador,
+  limpiarHuecoComparables,
+  moverComparablesAlHueco,
+  ordenarBloquesCarta,
+} from "./ui_riven_carta_edicion.js";
 import { precioBaseDeArma, demandaDeArma, tierDeScore } from "../../utils/rivens/riven_tasacion_visual.js";
 import { cicloRivenHtml } from "./ui_riven_cycling.js";
 import { computeDesirabilityMultiplier, statsBuscadosDelArma } from "../../services/rivens/riven_appraisal.service.js";
 import { getLocalizedStatName } from "../../utils/rivens/riven_stat_display.js";
-import { extractFamilyName, VARIANT_PREFIXES, VARIANT_SUFFIXES } from "../../utils/rivens/riven_family.js";
+import { extractFamilyName, getNakedName } from "../../utils/rivens/riven_family.js";
 import { getWeaponHistory, getRivenIndex } from "../../services/rivens/riven_index.service.js";
 import {
   calculateRivenGrade,
@@ -52,15 +69,17 @@ import { onTap, isTouchPointer } from "../../utils/tap.js";
 import { normalizeStatName, generateRivenName } from "../../utils/rivens/riven_naming.js";
 import { nivelVolatilidad, etiquetaVolatilidad, textoExtraPorCiclar } from "../../utils/rivens/riven_metrics.js";
 import { metaConPesosDeFamilia } from "../../utils/rivens/riven_weights.js";
-export { normalizeStatName, stopCuriosidades };
+export { normalizeStatName, stopCuriosidades, getNakedName };
 
 globalThis.DEFAULT_WEAPON_SVG = DEFAULT_WEAPON_SVG;
-const DEFAULT_WEAPON_DATA_URL = "data:image/svg+xml;utf8," + encodeURIComponent(DEFAULT_WEAPON_SVG);
 globalThis.DEFAULT_WEAPON_DATA_URL = DEFAULT_WEAPON_DATA_URL;
 
 let rivenDebounceTimer;
 let armaElegida = null;
 let gradeDebounceTimer;
+let gradingMeta = { polarity: null, rolls: null, mr: null };
+let gradingAppraisalSeq = 0;
+let gradingCardSnapshot = null;
 let emptyShowcaseInterval = null;
 let emptyShowcaseTimeouts = [];
 
@@ -823,18 +842,6 @@ export function stopRivenShowcase() {
   }
 }
 
-function getWeaponDetails(weaponName) {
-  if (!state.weaponDetailsDB) return null;
-  let details = state.weaponDetailsDB.find(
-    (w) => w.name.toUpperCase() === weaponName.toUpperCase(),
-  );
-  if (!details && !weaponName.includes("Prime")) {
-    details = state.weaponDetailsDB.find(
-      (w) => w.name.toUpperCase() === (weaponName + " PRIME").toUpperCase(),
-    );
-  }
-  return details;
-}
 
 function _hitosDataset(weaponName, labels, wfmPrices, isEs) {
   const puntos = new Array(labels.length).fill(null);
@@ -1286,6 +1293,8 @@ export function renderRivenCardHTML(container, data) {
   const mr = data.masteryRank || 16;
   const rolls = data.rolls || 0;
   const weaponName = data.weaponName || "";
+  const editable = Boolean(data.editable);
+  const weaponType = data.weaponType || state.weaponMap?.[weaponName]?.t;
 
   const gRankSelect = document.getElementById("g-rank");
   if (gRankSelect && gRankSelect.options.length <= 3) {
@@ -1299,13 +1308,19 @@ export function renderRivenCardHTML(container, data) {
     gRankSelect.value = currentVal;
   }
 
-  const dotsHtml = Array.from({ length: 8 }).map((_, i) => `
-    <div class="rank-dot ${i < rank ? 'active' : ''}" data-index="${i}" style="cursor: pointer;" title="${isEs ? `Poner rango ${i + 1}` : `Set rank to ${i + 1}`}"></div>
-  `).join("");
+  const activeDotIndex = rank > 0 ? Math.min(rank - 1, 7) : 0;
+  const dotsHtml = Array.from({ length: 8 }).map((_, i) => {
+    const dotA11y = editable
+      ? ` tabindex="${i === activeDotIndex ? "0" : "-1"}" role="button" aria-label="${escapeHTML(isEs ? `Rango ${i + 1} de 8 (actual: ${rank})` : `Rank ${i + 1} of 8 (current: ${rank})`)}"`
+      : "";
+    return `
+    <div class="rank-dot ${i < rank ? 'active' : ''}" data-index="${i}" title="${isEs ? `Poner rango ${i + 1}` : `Set rank to ${i + 1}`}"${dotA11y}></div>
+  `;
+  }).join("");
 
-  const statsHtml = stats.map(s => {
+  const statsHtml = stats.map((s, idx) => {
     const isNeg = s.isPositive != null ? !s.isPositive : s.value < 0;
-    const cleanName = s.name.charAt(0).toUpperCase() + s.name.slice(1);
+    const cleanName = nombreStatVisible(s.name, weaponType, isEs) || (s.name.charAt(0).toUpperCase() + s.name.slice(1));
 
     let rowId = "row-stat1";
     if (isNeg) {
@@ -1319,98 +1334,86 @@ export function renderRivenCardHTML(container, data) {
         }
       }
     }
-    return `
-      <div class="riven-stat-line ${isNeg ? 'negative' : 'positive'}" data-row-id="${rowId}" style="cursor: pointer; transition: all 0.2s;" title="${isEs ? "Haz clic para editar este stat" : "Click to edit this stat"}">
-        ${isNeg ? '-' : '+'}${Math.abs(s.value).toFixed(1)}% ${cleanName}
+    const valId = rowId === "row-statNeg" ? "g-valNeg" : `g-val${rowId.replace("row-stat", "")}`;
+    const sign = isNeg ? "-" : "+";
+    let valueHtml;
+    if (editable) {
+      const valIn = document.getElementById(valId);
+      const rawVal = valIn && valIn.value !== "" ? valIn.value.replace(/^[+-]/, "") : String(Math.abs(s.value));
+      const widthCh = Math.max(rawVal.length, 2) + 0.4;
+      valueHtml = `${sign}<input class="riven-stat-input" type="text" inputmode="decimal" autocomplete="off" data-val-id="${valId}" aria-label="${escapeHTML(cleanName)}" value="${escapeHTML(rawVal)}" style="width:${widthCh}ch">%`;
+    } else {
+      valueHtml = `${sign}${Math.abs(s.value).toFixed(1)}%`;
+    }
+    const lineTitle = editable
+      ? (isEs ? "Haz clic para editar el valor aquí" : "Click to edit value here")
+      : (isEs ? "Haz clic para editar este stat" : "Click to edit this stat");
+    const dividerHtml = isNeg && idx > 0 ? '<div class="riven-stats-divider" aria-hidden="true"></div>' : '';
+    return `${dividerHtml}
+      <div class="riven-stat-line ${isNeg ? 'negative' : 'positive'}" data-row-id="${rowId}" title="${lineTitle}">
+        <span class="riven-stat-value">${valueHtml}</span><span class="riven-stat-name">${escapeHTML(cleanName)}</span>
       </div>
     `;
   }).join("");
 
-  let titleHtml = escapeHTML(title);
+  let titleHtml = `<span class="riven-title-roll">${escapeHTML(title)}</span>`;
   if (weaponName && title.startsWith(weaponName)) {
     const currentNaked = getNakedName(weaponName);
     const siblings = state.allRivenNames ? state.allRivenNames.filter(
       (n) => getNakedName(n) === currentNaked
     ).toSorted((a, b) => a.localeCompare(b)) : [];
-
-    if (siblings.length > 1) {
-      const suffix = title.substring(weaponName.length);
-      titleHtml = `
-        <span class="riven-card-variant-selector" style="cursor: pointer; border-bottom: 1px dashed var(--wf-blue); color: var(--wf-blue); transition: all 0.2s; display: inline-block;" title="${isEs ? "Haz clic para cambiar la variante" : "Click to cycle weapon variant"}" onmouseover="this.style.color='#00e5ff'; this.style.textShadow='0 0 8px rgba(0, 229, 255, 0.4)';" onmouseout="this.style.color='var(--wf-blue)'; this.style.textShadow='none';">
-          ${escapeHTML(weaponName)}
-        </span>${escapeHTML(suffix)}
-      `;
-    }
+    const suffix = title.substring(weaponName.length).trim();
+    const variantA11y = editable
+      ? ` tabindex="0" role="button" aria-label="${escapeHTML(isEs ? `Cambiar variante (${weaponName})` : `Cycle weapon variant (${weaponName})`)}"`
+      : "";
+    const weaponHtml = siblings.length > 1
+      ? `<span class="riven-card-variant-selector riven-title-weapon" title="${isEs ? "Haz clic para cambiar la variante" : "Click to cycle weapon variant"}"${variantA11y}>${escapeHTML(weaponName)}</span>`
+      : `<span class="riven-title-weapon">${escapeHTML(weaponName)}</span>`;
+    const rollHtml = suffix ? `<span class="riven-title-roll">${escapeHTML(suffix)}</span>` : "";
+    titleHtml = `${weaponHtml}${rollHtml}`;
   }
+
+  const polA11y = editable
+    ? ` tabindex="0" role="button" aria-label="${escapeHTML(isEs ? `Cambiar polaridad (actual: ${polaritySymbol})` : `Cycle polarity (current: ${polaritySymbol})`)}"`
+    : "";
+  const mrA11y = editable
+    ? ` tabindex="0" role="button" aria-label="${escapeHTML(isEs ? `Cambiar Rango de Maestría (actual: ${mr})` : `Cycle Mastery Rank (current: ${mr})`)}"`
+    : "";
+  const rollsA11y = editable
+    ? ` tabindex="0" role="button" aria-label="${escapeHTML(isEs ? `Añadir giros (actual: ${rolls}, Shift +10)` : `Add rolls (current: ${rolls}, Shift +10)`)}"`
+    : "";
 
   container.innerHTML = `
     <div class="riven-card-dynamic">
-      <!-- Cabecera del Mod -->
       <div class="riven-header">
-        <span class="riven-polarity" style="color: #a38baf; font-weight: 900; text-shadow: 0 0 5px rgba(163, 139, 175, 0.6); cursor: pointer;" title="${isEs ? "Haz clic para cambiar la polaridad" : "Click to cycle polarity"}">${polaritySymbol}</span>
+        <span class="riven-polarity" title="${isEs ? "Haz clic para cambiar la polaridad" : "Click to cycle polarity"}"${polA11y}>${polaritySymbol}</span>
         <div class="riven-rank-dots">
           ${dotsHtml}
         </div>
-        <span class="riven-drain" style="color: #a38baf; font-family: monospace; font-weight: bold;">${drain}</span>
+        <span class="riven-drain">${drain}</span>
       </div>
 
-      <!-- Imagen central -->
       <div class="riven-art-placeholder">
          <img src="${imgUrl}" alt="Riven Art" onerror="this.src=DEFAULT_WEAPON_DATA_URL" />
       </div>
 
-      <!-- Nombre del Mod -->
-      <h3 class="riven-title" title="${title}">
+      <h3 class="riven-title" title="${escapeHTML(title)}">
         ${titleHtml}
       </h3>
 
-      <!-- Estadísticas Reactivas -->
       <div class="riven-stats-list">
-        ${statsHtml || `<div style="font-size: 0.85em; color: #888; text-align: center; margin: 10px 0;">+ ${isEs ? "estadísticas" : "stats"}</div>`}
+        ${statsHtml || `<div class="riven-stats-empty">+ ${isEs ? "estadísticas" : "stats"}</div>`}
       </div>
 
-      <!-- Pie del Mod -->
       <div class="riven-footer">
-        <span class="riven-card-mr" style="cursor: pointer;" title="${isEs ? "Haz clic para cambiar el Rango de Maestría" : "Click to cycle Mastery Rank"}">MR ${mr}</span>
-        <span class="riven-cycle-icon riven-card-rolls" style="cursor: pointer;" title="${isEs ? "Haz clic para añadir rolls (+10 con Shift)" : "Click to add rolls (+10 with Shift)"}">${isEs ? "Giros" : "Rolls"}: ${rolls}</span>
+        <span class="riven-card-mr" title="${isEs ? "Haz clic para cambiar el Rango de Maestría" : "Click to cycle Mastery Rank"}"${mrA11y}>MR ${mr}</span>
+        <span class="riven-cycle-icon riven-card-rolls" title="${isEs ? "Haz clic para añadir rolls (+10 con Shift)" : "Click to add rolls (+10 with Shift)"}"${rollsA11y}>${isEs ? "Giros" : "Rolls"} ${rolls}</span>
       </div>
     </div>
   `;
 
   const cardElement = container.querySelector(".riven-card-dynamic");
   if (cardElement) {
-    cardElement.style.transition = "transform 0.1s ease, box-shadow 0.3s ease";
-
-    cardElement.addEventListener("mousemove", (e) => {
-      const rect = cardElement.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-
-      const rotateX = ((centerY - y) / centerY) * 15;
-      const rotateY = ((x - centerX) / centerX) * 15;
-
-      const glareX = (x / rect.width) * 100;
-      const glareY = (y / rect.height) * 100;
-
-      cardElement.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.04, 1.04, 1.04)`;
-      cardElement.style.boxShadow = `0 15px 35px rgba(163, 139, 175, 0.4), inset 0 0 40px rgba(0, 0, 0, 0.6)`;
-
-      cardElement.style.backgroundImage = `
-        radial-gradient(circle at ${glareX}% ${glareY}%, rgba(255, 255, 255, 0.15) 0%, transparent 50%),
-        linear-gradient(${135 + rotateY}deg, #1e132b 0%, #39224f 50%, #1e132b 100%)
-      `;
-    });
-
-    cardElement.addEventListener("mouseleave", () => {
-      cardElement.style.transition = "transform 0.5s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.5s ease, background 0.5s ease";
-      cardElement.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)";
-      cardElement.style.boxShadow = "0 0 20px var(--riven-purple-glow), inset 0 0 40px rgba(0, 0, 0, 0.6)";
-      cardElement.style.backgroundImage = "linear-gradient(135deg, #1e132b 0%, #39224f 50%, #1e132b 100%)";
-    });
-
     const polarityEl = cardElement.querySelector(".riven-polarity");
     if (polarityEl) {
       polarityEl.addEventListener("click", (e) => {
@@ -1426,6 +1429,7 @@ export function renderRivenCardHTML(container, data) {
           calculateModalGrade();
         }
       });
+      if (editable) activarConTeclado(polarityEl);
     }
 
     const dotEls = cardElement.querySelectorAll(".rank-dot");
@@ -1444,7 +1448,103 @@ export function renderRivenCardHTML(container, data) {
           calculateModalGrade();
         }
       });
+      if (editable) {
+        activarConTeclado(dot);
+        dot.addEventListener("keydown", (e) => {
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+          e.preventDefault();
+          const gRankSelect = document.getElementById("g-rank");
+          if (!gRankSelect) return;
+          const actual = Number.parseInt(gRankSelect.value || String(rank), 10);
+          const base = Number.isFinite(actual) ? actual : rank;
+          const nextRank = e.key === "ArrowRight" ? Math.min(8, base + 1) : Math.max(0, base - 1);
+          if (nextRank === base) return;
+          gRankSelect.value = String(nextRank);
+          gRankSelect.dispatchEvent(new Event("change"));
+          calculateModalGrade();
+        });
+      }
     });
+
+    if (editable) {
+      cardElement.querySelectorAll(".riven-stat-input").forEach((inp) => {
+        const valId = inp.dataset.valId;
+        inp.addEventListener("focus", () => {
+          if (restaurandoFocoCarta) return;
+          const valIn = document.getElementById(valId);
+          inp.dataset.focusVal = valIn?.value ?? inp.value;
+          inp.select();
+        });
+        inp.addEventListener("input", () => {
+          if (inp.value.includes(",")) {
+            const pos = inp.selectionStart;
+            inp.value = inp.value.replaceAll(",", ".");
+            if (pos != null && typeof inp.setSelectionRange === "function") {
+              inp.setSelectionRange(pos, pos);
+            }
+          }
+          ajustarAnchoInput(inp);
+          const valido = parsearValorCarta(inp.value);
+          if (valido !== null) {
+            sincronizarFilaDesdeCarta(valId, valido);
+          }
+        });
+        const restaurarSiInvalido = () => {
+          const valido = parsearValorCarta(inp.value);
+          if (valido !== null) {
+            if (inp.value !== valido) {
+              inp.value = valido;
+              ajustarAnchoInput(inp);
+            }
+            return;
+          }
+          const valIn = document.getElementById(valId);
+          const targetVal = inp.dataset.focusVal ?? valIn?.value ?? "";
+          inp.value = targetVal.replace(/^[+-]/, "");
+          ajustarAnchoInput(inp);
+          if (valIn && targetVal !== valIn.value) {
+            sincronizarFilaDesdeCarta(valId, targetVal);
+          }
+        };
+        inp.addEventListener("blur", restaurarSiInvalido);
+        inp.addEventListener("change", restaurarSiInvalido);
+        inp.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            inp.blur();
+            return;
+          }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            const orig = inp.dataset.focusVal;
+            const valIn = document.getElementById(valId);
+            const fallback = valIn?.value ?? "";
+            const targetVal = orig != null ? orig : fallback;
+            inp.value = targetVal.replace(/^[+-]/, "");
+            ajustarAnchoInput(inp);
+            if (valIn && targetVal !== valIn.value) {
+              sincronizarFilaDesdeCarta(valId, targetVal);
+            }
+            inp.blur();
+            return;
+          }
+          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            const parsed = Number.parseFloat(inp.value.replaceAll(",", "."));
+            const valIn = document.getElementById(valId);
+            const fallback = Number.parseFloat(valIn?.value || "0");
+            const actual = Number.isFinite(parsed) ? parsed : (Number.isFinite(fallback) ? Math.abs(fallback) : 0);
+            const delta = e.key === "ArrowUp" ? 0.1 : -0.1;
+            const next = Math.max(0.1, Number((actual + delta).toFixed(4)));
+            const nextStr = String(next);
+            inp.value = nextStr;
+            ajustarAnchoInput(inp);
+            sincronizarFilaDesdeCarta(valId, nextStr);
+          }
+        });
+      });
+    }
 
     const statLines = cardElement.querySelectorAll(".riven-stat-line");
     statLines.forEach(line => {
@@ -1458,11 +1558,19 @@ export function renderRivenCardHTML(container, data) {
           setTimeout(() => {
             targetRow.style.backgroundColor = "";
           }, 800);
-
+        }
+        const cardInput = line.querySelector(".riven-stat-input");
+        if (cardInput) {
+          if (e.target !== cardInput) {
+            cardInput.focus({ preventScroll: true });
+          }
+          return;
+        }
+        if (targetRow) {
           let valInputId = targetRowId === "row-statNeg" ? "g-valNeg" : "g-val" + targetRowId.replace("row-stat", "");
           const valIn = document.getElementById(valInputId);
           if (valIn) {
-            valIn.focus();
+            valIn.focus({ preventScroll: true });
             valIn.select();
           }
         }
@@ -1495,6 +1603,7 @@ export function renderRivenCardHTML(container, data) {
           calculateModalGrade();
         }
       });
+      if (editable) activarConTeclado(mrEl);
     }
 
     const rollsEl = cardElement.querySelector(".riven-card-rolls");
@@ -1510,6 +1619,7 @@ export function renderRivenCardHTML(container, data) {
           calculateModalGrade();
         }
       });
+      if (editable) activarConTeclado(rollsEl);
     }
 
     const variantSelectorEl = cardElement.querySelector(".riven-card-variant-selector");
@@ -1528,6 +1638,7 @@ export function renderRivenCardHTML(container, data) {
           selectRivenWeapon(nextVariant);
         }
       });
+      if (editable) activarConTeclado(variantSelectorEl);
     }
   }
 }
@@ -1571,30 +1682,6 @@ function updatePreviewDOM(panel, imgPath, tooltipHtml) {
   }
 }
 
-export function getNakedName(name) {
-  if (!name) return "";
-  let s = name.toLowerCase().replaceAll("_", " ").trim();
-
-  if (s === "dual decurions" || s === "prisma dual decurions") s = "dual decurion";
-  if (s === "pangolin sword") s = "pangolin";
-
-  const prefixes = [...VARIANT_PREFIXES.map(p => p.toLowerCase()), "prime "];
-  const suffixes = VARIANT_SUFFIXES.map(x => x.toLowerCase());
-
-  for (const pre of prefixes) {
-    if (s.startsWith(pre)) {
-      s = s.substring(pre.length);
-      break;
-    }
-  }
-  for (const suf of suffixes) {
-    if (s.endsWith(suf)) {
-      s = s.substring(0, s.length - suf.length);
-      break;
-    }
-  }
-  return s.trim();
-}
 
 export function centerVariantCard(carousel, card) {
   if (!carousel || !card) return;
@@ -1868,6 +1955,10 @@ export function handleRivenInput() {
 export function selectRivenWeapon(name) {
   const input = document.getElementById("rivenWeaponInput");
   if (!input || !name) return;
+  if (state.weaponMap && !state.weaponMap[name]) {
+    const match = Object.keys(state.weaponMap).find((k) => k.toLowerCase() === name.toLowerCase());
+    if (match) name = match;
+  }
   clearTimeout(rivenDebounceTimer);
   document.getElementById("rivenDropdown")?.classList.add("hidden");
 
@@ -1943,6 +2034,7 @@ export function selectRivenWeapon(name) {
 
   const gradingModal = document.getElementById("grading-modal");
   if (gradingModal && !gradingModal.classList.contains("hidden")) {
+    if (!isSameFamily) invalidateGradingSnapshot("pending");
     const weaponData = state.weaponMap?.[name];
     if (weaponData) {
       document.getElementById("g-weapon-name").innerHTML = escapeHTML(name);
@@ -2101,14 +2193,151 @@ export function syncRivenSliders() {
   });
 }
 
+function ensureRankOptions(select) {
+  if (!select) return;
+  const isEs = state.currentLang === "es";
+  const frag = document.createDocumentFragment();
+  for (let r = 8; r >= 0; r--) {
+    const label = r === 8 ? (isEs ? "Máx (8)" : "Max (8)") : r === 0 ? (isEs ? "Mín (0)" : "Min (0)") : `${isEs ? "Rango" : "Rank"} ${r}`;
+    frag.appendChild(new Option(label, String(r)));
+  }
+  select.replaceChildren(frag);
+}
+
+function readGradingMeta() {
+  const activeRoll = globalThis.activeGradingRolls
+    ? (globalThis.activeGradingRolls.activeIndex === 0 ? globalThis.activeGradingRolls.rollL : globalThis.activeGradingRolls.rollR)
+    : null;
+  const polEl = document.getElementById("g-polarity");
+  const rollsEl = document.getElementById("g-rolls");
+  const mrEl = document.getElementById("g-mr");
+  const polarity = polEl?.value || activeRoll?.polarity || gradingMeta.polarity || "V";
+  const rollsRaw = rollsEl && rollsEl.value !== ""
+    ? Number.parseInt(rollsEl.value, 10)
+    : (activeRoll?.rolls != null ? Number(activeRoll.rolls) : gradingMeta.rolls);
+  const rolls = Number.isFinite(rollsRaw) ? rollsRaw : null;
+  const mrRaw = mrEl && mrEl.value !== ""
+    ? Number.parseInt(mrEl.value, 10)
+    : (activeRoll?.mr != null ? Number(activeRoll.mr) : gradingMeta.mr);
+  const mr = Number.isFinite(mrRaw) ? mrRaw : 16;
+  return { polarity, rolls, mr };
+}
+
+function readCurrentModalRoll() {
+  const activeRoll = globalThis.activeGradingRolls
+    ? (globalThis.activeGradingRolls.activeIndex === 0 ? globalThis.activeGradingRolls.rollL : globalThis.activeGradingRolls.rollR)
+    : null;
+  const weapon = document.getElementById("rivenWeaponInput")?.value?.trim() || activeRoll?.weaponName || "";
+  if (!weapon) return null;
+  const rank = Number.parseInt(document.getElementById("g-rank")?.value ?? "8", 10);
+  const { polarity, rolls, mr } = readGradingMeta();
+  const stats = [];
+  const readRow = (selId, valId, isPositive) => {
+    const sel = document.getElementById(selId);
+    const valIn = document.getElementById(valId);
+    if (!sel || !valIn || !sel.value || valIn.closest?.(".hidden")) return;
+    const raw = Number.parseFloat(valIn.value);
+    if (!Number.isFinite(raw)) return;
+    const num = isPositive ? raw : Math.abs(raw);
+    if (num <= 0) return;
+    stats.push({ name: sel.value, value: isPositive ? num : -num, isPositive });
+  };
+  ["1", "2", "3"].forEach((n) => readRow(`g-stat${n}`, `g-val${n}`, true));
+  readRow("g-statNeg", "g-valNeg", false);
+  return { weapon, rank, polarity, rolls, mr, stats };
+}
+
+function syncGradingShareBtn() {
+  const btn = document.getElementById("btn-grading-share");
+  if (!btn) return;
+  const roll = readCurrentModalRoll();
+  btn.disabled = !roll || !encodeRivenHash(roll);
+}
+
+async function copyRivenRollLink() {
+  await copiarEnlaceRiven(readCurrentModalRoll());
+}
+
+function rollHasMinimumStats(roll) {
+  return Boolean(roll?.weapon && Array.isArray(roll.stats) && roll.stats.filter((s) => s.isPositive).length >= 2);
+}
+
+function rollMatchesSnapshot(roll, snap) {
+  if (!roll || !snap) return false;
+  if (roll.weapon !== snap.weapon || roll.rank !== snap.rank) return false;
+  if ((roll.rolls ?? null) !== (snap.rolls ?? null)) return false;
+  if (!Array.isArray(roll.stats) || !Array.isArray(snap.stats) || roll.stats.length !== snap.stats.length) return false;
+  for (let i = 0; i < roll.stats.length; i++) {
+    const a = roll.stats[i];
+    const b = snap.stats[i];
+    if (a.name !== b.name || Boolean(a.isPositive) !== Boolean(b.isPositive)) return false;
+    if (Math.abs(Number(a.value) - Number(b.value)) > 1e-6) return false;
+  }
+  return true;
+}
+
+function syncGradingImageBtn(reasonHint = null) {
+  const btn = document.getElementById("btn-grading-image");
+  if (!btn) return;
+  const t = TEXTS[state.currentLang]?.deeplinks || TEXTS.en.deeplinks;
+  const roll = readCurrentModalRoll();
+  const ready = rollHasMinimumStats(roll) && rollMatchesSnapshot(roll, gradingCardSnapshot);
+  btn.disabled = !ready;
+  if (ready) {
+    btn.dataset.disabledReason = "";
+    btn.title = t.copyImage;
+  } else {
+    const reason = reasonHint || (rollHasMinimumStats(roll) ? "pending" : "stats");
+    btn.dataset.disabledReason = reason;
+    btn.title = reason === "pending" ? t.copyImagePending : t.copyImageNeedStats;
+  }
+}
+
+function invalidateGradingSnapshot(reasonHint = "stats") {
+  gradingAppraisalSeq++;
+  gradingCardSnapshot = null;
+  syncGradingImageBtn(reasonHint);
+}
+
+async function copyRivenRollImage() {
+  const roll = readCurrentModalRoll();
+  if (!rollHasMinimumStats(roll) || !rollMatchesSnapshot(roll, gradingCardSnapshot)) {
+    syncGradingImageBtn();
+    return false;
+  }
+  const t = TEXTS[state.currentLang]?.deeplinks || TEXTS.en.deeplinks;
+  const cardData = buildShareCardData({ ...gradingCardSnapshot, date: new Date() }, state.currentLang);
+  const blobPromise = shareCardToPngBlob(cardData);
+  const res = await copyOrDownloadShareCard(blobPromise, cardData.fileName);
+  if (res.status === "copied") {
+    showToast(t.imageCopied, { type: "success", duration: 2500, tag: "riven-image-share" });
+    return true;
+  }
+  if (res.status === "downloaded") {
+    showToast(t.imageDownloaded, { type: "info", duration: 3000, tag: "riven-image-share" });
+    return true;
+  }
+  showToast(t.imageError, { type: "error", duration: 3500, tag: "riven-image-share" });
+  return false;
+}
+
 export function calculateModalGrade() {
   clearTimeout(gradeDebounceTimer);
 
   syncRivenSliders();
+  syncGradingShareBtn();
+  const previewRoll = readCurrentModalRoll();
+  invalidateGradingSnapshot(rollHasMinimumStats(previewRoll) ? "pending" : "stats");
+  const seq = gradingAppraisalSeq;
 
   gradeDebounceTimer = setTimeout(() => {
+    if (seq !== gradingAppraisalSeq) return;
     const weaponName = document.getElementById("rivenWeaponInput").value.trim();
-    if (!weaponName || !state.weaponMap[weaponName]) return;
+    if (!weaponName || !state.weaponMap[weaponName]) {
+      limpiarHuecoComparables();
+      invalidateGradingSnapshot("stats");
+      return;
+    }
 
     if (globalThis.state && (!globalThis.state.currentWeaponHistory || globalThis.state.currentWeaponHistory.weaponName !== weaponName)) {
       globalThis.state.currentWeaponHistory = { weaponName, data: [], loading: true };
@@ -2176,25 +2405,26 @@ export function calculateModalGrade() {
 
     const modalPreviewContainer = document.getElementById("modal-riven-preview-container");
     if (modalPreviewContainer) {
-      const polarityValue = document.getElementById("g-polarity")?.value || "V";
-      const rollsValue = Number(document.getElementById("g-rolls")?.value || 0);
-      const mrValue = Number(document.getElementById("g-mr")?.value || 16);
+      const focoCarta = capturarFocoCarta(modalPreviewContainer);
+      const { polarity: polarityValue, rolls: rollsMeta, mr: mrValue } = readGradingMeta();
+      const rollsValue = rollsMeta ?? 0;
       const imgPath = getWeaponImagePath(weaponName, weaponData);
 
       const positiveStats = stats.filter((s) => s.value > 0);
       const generatedName = generateRivenName(weaponName, positiveStats, weaponData, buffCount, hasNeg, currentRank) || (weaponName + " Riven");
 
       if (globalThis.activeGradingRolls && globalThis.activeGradingRolls.rollL && globalThis.activeGradingRolls.rollR) {
+        const activeIdx = globalThis.activeGradingRolls.activeIndex;
         modalPreviewContainer.innerHTML = `
-          <div class="comparison-cards-wrapper" style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; width: 100%;">
-            <div id="modal-card-rollL" style="flex: 1; min-width: 240px; transform: scale(0.85); transform-origin: top center; border: 2px solid ${globalThis.activeGradingRolls.activeIndex === 0 ? 'var(--wf-blue)' : 'transparent'}; border-radius: 12px; padding: 4px; box-shadow: ${globalThis.activeGradingRolls.activeIndex === 0 ? '0 0 15px rgba(0, 229, 255, 0.3)' : 'none'}; opacity: ${globalThis.activeGradingRolls.activeIndex === 0 ? '1' : '0.6'}; transition: all 0.3s;"></div>
-            <div id="modal-card-rollR" style="flex: 1; min-width: 240px; transform: scale(0.85); transform-origin: top center; border: 2px solid ${globalThis.activeGradingRolls.activeIndex === 1 ? 'var(--wf-blue)' : 'transparent'}; border-radius: 12px; padding: 4px; box-shadow: ${globalThis.activeGradingRolls.activeIndex === 1 ? '0 0 15px rgba(0, 229, 255, 0.3)' : 'none'}; opacity: ${globalThis.activeGradingRolls.activeIndex === 1 ? '1' : '0.6'}; transition: all 0.3s;"></div>
+          <div class="comparison-cards-wrapper">
+            <div id="modal-card-rollL" class="riven-roll-slot${activeIdx === 0 ? ' riven-roll-active' : ''}"></div>
+            <div id="modal-card-rollR" class="riven-roll-slot${activeIdx === 1 ? ' riven-roll-active' : ''}"></div>
           </div>
         `;
         const containerL = document.getElementById("modal-card-rollL");
         const containerR = document.getElementById("modal-card-rollR");
 
-        const renderRollPreview = (container, roll) => {
+        const renderRollPreview = (container, roll, editable) => {
           const rollPol = roll.polarity || polarityValue;
           const rollRolls = roll.rolls || 0;
           const rollMr = roll.mr || mrValue;
@@ -2208,14 +2438,16 @@ export function calculateModalGrade() {
             imgUrl: imgPath,
             title: rollGenName,
             weaponName: weaponName,
+            weaponType: weaponData?.t,
+            editable,
             stats: rollStats,
             masteryRank: rollMr,
             rolls: rollRolls
           });
         };
 
-        renderRollPreview(containerL, globalThis.activeGradingRolls.rollL);
-        renderRollPreview(containerR, globalThis.activeGradingRolls.rollR);
+        renderRollPreview(containerL, globalThis.activeGradingRolls.rollL, activeIdx === 0);
+        renderRollPreview(containerR, globalThis.activeGradingRolls.rollR, activeIdx === 1);
       } else {
         renderRivenCardHTML(modalPreviewContainer, {
           polarity: polarityValue,
@@ -2224,6 +2456,8 @@ export function calculateModalGrade() {
           imgUrl: imgPath,
           title: generatedName,
           weaponName: weaponName,
+          weaponType: weaponData?.t,
+          editable: true,
           stats: stats.map(s => ({
             name: s.name,
             value: s.value
@@ -2232,10 +2466,14 @@ export function calculateModalGrade() {
           rolls: rollsValue
         });
       }
+      restaurarFocoCarta(modalPreviewContainer, focoCarta);
     }
+
+    limpiarHuecoComparables(!!globalThis.activeGradingRolls);
 
     if (!stats.length) {
       resultsDiv.classList.add("hidden");
+      invalidateGradingSnapshot("stats");
       return;
     }
 
@@ -2247,6 +2485,7 @@ export function calculateModalGrade() {
           ${isEs ? "Elige al menos 2 stats positivos para calcular la tasación y el grado del riven." : "Pick at least 2 positive stats to calculate the riven appraisal and grades."}
         </div>
       `;
+      invalidateGradingSnapshot("stats");
       return;
     }
 
@@ -2255,6 +2494,19 @@ export function calculateModalGrade() {
     if (globalThis.activeGradingRolls && globalThis.activeGradingRolls.rollL && globalThis.activeGradingRolls.rollR) {
       resultsDiv.innerHTML = "";
       const isEs = state.currentLang === "es";
+      const activeIdx = globalThis.activeGradingRolls.activeIndex;
+      const weaponImg = getWeaponImagePath(weaponName, weaponData);
+      const captureCompare = (idx) => (payload) => {
+        if (seq !== gradingAppraisalSeq || globalThis.activeGradingRolls?.activeIndex !== idx) return;
+        gradingCardSnapshot = {
+          ...payload,
+          weapon: weaponName,
+          weaponType: weaponData?.t,
+          weaponImage: weaponImg,
+          rank: currentRank,
+        };
+        syncGradingImageBtn();
+      };
 
       const headerDiv = document.createElement("div");
       headerDiv.style = "text-align: center; margin-bottom: 12px; font-weight: bold; color: var(--wf-gold-text); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 0 10px rgba(220,179,255,0.3); background: rgba(255,255,255,0.02); padding: 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.05);";
@@ -2264,13 +2516,27 @@ export function calculateModalGrade() {
       const sideBySideContainer = document.createElement("div");
       sideBySideContainer.className = "results-compare-row";
 
-      const leftWrapper = generateRollResultsDOM(globalThis.activeGradingRolls.rollL, weaponData, weaponName, currentRank, scaleFactor);
-      if (globalThis.activeGradingRolls.activeIndex !== 0) {
+      const leftWrapper = generateRollResultsDOM(
+        globalThis.activeGradingRolls.rollL,
+        weaponData,
+        weaponName,
+        currentRank,
+        scaleFactor,
+        activeIdx === 0 ? captureCompare(0) : null,
+      );
+      if (activeIdx !== 0) {
         leftWrapper.style.opacity = "0.65";
       }
       
-      const rightWrapper = generateRollResultsDOM(globalThis.activeGradingRolls.rollR, weaponData, weaponName, currentRank, scaleFactor);
-      if (globalThis.activeGradingRolls.activeIndex !== 1) {
+      const rightWrapper = generateRollResultsDOM(
+        globalThis.activeGradingRolls.rollR,
+        weaponData,
+        weaponName,
+        currentRank,
+        scaleFactor,
+        activeIdx === 1 ? captureCompare(1) : null,
+      );
+      if (activeIdx !== 1) {
         rightWrapper.style.opacity = "0.65";
       }
 
@@ -2332,10 +2598,9 @@ export function calculateModalGrade() {
 
     const isEs = state.currentLang === "es";
 
-    const warningHtml = buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, stats, priceCalculated: appraisal.estimatedValue, isEs });
+    const warningHtml = buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, stats, isEs });
     estCard.innerHTML = buildAppraisalCardHTML({
       tier, tierColor,
-      priceCalculated: appraisal.estimatedValue,
       minPrice: appraisal.suggestedMin,
       maxPrice: appraisal.suggestedMax,
       finalScore: appraisal.adjustedScore,
@@ -2343,18 +2608,54 @@ export function calculateModalGrade() {
       warningHtml, isEs, withSimilarButton: true,
       histLoading: !!(state.currentWeaponHistory?.weaponName === weaponName && state.currentWeaponHistory.loading)
     });
-    estCard.insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, meta, tipo: weaponData?.t || meta?.t, deseados: statsBuscadosDelArma(meta, weaponName), rolls: Number.parseInt(document.getElementById("g-rolls")?.value, 10), isEs }));
-    parchearTasacion({ estCard, appraisal, weaponName, weaponData, meta, basePrice, precioTipico, itemAttributes, isEs, conComparables: true, rolls: Number.parseInt(document.getElementById("g-rolls")?.value, 10) });
+    const { rolls: rollsForAppraisal } = readGradingMeta();
+    const weaponImg = getWeaponImagePath(weaponName, weaponData);
+    const snapshotStats = stats
+      .filter((s) => Number.isFinite(s.value) && s.value !== 0)
+      .map((s) => ({ name: s.name, value: s.value, isPositive: s.value > 0 }));
+    estCard.insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, meta, tipo: weaponData?.t || meta?.t, deseados: statsBuscadosDelArma(meta, weaponName), rolls: rollsForAppraisal, isEs }));
+    parchearTasacion({
+      estCard,
+      appraisal,
+      weaponName,
+      weaponData,
+      meta,
+      basePrice,
+      precioTipico,
+      itemAttributes,
+      isEs,
+      conComparables: true,
+      rolls: rollsForAppraisal,
+      onResult: (res) => {
+        if (seq !== gradingAppraisalSeq) return;
+        gradingCardSnapshot = {
+          weapon: weaponName,
+          rivenName: generatedName || null,
+          weaponType: weaponData?.t,
+          weaponImage: weaponImg,
+          rank: currentRank,
+          rolls: rollsForAppraisal,
+          stats: snapshotStats,
+          grade: tier,
+          gradeColor: tierColor,
+          score: appraisal.adjustedScore,
+          price: { low: res.low, fair: res.fair, high: res.high },
+          confidence: { level: res.confidenceLevel, source: res.confidenceSource },
+        };
+        syncGradingImageBtn();
+      },
+    });
     gridContainer.appendChild(estCard);
     fragment.appendChild(gridContainer);
 
     resultsDiv.replaceChildren(fragment);
+    moverComparablesAlHueco(resultsDiv);
 
-    setTimeout(() => {
-      const searchBtn = document.getElementById("btn-search-similar-rivens");
-      if (searchBtn) {
-        searchBtn.addEventListener("click", () => {
-          searchBtn.disabled = true;
+    const searchBtn = document.getElementById("btn-search-similar-rivens");
+    if (searchBtn) {
+      searchBtn.addEventListener("click", () => {
+        activarPestanaTasador("gr-tab-similar");
+        searchBtn.disabled = true;
           searchBtn.style.opacity = "0.6";
           searchBtn.style.cursor = "not-allowed";
           const originalHtml = searchBtn.innerHTML;
@@ -2364,10 +2665,10 @@ export function calculateModalGrade() {
           const positiveNames = stats.filter(s => s.value > 0).map(s => normalizeStatName(s.name, weaponData?.t));
           const negativeName = stats.find(s => s.value < 0) ? normalizeStatName(stats.find(s => s.value < 0).name, weaponData?.t) : null;
 
+          const simContainer = document.getElementById("similar-rivens-container");
           fetchSimilarRivens(weaponName, positiveNames, negativeName, true)
             .then(({ auctions: similar, error }) => {
-              const simContainer = document.getElementById("similar-rivens-container");
-              if (!simContainer) return;
+              if (!simContainer?.isConnected) return;
 
               simContainer.style.display = "block";
               simContainer.style.maxHeight = "360px";
@@ -2533,8 +2834,7 @@ export function calculateModalGrade() {
             })
             .catch(err => {
               console.error("Error fetching similar rivens:", err);
-              const simContainer = document.getElementById("similar-rivens-container");
-              if (simContainer) {
+              if (simContainer?.isConnected) {
                 simContainer.style.display = "block";
                 simContainer.innerHTML = `<div style="font-size:12px; color:#ff6666; text-align:center; padding:8px 0;">${ts.failed}</div>`;
               }
@@ -2545,9 +2845,8 @@ export function calculateModalGrade() {
               searchBtn.style.cursor = "pointer";
               searchBtn.innerHTML = originalHtml;
             });
-        });
-      }
-    }, 50);
+      });
+    }
 
   }, 250);
 }
@@ -2601,11 +2900,22 @@ function loadRollIntoInputs(rivenData) {
   removeGradingRow("row-stat3");
   removeGradingRow("row-statNeg");
 
+  for (const n of ["1", "2"]) {
+    const sel = document.getElementById(`g-stat${n}`);
+    const valIn = document.getElementById(`g-val${n}`);
+    const sl = document.getElementById(`g-slider${n}`);
+    if (sel) sel.value = "";
+    if (valIn) {
+      valIn.value = "";
+      delete valIn.dataset.slider;
+    }
+    if (sl) sl.value = "0";
+  }
+
   let posIdx = 1;
   for (const stat of rivenData.stats) {
     const isPositive = stat.isPositive != null ? !!stat.isPositive : stat.value > 0;
     if (isPositive) {
-      let rowId = `row-stat${posIdx}`;
       if (posIdx === 3) {
         showGradingRow("row-stat3");
       }
@@ -2614,8 +2924,11 @@ function loadRollIntoInputs(rivenData) {
       const sliderInput = document.getElementById(`g-slider${posIdx}`);
       if (select && valInput) {
         select.value = stat.name;
-        valInput.value = Math.abs(stat.value);
-        if (sliderInput) sliderInput.value = Math.abs(stat.value);
+        if (select.value === stat.name) {
+          valInput.value = Math.abs(stat.value);
+          delete valInput.dataset.slider;
+          if (sliderInput) sliderInput.value = Math.abs(stat.value);
+        }
       }
       posIdx++;
     } else {
@@ -2625,17 +2938,49 @@ function loadRollIntoInputs(rivenData) {
       const sliderInput = document.getElementById("g-sliderNeg");
       if (select && valInput) {
         select.value = stat.name;
-        valInput.value = Math.abs(stat.value);
-        if (sliderInput) sliderInput.value = -Math.abs(stat.value);
+        if (select.value === stat.name) {
+          valInput.value = Math.abs(stat.value);
+          delete valInput.dataset.slider;
+          if (sliderInput) sliderInput.value = -Math.abs(stat.value);
+        }
       }
     }
   }
   updateSelectExclusions();
+  initSearchableSelects();
 
+  const rankSelect = document.getElementById("g-rank");
+  if (rankSelect && rivenData.rank != null) {
+    const rankStr = String(rivenData.rank);
+    if (!Array.from(rankSelect.options).some((o) => o.value === rankStr)) {
+      ensureRankOptions(rankSelect);
+    }
+    rankSelect.value = rankStr;
+  }
+
+  gradingMeta = {
+    polarity: rivenData.polarity ?? null,
+    rolls: rivenData.rolls != null ? Number(rivenData.rolls) : null,
+    mr: rivenData.mr != null ? Number(rivenData.mr) : null,
+  };
+
+  const polarityInput = document.getElementById("g-polarity");
   const rollsInput = document.getElementById("g-rolls");
   const mrInput = document.getElementById("g-mr");
-  if (rollsInput && rivenData.rolls !== null && rivenData.rolls !== undefined) rollsInput.value = rivenData.rolls;
+  if (polarityInput && rivenData.polarity != null) polarityInput.value = rivenData.polarity;
+  if (rollsInput) rollsInput.value = rivenData.rolls ?? "";
   if (mrInput && rivenData.mr !== null && rivenData.mr !== undefined) mrInput.value = rivenData.mr;
+}
+
+export function loadRivenRollFromLink(roll) {
+  const modal = document.getElementById("grading-modal");
+  if (!roll || !modal || modal.classList.contains("hidden")) return;
+  loadRollIntoInputs(roll);
+  document.querySelectorAll("#grading-inputs-container .custom-dropdown").forEach((d) => d.classList.add("hidden"));
+  if (document.activeElement?.classList?.contains("riven-stat-search-input")) {
+    document.activeElement.blur();
+  }
+  calculateModalGrade();
 }
 
 function switchGradingRoll(index) {
@@ -2672,13 +3017,8 @@ function switchGradingRoll(index) {
   const btnL = document.getElementById("btn-tab-rollL");
   const btnR = document.getElementById("btn-tab-rollR");
   if (btnL && btnR) {
-    btnL.className = `action-btn ${index === 0 ? 'active' : ''}`;
-    btnL.style.background = index === 0 ? 'rgba(0, 229, 255, 0.2)' : 'rgba(255,255,255,0.05)';
-    btnL.style.borderColor = index === 0 ? 'var(--wf-blue)' : 'rgba(255,255,255,0.1)';
-
-    btnR.className = `action-btn ${index === 1 ? 'active' : ''}`;
-    btnR.style.background = index === 1 ? 'rgba(0, 229, 255, 0.2)' : 'rgba(255,255,255,0.05)';
-    btnR.style.borderColor = index === 1 ? 'var(--wf-blue)' : 'rgba(255,255,255,0.1)';
+    btnL.className = `action-btn riven-roll-tab${index === 0 ? ' active' : ''}`;
+    btnR.className = `action-btn riven-roll-tab${index === 1 ? ' active' : ''}`;
   }
 
   const nextActive = index === 0 ? globalThis.activeGradingRolls.rollL : globalThis.activeGradingRolls.rollR;
@@ -2710,11 +3050,11 @@ export function openGradingModal() {
 
   if (!data) return showToast(TEXTS[state.currentLang]?.errNoWeapon || "Pick a weapon first.");
 
+  const oldTabs = document.getElementById("g-comparison-tabs");
+  if (oldTabs) oldTabs.remove();
   const container = document.getElementById("grading-inputs-container");
   if (container) {
     container.querySelectorAll(".riven-row-wrapper").forEach(el => el.remove());
-    const oldTabs = document.getElementById("g-comparison-tabs");
-    if (oldTabs) oldTabs.remove();
 
     const addButtonsDiv = container.querySelector(".gr-add-btns");
     ["row-stat1", "row-stat2"].forEach(id => {
@@ -2740,25 +3080,34 @@ export function openGradingModal() {
     document.querySelectorAll(".riven-stat-select").forEach(sel => sel.value = "");
     document.querySelectorAll(".riven-val-input").forEach(inp => inp.value = "");
     document.querySelectorAll(".riven-slider").forEach(sl => sl.value = "0");
+    const rankSelect = document.getElementById("g-rank");
+    if (rankSelect) rankSelect.value = "8";
   };
   resetGradingInputs();
+  gradingMeta = { polarity: null, rolls: null, mr: null };
+  invalidateGradingSnapshot("stats");
   populateRivenSelects(data.t);
   document.getElementById("grading-modal-results").classList.add("hidden");
+  limpiarHuecoComparables(!!globalThis.activeGradingRolls);
   renderMetaStats(name, data.t, "modal-meta-stats-container");
 
+  const comparePanel = document.getElementById("gr-panel-compare");
+  const compareEmpty = document.getElementById("gr-compare-empty");
   if (globalThis.activeGradingRolls) {
-    if (container) {
+    const compareHost = comparePanel || container;
+    if (compareHost) {
       const tabsDiv = document.createElement("div");
       tabsDiv.id = "g-comparison-tabs";
-      tabsDiv.style = "display: flex; gap: 10px; margin-bottom: 15px; width: 100%;";
-      container.insertBefore(tabsDiv, container.firstChild);
+      tabsDiv.className = "riven-roll-tabs";
+      compareHost.insertBefore(tabsDiv, compareHost.firstChild);
       
       const isEs = state.currentLang === "es";
+      const activeIdx = globalThis.activeGradingRolls.activeIndex;
       tabsDiv.innerHTML = `
-        <button id="btn-tab-rollL" class="action-btn ${globalThis.activeGradingRolls.activeIndex === 0 ? 'active' : ''}" style="flex: 1; padding: 8px; border-radius: 6px; font-weight: bold; background: ${globalThis.activeGradingRolls.activeIndex === 0 ? 'rgba(0, 229, 255, 0.2)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${globalThis.activeGradingRolls.activeIndex === 0 ? 'var(--wf-blue)' : 'rgba(255,255,255,0.1)'}; color: #fff; cursor: pointer;">
+        <button id="btn-tab-rollL" class="action-btn riven-roll-tab${activeIdx === 0 ? ' active' : ''}">
           ${isEs ? "ACTUAL (IZQ)" : "CURRENT (LEFT)"}
         </button>
-        <button id="btn-tab-rollR" class="action-btn ${globalThis.activeGradingRolls.activeIndex === 1 ? 'active' : ''}" style="flex: 1; padding: 8px; border-radius: 6px; font-weight: bold; background: ${globalThis.activeGradingRolls.activeIndex === 1 ? 'rgba(0, 229, 255, 0.2)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${globalThis.activeGradingRolls.activeIndex === 1 ? 'var(--wf-blue)' : 'rgba(255,255,255,0.1)'}; color: #fff; cursor: pointer;">
+        <button id="btn-tab-rollR" class="action-btn riven-roll-tab${activeIdx === 1 ? ' active' : ''}">
           ${isEs ? "NUEVO (DER)" : "NEW (RIGHT)"}
         </button>
       `;
@@ -2770,10 +3119,19 @@ export function openGradingModal() {
         globalThis.switchGradingRoll(1);
       };
     }
+    if (compareEmpty) compareEmpty.hidden = true;
 
     const activeRoll = globalThis.activeGradingRolls.activeIndex === 0 ? globalThis.activeGradingRolls.rollL : globalThis.activeGradingRolls.rollR;
     loadRollIntoInputs(activeRoll);
+  } else if (compareEmpty) {
+    const t = TEXTS[state.currentLang] || TEXTS.en;
+    compareEmpty.textContent = t.grCompareEmpty;
+    compareEmpty.hidden = false;
   }
+
+  ordenarBloquesCarta(!!globalThis.activeGradingRolls);
+  engancharPestanasTasador();
+  activarPestanaTasador(globalThis.activeGradingRolls ? "gr-tab-compare" : "gr-tab-guide");
 
   document.querySelector(".riven-grader-grid")?.classList.toggle("gr-compare", !!globalThis.activeGradingRolls);
   calculateModalGrade();
@@ -2783,6 +3141,13 @@ export function openGradingModal() {
 export function closeGradingModal() {
   document.getElementById("grading-modal").classList.add("hidden");
   globalThis.activeGradingRolls = null;
+  limpiarHuecoComparables(false);
+  document.getElementById("g-comparison-tabs")?.remove();
+  const compareEmpty = document.getElementById("gr-compare-empty");
+  if (compareEmpty) compareEmpty.hidden = false;
+  ordenarBloquesCarta(false);
+  gradingMeta = { polarity: null, rolls: null, mr: null };
+  invalidateGradingSnapshot("stats");
 }
 export function showGradingRow(id, focus) {
   let row = document.getElementById(id);
@@ -3900,4 +4265,6 @@ exposeGlobals({
   toggleWfmChart,
   switchGradingRoll,
   loadMoreRivenIndex,
+  copyRivenRollLink,
+  copyRivenRollImage,
 }, "ui.components/rivens/ui_rivens.js");

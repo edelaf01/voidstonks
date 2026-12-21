@@ -87,9 +87,9 @@
   <link rel="stylesheet" href="css/components/riven-scanner.css?v=1.0" />
   <link rel="stylesheet" href="css/components/modals.css?v=4.1" />
   <link rel="stylesheet" href="css/components/header.css?v=1.4" />
-  <link rel="stylesheet" href="styles.css?v=4.2" />
-  <link rel="stylesheet" href="css/components/riven-grader.css?v=1.3" />
-  <link rel="stylesheet" href="css/components/riven-module.css?v=1.1" />
+  <link rel="stylesheet" href="styles.css?v=4.3" />
+  <link rel="stylesheet" href="css/components/riven-grader.css?v=1.6" />
+  <link rel="stylesheet" href="css/components/riven-module.css?v=1.3" />
   <link rel="stylesheet" href="css/components/riven-tasacion.css?v=1.0" />
   <link rel="stylesheet" href="css/components/vosfor.css?v=1.9" />
   <link rel="stylesheet" href="css/components/orders.css?v=1.6" />
@@ -1463,14 +1463,33 @@
   <div id="grading-modal" class="hidden">
     <div class="modal-backdrop" onclick="closeGradingModal()"></div>
     <div class="scan-result-card gr-card">
-      <div class="scan-header">
+      <div class="scan-header gr-modal-header">
         <h3 id="grading-modal-title">TASADOR DE RIVENS</h3>
-        <button class="close-modal-btn" onclick="closeGradingModal()">
+        <div class="gr-header-actions">
+          <button type="button" id="btn-grading-share" class="deeplink-share" onclick="copyRivenRollLink()" disabled>
+            <svg class="deeplink-share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+            <span id="txt-grading-share">Copiar enlace</span>
+          </button>
+          <button type="button" id="btn-grading-image" class="deeplink-share" onclick="copyRivenRollImage()" data-disabled-reason="stats" title="Elige al menos 2 stats positivos con valor" aria-label="Copiar imagen" disabled>
+            <svg class="deeplink-share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <span id="txt-grading-image">Copiar imagen</span>
+          </button>
+        </div>
+        <button type="button" class="close-modal-btn" onclick="closeGradingModal()">
           ✕
         </button>
       </div>
 
       <div class="content-area riven-grader-grid">
+
+        <div class="gr-col gr-col-panel gr-panel-card">
+          <div id="txt-mod-preview" class="gr-col-title">
+            VISTA PREVIA DEL MOD</div>
+
+          <div id="grading-modal-results" class="grading-results hidden"></div>
+
+          <div id="modal-riven-preview-container"></div>
+        </div>
 
         <div class="gr-col gr-col-inputs">
           <div id="g-modal-variants-section" style="display: none;">
@@ -1509,20 +1528,22 @@
           </div>
         </div>
 
-        <div class="gr-col gr-col-panel">
-          <div id="txt-mod-preview" class="gr-col-title">
-            VISTA PREVIA DEL MOD</div>
-
-          <div id="grading-modal-results" class="grading-results hidden"></div>
-
-          <div id="modal-riven-preview-container"></div>
-        </div>
-
-        <div class="gr-col gr-col-panel">
-          <div id="txt-weapon-guide" class="gr-col-title">
-            GUÍA DEL ARMA</div>
-
-          <div id="modal-meta-stats-container"></div>
+        <div class="gr-col gr-col-panel gr-panel-tabs">
+          <div class="gr-tabs" role="tablist">
+            <button type="button" id="gr-tab-similar" class="gr-tab" role="tab" aria-selected="false" aria-controls="gr-panel-similar" tabindex="-1">Comparables</button>
+            <button type="button" id="gr-tab-guide" class="gr-tab" role="tab" aria-selected="true" aria-controls="gr-panel-guide" tabindex="0">Guía del arma</button>
+            <button type="button" id="gr-tab-compare" class="gr-tab" role="tab" aria-selected="false" aria-controls="gr-panel-compare" tabindex="-1">Comparar tiradas</button>
+          </div>
+          <div id="gr-panel-similar" class="gr-tabpanel" role="tabpanel" aria-labelledby="gr-tab-similar" hidden>
+            <p id="gr-similar-empty" class="gr-tab-empty">Añade al menos dos stats positivos para buscar rivens parecidos.</p>
+            <div id="gr-similar-slot"></div>
+          </div>
+          <div id="gr-panel-guide" class="gr-tabpanel" role="tabpanel" aria-labelledby="gr-tab-guide">
+            <div id="modal-meta-stats-container"></div>
+          </div>
+          <div id="gr-panel-compare" class="gr-tabpanel" role="tabpanel" aria-labelledby="gr-tab-compare" hidden>
+            <p id="gr-compare-empty" class="gr-tab-empty">La comparación aparece al escanear una tirada nueva en el juego.</p>
+          </div>
         </div>
       </div>
     </div>

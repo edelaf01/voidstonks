@@ -1,4 +1,7 @@
-import { getItemIcon } from "../ui_utils.js";
+import { state } from "../../state.js";
+import { getItemIcon, DEFAULT_WEAPON_SVG } from "../ui_utils.js";
+
+export const DEFAULT_WEAPON_DATA_URL = "data:image/svg+xml;utf8," + encodeURIComponent(DEFAULT_WEAPON_SVG);
 
 export function getWeaponImagePath(weaponName, details) {
   let imgPath = weaponName.toUpperCase().includes("PRIME")
@@ -28,4 +31,17 @@ export function getWeaponImagePath(weaponName, details) {
     imgPath = `assets/relic_contents/${slug}.webp`;
   }
   return imgPath;
+}
+
+export function getWeaponDetails(weaponName) {
+  if (!state.weaponDetailsDB) return null;
+  let details = state.weaponDetailsDB.find(
+    (w) => w.name.toUpperCase() === weaponName.toUpperCase(),
+  );
+  if (!details && !weaponName.includes("Prime")) {
+    details = state.weaponDetailsDB.find(
+      (w) => w.name.toUpperCase() === (weaponName + " PRIME").toUpperCase(),
+    );
+  }
+  return details;
 }

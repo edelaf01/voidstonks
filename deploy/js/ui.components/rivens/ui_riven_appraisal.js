@@ -3,7 +3,7 @@ import { RIVEN_STATS, TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { getRivenSlug } from "../../utils/slugs.utils.js";
 import { onTap } from "../../utils/tap.js";
-import { normalizeStatName } from "../../utils/rivens/riven_naming.js";
+import { normalizeStatName, generateRivenName } from "../../utils/rivens/riven_naming.js";
 import {
   getRivenStatRange,
   calculateAdvancedPredictivePrice,
@@ -17,10 +17,13 @@ import {
   calidadStatEnArma,
   posicionEnBanda,
   nivelConfianza,
+  textoConfianzaTasacion,
   tierDeScore,
   precioBaseDeArma,
   demandaDeArma,
   precioJusto,
+  nivelDeLetra,
+  nivelDeCorte,
 } from "../../utils/rivens/riven_tasacion_visual.js";
 import { fechaWfmRivens, rotuloBanda, rotuloConfianza } from "../../utils/rivens/riven_tooltips.js";
 import { getMetaStats, fetchSimilarRivens } from "../../services/rivens/riven_market.service.js?v=1.9";
@@ -31,6 +34,7 @@ import { cicloRivenHtml } from "./ui_riven_cycling.js";
 
 const PLAT = '<span class="plat-icon-inline" aria-hidden="true"></span>';
 const PLAT_HERO = '<span class="plat-icon-inline tas-plat" aria-hidden="true"></span>';
+let _hayFueraDeRango = false;
 
 const AVISO_BANDA = {
     trash: {
@@ -48,12 +52,79 @@ function htmlBanda(low, fair, high, isEs) {
   const pos = posicionEnBanda({ low, fair, high });
   const anclaJusto = pos === null ? "" : ` style="--tas-pos:${(pos * 100).toFixed(1)}%"`;
   const cifras = `<div class="tas-banda-cifras"${anclaJusto}>`
-    + `<span><small>${isEs ? "Mínimo" : "Low"}</small><b>${low}${PLAT}</b></span>`
+    + `<span><small>${isEs ? "Venta rápida" : "Quick sale"}</small><b>${low}${PLAT}</b></span>`
     + `<span><small>${isEs ? "Justo" : "Fair"}</small><b>${fair}${PLAT}</b></span>`
     + `<span><small>${isEs ? "Alto" : "High"}</small><b>${high}${PLAT}</b></span>`
     + `</div>`;
   if (pos === null) return cifras;
   return `${cifras}<div class="tas-banda-pista"><span class="tas-banda-marca" style="left:${(pos * 100).toFixed(1)}%"></span></div>`;
+}
+
+function aplicarProvisional(estCard, isEs) {
+  if (!estCard?.querySelector?.("[data-fuera-rango]")) return;
+  const pv = estCard.querySelector(".gsc-price-value");
+  if (!pv) return;
+  pv.classList?.add("gsc-price-provisional");
+  if (pv.querySelector?.("[data-provisional]")) return;
+  const doc = estCard.ownerDocument || (typeof document !== "undefined" ? document : null);
+  if (!doc?.createElement || !pv.appendChild) return;
+  const span = doc.createElement("span");
+  span.className = "gsc-provisional-tag";
+  span.setAttribute("data-provisional", "");
+  span.textContent = TEXTS[isEs ? "es" : "en"].rivenProvisional;
+  pv.appendChild(span);
+}
+
+function pintarSinEstimacion(estCard, isEs) {
+  if (!estCard?.querySelector) return;
+  const lang = isEs ? "es" : "en";
+  const fp = estCard.querySelector("[data-fair-price]");
+  if (fp) {
+    fp.textContent = TEXTS[lang].deeplinks.cardNoEstimate;
+    fp.setAttribute("data-sin-cifra", "");
+  }
+  const fr = estCard.querySelector("[data-fair-range]");
+  if (fr) fr.innerHTML = "";
+  const ml = estCard.querySelector("[data-ml-line]");
+  if (ml) {
+    ml.innerHTML = "";
+    if (ml.style) ml.style.display = "none";
+  }
+  const pv = estCard.querySelector(".gsc-price-value");
+  pv?.classList?.remove("gsc-price-provisional");
+  estCard.querySelector("[data-provisional]")?.remove?.();
+  estCard.querySelector("[data-aviso-platino]")?.remove?.();
+}
+
+function tipicoEsDeMercado(meta, precioTipico) {
+  if (precioTipico == null || !meta) return false;
+  if (meta.official_median > 0 || meta.official_avg_price > 0) return true;
+  const m = meta.de_unrolled?.median;
+  return m > 0 && Math.round(m) === precioTipico;
+}
+
+function textoNivelStat(pos, isEs) {
+  if (!pos || pos.fuera) return textoNivelTirada(pos, false, null, false, isEs);
+  return TEXTS[isEs ? "es" : "en"].rivenNivelM[nivelDeCorte(pos.bondad, pos.cortes)];
+}
+
+function htmlAvisoPlatino(isEs) {
+  const riskTitle = isEs
+    ? "Riesgo de platino ilícito o fraudulento"
+    : "Risk of dirty or fraudulent platinum";
+  const riskDesc = isEs
+    ? "Los trades de rivens por encima de 8.000 de platino tienen mucho riesgo en el juego. Precios tan altos suelen ser traspasos fraudulentos o blanqueo de platino. Si haces tratos en este rango, es bajo tu propia responsabilidad: es muy probable recibir platino sucio o falso y acabar con la cuenta suspendida."
+    : "Riven trades over 8,000 platinum are very risky in-game. Prices this high often come from fraudulent transfers or platinum laundering. Trade in this range at your own risk: there is a high chance of getting dirty or fake platinum, which can get your account suspended.";
+  return `<details class="gsc-flag red" data-aviso-platino><summary>${riskTitle}</summary><div>${riskDesc}</div></details>`;
+}
+
+function aplicarAvisoPlatino(estCard, fair, isEs) {
+  const previo = estCard.querySelector("[data-aviso-platino]");
+  if (Number(fair) >= 8000) {
+    if (!previo) estCard.querySelector(".gsc-flags")?.insertAdjacentHTML?.("beforeend", htmlAvisoPlatino(isEs));
+  } else {
+    previo?.remove?.();
+  }
 }
 
 function pintarPrecio(estCard, low, fair, high, isEs) {
@@ -65,6 +136,8 @@ function pintarPrecio(estCard, low, fair, high, isEs) {
     fp.removeAttribute("data-sin-cifra");
   }
   if (fr) fr.innerHTML = htmlBanda(low, fair, high, isEs);
+  aplicarProvisional(estCard, isEs);
+  aplicarAvisoPlatino(estCard, fair, isEs);
 }
 
 function pipsConfianza(nivel) {
@@ -128,7 +201,7 @@ export function textoNivelTirada(pos, isNeg, calidadNivel, fusionado, isEs) {
   return fusionado ? base : `${base} · ${Math.round(pos.bondad * 100)}%`;
 }
 
-export function buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, stats, priceCalculated, isEs }) {
+export function buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, stats, isEs }) {
   let warningHtml = "";
   if (appraisal.comboName) {
     const title = isEs
@@ -146,21 +219,12 @@ export function buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, 
   } else if (desirabilityMultiplier > 0.8) {
     warningHtml = `<div class="gsc-flag-line green">${isEs ? "Coincide con stats meta" : "Matches meta stats"}</div>`;
   }
-
-  if (priceCalculated >= 8000) {
-    const riskTitle = isEs
-      ? "Riesgo de platino ilícito o fraudulento"
-      : "Risk of dirty or fraudulent platinum";
-    const riskDesc = isEs
-      ? "Los trades de rivens por encima de 8.000 de platino tienen mucho riesgo en el juego. Precios tan altos suelen ser traspasos fraudulentos o blanqueo de platino. Si haces tratos en este rango, es bajo tu propia responsabilidad: es muy probable recibir platino sucio o falso y acabar con la cuenta suspendida."
-      : "Riven trades over 8,000 platinum are very risky in-game. Prices this high often come from fraudulent transfers or platinum laundering. Trade in this range at your own risk: there is a high chance of getting dirty or fake platinum, which can get your account suspended.";
-    warningHtml += `<details class="gsc-flag red"><summary>${riskTitle}</summary><div>${riskDesc}</div></details>`;
-  }
   return warningHtml;
 }
 
 // the data-* hooks are the contract for the async ML patch and must always exist here
-export function buildAppraisalCardHTML({ tier, tierColor, priceCalculated, minPrice, maxPrice, finalScore, demanda, precioTipico, warningHtml, isEs, withSimilarButton, histLoading }) {
+export function buildAppraisalCardHTML({ demanda, precioTipico, warningHtml, isEs, withSimilarButton, histLoading, fueraDeRango = _hayFueraDeRango }) {
+  const txt = TEXTS[isEs ? "es" : "en"];
   const histHint = histLoading
     ? `<span class="tas-hist"><span class="gsc-hist-loading"></span>${isEs ? "actualizando historial…" : "updating history…"}</span>`
     : "";
@@ -170,37 +234,36 @@ export function buildAppraisalCardHTML({ tier, tierColor, priceCalculated, minPr
     </button>
     <div id="similar-rivens-container" style="margin-top: 12px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; display: none;"></div>
   ` : "";
-  const sinDatos = precioTipico == null;
   const pendiente = '<b style="opacity:.5;">…</b>';
-  const precioHero = sinDatos
-    ? `<span data-fair-price data-sin-cifra>…</span>${PLAT_HERO}`
-    : `<span data-fair-price>~${priceCalculated}</span>${PLAT_HERO}`;
-  const bandaHero = sinDatos ? "" : htmlBanda(minPrice, priceCalculated, maxPrice, isEs);
+  const precioHero = `<span data-fair-price data-sin-cifra>…</span>${PLAT_HERO}`;
   const confHero = `${pipsConfianza(null)}<span>${isEs ? "Calculando confianza…" : "Computing confidence…"}</span>`;
+  const demandaTxt = demanda == null ? (isEs ? "sin datos" : "no data") : txt.rivenNivelF[nivelDeCorte(demanda, [8, 25])];
+  const fueraHtml = fueraDeRango ? `<div class="gsc-out-of-range" data-fuera-rango>${txt.rivenFueraDeRangoAviso}</div>` : "";
 
   return `
+    ${fueraHtml}
+    <div class="gsc-section-label">${txt.rivenSiLoVendes}</div>
     <div class="gsc-hero tas-hero">
       <div class="gsc-price">
         <span class="gsc-price-label">${isEs ? "Valor Estimado" : "Estimated Value"}${histHint}</span>
         <span class="gsc-price-value">${precioHero}</span>
       </div>
-      <div class="gsc-grade">
-        <div class="grade-badge-large ${tierColor} gsc-badge">${tier}</div>
-        <span class="gsc-grade-score">${isEs ? "Puntuación" : "Score"} <b>${finalScore}%</b></span>
-      </div>
-      <div class="tas-banda" data-fair-range data-tooltip="${isEs ? "Del precio de venta rápida (abajo) al techo si esperas al comprador adecuado (arriba)." : "From quick-sale price (low) to the ceiling if you wait for the right buyer (high)."}">${bandaHero}</div>
+      <div class="tas-banda" data-fair-range data-tooltip="${isEs ? "Del precio de venta rápida (abajo) al techo si esperas al comprador adecuado (arriba)." : "From quick-sale price (low) to the ceiling if you wait for the right buyer (high)."}"></div>
       <div class="tas-confianza" data-ml-line>${confHero}</div>
     </div>
 
     <div class="gsc-chips">
-      <span class="gsc-chip" data-stat-score data-tooltip="${isEs ? "¿Son estos los stats que los compradores buscan en esta arma? S = combo muy buscado · F = stats que nadie quiere. Solo mira QUÉ stats son, no sus números." : "Are these the stats buyers want on this weapon? S = highly wanted combo · F = stats nobody wants. Only looks at WHICH stats, not their numbers."}" style="cursor: help;">${isEs ? "Stats buscados" : "Wanted stats"}: ${pendiente} <span class="gsc-info">i</span></span>
-      <span class="gsc-chip" data-roll-score data-tooltip="${isEs ? "¿Cómo de altos salieron los números dentro de lo posible para cada stat? S = casi perfectos · F = por los mínimos. No mira si los stats son buenos, solo cuánto rolaron." : "How high did the numbers land within what's possible for each stat? S = near perfect · F = rock bottom. Ignores whether the stats are good, only how well they rolled."}" style="cursor: help;">${isEs ? "Nivel del roll" : "Roll strength"}: ${pendiente} <span class="gsc-info">i</span></span>
-      <span class="gsc-chip" data-tooltip="${isEs ? "Cuánto se negocia esta arma: 0 = casi nadie, 100 = de las más buscadas. Indica interés, no garantiza venta ni precio." : "How much this weapon is traded: 0 = hardly anyone, 100 = one of the most wanted. It shows interest; it doesn't guarantee a sale or a price."}" style="cursor: help;">${isEs ? "Demanda" : "Demand"}: <b>${demanda == null ? (isEs ? "sin datos" : "no data") : `${demanda}/100`}</b> <span class="gsc-info">i</span></span>
-      <span class="gsc-chip" data-tooltip="${isEs ? "Lo que se paga de verdad por un riven cualquiera de esta arma: la mediana de las ventas reales del juego, sin timos ni gangas. Es el punto de partida antes de valorar tus stats." : "What people actually pay for any riven of this weapon: the median of real in-game sales, excluding scams and fire sales. The starting point before your stats are valued."}" style="cursor: help;">${isEs ? "Precio típico" : "Typical price"}: <b>${precioTipico == null ? (isEs ? "sin datos" : "no data") : `${precioTipico}${PLAT}`}</b> <span class="gsc-info">i</span></span>
+      <span class="gsc-chip" data-tooltip="${isEs ? "Cuánto se negocia esta arma. Indica interés, no garantiza venta ni precio." : "How much this weapon is traded. It shows interest; it doesn't guarantee a sale or a price."}" style="cursor: help;">${isEs ? "Demanda" : "Demand"}: <b>${demandaTxt}</b> <span class="gsc-info">i</span></span>
+      <span class="gsc-chip" data-tipico-line data-tooltip="${isEs ? "Lo que se paga de verdad por un riven cualquiera de esta arma: la mediana de las ventas reales del juego, sin timos ni gangas. Es el punto de partida antes de valorar tus stats." : "What people actually pay for any riven of this weapon: the median of real in-game sales, excluding scams and fire sales. The starting point before your stats are valued."}" style="cursor: help;">${isEs ? "Precio típico" : "Typical price"}: <b>${precioTipico == null ? (isEs ? "sin datos" : "no data") : `${precioTipico}${PLAT}`}</b> <span class="gsc-info">i</span></span>
       <span class="gsc-chip" data-market-line style="display:none;"></span>
-      <span class="gsc-chip" data-comp-line style="display:none;"></span>
       <span class="gsc-chip" data-wfm-line style="display:none;"></span>
-      <span class="gsc-chip" data-tirada-line style="display:none;"></span>
+      <span class="gsc-chip" data-comp-line style="display:none;"></span>
+    </div>
+
+    <div class="gsc-section-label">${txt.rivenSiTeLoQuedas}</div>
+    <div class="gsc-chips">
+      <span class="gsc-chip" data-stat-score data-tooltip="${isEs ? "¿Son estos los stats que los compradores buscan en esta arma? Solo mira QUÉ stats son, no sus números." : "Are these the stats buyers want on this weapon? Only looks at WHICH stats, not their numbers."}" style="cursor: help;">${isEs ? "Stats buscados" : "Wanted stats"}: ${pendiente} <span class="gsc-info">i</span></span>
+      <span class="gsc-chip" data-roll-score data-tooltip="${isEs ? "¿Cómo de altos salieron los números dentro de lo posible para cada stat? No mira si los stats son buenos, solo cuánto rolaron." : "How high did the numbers land within what's possible for each stat? Ignores whether the stats are good, only how well they rolled."}" style="cursor: help;">${isEs ? "Nivel del roll" : "Roll strength"}: ${pendiente} <span class="gsc-info">i</span></span>
       <span class="gsc-chip" data-ciclar-line style="display:none;"></span>
     </div>
 
@@ -209,7 +272,14 @@ export function buildAppraisalCardHTML({ tier, tierColor, priceCalculated, minPr
   `;
 }
 
+export function nombreStatVisible(name, tipo, isEs = state.currentLang === "es") {
+  const internalName = normalizeStatName(name, tipo);
+  const def = RIVEN_STATS.find((s) => s.name_en === name || normalizeStatName(s.name_en, tipo) === internalName || normalizeStatName(s.name_en) === internalName);
+  return def ? (isEs ? def.name_es : def.name_en) : getLocalizedStatName(internalName);
+}
+
 export function buildStatsTable(stats, weaponData, buffCount, hasNeg, isEs, { meta = null, weaponName = "", escala = 1 } = {}) {
+  _hayFueraDeRango = false;
   const table = document.createElement("div");
   table.className = "stats-table tas-tabla";
   const tipo = weaponData?.t || meta?.t;
@@ -234,6 +304,7 @@ export function buildStatsTable(stats, weaponData, buffCount, hasNeg, isEs, { me
       max = Math.max(a, b);
     }
     const pos = posicionTirada({ valor: Math.abs(stat.projected), min, max, isNeg, fusionado, escala });
+    if (pos?.fuera) _hayFueraDeRango = true;
     const calidad = calidadStatEnArma({
       nombre: internalName,
       isPositive: !isNeg,
@@ -245,19 +316,20 @@ export function buildStatsTable(stats, weaponData, buffCount, hasNeg, isEs, { me
     });
     if (calidad.estimada && generico) hayEstimadaGenerica = true;
 
-    const def = RIVEN_STATS.find((s) => s.name_en === stat.name || normalizeStatName(s.name_en) === internalName);
-    const nombre = def ? (isEs ? def.name_es : def.name_en) : getLocalizedStatName(internalName);
+    const nombre = nombreStatVisible(stat.name, weaponData?.t, isEs);
     const valorTxt = valorDelStat({ name: internalName, value: Math.abs(stat.value), isPositive: !isNeg }, typeIdx);
     const etiqueta = etiquetaDeCalidad(calidad.nivel, isEs);
-    const nivelTxt = textoNivelTirada(pos, isNeg, calidad.nivel, fusionado, isEs);
+    const nivelTxt = textoNivelStat(pos, isEs);
 
     const row = document.createElement("div");
-    const claseNivel = pos?.fuera ? "fuera" : (pos?.nivel || "nula");
+    const claseNivel = pos?.fuera ? "fuera" : ({ bajo: "baja", medio: "media", alto: "alta" })[nivelDeCorte(pos?.bondad, pos?.cortes)] || "nula";
     const atenuado = isNeg && calidad.nivel === "inofensiva" && pos !== null && !pos.fuera ? " tas-atenuado" : "";
     row.className = `tas-fila tas-${isNeg ? "neg" : "pos"} tas-cal-${calidad.nivel} tas-nivel-${claseNivel}${atenuado}`;
 
     const tagHtml = fusionado ? `<span class="tas-tag">${isEs ? "fusionado" : "spliced"}</span>` : "";
-    const cabHtml = `<div class="tas-fila-cab"><span class="tas-nombre">${escapeHTML(nombre)}</span>${tagHtml}<span class="tas-valor">${escapeHTML(valorTxt)}</span><span class="tas-calidad">${calidad.estimada && calidad.nivel !== "sindato" ? "~" : ""}${escapeHTML(etiqueta)}</span></div>`;
+    const claveNota = !isNeg || pos?.fuera ? null : calidad.nivel === "ruinosa" || calidad.nivel === "media" ? "rivenNotaPenalizacion" : null;
+    const notaHtml = claveNota ? `<span class="tas-nota">${escapeHTML(TEXTS[isEs ? "es" : "en"][claveNota])}</span>` : "";
+    const cabHtml = `<div class="tas-fila-cab"><span class="tas-nombre">${escapeHTML(nombre)}</span>${tagHtml}${notaHtml}<span class="tas-valor">${escapeHTML(valorTxt)}</span><span class="tas-calidad">${calidad.estimada && calidad.nivel !== "sindato" ? "~" : ""}${escapeHTML(etiqueta)}</span></div>`;
 
     let medidorHtml = "";
     let pieHtml;
@@ -308,23 +380,11 @@ export function renderMlChip(estCard, prec, bandQ, isEs, tasacion = null) {
   const fuente = tasacion?.fuente ?? bandQ.fuente;
   const nivel = tasacion ? tasacion.confianza : nivelConfianza({ mape: prec?.mape, confianza: bandQ.confianza });
   const aviso = bandQ.aviso;
-  const texto = nivel === "alta"
-    ? (isEs ? "Confianza alta" : "High confidence")
-    : nivel === "media"
-      ? (isEs ? "Confianza media" : "Medium confidence")
-      : nivel === "baja"
-        ? (isEs ? "Confianza baja" : "Low confidence")
-        : (isEs ? "Sin historial suficiente" : "Not enough history");
+  const texto = textoConfianzaTasacion(nivel, isEs);
   const rotulo = rotuloBanda(fuente, isEs);
   const alerta = (tasacion ? tasacion.confianza : bandQ.confianza) === "baja" ? ' <b class="tas-alerta">!</b>' : "";
-  const margen = Number.isFinite(prec?.mape) ? ` <span class="tas-margen">${isEs ? "error típico" : "typical error"} ±${prec.mape} %</span>` : "";
   const avisoHtml = AVISO_BANDA[aviso]
     ? `<span class="tas-aviso">${AVISO_BANDA[aviso][isEs ? "es" : "en"]}</span>`
-    : "";
-  const intro = (fuente === "modelo" || fuente === "mezcla")
-    ? (isEs
-      ? "Cuánto suele desviarse la predicción del precio real en esta arma (medido con ventas que la IA no vio al entrenar). "
-      : "How far the prediction typically lands from the real price on this weapon (measured on sales the AI never saw). ")
     : "";
   const rangoDetalle = tasacion
     ? (isEs
@@ -333,9 +393,9 @@ export function renderMlChip(estCard, prec, bandQ, isEs, tasacion = null) {
     : (isEs
       ? `${rotulo.largo}: venta rápida ~${bandQ.p25} platino · precio justo ~${bandQ.p50} platino · buen roll ~${bandQ.p80} platino · godroll ~${bandQ.p95} platino`
       : `${rotulo.largo}: quick sale ~${bandQ.p25} platinum · fair price ~${bandQ.p50} platinum · good roll ~${bandQ.p80} platinum · godroll ~${bandQ.p95} platinum`);
-  const detalle = intro + rangoDetalle + (AVISO_BANDA[aviso] ? ` · ${AVISO_BANDA[aviso][isEs ? "es" : "en"]}` : "");
+  const detalle = rangoDetalle + (AVISO_BANDA[aviso] ? ` · ${AVISO_BANDA[aviso][isEs ? "es" : "en"]}` : "");
   el.setAttribute?.("data-tooltip", detalle);
-  el.innerHTML = `${rotulo.corto}: ${pipsConfianza(nivel)}<b>${texto}</b>${alerta}${margen}${avisoHtml}`;
+  el.innerHTML = `${rotulo.corto}: ${pipsConfianza(nivel)}<b>${texto}</b>${alerta}${avisoHtml}`;
 }
 
 export function renderMarketChip(estCard, mk, isEs, wfmFecha = mk?.wfm_fecha) {
@@ -353,11 +413,17 @@ export function renderMarketChip(estCard, mk, isEs, wfmFecha = mk?.wfm_fecha) {
   el.innerHTML = `<span class="gsc-dot" style="background:${col}; box-shadow:0 0 6px ${col};"></span> <b>${mk.label}</b>${extras ? ` <span style="opacity:.85;">· ${extras}</span>` : ""}`;
 }
 
-export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, meta, basePrice, precioTipico, itemAttributes, isEs, conComparables, rolls }) {
+export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, meta, basePrice, precioTipico, itemAttributes, isEs, conComparables, rolls, onResult = null }) {
+  if (precioTipico != null && !tipicoEsDeMercado(meta, precioTipico)) {
+    const tipEl = estCard?.querySelector?.("[data-tipico-line]");
+    if (tipEl?.style) tipEl.style.display = "none";
+  }
   const _w = meta || { name: weaponName, official_median: basePrice, wfm_avg: basePrice };
+  let precioModeloPintado = false;
   return import("../../utils/rivens/riven_ml.js")
     .then(async (M) => {
       const t = await M.tasarRiven(_w, itemAttributes, weaponData, rolls ?? 0, appraisal.adjustedScore);
+      const sinEstimacion = !(t?.precio > 0) || t?.fuente === "curva";
       const bandQ = t.banda;
       const mk = await M.getWeaponMarket(weaponName, _w);
       appraisal.mlEstimate = t.precio;
@@ -366,18 +432,18 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
       try {
         const sc = await M.rivenScores(weaponName, itemAttributes);
         appraisal.statScore = sc.stat; appraisal.rollScore = sc.roll;
-        const _gBadge = (g) => `<span class="gsc-mini-badge grade-${String(g || "f").toLowerCase()}">${g}</span>`;
+        const txt = TEXTS[isEs ? "es" : "en"];
         const _ss = estCard.querySelector("[data-stat-score] b");
         const _rs = estCard.querySelector("[data-roll-score] b");
-        if (_ss) { _ss.innerHTML = meta ? `${sc.stat.score}% ${_gBadge(sc.stat.grade)}` : "—"; _ss.style.opacity = 1; }
-        if (_rs) { _rs.innerHTML = `${sc.roll.score}% ${_gBadge(sc.roll.grade)}`; _rs.style.opacity = 1; }
+        if (_ss) { _ss.textContent = meta ? txt.rivenNivelMP[nivelDeLetra(sc.stat.grade)] : "—"; _ss.style.opacity = 1; }
+        if (_rs) { _rs.textContent = txt.rivenNivelM[nivelDeLetra(sc.roll.grade)]; _rs.style.opacity = 1; }
       } catch (_e) {
         marcarChipsSinDato(estCard);
       }
       const _prec = (typeof M.weaponPrecision === "function") ? await M.weaponPrecision(weaponName) : null;
       const _h = appraisal.estimatedValue || 0, _m = t.precio || 0;
       const _ovr = Number.isFinite(appraisal.adjustedScore) ? appraisal.adjustedScore : (appraisal?.statScore?.score || 0);
-      const { justo: _justo, pesoMl: _wMl } = precioJusto({
+      const { pesoMl: _wMl } = precioJusto({
         heuristico: _h,
         ml: _m,
         mape: _prec?.mape,
@@ -385,13 +451,27 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
         puntuacion: _ovr,
         tipico: precioTipico != null ? basePrice : null,
       });
-      const _fair = _m > 0 ? _m : _justo;
-      const _low = Math.min(t.horquilla[0], _fair);
-      const _high = Math.max(t.horquilla[1], _fair);
+      const _fair = sinEstimacion ? null : _m;
+      const _low = sinEstimacion ? null : Math.min(t.horquilla[0], _fair);
+      const _high = sinEstimacion ? null : Math.max(t.horquilla[1], _fair);
       appraisal.fairPrice = _fair; appraisal.fairLow = _low; appraisal.fairHigh = _high;
-      pintarPrecio(estCard, _low, _fair, _high, isEs);
+      const _confNivel = sinEstimacion ? "unavailable" : (t ? t.confianza : nivelConfianza({ mape: _prec?.mape, confianza: bandQ.confianza }));
+      const _confFuente = sinEstimacion ? null : (t?.fuente ?? bandQ.fuente);
+      if (sinEstimacion) {
+        pintarSinEstimacion(estCard, isEs);
+      } else {
+        pintarPrecio(estCard, _low, _fair, _high, isEs);
+        precioModeloPintado = true;
+      }
+      onResult?.({
+        low: _low,
+        fair: _fair,
+        high: _high,
+        confidenceLevel: _confNivel,
+        confidenceSource: _confFuente,
+      });
       console.log(`[ML fusion] ${weaponName}: heur=${_h} ml=${_m} wMl=${_wMl.toFixed(2)} -> fair=${_fair} [${_low}-${_high}]`);
-      renderMlChip(estCard, _prec, bandQ, isEs, t);
+      if (!sinEstimacion) renderMlChip(estCard, _prec, bandQ, isEs, t);
       try {
         renderMarketChip(estCard, mk, isEs, _w.wfm_fecha);
       } catch (e) {
@@ -419,16 +499,6 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
       } catch (e) {
         console.warn("[ML] wfm:", e);
       }
-      try {
-        const tirada = await M.tiradaRiven(weaponName, itemAttributes);
-        const tEl = estCard.querySelector("[data-tirada-line]");
-        if (tirada && tEl) {
-          const t = TEXTS[state.currentLang] || TEXTS.en;
-          tEl.textContent = t.rivenTiradaTop.replace("{top}", tirada.top);
-          if (tirada.fuente === "reserva") tEl.title = t.rivenTiradaReserva;
-          tEl.style.display = "inline-flex";
-        }
-      } catch (_e) {}
 
       if (conComparables) {
         // p30 of exact asks is close to the closing price, WFM buyouts are asks
@@ -443,7 +513,7 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
                 ? "Anuncios en vivo no disponibles ahora (warframe.market bloqueó la petición)"
                 : "Live listings unavailable right now (warframe.market blocked the request)";
               _cEl.style.display = "inline-flex";
-              _cEl.style.color = "#f59e0b";
+              _cEl.style.color = "var(--gsc-coral)";
               _cEl.textContent = _msg;
               _cEl.title = _msg;
             }
@@ -454,9 +524,16 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
             appraisal.fairLow = Math.min(appraisal.fairLow, _adj);
             appraisal.fairHigh = Math.max(appraisal.fairHigh, anchor.median);
             pintarPrecio(estCard, appraisal.fairLow, _adj, appraisal.fairHigh, isEs);
+            onResult?.({
+              low: appraisal.fairLow,
+              fair: appraisal.fairPrice,
+              high: appraisal.fairHigh,
+              confidenceLevel: _confNivel,
+              confidenceSource: _confFuente,
+            });
             const _cEl = estCard.querySelector("[data-comp-line]");
             if (_cEl) {
-              _cEl.style.display = "inline-flex"; _cEl.style.color = "#4ade80"; _cEl.style.cursor = "pointer";
+              _cEl.style.display = "inline-flex"; _cEl.style.color = "var(--riven-text-dim)"; _cEl.style.cursor = "pointer";
               _cEl.title = isEs
                 ? `Ahora mismo hay ${anchor.n} rivens a la venta con este mismo combo de stats. Los más baratos piden ~${anchor.price} platino (lo habitual es ${anchor.median} platino). Tu tasación se ajusta a estos precios reales del mercado. Toca para ver los anuncios.`
                 : `Right now there are ${anchor.n} rivens for sale with this exact stat combo. The cheapest ask ~${anchor.price} platinum (typical ask is ${anchor.median} platinum). Your appraisal is adjusted to these real market prices. Tap to see the listings.`;
@@ -482,14 +559,22 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
     .catch(e => {
       console.warn("[ML] error:", e);
       marcarChipsSinDato(estCard);
-      const _fp = estCard?.querySelector?.("[data-fair-price]");
-      if (_fp?.textContent === "…") _fp.textContent = "—";
-      const _ml = estCard?.querySelector?.("[data-ml-line]");
-      if (_ml) _ml.innerHTML = `${pipsConfianza(null)}<span>${isEs ? "Confianza no disponible" : "Confidence unavailable"}</span>`;
+      if (precioModeloPintado) return;
+      appraisal.fairPrice = null;
+      appraisal.fairLow = null;
+      appraisal.fairHigh = null;
+      pintarSinEstimacion(estCard, isEs);
+      onResult?.({
+        low: null,
+        fair: null,
+        high: null,
+        confidenceLevel: "unavailable",
+        confidenceSource: null,
+      });
     });
 }
 
-export function generateRollResultsDOM(roll, weaponData, weaponName, currentRank, scaleFactor) {
+export function generateRollResultsDOM(roll, weaponData, weaponName, currentRank, scaleFactor, onResult = null) {
   const isEs = state.currentLang === "es";
   const stats = roll.stats.map(s => ({
     name: s.name,
@@ -529,11 +614,10 @@ export function generateRollResultsDOM(roll, weaponData, weaponName, currentRank
   const estCard = document.createElement("div");
   estCard.className = "grade-summary-card gsc";
 
-  const warningHtml = buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, stats, priceCalculated: appraisal.estimatedValue, isEs });
+  const warningHtml = buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, stats, isEs });
   estCard.innerHTML = buildAppraisalCardHTML({
     tier,
     tierColor,
-    priceCalculated: appraisal.estimatedValue,
     minPrice: appraisal.suggestedMin,
     maxPrice: appraisal.suggestedMax,
     finalScore: appraisal.adjustedScore,
@@ -544,8 +628,35 @@ export function generateRollResultsDOM(roll, weaponData, weaponName, currentRank
     withSimilarButton: false,
     histLoading: !!(state.currentWeaponHistory?.weaponName === weaponName && state.currentWeaponHistory.loading)
   });
-  estCard.insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, meta, tipo: weaponData?.t || meta?.t, deseados: statsBuscadosDelArma(meta, weaponName), rolls: roll.rolls, isEs }));
-  parchearTasacion({ estCard, appraisal, weaponName, weaponData, meta, basePrice, precioTipico, itemAttributes, isEs, conComparables: false, rolls: roll.rolls });
+  const rollsKnown = roll.rolls != null && roll.rolls !== "" && typeof roll.rolls !== "boolean" && Number.isFinite(Number(roll.rolls)) ? Number(roll.rolls) : null;
+  const positiveStats = stats.filter((s) => s.value > 0);
+  const generatedName = generateRivenName(weaponName, positiveStats, weaponData, buffCount, hasNeg, currentRank);
+  estCard.insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, meta, tipo: weaponData?.t || meta?.t, deseados: statsBuscadosDelArma(meta, weaponName), rolls: rollsKnown, isEs }));
+  parchearTasacion({
+    estCard,
+    appraisal,
+    weaponName,
+    weaponData,
+    meta,
+    basePrice,
+    precioTipico,
+    itemAttributes,
+    isEs,
+    conComparables: false,
+    rolls: rollsKnown,
+    onResult: onResult && buffCount >= 2 ? (res) => onResult({
+      rivenName: generatedName || null,
+      rolls: rollsKnown,
+      stats: stats
+        .filter((s) => Number.isFinite(s.value) && s.value !== 0)
+        .map((s) => ({ name: s.name, value: s.value, isPositive: s.value > 0 })),
+      grade: tier,
+      gradeColor: tierColor,
+      score: appraisal.adjustedScore,
+      price: { low: res.low, fair: res.fair, high: res.high },
+      confidence: { level: res.confidenceLevel, source: res.confidenceSource },
+    }) : null,
+  });
 
   const wrapper = document.createElement("div");
   wrapper.style = "display: flex; flex-direction: column; gap: 12px; width: 100%;";

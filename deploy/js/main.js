@@ -362,6 +362,7 @@ exposeGlobals({
   handleRivenInput: conRivens("handleRivenInput"),
   openRivenMarket: conRivens("openRivenMarket"),
   openGradingModal: conRivens("openGradingModal"),
+  loadRivenRollFromLink: conRivens("loadRivenRollFromLink"),
   selectRivenWeapon: conRivens("selectRivenWeapon"),
   toggleLangDropdown,
   setLanguageManual,

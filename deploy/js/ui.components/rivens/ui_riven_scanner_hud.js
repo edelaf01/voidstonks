@@ -9,8 +9,11 @@ import { rotuloBanda, rotuloConfianza } from "../../utils/rivens/riven_tooltips.
 import { statsBuscadosDelArma } from "../../services/rivens/riven_appraisal.service.js";
 import { avisa, escucha } from "../../utils/ganchos.js";
 import { rivenFingerprint } from "../../utils/rivens/riven_naming.js";
+import { encodeRivenHash } from "../../utils/riven_link.js";
+import { copiarEnlaceRiven } from "../../utils/deeplinks.js";
 
 const PLAT = '<span class="plat-icon-inline" aria-hidden="true"></span>';
+const UMBRAL_CONFIANZA_ENLACE = 0.8;
 
 const AVISO_BANDA = {
     trash: {
@@ -443,13 +446,16 @@ export const RivenScannerHUD = {
 
         const actionBtnHtml = `
             <button class="action-btn primary" onclick="globalThis.RivenScannerHUD.openCalculator(0)" style="
-                margin-top: 8px;
+                flex: 1;
+                width: auto;
+                min-width: 0;
                 border-color: rgba(255, 215, 0, 0.3);
                 color: #ffd700;
                 background: rgba(255, 215, 0, 0.05);
             ">
                 ${t.openAppraisal}
             </button>
+            ${this._copyLinkBtnHtml(riven, 0, t, true)}
         `;
 
         const capBtnHtml = this.lastCapture
@@ -492,7 +498,7 @@ export const RivenScannerHUD = {
                     ${this._cicloHtml(riven, meta, calculateRivenGrade, isEs)}
                     ${objetivoFusionHtml(combinar, isEs)}
 
-                    <div class="riven-hud-actions" style="display: flex; flex-direction: column;">
+                    <div class="riven-hud-actions" style="display: flex; gap: 6px;">
                         ${actionBtnHtml}
                     </div>
                 </div>
@@ -543,12 +549,18 @@ export const RivenScannerHUD = {
         const winnerText = winIdx === 1 ? t.new : t.current;
 
         const actionBtnHtml = `
-            <button class="action-btn" onclick="globalThis.RivenScannerHUD.openCalculator(0)" style="flex: 1; border-color: rgba(255, 215, 0, 0.3); color: #ffd700; background: rgba(255, 215, 0, 0.05);">
-                ${t.gradeActual}
-            </button>
-            <button class="action-btn primary" onclick="globalThis.RivenScannerHUD.openCalculator(1)" style="flex: 1; border-color: rgba(0, 229, 255, 0.3); color: #00e5ff; background: rgba(0, 229, 255, 0.05);">
-                ${t.gradeNuevo}
-            </button>
+            <div class="riven-hud-action-col">
+                <button class="action-btn" onclick="globalThis.RivenScannerHUD.openCalculator(0)" style="border-color: rgba(255, 215, 0, 0.3); color: #ffd700; background: rgba(255, 215, 0, 0.05);">
+                    ${t.gradeActual}
+                </button>
+                ${this._copyLinkBtnHtml(rollA, 0, t)}
+            </div>
+            <div class="riven-hud-action-col">
+                <button class="action-btn primary" onclick="globalThis.RivenScannerHUD.openCalculator(1)" style="border-color: rgba(0, 229, 255, 0.3); color: #00e5ff; background: rgba(0, 229, 255, 0.05);">
+                    ${t.gradeNuevo}
+                </button>
+                ${this._copyLinkBtnHtml(rollB, 1, t)}
+            </div>
         `;
 
         const capBtnHtml = this.lastCapture
@@ -621,6 +633,44 @@ export const RivenScannerHUD = {
             ],
             rotulos: { mejor: t.verdictBetter, tirada: TEXTS[state.currentLang].scannerHUD.rivenColRoll },
         } });
+    },
+
+    _enlaceDeLectura(riven) {
+        if (!riven || riven.validation?.valid === false || !riven.weaponName || !riven.stats?.length) {
+            return { ok: false, roll: null, bajaConfianza: false };
+        }
+        const roll = {
+            weapon: riven.weaponName,
+            rank: 8,
+            polarity: riven.polarity || "None",
+            rolls: riven.rolls ?? null,
+            mr: riven.mr ?? null,
+            stats: riven.stats,
+        };
+        if (!encodeRivenHash(roll)) return { ok: false, roll: null, bajaConfianza: false };
+        const conf = riven.validation?.confidence;
+        return { ok: true, roll, bajaConfianza: typeof conf === "number" && conf < UMBRAL_CONFIANZA_ENLACE };
+    },
+
+    _copyLinkBtnHtml(riven, rollIndex, t, inline = false) {
+        const enlace = this._enlaceDeLectura(riven);
+        const label = (TEXTS[state.currentLang]?.deeplinks || TEXTS.en.deeplinks).copyRoll;
+        const title = !enlace.ok
+            ? t.copyLinkDisabledTitle
+            : enlace.bajaConfianza ? t.copyLinkLowConfTitle : t.copyLinkTitle;
+        const style = inline ? ' style="flex: 0 0 auto; width: auto; white-space: nowrap;"' : "";
+        return `<button type="button" class="action-btn" data-hud-copy="${rollIndex}" onclick="globalThis.RivenScannerHUD.copyLink(${rollIndex})" title="${escapeHTML(title)}"${enlace.ok ? "" : " disabled"}${style}>${escapeHTML(label)}</button>`;
+    },
+
+    async copyLink(rollIndex) {
+        const riven = rollIndex === 1 ? this.lastR : (this.lastL || this.lastR);
+        const enlace = this._enlaceDeLectura(riven);
+        if (!enlace.ok) return false;
+        const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
+        return copiarEnlaceRiven(
+            enlace.roll,
+            enlace.bajaConfianza ? { mensajeOk: t.copyLinkLowConfCopied, tipoOk: "warning", duracionOk: 4500 } : undefined,
+        );
     },
 
     async openCalculator(rollIndex) {

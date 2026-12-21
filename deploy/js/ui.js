@@ -348,7 +348,11 @@ function updateStaticTexts(t) {
   setText("riven-web-orders-label", t.rivenWebOrders);
 
   setText("txt-mod-preview", t.lblModPreview);
-  setText("txt-weapon-guide", t.lblWeaponGuide);
+  setText("gr-tab-similar", t.grTabSimilar);
+  setText("gr-tab-guide", t.grTabGuide);
+  setText("gr-tab-compare", t.grTabCompare);
+  setText("gr-similar-empty", globalThis.activeGradingRolls ? t.grSimilarEmptyCompare : t.grSimilarEmpty);
+  setText("gr-compare-empty", t.grCompareEmpty);
   setText("txt-variants-header", t.rivenIndex?.variantsLabel || "VARIANTS");
 
   setText("lbl-lfg-activity", t.lblLfgActivity);

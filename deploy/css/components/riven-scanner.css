@@ -429,6 +429,25 @@
     box-shadow: 0 0 16px rgba(208, 96, 255, 0.25);
 }
 
+.riven-hud-actions .action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.riven-hud-actions .action-btn:disabled:hover {
+    background: rgba(255, 255, 255, 0.03);
+    color: #889bb0;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.riven-hud-action-col {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
 .comp-col {
     flex: 1;
     background: rgba(255,255,255,0.015);
