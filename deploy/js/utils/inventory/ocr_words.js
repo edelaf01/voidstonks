@@ -25,6 +25,8 @@ export function normalizeOCRWords(ocrData, ctx) {
                 text: text,
                 x: (w.bbox.x0 + w.bbox.x1) / 2,
                 y: (w.bbox.y0 + w.bbox.y1) / 2,
+                x0: w.bbox.x0,
+                x1: w.bbox.x1,
                 y0: w.bbox.y0,
                 y1: w.bbox.y1,
                 raw: w.text
@@ -39,8 +41,8 @@ export function normalizeOCRWords(ocrData, ctx) {
         if (k) {
             const corte = w.bbox.x0 + (w.bbox.x1 - w.bbox.x0) * k / text.length;
             const y = (w.bbox.y0 + w.bbox.y1) / 2;
-            validWords.push({ text: text.slice(0, k), x: (w.bbox.x0 + corte) / 2, y, y0: w.bbox.y0, y1: w.bbox.y1, raw: w.text },
-                { text: text.slice(k), x: (corte + w.bbox.x1) / 2, y, y0: w.bbox.y0, y1: w.bbox.y1, raw: w.text });
+            validWords.push({ text: text.slice(0, k), x: (w.bbox.x0 + corte) / 2, y, x0: w.bbox.x0, x1: corte, y0: w.bbox.y0, y1: w.bbox.y1, raw: w.text },
+                { text: text.slice(k), x: (corte + w.bbox.x1) / 2, y, x0: corte, x1: w.bbox.x1, y0: w.bbox.y0, y1: w.bbox.y1, raw: w.text });
             return;
         }
 
@@ -73,6 +75,8 @@ export function normalizeOCRWords(ocrData, ctx) {
                 text: matchedToken,
                 x: (w.bbox.x0 + w.bbox.x1) / 2,
                 y: (w.bbox.y0 + w.bbox.y1) / 2,
+                x0: w.bbox.x0,
+                x1: w.bbox.x1,
                 y0: w.bbox.y0,
                 y1: w.bbox.y1,
                 raw: w.text

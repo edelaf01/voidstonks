@@ -349,14 +349,14 @@ export const ScannerModal = {
         const veredicto = veredictoRecompensa(item, getTendenciaCached(getSlug(item.name)));
         const veredictoTxt = textoVeredictoRecompensa(veredicto, t);
 
-        const sinLectura = !item.crafted && !item.ownedRead;
+        const sinLectura = !item.crafted && !item.ownedRead && !item.ownedInferred;
         const statusColor = item.crafted ? "#888" : (sinLectura ? "#e0932f" : "#00ff78");
         const statusText = item.crafted
             ? (t.lblCrafted || "CRAFTED")
-            : (sinLectura ? (t.lblUnread || "?") : `${item.owned} ${t.lblSeen.toUpperCase()}`);
+            : (item.sinCifra ? (t.lblOwnedUnknown || "?") : sinLectura ? (t.lblUnread || "?") : `${item.owned} ${t.lblSeen.toUpperCase()}`);
         const statusTitle = item.crafted
             ? (t.lblSeenTitle || "")
-            : (sinLectura ? (t.lblUnreadTitle || "") : (t.lblSeenTitle || ""));
+            : (item.sinCifra ? (t.lblOwnedUnknownTitle || "") : sinLectura ? (t.lblUnreadTitle || "") : (t.lblSeenTitle || ""));
 
         const why = [];
         if (bestSet) {
@@ -420,7 +420,7 @@ globalThis.closeScanModal = () => {
                 return;
             }
             // a failed read returned 0 and erased parts; the game shows no label when you have none
-            if (!item.ownedRead) {
+            if (!item.ownedRead || item.sinCifra || item.ownedInferred) {
                 if (isSelected) state.primeInventory[item.name] = currentAppQty + 1;
                 return;
             }

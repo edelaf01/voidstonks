@@ -107,7 +107,8 @@ export function panelesDeRecompensas(items, { anchoReferencia, mejor = null, mej
 
     const marcaVaulted = (it.vaulted || esVaulted?.(it.name)) ? ` · ${t.tagVaulted || "VAULTED"}` : "";
     if (it.crafted) bloques.push({ tipo: "estado", texto: `${t.lblCrafted || "Crafted"}${marcaVaulted}`, tono: "apagado" });
-    else if (!it.ownedRead) bloques.push({ tipo: "estado", texto: `${t.lblUnread}${marcaVaulted}`, tono: "naranja" });
+    else if (it.sinCifra) bloques.push({ tipo: "estado", texto: `${t.lblOwnedUnknown}${marcaVaulted}`, tono: "naranja" });
+    else if (!it.ownedRead && !it.ownedInferred) bloques.push({ tipo: "estado", texto: `${t.lblUnread}${marcaVaulted}`, tono: "naranja" });
     else bloques.push({ tipo: "estado", texto: `${it.owned} ${t.lblSeen}${marcaVaulted}`, tono: "verde" });
 
     const desglose = sets && invFiable ? desgloseSet(it.name, { ...sets, primeInventory: invFiable }) : null;

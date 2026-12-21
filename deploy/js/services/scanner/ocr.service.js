@@ -487,7 +487,9 @@ export const OCRService = {
                         x: avgX,
                         owned: metadata.owned,
                         crafted: metadata.crafted,
-                        ownedRead: metadata.ownedRead === true
+                        ownedRead: metadata.ownedRead === true,
+                        sinCifra: metadata.sinCifra === true,
+                        cajaOwned: metadata.cajaOwned
                     });
                 }
             }
@@ -506,6 +508,7 @@ export const OCRService = {
                 (a, b) => this.similarityOCR(a, b));
             if (nombre) {
                 itemMatches.push({ name: nombre, ratio: 0.7, tokens: 3, owned: meta.owned ?? 0, crafted: meta.crafted, ownedRead: meta.ownedRead === true,
+                    sinCifra: meta.sinCifra === true, cajaOwned: meta.cajaOwned,
                     x: dentro.reduce((a, w) => a + w.x, 0) / dentro.length });
             }
         }
@@ -569,6 +572,8 @@ export const OCRService = {
             owned: item.owned,
             crafted: item.crafted,
             ownedRead: item.ownedRead === true,
+            sinCifra: item.sinCifra === true,
+            cajaOwned: item.cajaOwned,
             ratio: item.ratio,
             confidence: 0.95
         }));
@@ -607,7 +612,9 @@ export const OCRService = {
         }
 
         if (/OWNED|0WNED|OWNE|OWED|OWN|PROPIO|PROP/i.test(text)) {
-            return { owned: 1, crafted: 0, ownedRead: false };
+            const palabra = wordsArray.find((w) => /^(?:OWNED|0WNED|OWNE|OWED|OWN|PROPIO|PROP)$/.test(w.text) && Number.isFinite(w.x0));
+            const cajaOwned = palabra ? { x0: palabra.x0, x1: palabra.x1, y0: palabra.y0, y1: palabra.y1 } : undefined;
+            return { owned: 1, crafted: 0, ownedRead: false, sinCifra: true, cajaOwned };
         }
 
         return sinLeer;

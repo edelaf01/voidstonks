@@ -14,11 +14,43 @@ import { hasComponentSiblings } from "../../utils/inventory/component_siblings.j
 const esInsignia = (text) => /^(?:\d+(?:OWNED|CRAFTED)?|OWNED|CRAFTED)$/.test(sinAcentos(text).toUpperCase().replaceAll(/[^A-Z0-9]/g, ""));
 const tocaBordeSuperior = (words) => words.some((w) => !esInsignia(w?.text) && Number.isFinite(w?.bbox?.y0) && w.bbox.y0 <= 3);
 
+const ENTERO_OWNED = /^([1-9]\d{0,2})(?:OWNED|0WNED|OWNE|OWED|OWN|PROPIO|PROP)?$/;
+
+async function releeCifraOwned(colorCvs, caja) {
+    const h = caja.y1 - caja.y0;
+    const sx = Math.max(0, Math.floor(caja.x0 - h * 3));
+    const sy = Math.max(0, Math.floor(caja.y0 - h * 0.3));
+    const sw = Math.min(colorCvs.width, Math.ceil(caja.x1)) - sx;
+    const sh = Math.min(colorCvs.height, Math.ceil(caja.y1 + h * 0.3)) - sy;
+    if (sw <= 0 || sh <= 0) return null;
+    const tira = document.createElement("canvas");
+    tira.width = sw * 3;
+    tira.height = sh * 3;
+    tira.getContext("2d").drawImage(colorCvs, sx, sy, sw, sh, 0, 0, tira.width, tira.height);
+    const palabras = await PaddleRepository.recognizeWordsWithBoxes(tira);
+    const cifras = palabras
+        .sort((a, b) => a.bbox.x0 - b.bbox.x0)
+        .map((w) => ENTERO_OWNED.exec(sinAcentos(w.text).toUpperCase().replaceAll(/[^A-Z0-9]/g, "")))
+        .filter(Boolean);
+    return cifras.length ? parseInt(cifras.at(-1)[1], 10) : null;
+}
+
 async function conPaddle(frame, width, height, scale, cropRect, columnas) {
     const colorCvs = VisionService.prepareRewardOCRCanvas(frame, width, height, scale, "COLOR", cropRect);
     const words = await PaddleRepository.recognizeWordsWithBoxes(colorCvs);
     const cols = columnasEnRecorte(columnas, width, cropRect);
     const foundItems = OCRService.parseRewards({ words, imageW: colorCvs.width, columnas: cols });
+    for (const item of foundItems) {
+        if (!item.sinCifra || !item.cajaOwned) continue;
+        const n = await releeCifraOwned(colorCvs, item.cajaOwned).catch(() => null);
+        if (n) Object.assign(item, { owned: n, ownedRead: true, sinCifra: false });
+    }
+    const conEtiqueta = foundItems.some((i) => i.ownedRead || i.crafted || i.sinCifra);
+    if (conEtiqueta) {
+        for (const item of foundItems) {
+            if (item.owned == null && !item.crafted && !item.sinCifra) Object.assign(item, { owned: 0, ownedInferred: true });
+        }
+    }
     const rawOcr = words.map((w) => w.text).join(" ");
     console.log(`[REWARD] Paddle: ${words.length} palabras -> ${foundItems.length} ítems`);
     console.log(`[REWARD] Paddle raw ${colorCvs.width}x${colorCvs.height}: ${words.map((w) => `${w.text}@${Math.round(w.bbox?.x0 ?? 0)},${Math.round(w.bbox?.y0 ?? 0)}`).join(" ")}`);
