@@ -1,0 +1,186 @@
+[
+  {
+    "name": "Exalted Blade",
+    "warframe": "Excalibur",
+    "cc": 15,
+    "imageName": "ExaltedBlade.png",
+    "uniqueName": "/Lotus/Powersuits/Excalibur/DoomSword",
+    "noHeavy": false
+  },
+  {
+    "name": "Exalted Prime Blade",
+    "warframe": "Excalibur Prime",
+    "cc": 15,
+    "imageName": "ExaltedBladePrime.png",
+    "uniqueName": "/Lotus/Powersuits/Excalibur/DoomSwordPrime",
+    "noHeavy": false
+  },
+  {
+    "name": "Exalted Umbra Blade",
+    "warframe": "Excalibur Umbra",
+    "cc": 15,
+    "imageName": "ExcaliburUmbraDoomSword.png",
+    "uniqueName": "/Lotus/Powersuits/Excalibur/DoomSwordUmbra",
+    "noHeavy": false
+  },
+  {
+    "name": "Desert Wind",
+    "warframe": "Baruuk",
+    "cc": 35,
+    "imageName": "PacifistFistWeapon.png",
+    "uniqueName": "/Lotus/Powersuits/Pacifist/PacifistFist",
+    "noHeavy": false
+  },
+  {
+    "name": "Desert Wind Prime",
+    "warframe": "Baruuk Prime",
+    "cc": 35,
+    "imageName": "PacifistFistWeapon.png",
+    "uniqueName": "/Lotus/Powersuits/Pacifist/PacifistFistPrime",
+    "noHeavy": false
+  },
+  {
+    "name": "Diwata",
+    "warframe": "Titania",
+    "cc": 20,
+    "imageName": "FlightSword.png",
+    "uniqueName": "/Lotus/Powersuits/Fairy/FlightSword",
+    "noHeavy": false
+  },
+  {
+    "name": "Diwata Prime",
+    "warframe": "Titania Prime",
+    "cc": 20,
+    "imageName": "DiwataPrime.png",
+    "uniqueName": "/Lotus/Powersuits/Fairy/PrimeFlightSword",
+    "noHeavy": false
+  },
+  {
+    "name": "Garuda Talons",
+    "warframe": "Garuda",
+    "cc": 20,
+    "imageName": "GarudaMeleeClaws.png",
+    "uniqueName": "/Lotus/Powersuits/Garuda/GarudaClaws",
+    "noHeavy": false
+  },
+  {
+    "name": "Garuda Prime Talons",
+    "warframe": "Garuda Prime",
+    "cc": 35,
+    "imageName": "GarudaPrimeClaws.png",
+    "uniqueName": "/Lotus/Powersuits/Garuda/GarudaPrimeClaws",
+    "noHeavy": false
+  },
+  {
+    "name": "Iron Staff",
+    "warframe": "Wukong",
+    "cc": 25,
+    "imageName": "MonkeyKingStaff.png",
+    "uniqueName": "/Lotus/Powersuits/MonkeyKing/MonkeyKingStaff",
+    "noHeavy": false
+  },
+  {
+    "name": "Iron Staff Prime",
+    "warframe": "Wukong Prime",
+    "cc": 25,
+    "imageName": "WukongPrimeStaff.png",
+    "uniqueName": "/Lotus/Powersuits/MonkeyKing/WukongPrimeStaff",
+    "noHeavy": false
+  },
+  {
+    "name": "Shadow Claws",
+    "warframe": "Sevagoth",
+    "cc": 38,
+    "imageName": "WraithReaperClaws.png",
+    "uniqueName": "/Lotus/Powersuits/Wraith/ReaperMeleeWeapon",
+    "noHeavy": false
+  },
+  {
+    "name": "Shadow Claws Prime",
+    "warframe": "Sevagoth Prime",
+    "cc": 38,
+    "imageName": "SevagothShadowPrimeClaws.png",
+    "uniqueName": "/Lotus/Powersuits/Wraith/SevagothShadowPrimeClawsWeapon",
+    "noHeavy": false
+  },
+  {
+    "name": "Valkyr Talons",
+    "warframe": "Valkyr",
+    "cc": 50,
+    "imageName": "BerskerMelee.png",
+    "uniqueName": "/Lotus/Powersuits/Berserker/BerserkerMelee",
+    "noHeavy": false
+  },
+  {
+    "name": "Valkyr Prime Talons",
+    "warframe": "Valkyr Prime",
+    "cc": 50,
+    "imageName": "BerskerMelee.png",
+    "uniqueName": "/Lotus/Powersuits/Berserker/BerserkerMeleePrime",
+    "noHeavy": false
+  },
+  {
+    "name": "Landslide Fists",
+    "warframe": "Atlas",
+    "cc": 35,
+    "imageName": "AtlasRockPunch.png",
+    "uniqueName": "/Lotus/Powersuits/Brawler/AtlasPunchWeapon",
+    "noHeavy": true
+  },
+  {
+    "name": "Landslide Fists Prime",
+    "warframe": "Atlas Prime",
+    "cc": 35,
+    "imageName": "AtlasRockPunch.png",
+    "uniqueName": "/Lotus/Powersuits/Brawler/AtlasPunchWeaponPrime",
+    "noHeavy": true
+  },
+  {
+    "name": "Shattered Lash",
+    "warframe": "Gara",
+    "cc": 20,
+    "imageName": "GlassShank.png",
+    "uniqueName": "/Lotus/Powersuits/Glass/GaraShankWeapon",
+    "noHeavy": true
+  },
+  {
+    "name": "Shattered Lash Prime",
+    "warframe": "Gara Prime",
+    "cc": 20,
+    "imageName": "GlassShank.png",
+    "uniqueName": "/Lotus/Powersuits/Glass/GaraShankWeaponPrime",
+    "noHeavy": true
+  },
+  {
+    "name": "Whipclaw",
+    "warframe": "Khora",
+    "cc": 25,
+    "imageName": "KhoraCrack.png",
+    "uniqueName": "/Lotus/Powersuits/Khora/KhoraWhipclawWeapon",
+    "noHeavy": true
+  },
+  {
+    "name": "Whipclaw Prime",
+    "warframe": "Khora Prime",
+    "cc": 25,
+    "imageName": "KhoraCrack.png",
+    "uniqueName": "/Lotus/Powersuits/Khora/KhoraWhipclawWeaponPrime",
+    "noHeavy": true
+  },
+  {
+    "name": "Shadow Clones",
+    "warframe": "Ash",
+    "cc": 5,
+    "imageName": "NinjaStorm.png",
+    "uniqueName": "/Lotus/Powersuits/Ninja/NinjaStormWeapon",
+    "noHeavy": true
+  },
+  {
+    "name": "Shadow Clones Prime",
+    "warframe": "Ash Prime",
+    "cc": 5,
+    "imageName": "NinjaStorm.png",
+    "uniqueName": "/Lotus/Powersuits/Ninja/NinjaStormWeaponPrime",
+    "noHeavy": true
+  }
+]

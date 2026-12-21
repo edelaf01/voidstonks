@@ -1,6 +1,8 @@
 import { getWeaponImagePath, getWeaponDetails, DEFAULT_WEAPON_DATA_URL } from "../../utils/rivens/weapon_image.js";
 import { getNakedName } from "../../utils/rivens/riven_family.js";
 
+const normalizaBusqueda = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 function vinculaScrollBorde(el) {
   if (el.dataset.hoverScrollInit) return;
   el.dataset.hoverScrollInit = "true";
@@ -53,7 +55,7 @@ function vinculaScrollBorde(el) {
   });
 }
 
-export function creaSelectorArma({ raiz, idPrefijo, textos, alElegir, detalle }) {
+export function creaSelectorArma({ raiz, idPrefijo, textos, alElegir, detalle, aliasDe, imagenDe }) {
   const searchBox = document.createElement("div");
   searchBox.className = "custom-search-container wp-search";
 
@@ -97,6 +99,9 @@ export function creaSelectorArma({ raiz, idPrefijo, textos, alElegir, detalle })
   let debounceTimer = null;
   let enabled = true;
 
+  const srcImagen = (name) =>
+    (typeof imagenDe === "function" && imagenDe(name)) || getWeaponImagePath(name, getWeaponDetails(name));
+
   function centraTarjeta(card) {
     setTimeout(() => {
       if (!carousel.isConnected) return;
@@ -108,10 +113,10 @@ export function creaSelectorArma({ raiz, idPrefijo, textos, alElegir, detalle })
   }
 
   function filtra(rawVal) {
-    const val = String(rawVal || "").toUpperCase().trim();
+    const raw = String(rawVal || "").trim();
     const seen = new Set();
     const out = [];
-    if (!val) {
+    if (!raw) {
       for (const n of nombres) {
         if (seen.has(n)) continue;
         seen.add(n);
@@ -120,10 +125,24 @@ export function creaSelectorArma({ raiz, idPrefijo, textos, alElegir, detalle })
       }
       return out;
     }
-    const nakedVal = getNakedName(val.toLowerCase());
+    const normVal = normalizaBusqueda(raw);
+    if (!normVal) return out;
+    const nakedVal = getNakedName(normVal);
     for (const n of nombres) {
       if (seen.has(n)) continue;
-      if (n.toUpperCase().includes(val) || (nakedVal.length >= 3 && getNakedName(n).includes(nakedVal))) {
+      const normName = normalizaBusqueda(n);
+      if (normName.includes(normVal) || (nakedVal.length >= 3 && getNakedName(normName).includes(nakedVal))) {
+        seen.add(n);
+        out.push(n);
+        if (out.length === 10) break;
+      }
+    }
+    if (out.length === 10 || typeof aliasDe !== "function") return out;
+    for (const n of nombres) {
+      if (seen.has(n)) continue;
+      const extra = aliasDe(n);
+      const terms = Array.isArray(extra) ? extra : extra ? [extra] : [];
+      if (terms.some((t) => typeof t === "string" && normalizaBusqueda(t).includes(normVal))) {
         seen.add(n);
         out.push(n);
         if (out.length === 10) break;
@@ -185,7 +204,7 @@ export function creaSelectorArma({ raiz, idPrefijo, textos, alElegir, detalle })
     const img = document.createElement("img");
     img.alt = "";
     img.loading = "lazy";
-    img.src = getWeaponImagePath(name, getWeaponDetails(name));
+    img.src = srcImagen(name);
     img.setAttribute("style", "width: 40px; height: 24px; object-fit: contain; border-radius: 2px; background: rgba(0,0,0,0.1);");
     img.onerror = () => {
       img.onerror = null;
@@ -255,7 +274,7 @@ export function creaSelectorArma({ raiz, idPrefijo, textos, alElegir, detalle })
 
       const img = document.createElement("img");
       img.alt = "";
-      img.src = getWeaponImagePath(name, getWeaponDetails(name));
+      img.src = srcImagen(name);
       img.onerror = () => {
         img.onerror = null;
         img.src = DEFAULT_WEAPON_DATA_URL;
