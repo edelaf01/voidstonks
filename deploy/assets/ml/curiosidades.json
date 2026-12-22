@@ -1,35 +1,62 @@
 {
- "generado": "2026-12-21",
- "serie_hasta": "2026-12-21",
+ "generado": "2026-12-22",
+ "serie_hasta": "2026-12-22",
  "globales": [
   {
    "tipo": "global_weekly",
-   "fecha": "2026-12-21",
-   "suben": 150,
-   "bajan": 135
+   "fecha": "2026-12-22",
+   "suben": 216,
+   "bajan": 184,
+   "desde": "2026-12-21"
   },
   {
    "tipo": "global_prima",
-   "valor": 2.5,
-   "armas": 60
+   "valor": 1.9,
+   "armas": 66
   },
   {
    "tipo": "global_cara",
    "arma": "magistar",
-   "valor": 330
+   "valor": 420
   }
  ],
  "eventos": [
   {
-   "weekly": "2026-12-21",
+   "weekly": "2026-12-22",
+   "dias_tras_weekly": 0,
+   "arma": "syam",
+   "fecha": "2026-12-22",
+   "desde": "2026-12-08",
+   "tipo": "volatil",
+   "pct": 190,
+   "de": 0.59,
+   "a": 1.7,
+   "pop_de": 10.0,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-22",
    "dias_tras_weekly": 0,
    "arma": "lacerten",
-   "fecha": "2026-12-21",
+   "fecha": "2026-12-22",
    "desde": "2026-12-08",
    "tipo": "subida_venta",
-   "pct": 154,
+   "pct": 161,
    "de": 70,
-   "a": 178,
+   "a": 182,
+   "pop_de": 17.3,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-22",
+   "dias_tras_weekly": 0,
+   "arma": "batoten",
+   "fecha": "2026-12-22",
+   "desde": "2026-12-08",
+   "tipo": "volatil",
+   "pct": 61,
+   "de": 80,
+   "a": 128,
    "pop_de": 12.5,
    "fuente": "de"
   },
@@ -62,14 +89,14 @@
   {
    "weekly": "2026-12-15",
    "dias_tras_weekly": 0,
-   "arma": "akaten",
+   "arma": "haalvu",
    "fecha": "2026-12-15",
    "desde": "2026-12-01",
    "tipo": "bajada_venta",
-   "pct": -36,
-   "de": 170,
-   "a": 109,
-   "pop_de": 7.5,
+   "pct": -35,
+   "de": 160,
+   "a": 104,
+   "pop_de": 14.8,
    "fuente": "de"
   },
   {
@@ -88,14 +115,14 @@
   {
    "weekly": "2026-12-15",
    "dias_tras_weekly": 0,
-   "arma": "haalvu",
+   "arma": "akaten",
    "fecha": "2026-12-15",
    "desde": "2026-12-01",
    "tipo": "bajada_venta",
-   "pct": -35,
-   "de": 160,
-   "a": 104,
-   "pop_de": 14.8,
+   "pct": -36,
+   "de": 170,
+   "a": 109,
+   "pop_de": 7.5,
    "fuente": "de"
   }
  ]
