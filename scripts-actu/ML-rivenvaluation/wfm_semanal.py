@@ -3,6 +3,8 @@ import json
 import os
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
@@ -17,6 +19,8 @@ DIAS = 7
 PRECIO_MAX = 25000
 MIN_ANUNCIOS = 5
 GIT_TIMEOUT = 120
+MAX_DIAS_HISTORIAL = 180
+CF_WORKER_URL_DEFECTO = "https://soft-mountain-28fe.edelamf0.workers.dev"
 
 
 def destino_publicar():
@@ -95,6 +99,72 @@ def agregar_wfm(carpeta, ahora, dias=DIAS):
     return resultado, {"leidas": leidas, "ventana": en_ventana, "unicas": len(por_id), "validas": validas}
 
 
+def historial_wfm(carpeta, ahora, dias=DIAS, max_dias=MAX_DIAS_HISTORIAL):
+    rf = ar.rutas_fuentes(carpeta)
+    hoy = ahora.strftime("%Y-%m-%d")
+    por_dia = defaultdict(lambda: defaultdict(dict))
+    for ruta in rf.get("recolector", []) + rf.get("barrido", []):
+        for c in ar.leer_jsonl(ruta)[0]:
+            ts = fecha_registro(c)
+            if ts is None or ts[:10] > hoy or not es_valida(c):
+                continue
+            anuncios = por_dia[ts[:10]][c["item"]["weapon_url_name"]]
+            prev = anuncios.get(c["id"])
+            if prev is None or ts >= prev[0]:
+                anuncios[c["id"]] = (ts, c["buyout_price"])
+    if not por_dia:
+        return {}
+
+    fin = datetime.strptime(hoy, "%Y-%m-%d")
+    primero = datetime.strptime(min(por_dia), "%Y-%m-%d") + timedelta(days=dias - 1)
+    dia = max(primero, fin - timedelta(days=max_dias - 1))
+    historial = defaultdict(dict)
+    while dia <= fin:
+        ventana = defaultdict(dict)
+        for atras in range(dias - 1, -1, -1):
+            clave = (dia - timedelta(days=atras)).strftime("%Y-%m-%d")
+            for arma, anuncios in por_dia.get(clave, {}).items():
+                ventana[arma].update(anuncios)
+        for arma, anuncios in ventana.items():
+            if len(anuncios) >= MIN_ANUNCIOS:
+                media = sum(precio for _, precio in anuncios.values()) / len(anuncios)
+                historial[arma][dia.strftime("%Y-%m-%d")] = [round(media), len(anuncios)]
+        dia += timedelta(days=1)
+    return {arma: historial[arma] for arma in sorted(historial)}
+
+
+def enviar_historial(historial, fecha):
+    secreto = os.environ.get("CF_WORKER_SECRET")
+    if not historial or not secreto:
+        print(f"aviso: historial wfm no enviado ({'falta CF_WORKER_SECRET' if historial else 'sin datos'})")
+        return 1
+    base = (os.environ.get("CF_WORKER_URL") or CF_WORKER_URL_DEFECTO).rstrip("/")
+    cuerpo = json.dumps({"generated": fecha, "weapons": historial}, separators=(",", ":")).encode("utf-8")
+    try:
+        peticion = urllib.request.Request(
+            f"{base}/update_wfm_history",
+            data=cuerpo,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {secreto}",
+                "User-Agent": "voidstonks-reentrenar",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(peticion, timeout=60) as resp:
+            respuesta = json.loads(resp.read())
+        if respuesta.get("weapons") != len(historial):
+            raise RuntimeError("respuesta inesperada del worker")
+    except urllib.error.HTTPError as exc:
+        print(f"aviso: historial wfm no enviado (HTTP {exc.code})")
+        return 1
+    except Exception as exc:
+        print(f"aviso: historial wfm no enviado ({type(exc).__name__})")
+        return 1
+    print(f"historial wfm enviado: {len(historial)} armas")
+    return 0
+
+
 def escribir_json(ruta, datos):
     os.makedirs(os.path.dirname(os.path.abspath(ruta)), exist_ok=True)
     tmp = ruta + ".tmp"
@@ -145,6 +215,7 @@ def argumentos(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--publicar", action="store_true")
     parser.add_argument("--sin-subir", action="store_true")
+    parser.add_argument("--solo-historial", action="store_true")
     parser.add_argument("--carpeta", default=RECIENTES)
     parser.add_argument("--salida", default=None)
     parser.add_argument("--dias", type=int, default=DIAS)
@@ -155,8 +226,17 @@ def main(argv=None, ahora=None):
     args = argumentos(argv)
     ahora = ahora or datetime.now(timezone.utc)
     fecha = ahora.strftime("%Y-%m-%d")
-    datos, stats = agregar_wfm(args.carpeta, ahora, args.dias)
     salida = args.salida or os.path.join(REENTRENOS, fecha, "wfm_semanal.json")
+    historial = historial_wfm(args.carpeta, ahora, args.dias)
+    salida_historial = os.path.join(os.path.dirname(os.path.abspath(salida)), "wfm_historial.json")
+    escribir_json(salida_historial, historial)
+    print(f"historial wfm armas={len(historial)} -> {salida_historial}")
+    fallo = 0
+    if args.publicar and not args.sin_subir:
+        fallo = enviar_historial(historial, fecha)
+    if args.solo_historial:
+        return fallo
+    datos, stats = agregar_wfm(args.carpeta, ahora, args.dias)
     escribir_json(salida, datos)
     print(
         f"wfm_semanal fecha={fecha} leidas={stats['leidas']} ventana={stats['ventana']} "
@@ -170,8 +250,8 @@ def main(argv=None, ahora=None):
         escribir_json(destino, datos)
         print(f"wfm_semanal publicado -> {destino}")
         if not args.sin_subir:
-            return subir_git(destino, fecha)
-    return 0
+            return subir_git(destino, fecha) or fallo
+    return fallo
 
 
 if __name__ == "__main__":
