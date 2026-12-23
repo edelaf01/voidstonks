@@ -1,6 +1,7 @@
 // explanations for the numbers on a weapon card, read by the metastats card and the index
 
 import { WFM_RIVENS_HASTA } from "../../config.js";
+import { fmtFecha } from "../formato.js";
 
 export const RIVEN_TOOLTIPS = {
   trend: {
@@ -55,8 +56,7 @@ export function fechaWfmRivens(isEs, fecha) {
   const raw = fecha && typeof fecha === "object" ? fecha.wfm_fecha : fecha;
   const iso = (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw)) ? raw : WFM_RIVENS_HASTA;
   if (!iso) return "";
-  return new Date(`${iso}T12:00:00Z`)
-    .toLocaleDateString(isEs ? "es-ES" : "en-US", { day: "numeric", month: "short", timeZone: "UTC" });
+  return fmtFecha(`${iso}T12:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" }, isEs ? "es" : "en");
 }
 
 export function ultimaFechaWfm(...fuentes) {

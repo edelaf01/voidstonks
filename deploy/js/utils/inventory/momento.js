@@ -290,26 +290,11 @@ export function senalMomento({ nombre, historial, eventos, tendencia, precio, pr
     return { ...base, estado: "esperar", confianza: "baja", motivo: null };
 }
 
-let vaultEstimadoCarga = null;
 let eventosPorSlug = null;
 
-export function cargaVaultEstimado() {
-    vaultEstimadoCarga ??= fetch("assets/json/eventos_prime.json")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((eventos) => {
-            if (!eventos) {
-                vaultEstimadoCarga = null;
-                return null;
-            }
-            eventosPorSlug = new Map();
-            for (const [nombre, ev] of Object.entries(eventos)) if (!nombre.startsWith("_") && ev) eventosPorSlug.set(`${slugDeNombre(nombre)}_set`, ev);
-            return eventosPorSlug;
-        })
-        .catch(() => {
-            vaultEstimadoCarga = null;
-            return null;
-        });
-    return vaultEstimadoCarga;
+export function apuntaVaultEstimado(eventos) {
+    eventosPorSlug = new Map();
+    for (const [nombre, ev] of Object.entries(eventos)) if (!nombre.startsWith("_") && ev) eventosPorSlug.set(`${slugDeNombre(nombre)}_set`, ev);
 }
 
 export function precioBajoPrediccion(pred) {

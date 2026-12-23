@@ -33,6 +33,7 @@ globalThis.document = {
   body: { appendChild() {} },
 };
 globalThis.window = globalThis;
+globalThis.addEventListener = () => {};
 globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
 
 const { gradeWeaponStats } = await import("../deploy/js/utils/rivens/riven_logic.js");
@@ -156,6 +157,7 @@ function montarTasador(t, valores) {
         hidden: false,
         style: {},
       })),
+      parentElement: { querySelector: () => ({ querySelector: () => null }) },
     };
     selects.push(sel);
     liveSelects.push(sel);

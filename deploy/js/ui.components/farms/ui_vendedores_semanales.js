@@ -1,6 +1,7 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
+import { fmtNumero, fmtFecha } from "../../utils/formato.js";
 import { iconoItem, iconoMoneda } from "../../utils/iconos_items.js";
 import { inicioSemana, finSemana, indiceCiclo } from "../../utils/semana_wf.js";
 import { showLoadingIn } from "../ui_loader.js";
@@ -44,17 +45,11 @@ function textoLocal(obj, lang) {
 }
 
 function formatNumero(n, lang) {
-  return Number(n).toLocaleString(lang === "es" ? "es-ES" : "en-US", {
-    useGrouping: "always",
-  });
+  return fmtNumero(n, { useGrouping: "always" }, lang);
 }
 
 function formatFechaCorta(ms, lang) {
-  return new Intl.DateTimeFormat(lang === "es" ? "es-ES" : "en-US", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(ms));
+  return fmtFecha(ms, { day: "numeric", month: "short", timeZone: "UTC" }, lang);
 }
 
 function tieneNumero(val) {

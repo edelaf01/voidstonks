@@ -161,12 +161,21 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 15px;
+    min-height: 48px;
+    padding: 12px 16px;
     transition: all 0.2s ease;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
     margin-bottom: 8px;
     overflow: visible !important;
     position: relative;
     z-index: 1;
+}
+
+@media (max-width: 480px) {
+    .component-row {
+        flex-wrap: wrap;
+    }
 }
 
 .component-row:hover {
@@ -235,7 +244,6 @@
 
 #relic-drops-list .component-row {
     flex-wrap: wrap;
-    row-gap: 8px;
 }
 
 @media (min-width: 481px) {
@@ -602,6 +610,35 @@
 
 #tracker-list > div {
     max-width: 56rem;
+}
+
+.tracker-dots {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    margin-left: 10px;
+}
+
+.tracker-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid #444;
+    background: transparent;
+    transition: all 0.3s ease;
+    flex-shrink: 0;
+}
+
+.tracker-dot.filled {
+    background: var(--wf-blue);
+    border-color: var(--wf-blue);
+    box-shadow: 0 0 5px var(--wf-blue);
+}
+
+.tracker-dots.complete .tracker-dot.filled {
+    background: #4ef56c !important;
+    border-color: #4ef56c !important;
+    box-shadow: 0 0 8px rgba(78, 245, 108, 0.6) !important;
 }
 
 /* !important because ui_set_tracker.js sets the row and name layout inline */

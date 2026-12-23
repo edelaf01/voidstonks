@@ -35,6 +35,10 @@
     border-bottom-color: var(--active-theme-color) !important;
 }
 
+.site-header .header-guide-extra {
+    display: none;
+}
+
 .header-title {
     font-size: 1.5rem;
     margin: 0;

@@ -123,7 +123,6 @@
     "sets.css .active",
     "sets.css .component-header",
     "sets.css .component-name",
-    "sets.css .component-row",
     "sets.css .item-icon-small",
     "sets.css .item-interactive",
     "sets.css .loading",
@@ -131,7 +130,6 @@
     "sets.css .price-badge",
     "sets.css .total-profit-box",
     "sets.css .vaulted",
-    "ui-kit.css .open",
     "vosfor.css .active",
     "vosfor.css .verdict-tag"
   ]

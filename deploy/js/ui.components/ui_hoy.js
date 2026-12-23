@@ -206,7 +206,7 @@ function lineasMercado(data, t, ocultos, inv) {
         id: `sell:${f.slug || f.nombre}`,
         tipo: "sell",
         titulo: t.sellVerb.replace("{n}", f.nombre),
-        dato: [`${f.precio}p`, variacion(f.precio, f.p7)].filter(Boolean).join(" "),
+        dato: [`${f.precio} pl`, variacion(f.precio, f.p7)].filter(Boolean).join(" "),
         plazo: "",
         prioridad: 80 + (CONF_BONUS[f.confianza] || 0),
         accion: { tab: "set", ctx: f.nombre },
@@ -227,7 +227,7 @@ function lineasMercado(data, t, ocultos, inv) {
         id: `${bajando ? "drop" : "sell"}:${u.name}`,
         tipo: bajando ? "drop" : "sell",
         titulo: (bajando ? t.dropNow : t.sellVerb).replace("{n}", base),
-        dato: [`${u.precio}p`, variacion(u.precio, u.p7)].filter(Boolean).join(" "),
+        dato: [`${u.precio} pl`, variacion(u.precio, u.p7)].filter(Boolean).join(" "),
         plazo: "",
         prioridad: bajando ? 30 : 70,
         accion: { tab: "set", ctx: base },
@@ -243,7 +243,7 @@ function lineasMercado(data, t, ocultos, inv) {
       id: `buy:${f.slug || f.nombre}`,
       tipo: "buy",
       titulo: t.buyVerb.replace("{n}", f.nombre),
-      dato: [`${f.precio}p`, pct ? `▼${pct} %` : ""].filter(Boolean).join(" "),
+      dato: [`${f.precio} pl`, pct ? `▼${pct} %` : ""].filter(Boolean).join(" "),
       plazo: "",
       prioridad: 50 + pct,
       accion: { tab: "set", ctx: f.nombre },
@@ -281,7 +281,7 @@ function lineasFarm(data, t, inv) {
   }
   if (inv) {
     for (const c of data.cercanos || []) {
-      const nota = [etiquetaProgresoSet(c.p), c.precio ? `${c.precio}p` : ""]
+      const nota = [etiquetaProgresoSet(c.p), c.precio ? `${c.precio} pl` : ""]
         .filter(Boolean)
         .join(" · ");
       out.push({
@@ -402,7 +402,7 @@ function lineasLimitado(data, t, inv) {
       tipo: "vault",
       titulo: base,
       nota: proxima ? (inv ? t.sellBeforeBack : t.nextResurgence) : actual ? t.inResurgence : t.vaultRecent.replace("{n}", dias),
-      dato: proxima ? "" : v.precio ? `${v.precio}p` : "",
+      dato: proxima ? "" : v.precio ? `${v.precio} pl` : "",
       plazo: proxima ? (v.d ? formatRestante(v.d) : "") : finValido ? formatRestante(v.h) : "",
       prioridad: inv ? (proxima ? 80 : actual ? 70 : 55) : (proxima ? 65 : actual ? 60 : 55),
       accion: { tab: "set", ctx: base },

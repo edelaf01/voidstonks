@@ -23,10 +23,7 @@ async function releeCifraOwned(colorCvs, caja) {
     const sw = Math.min(colorCvs.width, Math.ceil(caja.x1)) - sx;
     const sh = Math.min(colorCvs.height, Math.ceil(caja.y1 + h * 0.3)) - sy;
     if (sw <= 0 || sh <= 0) return null;
-    const tira = document.createElement("canvas");
-    tira.width = sw * 3;
-    tira.height = sh * 3;
-    tira.getContext("2d").drawImage(colorCvs, sx, sy, sw, sh, 0, 0, tira.width, tira.height);
+    const [{ canvas: tira }] = montaTiras(colorCvs, [{ clave: "owned", sx, sy, sw, sh }], { escala: 3 });
     const palabras = await PaddleRepository.recognizeWordsWithBoxes(tira);
     const cifras = palabras
         .sort((a, b) => a.bbox.x0 - b.bbox.x0)

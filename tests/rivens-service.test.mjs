@@ -17,6 +17,12 @@ globalThis.fetch = async (url) => {
 
 const { state } = await import("../deploy/js/state.js");
 const { fetchRivenWeapons } = await import("../deploy/js/services/rivens/rivens.service.js");
+const { sueltaJson } = await import("../deploy/js/repositories/json.repository.js");
+
+function sueltaCatalogos() {
+  sueltaJson("assets/json/cleaned_weapons.json");
+  sueltaJson("metastats.json");
+}
 
 const arma = (name, type = "Rifle", omegaAttenuation = 1.0) => ({ name, type, omegaAttenuation });
 
@@ -29,6 +35,7 @@ const delCatalogo = (n) => {
 async function construir(armas, meta = {}) {
   ARMAS = armas;
   META = meta;
+  sueltaCatalogos();
   state.weaponMap = null;
   state.weaponDetailsDB = null;
   const ruido = console.error;
@@ -114,6 +121,7 @@ test("las listas de stats valen tanto en array como en {best}", async () => {
 
 test("sin metastats el mapa base sigue construyéndose", async () => {
   ARMAS = [arma("Braton")];
+  sueltaCatalogos();
   state.weaponMap = null;
   const real = globalThis.fetch;
   const ruido = console.error;

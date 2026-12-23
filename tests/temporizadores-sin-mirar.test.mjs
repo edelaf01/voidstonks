@@ -41,7 +41,7 @@ test("al salir de Riven se para el carrusel de curiosidades", () => {
   const src = read("../deploy/js/ui.js");
   assert.match(src, /m\.stopRivenShowcase\(\); m\.stopCuriosidades\(\);/);
   const rivens = read("../deploy/js/ui.components/rivens/ui_rivens.js");
-  assert.match(rivens, /export \{ normalizeStatName, stopCuriosidades \}/);
+  assert.match(rivens, /export \{[^}]*\bstopCuriosidades\b[^}]*\}/);
 });
 
 test("los carruseles decorativos no avanzan sin que se miren", () => {

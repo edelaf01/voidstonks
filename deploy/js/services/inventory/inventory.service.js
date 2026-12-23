@@ -4,7 +4,8 @@ import { getSlug } from "../../utils/slugs.utils.js";
 import { getPricesBatch, fetchTendencias, getTendenciaCached } from "../../repositories/api.repository.js";
 import { veredictoVenta } from "../../utils/inventory/vender_ya.js";
 import { apuntaPrecios, diaDe, tendencias } from "../../utils/inventory/set_trend.js";
-import { senalMomento, cargaVaultEstimado } from "../../utils/inventory/momento.js";
+import { cargaJson } from "../../repositories/json.repository.js";
+import { senalMomento, apuntaVaultEstimado } from "../../utils/inventory/momento.js";
 import { calculateTotalFullSets } from "../../utils/ui_utils.js";
 import { edadMs } from "../../utils/edad_datos.js";
 
@@ -138,26 +139,19 @@ export async function cicloVault(ahora = Date.now()) {
     return filas.sort((a, b) => orden[a.tipo] - orden[b.tipo] || b.propio - a.propio || a.nombre.localeCompare(b.nombre));
 }
 
-let momentoDatos = null;
 let momentoCargado = false;
 
 export function momentoListo() {
     return momentoCargado;
 }
 
-function cargaMomentoDatos() {
-    momentoDatos ??= Promise.all([
-        fetch("assets/json/historial_sets.json").then((r) => (r.ok ? r.json() : null)),
-        fetch("assets/json/eventos_prime.json").then((r) => (r.ok ? r.json() : null)),
-    ]).then(([historial, eventos]) => {
-        momentoCargado = !!historial && !!eventos;
-        if (!momentoCargado) momentoDatos = null;
-        return { historial, eventos };
-    }).catch(() => {
-        momentoDatos = null;
-        return { historial: null, eventos: null };
-    });
-    return momentoDatos;
+async function cargaMomentoDatos() {
+    const [historial, eventos] = await Promise.all([
+        cargaJson("assets/json/historial_sets.json").catch(() => null),
+        cargaJson("assets/json/eventos_prime.json").catch(() => null),
+    ]);
+    momentoCargado = !!historial && !!eventos;
+    return { historial, eventos };
 }
 
 export async function finVarzia(ahora = Date.now()) {
@@ -167,10 +161,11 @@ export async function finVarzia(ahora = Date.now()) {
 }
 
 export async function momentoSets(ahora = Date.now()) {
-    const [doc, { historial, eventos }] = await Promise.all([fetchTendencias(), cargaMomentoDatos(), cargaVaultEstimado()]);
+    const [doc, { historial, eventos }] = await Promise.all([fetchTendencias(), cargaMomentoDatos()]);
     const mapa = doc?.t;
     registraTendencias(doc);
     if (!mapa || !eventos) return [];
+    apuntaVaultEstimado(eventos);
     const filas = [];
     for (const [nombre, parts] of Object.entries(state.setsDatabase || {})) {
         const slug = getSlug(`${nombre} Set`);

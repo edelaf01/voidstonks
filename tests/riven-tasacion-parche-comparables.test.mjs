@@ -8,6 +8,7 @@ const {
   parchearTasacion,
   generateRollResultsDOM,
 } = await import("../deploy/js/ui.components/rivens/ui_riven_appraisal.js");
+const { loadComparables } = await import("../deploy/js/utils/rivens/riven_ml.js");
 
 test("parchearTasacion no solicita subastas cuando conComparables es falso", async () => {
   const { estCard } = createMockEstCard();
@@ -386,7 +387,7 @@ test("generateRollResultsDOM parchea siempre el arma sin precio e ignora cualqui
   }
 });
 
-test("generateRollResultsDOM incluye estimacion de precio y dispara parche cuando existe precio tipico", async () => {
+test("generateRollResultsDOM deja el precio pendiente y dispara parche cuando existe precio tipico", async () => {
   const prevLang = state.currentLang;
   const prevLog = console.log;
   const logs = [];
@@ -409,7 +410,7 @@ test("generateRollResultsDOM incluye estimacion de precio y dispara parche cuand
     const weaponData = { name: "Ignis", t: "Rifle", disposition: 1.2 };
 
     const dom = generateRollResultsDOM(roll, weaponData, "Ignis", 8, 1.0);
-    assert.match(dom.children[0].innerHTML, /data-fair-price>~\d+/);
+    assert.match(dom.children[0].innerHTML, /data-fair-price data-sin-cifra>…</);
 
     const inicio = Date.now();
     let aparecio = false;
@@ -511,6 +512,67 @@ test("parchearTasacion eleva fairHigh al considerar subastas comparables", async
   assert.equal(appraisalCon.fairHigh, 6000);
 });
 
+test("el aviso de platino ilicito sale con 8000 y no con 7999", async () => {
+  const stats = [
+    { name: "Critical Chance", value: 120, isPositive: true, minIdeal: 50, maxIdeal: 150 },
+    { name: "Critical Damage", value: 120, isPositive: true, minIdeal: 50, maxIdeal: 150 },
+  ];
+  const tasa = async (weaponName, conComparables) => {
+    const { estCard } = createMockEstCard();
+    const flags = createMockElement("div");
+    estCard.registeredSelectors[".gsc-flags"] = flags;
+    const appraisal = { adjustedScore: 75, estimatedValue: 300 };
+    await parchearTasacion({
+      estCard, appraisal, weaponName, weaponData: { name: weaponName, t: "Sniper", disposition: 1.0 },
+      meta: { name: weaponName, official_median: 300, wfm_avg: 500 },
+      basePrice: 300, precioTipico: 300, itemAttributes: stats, isEs: true, conComparables,
+    });
+    return { flags, fair: appraisal.fairPrice };
+  };
+  const avisoCon = async (weaponName, objetivo) => {
+    const { fair } = await tasa(weaponName, false);
+    mock.auctions = Array.from({ length: 7 }, () => ({
+      visible: true,
+      owner: { status: "ingame" },
+      buyout_price: Math.round(objetivo ** 2 / fair),
+      item: { attributes: [{ positive: true, url_name: "critical_chance" }, { positive: true, url_name: "critical_damage" }] },
+    }));
+    const res = await tasa(weaponName, true);
+    assert.equal(res.fair, objetivo);
+    return res.flags.innerHTML;
+  };
+
+  assert.equal(await avisoCon("Lanka", 7999), "");
+  assert.ok((await avisoCon("Vulkar", 8000)).includes("Riesgo de platino ilícito o fraudulento"));
+});
+
+test("la banda sin posicion calculable muestra las cifras sin marca ni pista", async () => {
+  const comp = await loadComparables();
+  const previa = comp.armas.Torid;
+  assert.ok(previa);
+  const tasa = async () => {
+    const { estCard, fr } = createMockEstCard();
+    const appraisal = { adjustedScore: 75, estimatedValue: 300 };
+    await parchearTasacion({
+      estCard, appraisal, weaponName: "Torid", weaponData: { name: "Torid", t: "Rifle", disposition: 1.0 },
+      meta: { name: "Torid", official_median: 300, wfm_avg: 500 },
+      basePrice: 300, precioTipico: 300, isEs: true, conComparables: false,
+      itemAttributes: [{ name: "Critical Chance", value: 120, isPositive: true, minIdeal: 50, maxIdeal: 150 }],
+    });
+    return { fr, appraisal };
+  };
+  try {
+    const { fairPrice } = (await tasa()).appraisal;
+    comp.armas.Torid = { ref: {}, filas: Array.from({ length: 5 }, () => [fairPrice, 0, 0, []]) };
+    const { fr, appraisal } = await tasa();
+    assert.deepEqual([appraisal.fairLow, appraisal.fairPrice, appraisal.fairHigh], [fairPrice, fairPrice, fairPrice]);
+    assert.ok(fr.innerHTML.includes('<div class="tas-banda-cifras">'));
+    assert.equal(fr.innerHTML.includes("tas-banda-pista"), false);
+  } finally {
+    comp.armas.Torid = previa;
+  }
+});
+
 test("parchearTasacion resiste fallos en el bloque de comparables sin tumbar la tasacion", async () => {
   const weaponName = "Dread";
   const weaponData = { name: weaponName, t: "Bow", disposition: 1.0 };
@@ -555,5 +617,5 @@ test("parchearTasacion resiste fallos en el bloque de comparables sin tumbar la 
 
   assert.equal(fp.textContent.startsWith("~"), true);
   assert.equal(ml.innerHTML.includes("Confianza no disponible"), false);
-  assert.equal(ss.innerHTML.includes("%"), true);
+  assert.match(ss.textContent, /^(altos|medios|bajos)$/);
 });

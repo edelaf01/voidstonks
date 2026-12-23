@@ -5,6 +5,7 @@ import { showToast } from "../ui.components/ui_components.js";
 import { ScannerHUD } from "../ui.components/ui_scanner_hud.js";
 import { ScannerService } from "../services/scanner/scanner.service.js";
 import { DebugRecorder } from "../services/scanner/debug_recorder.service.js";
+import { ClipboardService } from "../services/clipboard.service.js";
 import { motorElegido } from "../services/scanner/ocr_engine.service.js";
 import { OCRRepository } from "../repositories/ocr.repository.js";
 import { exposeGlobals } from "../utils/global_registry.js";
@@ -90,7 +91,8 @@ async function copyScannerDebugLog() {
     }
 
     const logText = logLines.join("\n");
-    await navigator.clipboard.writeText(logText);
+    const via = await ClipboardService.copy(logText);
+    if (via === "queued") showToast(TEXTS[state.currentLang].clipboard.queued);
   } catch (e) {
     showToast(st().toastLogCopyError);
     console.error(e);

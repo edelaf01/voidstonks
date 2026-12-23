@@ -73,13 +73,13 @@ export function _curioFrase(e, isEs) {
         : `In DE's sales data a rerolled riven sells for a median <b>${e.valor}×</b> an unrolled one of the same weapon (${e.armas} weapons).`;
     case "global_cara":
       return isEs
-        ? `${arma} tiene la mediana de venta sin ciclar más alta de la tabla semanal de DE: <b>${e.valor}p</b>.`
-        : `${arma} has the highest unrolled median sale in DE's weekly data: <b>${e.valor}p</b>.`;
+        ? `${arma} tiene la mediana de venta sin ciclar más alta de la tabla semanal de DE: <b>${e.valor} pl</b>.`
+        : `${arma} has the highest unrolled median sale in DE's weekly data: <b>${e.valor} pl</b>.`;
     case "subida_venta":
     case "bajada_venta":
       return isEs
-        ? `En la tabla semanal de DE, la mediana de venta de un riven de ${arma} sin ciclar pasó de ${e.de}p a ${e.a}p (${pinta(e.pct)}).`
-        : `In DE's weekly data, the median sale of an unrolled ${arma} riven went from ${e.de}p to ${e.a}p (${pinta(e.pct)}).`;
+        ? `En la tabla semanal de DE, la mediana de venta de un riven de ${arma} sin ciclar pasó de ${e.de} pl a ${e.a} pl (${pinta(e.pct)}).`
+        : `In DE's weekly data, the median sale of an unrolled ${arma} riven went from ${e.de} pl to ${e.a} pl (${pinta(e.pct)}).`;
     case "volatil":
       return isEs
         ? `En la tabla semanal de DE, las ventas de ${arma} sin ciclar se dispersaron: la desviación subió a <b>${e.a}×</b> la mediana (antes ${e.de}×). Hubo ventas muy lejos del precio habitual.`

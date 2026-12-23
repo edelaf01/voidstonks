@@ -266,9 +266,9 @@ test("con un refino elegido, lo que ganarías refinando se dice con su probabili
 test("en platino se ve cuánto rinde cada vestigio al refinar", () => {
   const base = { relic: "Lith A8", tier: "Lith", owned: 5, ev: 4, mejor: { name: "Akarius Prime Receiver", valor: 30, chance: 0.08 }, porVestigio: 0.123 };
   const cualquiera = panelReliquias([{ ...base, refino: "Rad", mejorRefino: "Rad" }], "Lith", T_RELIQUIAS, { refino: null, escuadra: 4, objetivo: "plat" });
-  assert.deepEqual(cualquiera.bloques.at(-1).filas[0][4], { texto: "mejor en Radiante · 0.12p/vestigio", tono: "cian" });
+  assert.deepEqual(cualquiera.bloques.at(-1).filas[0][4], { texto: "mejor en Radiante · 0.12 pl/vestigio", tono: "cian" });
   const intacta = panelReliquias([{ ...base, refino: "Intact", mejorRefino: "Rad", ganancia: { refino: "Rad", pieza: "Akarius Prime Receiver", chance: 0.34 } }], "Lith", T_RELIQUIAS, { refino: "Intact", escuadra: 4, objetivo: "plat" });
-  assert.deepEqual(intacta.bloques.at(-1).filas[0][4], { texto: "en Rad: 34% · 0.12p/vestigio", tono: "naranja" });
+  assert.deepEqual(intacta.bloques.at(-1).filas[0][4], { texto: "en Rad: 34% · 0.12 pl/vestigio", tono: "naranja" });
   const paraRuns = panelReliquias([{ ...base, refino: "Intact", mejorRefino: "Intact", porVestigio: 0.01 }], "Lith", T_RELIQUIAS, { refino: "Intact", escuadra: 4, objetivo: "plat" });
   assert.deepEqual(paraRuns.bloques.at(-1).filas[0][4], { texto: "mejor en Intacta", tono: "verde" });
 });

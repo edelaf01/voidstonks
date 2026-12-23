@@ -39,10 +39,7 @@ export function selectRewardToInventory(itemName, modalArg) {
   if (activeModal) activeModal.selectedItem = itemName;
 
   const t = TEXTS[state.currentLang].rewardScanner;
-  const msg = t.rewardSelectedConfirmation
-    ? t.rewardSelectedConfirmation.replace("{item}", itemName)
-    : `Seleccionado: ${itemName}`;
-  showToast(msg);
+  showToast((esPiezaGuardable(itemName) ? t.rewardSelectedConfirmation : t.rewardNotStored).replace("{item}", itemName));
 
   if (!willSyncInClose) {
     saveAppState();

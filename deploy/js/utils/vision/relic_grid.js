@@ -1,4 +1,4 @@
-import { groupWordCells } from "./squad_panel.js";
+import { groupWordCells, medianaAlta } from "./squad_panel.js";
 import { sinAcentos } from "./ocr_words.js";
 
 export const RELIC_GRID_CROP = Object.freeze({ x: 0.03, y: 0.17, w: 0.57, h: 0.76 });
@@ -25,12 +25,6 @@ export function reliquiaDelTitulo(texto, matchRelic) {
 const COUNT = /^[xX×*]\s*(\d{1,3})$/;
 const VALOR_ESQUINA = Object.freeze({ vacia: 1, ojo: 0 });
 
-const median = (xs) => {
-  if (!xs.length) return 0;
-  const s = [...xs].sort((a, b) => a - b);
-  return s[Math.floor(s.length / 2)];
-};
-
 function bands(values, minGap) {
   const sorted = [...values].sort((a, b) => a - b);
   const groups = [];
@@ -39,10 +33,10 @@ function bands(values, minGap) {
     if (last && v - last[last.length - 1] <= minGap) last.push(v);
     else groups.push([v]);
   }
-  const centers = groups.map(median);
+  const centers = groups.map(medianaAlta);
   const gaps = [];
   for (let i = 1; i < centers.length; i++) gaps.push(centers[i] - centers[i - 1]);
-  return { centers, pitch: gaps.length ? median(gaps) : Infinity };
+  return { centers, pitch: gaps.length ? medianaAlta(gaps) : Infinity };
 }
 
 function bandOf(centers, v, tol) {
@@ -58,7 +52,7 @@ export function parseRelicGrid({ nameWords, countWords } = {}, { matchRelic, tra
   if (typeof matchRelic !== "function") return [];
 
   const nameCells = groupWordCells(nameWords);
-  const height = median(nameCells.map((c) => c.y1 - c.y0)) || 1;
+  const height = medianaAlta(nameCells.map((c) => c.y1 - c.y0)) || 1;
 
   const leerNombres = (cells) => cells
     .map((cell) => ({ name: matchRelic(cell.words), cx: (cell.x0 + cell.x1) / 2, y: cell.y0, cell }))
@@ -98,7 +92,7 @@ export function parseRelicGrid({ nameWords, countWords } = {}, { matchRelic, tra
       if (m) candidatos.push({ n: Number(m[1]), cx: (cell.x0 + cell.x1) / 2, y0: cell.y0, h: cell.y1 - cell.y0 });
     }
   }
-  const alturaTipica = median(candidatos.map((c) => c.h)) || 1;
+  const alturaTipica = medianaAlta(candidatos.map((c) => c.h)) || 1;
 
   const byCell = new Map();
   const descartadas = new Set();

@@ -6,6 +6,7 @@ import { mercadoAlVerse } from "./ui_mercado_visible.js";
 import { montaRecordar } from "./ui_orders_recordar.js";
 import { precioSugerido } from "../../utils/market/precio_reciente.js";
 import { applyIcon } from "../../utils/wfm_assets.js";
+import { fmtNumero } from "../../utils/formato.js";
 import { escucha } from "../../utils/ganchos.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { showLoadingIn } from "../ui_loader.js";
@@ -640,13 +641,13 @@ async function startLiveWatch(orders) {
 
         onUndercut(({ itemId, name, theirs, mine, type, rank, user }) => {
             const t = txt();
-            globalThis.showToast?.(`${t.undercutAlert}: ${name}, ${theirs}p (${t.yours} ${mine}p) · ${user}`);
+            globalThis.showToast?.(`${t.undercutAlert}: ${name}, ${theirs} pl (${t.yours} ${mine} pl) · ${user}`);
             markCardStale(itemId, type, rank, mine);
         });
 
         onDeal(({ name, platinum, discount, user }) => {
             const t = txt();
-            globalThis.showToast?.(`${t.dealAlert}: ${name}, ${platinum}p (-${discount}%) · ${user}`);
+            globalThis.showToast?.(`${t.dealAlert}: ${name}, ${platinum} pl (-${discount}%) · ${user}`);
         });
 
         onPrice(({ itemId, sell, rank }) => {
@@ -700,7 +701,7 @@ function updateLivePriceBadge(itemId, sell, rank) {
             badge = el("span", "om-live");
             card.querySelector(".order-market")?.appendChild(badge);
         }
-        badge.textContent = `${txt().live} ${sell}p`;
+        badge.textContent = `${txt().live} ${sell} pl`;
         badge.title = txt().liveTitle;
     }
 }
@@ -787,7 +788,7 @@ function summaryBar(orders) {
     const bar = el("div", "orders-summary");
     const stat = (kind, label, value) => {
         const box = el("div", `os-stat os-${kind}`);
-        box.append(plat(value.toLocaleString(), "os-val"), el("span", "os-label", label));
+        box.append(plat(fmtNumero(value), "os-val"), el("span", "os-label", label));
         return box;
     };
 

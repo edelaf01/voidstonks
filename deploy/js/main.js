@@ -29,11 +29,6 @@ import {
   preloadCriticalAssets,
   updateControlLabels,
 } from "./ui.components/ui_components.js";
-import {
-  toggleInventoryPanel,
-  renderInventory,
-  clearInventory,
-} from "./ui.components/inventory/ui_inventory.js";
 import { renderPrimeInventory } from "./ui.components/inventory/ui_prime_inventory.js";
 import { manualRelicUpdate, updateProfitLabel } from "./ui.components/inventory/ui_relics.js";
 import { renderSetTracker } from "./ui.components/inventory/ui_set_tracker.js";
@@ -51,7 +46,7 @@ import "./ui.components/market/ui_orders.js?v=1.5";
 import "./ui.components/farms/ui_goals.js";
 import "./ui.components/farms/ui_goals_panel.js";
 import { initTabFan } from "./ui.components/ui_tab_fan.js?v=1.1";
-import { initMobileFooter } from "./ui.components/ui_mobile_footer.js?v=1.0";
+import { initFooterVisibility, initMobileFooter } from "./ui.components/ui_mobile_footer.js?v=1.1";
 import { esEscritorio } from "./utils/shell.js";
 import { initKeyboardClicks } from "./utils/tap.js";
 import { conDepuracion } from "./services/desktop.service.js";
@@ -59,7 +54,7 @@ import { initSwipeNav } from "./utils/swipe_nav.js";
 import { initPalette } from "./ui.components/ui_palette.js";
 import { initTutorial } from "./ui.components/ui_tutorial.js";
 import { vigilaVentanas } from "./ui.components/ui_ventana.js";
-import { abreHojaEscaner } from "./scanner/scan_sheet.js";
+import { abreHojaEscaner, cierraHojaEscaner, quitaResultados } from "./scanner/scan_sheet.js";
 import { TEXTS } from "./config.js";
 import { initDataFreshness } from "./ui.components/ui_data_freshness.js";
 import { initHoy } from "./ui.components/ui_hoy.js";
@@ -75,11 +70,7 @@ const conRivens = (nombre) => (...args) => cargaRivens().then((m) => m[nombre](.
 let appLoaded = false;
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const urlParams = new URLSearchParams(globalThis.location.search);
-  if (urlParams.get("clip")) {
-    handleClipboardAction(urlParams.get("clip"));
-    return;
-  }
+  initFooterVisibility();
   const { domValues } = loadAppState();
   appLoaded = true;
   hydrateDOM(domValues);
@@ -180,19 +171,6 @@ function setupScannerDrawer() {
     if (noticePanel) noticePanel.classList.add("hidden");
     stopLiveSession();
   }
-}
-
-function handleClipboardAction(msg) {
-  loadAppState();
-  globalThis.history.replaceState(
-    {},
-    document.title,
-    globalThis.location.pathname,
-  );
-  navigator.clipboard
-    .writeText(msg)
-    .then(() => alert(`${state.currentLang === "es" ? "¡Copiado!" : "Copied!"}\n\n"${msg}"`))
-    .catch(() => prompt(state.currentLang === "es" ? "Copia tu mensaje:" : "Copy your message:", msg));
 }
 
 async function loadAsyncData() {
@@ -317,21 +295,23 @@ async function arrancaEscanerMovil(archivo = null) {
   }
 }
 
-const wrapperSwitchTab = function (mode) {
+document.addEventListener("vs:tab", (e) => {
+  if (!e.detail.changed) return;
   cierraEscanerMovil();
-  switchTab(mode);
-};
+  cierraHojaEscaner();
+  quitaResultados();
+});
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && activeScannerInstance && !activeScannerInstance.aguantaOculto) {
     console.log("📱 App en segundo plano, cerrando scanner...");
     cierraEscanerMovil();
   }
 });
-globalThis.switchTab = wrapperSwitchTab;
+globalThis.switchTab = switchTab;
 
 exposeGlobals({
   startMobileScanner,
-  switchTab: wrapperSwitchTab,
+  switchTab,
   changeLanguage,
   handleRivenInput: conRivens("handleRivenInput"),
   openRivenMarket: conRivens("openRivenMarket"),

@@ -14,6 +14,7 @@ import { ClipboardService } from "../services/clipboard.service.js";
 import { SquadService } from "../services/scanner/squad.service.js";
 import { conDepuracion } from "../services/desktop.service.js";
 import { chatLine } from "../utils/chat_link.js";
+import { fmtFecha } from "../utils/formato.js";
 
 ClipboardService.onPendingCopied = () => {
   const t = TEXTS[state.currentLang]?.rewardScanner;
@@ -77,7 +78,7 @@ export const ScannerModal = {
         if (!isDuplicate && !isHistoric) {
             state.scanHistory.unshift({
                 id: Date.now(),
-                timestamp: new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                timestamp: fmtFecha(Date.now(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
                 items: itemsWithDetails,
                 imageUrl: imageUrl,
                 width,
@@ -370,7 +371,7 @@ export const ScannerModal = {
                     ? (t.tagBestSetTitleDone || "")
                     : (t.tagBestSetTitle || "").replace("{left}", String(bestSet.left)))
                     .replace("{set}", bestSet.set))}">${
-                escapeHTML(bestSet.left === 0 ? (t.tagBestSet || "") : (t.tagBestSetNear || ""))}${setPrice > 0 ? ` · ${setPrice}p` : ""}</span>`);
+                escapeHTML(bestSet.left === 0 ? (t.tagBestSet || "") : (t.tagBestSetNear || ""))}${setPrice > 0 ? ` · ${setPrice} pl` : ""}</span>`);
         }
         if (isBestPl) why.push(`<span class="best-badge pl">${escapeHTML(t.tagBestPl)}</span>`);
         if (isBestEff) why.push(`<span class="best-badge duc">${escapeHTML(t.tagBestDuc)}</span>`);
@@ -588,7 +589,7 @@ function renderScanHistory() {
             const statsSpan = document.createElement("span");
             statsSpan.className = "scan-card-item-stats";
             statsSpan.innerHTML = `
-                <span><img src="assets/relic_contents/platinum.webp" class="scan-card-plat-icon" alt=""> ${item.price || 0}p</span>
+                <span><img src="assets/relic_contents/platinum.webp" class="scan-card-plat-icon" alt=""> ${item.price || 0} pl</span>
                 <span style="color: var(--wf-gold-text);"><img src="assets/Ducats.webp" class="scan-card-ducat-icon" alt=""> ${item.ducats || 0}</span>
             `;
             
@@ -610,6 +611,7 @@ function renderScanHistory() {
                 e.stopPropagation();
                 if (typeof globalThis.selectRewardToInventory === "function") {
                     globalThis.selectRewardToInventory(item.name);
+                    if (!esPiezaGuardable(item.name)) return;
                     selectBtn.innerHTML = `
                         <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="20 6 9 17 4 12"></polyline>

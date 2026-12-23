@@ -6,6 +6,7 @@ import { serverNow, syncServerClock } from "../../services/server_clock.service.
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { getItemIcon, progresoSets } from "../../utils/ui_utils.js";
 import { farmLinkHtml } from "../../utils/farm_links.js";
+import { fmtNumero, fmtRestante } from "../../utils/formato.js";
 import { applyIcon } from "../../utils/wfm_assets.js";
 import { getPriceValue } from "../../services/market/prices.service.js";
 import { getSlug } from "../../utils/slugs.utils.js";
@@ -146,14 +147,7 @@ function catalogueNames() {
 
 function formatCountdown(ms) {
   if (ms <= 0) return TEXTS[state.currentLang].traders.waitingData;
-  const total = Math.floor(ms / 1000);
-  const d = Math.floor(total / 86400);
-  const h = Math.floor((total % 86400) / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  if (d > 0) return `${d}d ${h}h ${m}m`;
-  if (h > 0) return `${h}h ${m}m ${s}s`;
-  return `${m}m ${s}s`;
+  return fmtRestante(ms);
 }
 
 function formatDate(iso) {
@@ -204,7 +198,7 @@ function hydrateModIcons(root) {
 }
 
 function hydrateBaroPrices(root, gen, t) {
-  const unit = t?.platPerDucat || "p/d";
+  const unit = t?.platPerDucat || "pl/d";
   root.querySelectorAll(".tr-item-cost[data-price-name]").forEach((el) => {
     const name = el.dataset.priceName;
     const slug = getSlug(name);
@@ -247,7 +241,7 @@ function itemListHtml(items, costLabel, withCredits, opts = {}) {
       const costs = [];
       if (it.ducats != null) costs.push(`${escapeHTML(String(it.ducats))}<span class="${opts.coin === "regal-aya" ? "regal-aya-icon-inline" : opts.coin === "aya" ? "aya-icon-inline" : "ducat-icon-inline"} tr-coin" title="${escapeHTML(costLabel)}"></span>`);
       if (withCredits && it.credits != null)
-        costs.push(`${escapeHTML(Number(it.credits).toLocaleString())}<span class="credit-icon-inline tr-coin" title="cr"></span>`);
+        costs.push(`${escapeHTML(fmtNumero(it.credits))}<span class="credit-icon-inline tr-coin" title="cr"></span>`);
       const icons = opts.iconsHtml ? opts.iconsHtml(it) : opts.icons ? iconsHtml(opts.icons(it)) : "";
       const name = prettyTraderItem(it);
       const rotTag = opts.rotating?.has(name) ? `<span class="tr-rot-tag">${escapeHTML(t.inRotation || "in rotation")}</span>` : "";

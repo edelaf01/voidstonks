@@ -650,7 +650,7 @@ export function renderHistoryWithRange() {
               size: 11,
               family: "'Outfit', 'Inter', 'Roboto', sans-serif"
             },
-            callback: function (value) { return value + "p"; }
+            callback: function (value) { return value + " pl"; }
           }
         },
         yDe: {
@@ -665,7 +665,7 @@ export function renderHistoryWithRange() {
               size: 11,
               family: "'Outfit', 'Inter', 'Roboto', sans-serif"
             },
-            callback: function (value) { return value + "p"; }
+            callback: function (value) { return value + " pl"; }
           }
         },
         yVolume: {

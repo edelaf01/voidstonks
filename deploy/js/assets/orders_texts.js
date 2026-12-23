@@ -56,7 +56,7 @@ export const ORDERS_TEXTS = {
         repriceOk: "al día",
         repriceNoData: "sin ventas en 48 h: sin precio sugerido",
         repriceAllGood: "Tus precios de venta están al día.",
-        repriceHint: "Sugerido: mediana de las ventas de 48 h (si la última venta tiene menos de 12 h, la media de ambas). Se listan las que difieren en 2p o más y un 10 % o más. Cada objeto se consulta como mucho una vez cada 2 h.",
+        repriceHint: "Sugerido: mediana de las ventas de 48 h (si la última venta tiene menos de 12 h, la media de ambas). Se listan las que difieren en 2 pl o más y un 10 % o más. Cada objeto se consulta como mucho una vez cada 2 h.",
         repriceApply: "Aplicar",
         repriceApplying: "Aplicando",
         repriceDone: "Precios actualizados",
@@ -159,8 +159,8 @@ export const ORDERS_TEXTS = {
         depthTitle: "Los siguientes precios del mercado, con las unidades de cada uno",
         liveTitle: "Precio visto en el mercado hace unos segundos, por WebSocket",
         rankTitle: "Rango del mod o arcano: cada rango tiene su propio mercado",
-        undercut: "Rebajar 1p",
-        outbid: "Pujar +1p",
+        undercut: "Rebajar 1 pl",
+        outbid: "Pujar +1 pl",
         matchMedian: "Igualar mediana",
         close: "Cerrar",
         errMissing: "Escribe tu email y tu contraseña.",
@@ -183,7 +183,7 @@ export const ORDERS_TEXTS = {
         rankMedianTitle: "Precio mediano de las ventas de este rango en las últimas 48 h",
         rankVolumeTitle: "Unidades de este rango vendidas en las últimas 48 h",
         noRankSales: "Sin ventas de este rango en 48 h.",
-        invalidPrice: "Escribe un precio entero de 1p o más.",
+        invalidPrice: "Escribe un precio entero de 1 pl o más.",
         invalidNumber: "El precio y la cantidad deben ser números enteros de 1 o más."
     },
     en: {
@@ -243,7 +243,7 @@ export const ORDERS_TEXTS = {
         repriceOk: "up to date",
         repriceNoData: "no sales in 48 h: no suggested price",
         repriceAllGood: "Your sell prices are up to date.",
-        repriceHint: "Suggested: median of the last 48 h of sales (averaged with the last sale if it's under 12 h old). Listed when off by at least 2p and 10%. Each item is checked at most once every 2 h.",
+        repriceHint: "Suggested: median of the last 48 h of sales (averaged with the last sale if it's under 12 h old). Listed when off by at least 2 pl and 10%. Each item is checked at most once every 2 h.",
         repriceApply: "Apply",
         repriceApplying: "Applying",
         repriceDone: "Prices updated",
@@ -346,8 +346,8 @@ export const ORDERS_TEXTS = {
         depthTitle: "Next prices on the market and how many units are listed at each",
         liveTitle: "Price seen on the market seconds ago, over WebSocket",
         rankTitle: "Mod or arcane rank: each rank is its own market",
-        undercut: "Undercut by 1p",
-        outbid: "Outbid by 1p",
+        undercut: "Undercut by 1 pl",
+        outbid: "Outbid by 1 pl",
         matchMedian: "Match median",
         close: "Close",
         errMissing: "Enter your email and password.",
@@ -370,7 +370,7 @@ export const ORDERS_TEXTS = {
         rankMedianTitle: "Median price of this rank's sales in the last 48 h",
         rankVolumeTitle: "Units of this rank sold in the last 48 h",
         noRankSales: "No sales at this rank in 48 h.",
-        invalidPrice: "Enter a whole price of 1p or more.",
+        invalidPrice: "Enter a whole price of 1 pl or more.",
         invalidNumber: "Price and quantity must be whole numbers of 1 or more."
     }
 };

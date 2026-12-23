@@ -200,18 +200,6 @@
   }
 }
 
-@keyframes redlineShake {
-
-  0%,
-  to {
-    transform: translate(0, 0) skewX(-10deg) scale(1.1);
-  }
-
-  50% {
-    transform: translate(1px, -1px) skewX(-12deg) scale(1.15);
-  }
-}
-
 .pulse-anim {
   animation: pulse 0.3s ease;
 }
@@ -421,7 +409,6 @@ body:has(#mobile-scan-overlay, #scan-results-sheet, #scanner-no-results-panel, #
   letter-spacing: 2px;
   font-size: 1.1em;
   color: #fff;
-  text-shadow: 0 0 10px var(--wf-blue);
   flex-shrink: 0;
   position: relative;
   overflow: hidden;
@@ -478,9 +465,9 @@ body:has(#mobile-scan-overlay, #scan-results-sheet, #scanner-no-results-panel, #
 }
 
 .panel-main-header:hover {
-  background: linear-gradient(90deg, rgba(255, 0, 85, 0.15) 0, transparent 80%);
-  border-bottom-color: #f05;
-  text-shadow: 0 0 10px #f05;
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.24) 0, transparent 80%);
+  border-bottom-color: var(--wf-blue);
+  text-shadow: 0 0 10px var(--wf-blue);
 }
 
 .mission-toggle-btn,
@@ -827,13 +814,6 @@ body:has(#mobile-scan-overlay, #scan-results-sheet, #scanner-no-results-panel, #
     filter 0.3s;
   transform: skewX(-10deg);
   z-index: 2;
-}
-
-.panel-main-header:hover .gauss-icon {
-  color: #f05;
-  filter: drop-shadow(0 0 8px #f05);
-  animation: redlineShake 0.15s infinite;
-  transform: skewX(-10deg);
 }
 
 .gauss-icon.is-running {
@@ -2122,13 +2102,6 @@ body.theme-vosfor {
   border: 1px dashed #333;
 }
 
-.presets-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 8px;
-}
-
 .presets-list {
   display: flex;
   flex-wrap: wrap;
@@ -2581,7 +2554,6 @@ div.scan-sheet {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   min-height: 56px;
   padding: 8px 12px;
   font-family: inherit;
@@ -2604,11 +2576,6 @@ div.scan-sheet {
   outline-offset: 2px;
 }
 
-.scan-sheet-icon {
-  font-size: 1.4rem;
-  line-height: 1;
-}
-
 .scan-sheet-other {
   width: 100%;
   margin-top: 8px;
@@ -2618,8 +2585,7 @@ div.scan-sheet {
   display: none;
 }
 
-.header-more,
-.site-header .header-guide-extra {
+.header-more {
   display: none;
 }
 
@@ -2656,7 +2622,7 @@ div.scan-sheet {
     display: none;
   }
 
-  .site-header .header-extra .header-guide-extra {
+  html:not([data-shell="desktop"]) .site-header .header-extra .header-guide-extra {
     display: inline-flex;
     height: 40px;
   }
@@ -3696,11 +3662,6 @@ button[onclick*="importInventory"]:hover {
   }
 }
 
-.component-row {
-  padding: 12px 16px !important;
-  gap: 15px !important;
-}
-
 .name-wrapper {
   gap: 12px !important;
 }
@@ -3829,10 +3790,6 @@ button[onclick*="importInventory"]:hover {
 
 @media (max-width: 480px) {
 
-  .component-row {
-    flex-wrap: wrap;
-  }
-
   .component-info {
     width: 100% !important;
     flex: none !important;
@@ -3892,9 +3849,7 @@ button[onclick*="importInventory"]:hover {
   justify-content: space-between;
   align-items: center;
   gap: 15px;
-  background: linear-gradient(90deg,
-      rgba(255, 255, 255, 0.02) 0%,
-      transparent 100%);
+  background: rgba(255, 255, 255, 0.01);
 }
 
 .bounty-drops-drawer {
@@ -3931,12 +3886,6 @@ button[onclick*="importInventory"]:hover {
   border: 1px solid #333;
 }
 
-
-
-
-.component-row {
-  min-height: 48px;
-}
 
 .component-info {
   display: flex !important;
@@ -4117,35 +4066,6 @@ button[onclick*="importInventory"]:hover {
 .market-link-icon-mini:hover {
   color: var(--wf-gold-text);
   opacity: 1;
-}
-
-.tracker-dots {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  margin-left: 10px;
-}
-
-.tracker-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1px solid #444;
-  background: transparent;
-  transition: all 0.3s ease;
-  flex-shrink: 0;
-}
-
-.tracker-dot.filled {
-  background: var(--wf-blue);
-  border-color: var(--wf-blue);
-  box-shadow: 0 0 5px var(--wf-blue);
-}
-
-.tracker-dots.complete .tracker-dot.filled {
-  background: #4ef56c !important;
-  border-color: #4ef56c !important;
-  box-shadow: 0 0 8px rgba(78, 245, 108, 0.6) !important;
 }
 
 .progress-tooltip-wrapper {
@@ -4926,7 +4846,7 @@ button[onclick*="importInventory"]:hover {
 }
 
 .empty-showcase-container .showcase-card {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.012) 100%);
+  background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 12px;
   padding: 16px 18px;
@@ -5303,8 +5223,9 @@ body[data-lang="en"] .lang-es {
   outline-offset: 2px;
 }
 .guide-cta-icon {
-  font-size: 14px;
-  line-height: 1;
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 @media (max-width: 768px) {
   .header-guide-cta .lang-es,
@@ -5359,37 +5280,6 @@ body[data-lang="en"] .header-guide-cta .lang-en {
 .inv-row-mini .price-badge-small {
   box-sizing: border-box;
   font-variant-numeric: tabular-nums;
-}
-.inv-row-mini .inv-dots-row {
-  display: grid;
-  justify-items: start;
-  justify-content: start;
-}
-.inv-row-mini .inv-dots-row > * {
-  grid-area: 1 / 1;
-}
-.inv-row-mini .inv-dots-row > .inv-qty-ph {
-  grid-area: 1 / 2;
-}
-.inv-row-mini .inv-dots-ph {
-  visibility: hidden;
-  pointer-events: none;
-}
-.inv-row-mini .inv-dots-ph:not(.inv-qty-ph) .owned-qty {
-  display: none;
-}
-.inv-row-mini .inv-qty-ph .owned-qty {
-  visibility: hidden !important;
-}
-.inv-row-mini .inv-dots-row > .live-tracker {
-  justify-self: stretch;
-  position: relative;
-}
-.inv-row-mini .live-tracker .owned-qty {
-  position: absolute;
-  left: 100%;
-  top: 50%;
-  transform: translateY(-50%);
 }
 .ratio-num {
   font-size: 0.9em;
@@ -5538,13 +5428,6 @@ body[data-lang="en"] .header-guide-cta .lang-en {
   line-height: 1.45;
   color: #8b95a3;
   max-width: 58ch;
-}
-.duc-section-header {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 12px 12px 6px;
-  color: #b9bec7;
 }
 .duc-section-dot {
   width: 7px;
@@ -6629,10 +6512,6 @@ body[data-lang="en"] .header-guide-cta .lang-en {
   white-space: nowrap;
   cursor: help;
   margin-left: auto;
-}
-
-.farm-routes .fr-title {
-  color: var(--wf-blue);
 }
 
 .farm-routes .fr-count {

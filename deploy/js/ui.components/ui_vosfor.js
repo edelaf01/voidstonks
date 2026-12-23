@@ -17,6 +17,7 @@ import {
 import { rentaSindicatos, slugsDeSindicatos } from "../utils/vosfor_sindicatos.js";
 import { targetSimProbabilities, copiesForMaxRank } from "../utils/vosfor_math.js";
 import { setIntervalVisible } from "../utils/intervalo_visible.js";
+import { fmtNumero } from "../utils/formato.js";
 import {
     loadVosforData,
     requestPackStats,
@@ -821,8 +822,8 @@ function updateTargetSimDOM() {
         .replace("{arcane}", wfmLink)
         .replace("{rarity}", escapeHTML(rarityLabel))
         .replace("{pack}", escapeHTML(packName(curPack)))
-        .replace("{packs}", packsNeeded.toLocaleString())
-        .replace("{pulls}", pullsNeeded.toLocaleString());
+        .replace("{packs}", fmtNumero(packsNeeded))
+        .replace("{pulls}", fmtNumero(pullsNeeded));
 
     const qtyBadge = document.getElementById("target-qty-badge");
     if (qtyBadge) qtyBadge.textContent = `${targetCopies} ${copyUnit} ${rankLabel}`;
@@ -831,19 +832,19 @@ function updateTargetSimDOM() {
     if (slider && document.activeElement !== slider) slider.value = targetCopies;
 
     const valVosforNum = document.getElementById("target-val-vosfor-num");
-    if (valVosforNum) valVosforNum.textContent = vosforNeeded.toLocaleString();
+    if (valVosforNum) valVosforNum.textContent = fmtNumero(vosforNeeded);
 
     const pullsInput = document.getElementById("target-pulls-input");
     if (pullsInput && document.activeElement !== pullsInput) pullsInput.value = packsNeeded;
 
     const valPulls = document.getElementById("target-val-pulls");
-    if (valPulls) valPulls.textContent = pullsNeeded.toLocaleString();
+    if (valPulls) valPulls.textContent = fmtNumero(pullsNeeded);
 
     const valCreditsNum = document.getElementById("target-val-credits-num");
     if (valCreditsNum) valCreditsNum.textContent = `${(creditsNeeded / 1000000).toFixed(2)}M`;
 
     const valPlatNum = document.getElementById("target-val-plat-num");
-    if (valPlatNum) valPlatNum.textContent = platOut !== null ? platOut.toLocaleString() : "…";
+    if (valPlatNum) valPlatNum.textContent = platOut !== null ? fmtNumero(platOut) : "…";
 
     const explainBox = document.getElementById("target-explain-box");
     if (explainBox) explainBox.innerHTML = explainText;
@@ -1014,8 +1015,8 @@ function targetArcaneSimulatorCard() {
         .replace("{arcane}", wfmLink)
         .replace("{rarity}", escapeHTML(rarityLabel))
         .replace("{pack}", escapeHTML(packName(curPack)))
-        .replace("{packs}", packsNeeded.toLocaleString())
-        .replace("{pulls}", (packsNeeded * 3).toLocaleString());
+        .replace("{packs}", fmtNumero(packsNeeded))
+        .replace("{pulls}", fmtNumero(packsNeeded * 3));
 
     return `
     <div id="vosfor-target-widget" class="vosfor-target-widget">
@@ -1046,7 +1047,7 @@ function targetArcaneSimulatorCard() {
       <div class="vosfor-stat-cards">
         <div class="vosfor-stat-card">
           <div class="vosfor-stat-card-label">${escapeHTML(t.targetSimVosforNeed)}</div>
-          <div id="target-val-vosfor" class="vosfor-stat-card-val"><span id="target-val-vosfor-num">${vosforNeeded.toLocaleString()}</span> ${vosforIcon()}</div>
+          <div id="target-val-vosfor" class="vosfor-stat-card-val"><span id="target-val-vosfor-num">${fmtNumero(vosforNeeded)}</span> ${vosforIcon()}</div>
         </div>
         <div class="vosfor-stat-card">
           <div class="vosfor-stat-card-label vos-stat-label-row">
@@ -1055,7 +1056,7 @@ function targetArcaneSimulatorCard() {
           </div>
           <div class="vos-pulls-row">
             <input id="target-pulls-input" aria-label="${escapeHTML(t.targetSimPullsNeed)}" type="number" class="vosfor-calc-input vos-pulls-input" min="1" max="999999" value="${packsNeeded}" oninput="onTargetPacksChange(this.value)" title="${escapeHTML((t.targetSimPullsTip || "").replace("{cost}", PACK_COST))}">
-            <span class="vos-pulls-count">(<span id="target-val-pulls">${pullsNeeded.toLocaleString()}</span> ${escapeHTML(t.arcanes)})</span>
+            <span class="vos-pulls-count">(<span id="target-val-pulls">${fmtNumero(pullsNeeded)}</span> ${escapeHTML(t.arcanes)})</span>
           </div>
         </div>
         <div class="vosfor-stat-card">
@@ -1064,7 +1065,7 @@ function targetArcaneSimulatorCard() {
         </div>
         <div class="vosfor-stat-card">
           <div class="vosfor-stat-card-label">${escapeHTML(t.targetSimPlatNeed)}</div>
-          <div id="target-val-plat" class="vosfor-stat-card-val vos-text-best"><span id="target-val-plat-num">${platOut !== null ? platOut.toLocaleString() : "…"}</span>${PLAT}</div>
+          <div id="target-val-plat" class="vosfor-stat-card-val vos-text-best"><span id="target-val-plat-num">${platOut !== null ? fmtNumero(platOut) : "…"}</span>${PLAT}</div>
         </div>
       </div>
       <div id="target-explain-box" class="vos-target-explain">
@@ -1208,7 +1209,7 @@ function updateSellSimDOM() {
             <div class="vosfor-stat-card">
               <div class="vosfor-stat-card-label">${escapeHTML(t.sellSimOptDissolve)}</div>
               <div class="vosfor-stat-card-val vos-text-accent"><span data-f="equiv">${m.sim.dissolveValue !== null ? m.sim.dissolveValue.toFixed(1) : "…"}</span>${m.sim.dissolveValue !== null ? PLAT : ""}</div>
-              <div class="vos-sell-sub--accent"><span data-f="tvos">${m.sim.totalVosfor.toLocaleString()}</span>${vosforIcon(12)}</div>
+              <div class="vos-sell-sub--accent"><span data-f="tvos">${fmtNumero(m.sim.totalVosfor)}</span>${vosforIcon(12)}</div>
             </div>
           </div>
           <div class="vos-sell-verdict-row">
@@ -1231,7 +1232,7 @@ function updateSellSimDOM() {
         set("saler0", Math.round(m.sim.sellR0Value));
     }
     if (m.sim.mergeValue !== null) set("salemerge", Math.round(m.sim.mergeValue));
-    set("tvos", m.sim.totalVosfor.toLocaleString());
+    set("tvos", fmtNumero(m.sim.totalVosfor));
     set("equiv", m.sim.dissolveValue !== null ? m.sim.dissolveValue.toFixed(1) : "…");
     set("liq", (t.sellSimLiqLine || "")
         .replace("{rank}", rankLbl)
@@ -1655,9 +1656,9 @@ function packCard(pack, bestRate) {
             const topLine = escapeHTML((t.packTopArcane || "")
                 .replace("{name}", topName)
                 .replace("{rank}", topRank)
-                .replace("{packs}", Math.round(ev.top.packsForMax).toLocaleString())
-                .replace("{vosfor}", Math.round(ev.top.vosforForMax).toLocaleString())
-                .replace("{pl}", Math.round(ev.top.netMax).toLocaleString()))
+                .replace("{packs}", fmtNumero(Math.round(ev.top.packsForMax)))
+                .replace("{vosfor}", fmtNumero(Math.round(ev.top.vosforForMax)))
+                .replace("{pl}", fmtNumero(Math.round(ev.top.netMax))))
                 .replace("{platIcon}", PLAT)
                 .replace("{vosIcon}", vosforIcon(13));
             topHtml = `<span class="vos-pack-sub vos-pack-top">${topLine}</span>`;
@@ -1715,17 +1716,10 @@ function markGuideSeen() {
 
 function guideBoxCard() {
     const t = vosT();
-    const steps = [1, 2, 3, 4, 5].map((n) => `
-          <div class="vos-guide-item">
-            <b>${escapeHTML(t[`guideStep${n}Title`] || "")}</b>
-            ${escapeHTML(t[`guideStep${n}Desc`] || "")}
-          </div>`).join("");
     return `
     <details class="vos-guide"${guideSeen() ? "" : " open"} ontoggle="globalThis.onVosforGuideToggle()">
       <summary class="vos-guide-sum">${escapeHTML(t.guideTitle)}</summary>
       <div class="vos-guide-note">${escapeHTML(t.guideR5Note || "")}</div>
-      <div class="vos-guide-grid">${steps}
-      </div>
     </details>`;
 }
 

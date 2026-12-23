@@ -14,6 +14,9 @@ import { applyBestCameraConstraints } from "../services/scanner/vision.service.j
 import { scanRewardPhoto, scanRewardBurst } from "../utils/vision/reward_photo_ocr.js";
 import { cargaImagen } from "../utils/vision/carga_imagen.js";
 import { syncRewardFromGame, selectRewardToInventory } from "./reward_sync.js";
+import { quitaResultados } from "./scan_sheet.js";
+import { abreSelectorPieza } from "./part_picker.js";
+import { esPiezaGuardable } from "../utils/inventory/pieza_guardable.js";
 
 const HOWTO_KEY_MOBILE = "vs_scanner_howto_seen";
 
@@ -250,6 +253,7 @@ export class MobileScanner {
     overlay.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(8,12,18,${this.modoImagen ? 0.94 : 0.5}); z-index:1000000; overflow:hidden; pointer-events:auto;`;
     this.video = document.createElement("video"); this.video.style.cssText = "width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:100001;";
     overlay.appendChild(this.video);
+    overlay.addEventListener("pointerdown", () => { this.eligiendoArchivo = false; });
 
     const backdrop = document.createElement("div"); backdrop.id = "scanner-backdrop";
     backdrop.style.cssText = "position:absolute; top:0; left:0; width:100%; height:100%; z-index:-1; pointer-events:none;";
@@ -345,8 +349,8 @@ export class MobileScanner {
     overlay.appendChild(fileInput);
 
     const uploadBtn = document.createElement("button");
-    uploadBtn.innerHTML = "📁"; uploadBtn.title = t.camUpload;
-    uploadBtn.style.cssText = "position:absolute; bottom:48px; left:calc(50% + 75px); width:52px; height:52px; border-radius:50%; border:1px solid #00ff78; background:rgba(0,255,120,0.15); color:#00ff78; font-size:22px; z-index:100020; cursor:pointer; pointer-events:auto;";
+    uploadBtn.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 3h10v10H3z"></path></svg>`; uploadBtn.title = t.camUpload;
+    uploadBtn.style.cssText = "position:absolute; bottom:48px; left:calc(50% + 75px); width:52px; height:52px; border-radius:50%; border:1px solid #00ff78; background:rgba(0,255,120,0.15); color:#00ff78; line-height:0; z-index:100020; cursor:pointer; pointer-events:auto;";
     uploadBtn.onclick = () => this.eligeArchivo();
     overlay.appendChild(uploadBtn);
     if (this.modoImagen) [this.video, hint, howBtn, shutterBtn, uploadBtn].forEach((el) => { el.style.display = "none"; });
@@ -410,6 +414,7 @@ export class MobileScanner {
     const overlay = document.getElementById("mobile-scan-overlay");
     if (overlay) overlay.remove();
     document.getElementById("scanner-no-results-panel")?.remove();
+    if (!document.hidden) quitaResultados();
     this.discoveryActive = false;
     this.releaseWakeLock();
     if (this.discoveryTimer) clearTimeout(this.discoveryTimer);
@@ -564,6 +569,13 @@ export class MobileScanner {
     }
   }
 
+  sueltaCaptura() {
+    if (!this._lastCaptureCvs) return;
+    this._lastCaptureCvs.width = 0;
+    this._lastCaptureCvs.height = 0;
+    this._lastCaptureCvs = null;
+  }
+
   async captureAndProcess() {
     if (this.isProcessing) return;
     this.isProcessing = true;
@@ -608,6 +620,7 @@ export class MobileScanner {
       if (!this._cerrado) showToast(this.t.toastCaptureError);
       this.showScanProgress(null, null);
     } finally {
+      this.sueltaCaptura();
       this.isProcessing = false;
       this.muestraLector();
       this.showHint(true);
@@ -731,7 +744,7 @@ export class MobileScanner {
     panel.innerHTML = `
       <div style="width:40px; height:4px; background:rgba(255,255,255,0.2); border-radius:2px; margin:0 auto 15px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div style="color:#ff8c00; font-weight:900; font-size:12px; letter-spacing:2px;">⚠ ${escapeHTML(fallo?.titulo || t.camNoResults)}</div>
+        <div style="color:#ff8c00; font-weight:900; font-size:12px; letter-spacing:2px;">${escapeHTML(fallo?.titulo || t.camNoResults)}</div>
         <button type="button" data-cierra aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
       </div>
       <div style="color:#ccc; font-size:12px; margin-bottom:12px; line-height:1.4;">${escapeHTML(reason)}</div>
@@ -776,6 +789,7 @@ export class MobileScanner {
       console.error("[Scanner] processUploadedPhoto:", e);
       this.avisaFalloFoto(e.message === "pequena" ? this.t.toastInvalidImage : this.t.toastPhotoError, this.t.sheetPhotoHelp);
     } finally {
+      this.sueltaCaptura();
       this.isProcessing = false;
       if (!this._cerrado) {
         this.showScanProgress(null, null);
@@ -916,7 +930,7 @@ export class MobileScanner {
           </div>
           <div class="mobile-currency-row">
             <div class="mobile-price">${typeof price === 'number' ? price : "-"}<img src="assets/relic_contents/platinum.webp" alt="PL" title="Platinum" style="width:16px; height:16px; vertical-align:-2px; margin-left:3px;"></div>
-            ${it.ducats ? `<div class="mobile-ducats">${it.ducats} D</div>` : ""}
+            ${it.ducats ? `<div class="mobile-ducats">${it.ducats} duc</div>` : ""}
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <div style="font-size:8px; color:#888;">${escapeHTML(t.lblGameOwned)}</div>
@@ -938,8 +952,9 @@ export class MobileScanner {
     grid.addEventListener("click", (ev) => {
       const lapiz = ev.target.closest("button[data-pick]");
       if (lapiz) {
-        const idx = Number(lapiz.dataset.pick);
-        this.showPartPicker(items[idx].name, idx);
+        abreSelectorPieza(items[Number(lapiz.dataset.pick)].name, this.t, () => {
+          if (this.modoImagen) this.close();
+        });
         return;
       }
       const btn = ev.target.closest("button[data-add]");
@@ -953,6 +968,7 @@ export class MobileScanner {
       } else {
         selectRewardToInventory(name);
       }
+      if (!esPiezaGuardable(name)) return;
       hechas.add(Number(btn.dataset.idx));
       renderCards(mejorPrecio);
       try { navigator.vibrate?.(25); } catch {}
@@ -977,49 +993,5 @@ export class MobileScanner {
       rc.appendChild(otra);
     }
     document.body.appendChild(rc);
-  }
-
-  showPartPicker(itemName, resultIdx) {
-    let picker = document.getElementById("mobile-part-picker");
-    if (picker) picker.remove();
-
-    picker = document.createElement("div");
-    picker.id = "mobile-part-picker";
-    picker.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); backdrop-filter:blur(10px); z-index:3000015; display:flex; flex-direction:column; padding:20px;";
-    picker.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-           <span style="color:#00e5ff; font-weight:900;">${escapeHTML(this.t.pickerTitle)}</span>
-           <button type="button" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" onclick="this.closest('#mobile-part-picker').remove()" style="background:none; border:none; color:#fff; font-size:24px;">✕</button>
-        </div>
-        <input type="text" id="picker-search" placeholder="${escapeHTML(this.t.pickerSearch)}" style="width:100%; background:rgba(255,255,255,0.1); border:1px solid #333; border-radius:10px; padding:12px; color:#fff; font-size:16px;">
-        <div id="picker-results" style="flex:1; overflow-y:auto; margin-top:15px; display:flex; flex-direction:column; gap:10px;"></div>
-    `;
-    document.body.appendChild(picker);
-
-    const input = document.getElementById("picker-search");
-    const resultsDiv = document.getElementById("picker-results");
-    const dbItems = Object.keys(state.itemsDatabase || {});
-
-    const updateResults = (q) => {
-      resultsDiv.innerHTML = "";
-      if (!q || q.length < 2) return;
-      const query = q.toUpperCase();
-      dbItems.filter(n => n.toUpperCase().includes(query)).slice(0, 20).forEach(name => {
-        const btn = document.createElement("div");
-        btn.style.cssText = "background:rgba(255,255,255,0.05); padding:12px; border-radius:8px; color:#ccc;";
-        btn.innerText = name;
-        btn.onclick = () => {
-          selectRewardToInventory(name);
-          picker.remove();
-          const sheet = document.getElementById("scan-results-sheet");
-          if (sheet) sheet.remove();
-          if (this.modoImagen) this.close();
-        };
-        resultsDiv.appendChild(btn);
-      });
-    };
-    input.oninput = (e) => updateResults(e.target.value);
-    input.focus();
-    updateResults(itemName.split(" ")[0]);
   }
 }

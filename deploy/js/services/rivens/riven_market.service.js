@@ -4,6 +4,7 @@ import { getRivenSlug } from "../../utils/slugs.utils.js";
 import { getCanonicalStatKey } from "../../utils/rivens/riven_naming.js";
 import { state } from "../../state.js";
 import { dbHelper } from "../../repositories/storage.repository.js";
+import { cargaJson } from "../../repositories/json.repository.js";
 
 const ENABLE_DEBUG_LOGS = false;
 
@@ -517,16 +518,13 @@ export async function loadDynamicMetaStats() {
     };
 
     try {
-        const staticRes = await fetch("metastats.json");
-        if (staticRes.ok) {
-            let staticMeta = await staticRes.json();
-            if (staticMeta?.data && typeof staticMeta.data === "object" && !Array.isArray(staticMeta.data)) {
-                staticMeta = staticMeta.data;
-            }
-            staticMeta = cleanMetadataKeys(staticMeta);
-            for (const [key, val] of Object.entries(staticMeta)) {
-                if (!loadedData[key]) loadedData[key] = val;
-            }
+        let staticMeta = await cargaJson("metastats.json");
+        if (staticMeta?.data && typeof staticMeta.data === "object" && !Array.isArray(staticMeta.data)) {
+            staticMeta = staticMeta.data;
+        }
+        staticMeta = cleanMetadataKeys({ ...staticMeta });
+        for (const [key, val] of Object.entries(staticMeta)) {
+            if (!loadedData[key]) loadedData[key] = val;
         }
     } catch (staticErr) {
         console.warn("Could not merge static metastats.json into baseline:", staticErr);

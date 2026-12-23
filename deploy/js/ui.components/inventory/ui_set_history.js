@@ -55,7 +55,7 @@ function grafica(title, d, t) {
     const puntos = crudos.filter(([, p]) => p != null);
     if (puntos.length < 2) return { html: `<div class="set-history-empty">${escapeHTML(t.historyEmpty)}</div>` };
     const id = `sh${++instancias}`;
-    const u = t.priceUnit || "p";
+    const u = t.priceUnit || "pl";
     const ev = d.e[title] || {};
     const pa = Date.parse(ev.pa);
     const x0 = pa >= Date.parse(d.h.d[0]) && pa < puntos[0][0] ? pa : puntos[0][0], xd = puntos.at(-1)[0];

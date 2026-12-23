@@ -12,7 +12,8 @@ export function esPiezaGuardable(nombre) {
 }
 
 export function separaReliquias(partes, reliquias = []) {
-    const clave = (nombre) => nombre.trim().toUpperCase().replace(/\s+(?:RELIC|\(?(?:INTACT|EXCEPTIONAL|FLAWLESS|RADIANT)\)?)(?=\s|$)/g, "");
+    const sinRefinar = (nombre) => nombre.trim().replace(/\s+(?:RELIC|\(?(?:INTACT|EXCEPTIONAL|FLAWLESS|RADIANT)\)?)(?=\s|$)/gi, "");
+    const clave = (nombre) => sinRefinar(nombre).toUpperCase();
     const conocidas = new Set(reliquias.map((r) => clave(r.name)));
     const piezas = {};
     const rescatadas = new Map();
@@ -23,7 +24,7 @@ export function separaReliquias(partes, reliquias = []) {
         else if (cantidad > 0 && !conocidas.has(clave(nombre))) {
             const previa = rescatadas.get(clave(nombre));
             if (previa) previa.count += cantidad;
-            else rescatadas.set(clave(nombre), { name: nombre.trim(), count: cantidad });
+            else rescatadas.set(clave(nombre), { name: sinRefinar(nombre), count: cantidad });
         }
     }
     return { piezas, reliquias: [...reliquias, ...rescatadas.values()], ignoradas };

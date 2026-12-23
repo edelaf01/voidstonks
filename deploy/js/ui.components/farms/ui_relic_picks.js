@@ -5,6 +5,7 @@ import { filterRelicPicks } from "../../utils/inventory/relic_picks.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
 import { getPlayerOdds } from "../../utils/inventory/relic_drop_odds.utils.js";
 import { normalizeTier, refLabel } from "../../utils/inventory/relic_route.js";
+import { fmtRestante } from "../../utils/formato.js";
 import { getPartShortName } from "../inventory/ui_set_tracker.js";
 import { getRelicPicksPrefs, saveRelicPicksPrefs } from "../../services/inventory/farm_routes.service.js";
 import { RAILJACK_MISSION_TYPES, getObservedMissionTypes } from "../../services/farms/fissures.service.js";
@@ -43,8 +44,7 @@ function formatExpiry(expiry, nowMs) {
                 ? Date.parse(expiry)
                 : NaN;
     if (!Number.isFinite(expMs)) return "";
-    const diffMins = Math.max(0, Math.round((expMs - nowMs) / 60000));
-    return diffMins >= 60 ? `${Math.floor(diffMins / 60)}h ${diffMins % 60}m` : `${diffMins}m`;
+    return fmtRestante(expMs - nowMs, { dias: false, segundos: false });
 }
 
 function optionsHtml(pairs, selected) {

@@ -11,7 +11,7 @@ const IGNORADO =
 const DRAWERS_ABIERTOS =
   "#inventory-container.open, #best-missions-container.open, #goals-panel-container.open, #cloud-sync-container.open, #ds-eelog.open";
 const MODALES =
-  '.palette-veil, .tutorial-veil, #scan-success-modal, #grading-modal, #update-modal, #calibration-modal, #orokin-confirm-modal, #orokin-prompt-modal, #ds-permisos, .orders-modal-backdrop, [role="dialog"], [aria-modal="true"]';
+  '.palette-veil, .tutorial-veil, #scan-success-modal, #grading-modal, #update-modal, #calibration-modal, #orokin-confirm-modal, #orokin-prompt-modal, #ds-permisos, #mobile-scan-overlay, #scan-results-sheet, #mobile-part-picker, #scanner-no-results-panel, .orders-modal-backdrop, [role="dialog"], [aria-modal="true"]';
 
 let inicio = null;
 let ultimaSubvista = null;

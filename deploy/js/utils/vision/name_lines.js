@@ -1,5 +1,7 @@
 // counts label text lines and ink coverage to verify that OCR did not drop a line
 
+import { claveColor15, colorDeClave15 } from "./name_color.js";
+
 const TOL_FONDO = 60;
 
 const HUECO_MIN = 2;
@@ -8,14 +10,14 @@ function colorFondo({ data, width, height }) {
     const cuenta = new Map();
     const mira = (x, y) => {
         const i = (y * width + x) * 4;
-        const k = (data[i] >> 3 << 10) | (data[i + 1] >> 3 << 5) | (data[i + 2] >> 3);
+        const k = claveColor15(data[i], data[i + 1], data[i + 2]);
         cuenta.set(k, (cuenta.get(k) || 0) + 1);
     };
     for (let y = 0; y < height; y++) { mira(0, y); mira(width - 1, y); }
     for (let x = 0; x < width; x++) { mira(x, 0); mira(x, height - 1); }
     let mejor = 0, top = -1;
     for (const [k, c] of cuenta) if (c > top) { top = c; mejor = k; }
-    return [((mejor >> 10) & 31) << 3, ((mejor >> 5) & 31) << 3, (mejor & 31) << 3];
+    return colorDeClave15(mejor);
 }
 
 export function textLines(img, { minTinta = 2, tinta = null } = {}) {

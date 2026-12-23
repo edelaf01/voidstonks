@@ -1,6 +1,7 @@
 import { WORKER_URL, TEXTS } from "../../config.js";
 import { state } from "../../state.js";
 import { dbHelper } from "../../repositories/storage.repository.js";
+import { cargaJson } from "../../repositories/json.repository.js";
 import { getRivenSlug, slugDeNombre } from "../../utils/slugs.utils.js";
 import { fechaWfmRivens, notaWfmRivens, ultimaFechaWfm } from "../../utils/rivens/riven_tooltips.js";
 
@@ -47,8 +48,7 @@ export async function fetchRivenWeapons() {
 
             if (!state.weaponDetailsDB) {
                 try {
-                    const detailsRes = await fetch("assets/json/cleaned_weapons.json");
-                    if (detailsRes.ok) state.weaponDetailsDB = await detailsRes.json();
+                    state.weaponDetailsDB = await cargaJson("assets/json/cleaned_weapons.json");
                 } catch (detErr) {
                     console.error("Error loading weapon details on cache hit:", detErr);
                 }
@@ -61,9 +61,7 @@ export async function fetchRivenWeapons() {
             }
             return;
         }
-        const res = await fetch("assets/json/cleaned_weapons.json");
-        if (!res.ok) throw new Error("Failed weapons.json");
-        const data = await res.json();
+        const data = await cargaJson("assets/json/cleaned_weapons.json");
         state.weaponDetailsDB = data;
         state.weaponMap = {};
         data.forEach((item) => {
@@ -75,38 +73,35 @@ export async function fetchRivenWeapons() {
         });
 
         try {
-            const metaRes = await fetch("metastats.json");
-            if (metaRes.ok) {
-                const metaData = await metaRes.json();
-                const statsObj = metaData.data ? metaData.data : metaData;
-                const canonicalBySlug = {};
-                Object.keys(state.weaponMap).forEach((n) => { canonicalBySlug[slugDeNombre(n)] = n; });
-                Object.keys(statsObj).forEach((rawName) => {
-                    const wName = canonicalBySlug[slugDeNombre(rawName)] || rawName.replace(/ And /g, " & ");
-                    if (EXCLUDED_COMPONENTS.has(wName.toUpperCase())) return;
-                    if (!state.weaponMap[wName]) {
-                        const metaItem = statsObj[wName];
-                        let type = "Rifle";
-                        if (/\(melee\)\s*$/i.test(wName)) {
-                            type = "Melee";
-                        } else if (KITGUN_WEAPONS.has(wName.toUpperCase())) {
-                            type = "Pistol";
-                        } else if (metaItem.category) {
-                            type = metaItem.category;
-                        } else {
-                            const posArray = metaItem.pos ? (Array.isArray(metaItem.pos) ? metaItem.pos : (Array.isArray(metaItem.pos.best) ? metaItem.pos.best : [])) : [];
-                            const negArray = metaItem.neg ? (Array.isArray(metaItem.neg) ? metaItem.neg : (Array.isArray(metaItem.neg.best) ? metaItem.neg.best : [])) : [];
-                            const isMelee = posArray.includes("Initial Combo") || posArray.includes("Heavy Attack Efficiency") || posArray.includes("Range") ||
-                                            negArray.includes("Initial Combo") || negArray.includes("Heavy Attack Efficiency") || negArray.includes("Range");
-                            if (isMelee) type = "Melee";
-                        }
-                        state.weaponMap[wName] = {
-                            d: Number.parseFloat(metaItem.disposition || metaItem.omegaAttenuation || 1.0),
-                            t: type
-                        };
+            const metaData = await cargaJson("metastats.json");
+            const statsObj = metaData.data ? metaData.data : metaData;
+            const canonicalBySlug = {};
+            Object.keys(state.weaponMap).forEach((n) => { canonicalBySlug[slugDeNombre(n)] = n; });
+            Object.keys(statsObj).forEach((rawName) => {
+                const wName = canonicalBySlug[slugDeNombre(rawName)] || rawName.replace(/ And /g, " & ");
+                if (EXCLUDED_COMPONENTS.has(wName.toUpperCase())) return;
+                if (!state.weaponMap[wName]) {
+                    const metaItem = statsObj[wName];
+                    let type = "Rifle";
+                    if (/\(melee\)\s*$/i.test(wName)) {
+                        type = "Melee";
+                    } else if (KITGUN_WEAPONS.has(wName.toUpperCase())) {
+                        type = "Pistol";
+                    } else if (metaItem.category) {
+                        type = metaItem.category;
+                    } else {
+                        const posArray = metaItem.pos ? (Array.isArray(metaItem.pos) ? metaItem.pos : (Array.isArray(metaItem.pos.best) ? metaItem.pos.best : [])) : [];
+                        const negArray = metaItem.neg ? (Array.isArray(metaItem.neg) ? metaItem.neg : (Array.isArray(metaItem.neg.best) ? metaItem.neg.best : [])) : [];
+                        const isMelee = posArray.includes("Initial Combo") || posArray.includes("Heavy Attack Efficiency") || posArray.includes("Range") ||
+                                        negArray.includes("Initial Combo") || negArray.includes("Heavy Attack Efficiency") || negArray.includes("Range");
+                        if (isMelee) type = "Melee";
                     }
-                });
-            }
+                    state.weaponMap[wName] = {
+                        d: Number.parseFloat(metaItem.disposition || metaItem.omegaAttenuation || 1.0),
+                        t: type
+                    };
+                }
+            });
         } catch (metaErr) {
             console.error("Error loading Riven weapons fallback from metastats:", metaErr);
         }
@@ -293,19 +288,11 @@ async function fetchWeaponCombatStats() {
     }
 }
 
-let _combatOverridesCache;
 async function applyCombatOverrides(db) {
-    if (_combatOverridesCache === undefined) {
-        try {
-            const res = await fetch("assets/json/combat_stats_overrides.json");
-            const json = res.ok ? await res.json() : {};
-            delete json._comment;
-            _combatOverridesCache = json;
-        } catch (e) {
-            _combatOverridesCache = {};
-        }
-    }
-    return { ...db, ..._combatOverridesCache };
+    const ajustes = await cargaJson("assets/json/combat_stats_overrides.json").catch(() => null);
+    const fusion = { ...db, ...ajustes };
+    delete fusion._comment;
+    return fusion;
 }
 
 export async function fetchRivenAverage(weaponName) {

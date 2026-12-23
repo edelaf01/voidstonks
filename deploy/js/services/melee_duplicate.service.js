@@ -1,62 +1,27 @@
 import { state } from "../state.js";
 import { leeMeleeDuplicateGuardado, guardaMeleeDuplicateGuardado } from "../repositories/storage.repository.js";
+import { cargaJson } from "../repositories/json.repository.js";
 import { normalizaConfigMD } from "../utils/melee_duplicate.js";
 import { getSlug } from "../utils/slugs.utils.js";
 import { cargaCombatStats } from "./rivens/rivens.service.js";
 
 const red2 = (n) => Math.round(n * 100) / 100;
-let detallesPromise = null;
-let overridesPromise = null;
-let exaltedPromise = null;
 
 async function cargaExaltadas() {
-  if (!exaltedPromise) {
-    exaltedPromise = (async () => {
-      try {
-        const res = await fetch("assets/json/exalted_melee.json");
-        if (res.ok) {
-          const json = await res.json();
-          if (Array.isArray(json) && json.length) return json;
-        }
-      } catch {}
-      exaltedPromise = null;
-      return [];
-    })();
-  }
-  return exaltedPromise;
+  const json = await cargaJson("assets/json/exalted_melee.json").catch(() => null);
+  return Array.isArray(json) ? json : [];
 }
 
 async function cargaOverrides() {
-  if (!overridesPromise) {
-    overridesPromise = (async () => {
-      try {
-        const res = await fetch("assets/json/combat_stats_overrides.json");
-        if (res.ok) {
-          const json = await res.json();
-          if (json && typeof json === "object" && !Array.isArray(json) && Object.keys(json).length) {
-            return new Set(Object.keys(json).filter((k) => k !== "_comment"));
-          }
-        }
-      } catch {}
-      overridesPromise = null;
-      return null;
-    })();
-  }
-  return overridesPromise;
+  const json = await cargaJson("assets/json/combat_stats_overrides.json").catch(() => null);
+  if (!json || typeof json !== "object" || Array.isArray(json) || !Object.keys(json).length) return null;
+  return new Set(Object.keys(json).filter((k) => k !== "_comment"));
 }
 
 export async function cargaDetallesArmas() {
   if (state.weaponDetailsDB) return;
-  if (!detallesPromise) {
-    detallesPromise = (async () => {
-      try {
-        const res = await fetch("assets/json/cleaned_weapons.json");
-        if (res.ok) state.weaponDetailsDB = await res.json();
-      } catch {}
-      if (!state.weaponDetailsDB) detallesPromise = null;
-    })();
-  }
-  await detallesPromise;
+  const detalles = await cargaJson("assets/json/cleaned_weapons.json").catch(() => null);
+  if (detalles) state.weaponDetailsDB = detalles;
 }
 
 export function leeConfigMeleeDuplicate() {

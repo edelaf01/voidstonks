@@ -37,8 +37,8 @@ const GUIDE_SECTION = {
 };
 
 export function updateGuideLink(tab, lang) {
-  const cta = document.getElementById("txt-header-guide-cta");
-  if (!cta) return;
   const seccion = GUIDE_SECTION[tab] || "context";
-  cta.href = `guide.html#${lang === "es" ? "e" : "g"}-${seccion}`;
+  for (const cta of document.querySelectorAll(".header-guide-cta")) {
+    cta.href = `guide.html#${lang === "es" ? "e" : "g"}-${seccion}`;
+  }
 }

@@ -1,4 +1,3 @@
-import { calculateRivenGrade } from "./utils/rivens/riven_logic.js";
 import { ORDERS_TEXTS } from "./assets/orders_texts.js";
 import { TEXTS } from "./config.js";
 import {
@@ -26,7 +25,7 @@ import { initFissurePanel, updateRecommendedMissions } from "./ui.components/far
 import { exposeGlobals } from "./utils/global_registry.js";
 import { readTabHash, writeTabHash, onTabHashChange } from "./utils/tab_hash.js";
 import { updateGuideLink } from "./ui.components/ui_hints.js";
-import { state, saveAppState, updateInventoryCount, TABS } from "./state.js";
+import { state, saveAppState, TABS } from "./state.js";
 import { aplicarCtx, refreshDeeplinkTexts } from "./utils/deeplinks.js";
 import { getRelicStatus } from "./utils/ui_utils.js";
 import { renderFarmsTab, stopFarmsTimers } from "./ui.components/farms/ui_farms.js";
@@ -124,10 +123,11 @@ export function initTabRouting() {
 export function switchTab(mode) {
   if (state.activeTab === "riven" && mode !== "riven") rivensUI?.then((m) => { m.stopRivenShowcase(); m.stopCuriosidades(); });
   if (state.activeTab === "bounties" && mode !== "bounties") stopFarmsTimers();
+  const changed = state.activeTab !== mode;
   state.activeTab = mode;
   saveAppState();
   if (!navegandoPorHistorial) writeTabHash(mode);
-  document.dispatchEvent(new CustomEvent("vs:tab", { detail: { mode, fromHistory: navegandoPorHistorial } }));
+  document.dispatchEvent(new CustomEvent("vs:tab", { detail: { mode, changed, fromHistory: navegandoPorHistorial } }));
   updateGuideLink(mode, state.currentLang);
   document
     .querySelectorAll(".tab-btn")
@@ -687,66 +687,6 @@ export function setupGlobalClickListeners() {
     }
   });
 }
-document.addEventListener("DOMContentLoaded", () => {
-  const contentArea = document.querySelector(".content-area");
-  const footerRelic = document.getElementById("footer-relic");
-
-  if (!contentArea || !footerRelic) return;
-
-  function checkFooterVisibility() {
-    if (footerRelic.style.display === "none") {
-      footerRelic.classList.remove("footer-visible");
-      return;
-    }
-
-    if (contentArea.scrollHeight <= contentArea.clientHeight) {
-      footerRelic.classList.add("footer-visible");
-      return;
-    }
-
-    const scrollBottom = contentArea.scrollTop + contentArea.clientHeight;
-    const distanceToBottom = contentArea.scrollHeight - scrollBottom;
-
-    if (distanceToBottom < 80) {
-      footerRelic.classList.add("footer-visible");
-    } else {
-      footerRelic.classList.remove("footer-visible");
-    }
-  }
-
-  const root = document.documentElement;
-  const header = document.querySelector(".site-header");
-  let pending = false;
-
-  function refresh() {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(() => {
-      pending = false;
-      const h = footerRelic.offsetHeight;
-      if (h > 0) root.style.setProperty("--footer-relic-h", h + "px");
-      if (header && header.offsetHeight > 0) {
-        root.style.setProperty("--mobile-header-h", header.offsetHeight + "px");
-      }
-      checkFooterVisibility();
-    });
-  }
-
-  contentArea.addEventListener("scroll", checkFooterVisibility, { passive: true });
-  window.addEventListener("resize", refresh);
-
-  if (typeof ResizeObserver === "function") {
-    const ro = new ResizeObserver(refresh);
-    ro.observe(contentArea);
-    ro.observe(footerRelic);
-    if (header) ro.observe(header);
-  }
-
-  new MutationObserver(refresh).observe(contentArea, { childList: true, subtree: true });
-  new MutationObserver(refresh).observe(footerRelic, { attributes: true, attributeFilter: ["style"] });
-
-  refresh();
-});
 
 export function updatePriceUI(element, price) {
   if (!element) return;

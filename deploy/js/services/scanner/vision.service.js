@@ -5,7 +5,7 @@ import { maxChannelInvert } from "../../utils/vision/channel_max.js";
 import { digitosPorAncla } from "../../utils/vision/badge_anchor.js";
 import { accentMask } from "../../utils/vision/mission_complete_grid.js";
 import { labelTop } from "../../utils/vision/label_band.js";
-import { NAME_TEXT_COLORS, snapToThemeTextColor, rampCoreColor, bandInkHistogram, rankPageNameColors } from "../../utils/vision/name_color.js";
+import { NAME_TEXT_COLORS, snapToThemeTextColor, rampCoreColor, bandInkHistogram, rankPageNameColors, claveColor15, colorDeClave15 } from "../../utils/vision/name_color.js";
 import { themeTextMask } from "../../utils/vision/theme_mask.js";
 import { inkRunRatio } from "../../utils/vision/ink_runs.js";
 import { maxChannelPreset } from "../../utils/vision/reward_preprocess.js";
@@ -450,17 +450,14 @@ export const VisionService = {
         const imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
         const px = imgData.data;
 
-        const QKEY = (r, g, b) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
-        const UNQ = (k) => [((k >> 10) & 31) << 3, ((k >> 5) & 31) << 3, (k & 31) << 3];
-
         COLOR_HIST.fill(0);
         let bgKey = 0, bgCount = -1;
         for (let i = 0; i < px.length; i += 4) {
-            const key = QKEY(px[i], px[i + 1], px[i + 2]);
+            const key = claveColor15(px[i], px[i + 1], px[i + 2]);
             const c = ++COLOR_HIST[key];
             if (c > bgCount) { bgCount = c; bgKey = key; }
         }
-        const [bgR, bgG, bgB] = UNQ(bgKey);
+        const [bgR, bgG, bgB] = colorDeClave15(bgKey);
 
         const bgTolSq = 45 * 45;
         const txTolSq = 66 * 66;
@@ -497,7 +494,7 @@ export const VisionService = {
                     if (dr * dr + dg * dg + db * db <= bgTolSq) continue;
                     if (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114 < bgLum + 12) continue;
                     candidates++;
-                    COLOR_HIST[QKEY(px[i], px[i + 1], px[i + 2])]++;
+                    COLOR_HIST[claveColor15(px[i], px[i + 1], px[i + 2])]++;
                 }
             }
             if (!candidates || candidates < bandTotal * 0.01) {
@@ -507,7 +504,7 @@ export const VisionService = {
             }
             const bins = [];
             for (let key = 0; key < COLOR_HIST.length; key++) {
-                if (COLOR_HIST[key]) bins.push({ col: UNQ(key), count: COLOR_HIST[key] });
+                if (COLOR_HIST[key]) bins.push({ col: colorDeClave15(key), count: COLOR_HIST[key] });
             }
             const core = rampCoreColor(bins, [bgR, bgG, bgB]);
             if (!core) {

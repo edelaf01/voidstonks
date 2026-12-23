@@ -135,7 +135,7 @@
     "nombre": { "en": "Riven Splicer" }
    },
    {
-    "nombre": { "en": "Archgun Exilus Adapter", "es": "Adaptador Exilus de archcañón" }
+    "nombre": { "en": "Archgun Arcane Adapter" }
    },
    {
     "uniqueName": "/Lotus/Types/StoreItems/Boosters/ModDropChanceBoosterStoreItem",

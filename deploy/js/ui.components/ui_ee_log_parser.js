@@ -1,6 +1,7 @@
 // reads the last KubrowPetColor set from EE.log and turns it into real names ranked by rarity
 
 import { state } from '../state.js';
+import { fmtFecha } from '../utils/formato.js';
 import { translateColor, translateColorTier, getColorRarity, KUBROW_RARITY_LEVELS } from '../utils/vision/kubrow_translations.js';
 import { COLOR_DESCRIPTIONS, PALETA_WARFRAME } from '../utils/vision/kubrow_color_extractor.js';
 
@@ -414,7 +415,7 @@ export class EELogParserUI {
     }
     this.selectedFile = file;
     parseBtn.disabled = false;
-    const when = file.lastModified ? new Date(file.lastModified).toLocaleString() : '';
+    const when = file.lastModified ? fmtFecha(file.lastModified) : '';
     this.showStatus(this.t.fileSelected(file.name, (file.size / 1024 / 1024).toFixed(2), when));
   }
 

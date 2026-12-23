@@ -6,6 +6,7 @@ import { invCardHtml, wireInvCard } from "./ui_inventory_card.js";
 import { iniciaMomento, momentoSlotsHtml } from "./ui_momento.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { escapeHTML } from "../../utils/escape_html.js";
+import { fmtNumero } from "../../utils/formato.js";
 import { emptyStateHtml, showCustomConfirm, showToast } from "../ui_components.js";
 import {
   getItemIcon,
@@ -668,7 +669,7 @@ export async function updatePrimeTotalValue() {
 
     const el = document.getElementById(`set-price-${safeSetId}`);
     if (el) {
-      const formatted = new Intl.NumberFormat().format(subtotal);
+      const formatted = fmtNumero(subtotal);
       const valTip = (invT.setTipValor || "").replace("{p}", formatted);
       const posibles = state.setsDatabase?.[setName] || [];
       const arb = posibles.length && setName !== "Otros" ? arbitrajeSet(setName, invGroups[setName], posibles) : null;
@@ -686,7 +687,7 @@ export async function updatePrimeTotalValue() {
 
   const totalEl = document.getElementById("total-prime-value");
   if (totalEl) {
-    totalEl.textContent = new Intl.NumberFormat().format(totalGlobal);
+    totalEl.textContent = fmtNumero(totalGlobal);
     totalEl.classList.remove("loading-blink");
   }
 

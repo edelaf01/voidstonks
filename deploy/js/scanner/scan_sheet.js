@@ -4,17 +4,23 @@ import { creaNodo, creaVentana } from "../ui.components/ui_ventana.js";
 
 let abierta = null;
 
-function creaOpcion(icono, texto) {
-  const boton = creaNodo("button", "scan-sheet-option");
+function creaOpcion(texto) {
+  const boton = creaNodo("button", "scan-sheet-option", texto);
   boton.type = "button";
-  const dibujo = creaNodo("span", "scan-sheet-icon", icono);
-  dibujo.setAttribute("aria-hidden", "true");
-  boton.append(dibujo, creaNodo("span", "", texto));
   return boton;
 }
 
+export function quitaResultados() {
+  document.getElementById("scan-results-sheet")?.remove();
+  document.getElementById("mobile-part-picker")?.remove();
+}
+
+export function cierraHojaEscaner() {
+  if (abierta?.caja.isConnected) abierta.cerrar();
+}
+
 export function abreHojaEscaner({ aviso = "", hacerFoto, subirImagen }) {
-  if (abierta?.isConnected) return;
+  if (abierta?.caja.isConnected) return;
   const t = TEXTS[state.currentLang]?.rewardScanner || TEXTS.es.rewardScanner;
   const hayCamara = Boolean(navigator.mediaDevices?.getUserMedia);
   const { caja, cerrar, mostrar } = creaVentana(t.sheetTitle, t.camClose, "scan-sheet");
@@ -38,19 +44,19 @@ export function abreHojaEscaner({ aviso = "", hacerFoto, subirImagen }) {
     subirImagen(elegido);
   });
 
-  const foto = creaOpcion("📷", t.sheetPhoto);
+  const foto = creaOpcion(t.sheetPhoto);
   foto.disabled = !hayCamara;
   foto.addEventListener("click", () => {
     cerrar();
     hacerFoto();
   });
-  const subir = creaOpcion("🖼", t.sheetUpload);
+  const subir = creaOpcion(t.sheetUpload);
   subir.addEventListener("click", () => archivo.click());
 
   const opciones = creaNodo("div", "scan-sheet-options");
   opciones.append(foto, subir);
   cuerpo.append(opciones, archivo);
   caja.append(cuerpo);
-  abierta = caja;
+  abierta = { caja, cerrar };
   mostrar(mensaje ? subir : foto);
 }

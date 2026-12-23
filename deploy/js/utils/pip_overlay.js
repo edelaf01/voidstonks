@@ -216,11 +216,11 @@ function makeBadgeEl(doc, item) {
     const tags = [];
     // goes first because it is the only one that compares the other three
     if (isBestValue && gainPl >= 1) {
-        tags.push(`<span class="pip-tag val">+${gainPl < 10 ? gainPl.toFixed(1) : Math.round(gainPl)}p</span>`);
+        tags.push(`<span class="pip-tag val">+${gainPl < 10 ? gainPl.toFixed(1) : Math.round(gainPl)} pl</span>`);
     }
     if (isBestPl) tags.push(`<span class="pip-tag pl">BEST PLAT</span>`);
     if (isBestEff && !isForma) tags.push(`<span class="pip-tag duc">BEST DUC</span>`);
-    if (isCompletingSet) tags.push(`<span class="pip-tag set">COMPLETES SET${setPrice > 0 ? ` · ${setPrice}p` : ""}</span>`);
+    if (isCompletingSet) tags.push(`<span class="pip-tag set">COMPLETES SET${setPrice > 0 ? ` · ${setPrice} pl` : ""}</span>`);
 
     const ducatHtml = ducats > 0
         ? `<div class="pip-ducats"><img src="assets/Ducats.webp"> ${ducats}</div>`

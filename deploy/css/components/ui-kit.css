@@ -253,6 +253,24 @@
   outline-offset: 2px;
 }
 
+.presets-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.duc-section-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 12px 6px;
+  color: #b9bec7;
+}
+
+.fr-title {
+  color: var(--wf-blue);
+}
+
 #lbl-index-title,
 #txt-variants-header,
 .gl-title,
@@ -269,7 +287,7 @@
 #setResults .sets-bridge-title,
 #set-tracker.is-dropzone .tracker-title,
 .hoy-title,
-.farm-routes .fr-title,
+.fr-title,
 .duc-section-header,
 .presets-header > span {
   font-size: 0.85rem;

@@ -1,6 +1,7 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
+import { fmtNumero } from "../../utils/formato.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { getItemIcon } from "../../utils/ui_utils.js";
 import { getPriceValue, motivoSinPrecio, MEMORY_CACHE } from "../../services/market/prices.service.js";
@@ -156,11 +157,11 @@ export function renderDucanatorView(list, opts = {}) {
     <div class="duc-panel">
       <div class="duc-summary"${rows.length === 0 ? " hidden" : ""}>
         <div class="duc-stat duc-stat-gold">
-          <span class="duc-stat-val">${fundableDucats.toLocaleString()}<span class="ducat-icon-inline"></span></span>
+          <span class="duc-stat-val">${fmtNumero(fundableDucats)}<span class="ducat-icon-inline"></span></span>
           <span class="duc-stat-label">${escapeHTML(dt.fundSection || "Trade for ducats")} · ${fundableParts} ${escapeHTML(fundableParts === 1 ? dt.partOne : dt.partMany)}</span>
         </div>
         <div class="duc-stat duc-stat-plat">
-          <span class="duc-stat-val">${keepPlat.toLocaleString()}<span class="plat-icon-inline"></span></span>
+          <span class="duc-stat-val">${fmtNumero(keepPlat)}<span class="plat-icon-inline"></span></span>
           <span class="duc-stat-label">${escapeHTML(dt.keepSection || "Better to sell")} · ${keepParts} ${escapeHTML(keepParts === 1 ? dt.partOne : dt.partMany)}</span>
         </div>
       </div>

@@ -7,7 +7,7 @@ const {
   renderMarketChip,
 } = await import("../deploy/js/ui.components/rivens/ui_riven_appraisal.js");
 
-test("renderMlChip asigna pips y textos de confianza segun error mape", () => {
+test("renderMlChip asigna pips y textos de confianza segun error mape sin enseñar el porcentaje", () => {
   const { estCard, ml } = createMockEstCard();
   const band = { confianza: "alta", fuente: "de10" };
 
@@ -15,7 +15,7 @@ test("renderMlChip asigna pips y textos de confianza segun error mape", () => {
   const pipsAlta = (ml.innerHTML.match(/tas-pip lleno/g) || []).length;
   assert.equal(pipsAlta, 3);
   assert.equal(ml.innerHTML.includes("Confianza alta"), true);
-  assert.equal(ml.innerHTML.includes("error típico ±20 %"), true);
+  assert.equal(ml.innerHTML.includes("±"), false);
 
   renderMlChip(estCard, { mape: 50 }, band, true);
   const pipsMedia = (ml.innerHTML.match(/tas-pip lleno/g) || []).length;

@@ -7,7 +7,7 @@ import {
   senalMomento,
   precioBajoPrediccion,
   vaultEstimadoDe,
-  cargaVaultEstimado,
+  apuntaVaultEstimado,
 } from "../deploy/js/utils/inventory/momento.js";
 
 function fechasSemanales(inicio, n) {
@@ -363,20 +363,11 @@ test("vaultEstimadoDe devuelve null antes de cargar", () => {
   assert.equal(vaultEstimadoDe("ash_prime_set"), null);
 });
 
-test("cargaVaultEstimado carga eventos y vaultEstimadoDe devuelve mes o null si vaulted", async () => {
-  const fetchOriginal = globalThis.fetch;
-  globalThis.fetch = async () => ({
-    ok: true,
-    json: async () => ({
-      "Ash Prime": { ve: "2027-03-15" },
-      "Loki Prime": { v: true, ve: "2027-03-15" },
-    }),
+test("apuntaVaultEstimado guarda eventos y vaultEstimadoDe devuelve mes o null si vaulted", () => {
+  apuntaVaultEstimado({
+    "Ash Prime": { ve: "2027-03-15" },
+    "Loki Prime": { v: true, ve: "2027-03-15" },
   });
-  try {
-    await cargaVaultEstimado();
-    assert.equal(vaultEstimadoDe("ash_prime_set"), "2027-03");
-    assert.equal(vaultEstimadoDe("loki_prime_set"), null);
-  } finally {
-    globalThis.fetch = fetchOriginal;
-  }
+  assert.equal(vaultEstimadoDe("ash_prime_set"), "2027-03");
+  assert.equal(vaultEstimadoDe("loki_prime_set"), null);
 });

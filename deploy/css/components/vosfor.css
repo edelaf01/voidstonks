@@ -807,29 +807,6 @@ button.vosfor-ranking-row {
     overflow-wrap: anywhere;
 }
 
-.vos-guide-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 10px;
-    margin-top: 10px;
-    font-size: 0.82rem;
-    color: var(--vos-text);
-    line-height: 1.5;
-}
-
-.vos-guide-item {
-    background: color-mix(in srgb, var(--vos-surface-deep) 75%, transparent);
-    border-radius: var(--radius-box);
-    padding: 8px 10px;
-    border: 1px solid color-mix(in srgb, var(--vos-bright) 6%, transparent);
-}
-
-.vos-guide-item b {
-    color: var(--vos-bright);
-    display: block;
-    margin-bottom: 2px;
-}
-
 .vosfor-search-bar {
     display: flex;
     align-items: center;

@@ -45,7 +45,7 @@ function paintLivePrice(slug, plat) {
       tag.className = "price-live-tag";
       badge.after(tag);
     }
-    tag.textContent = `${plat}p`;
+    tag.textContent = `${plat} pl`;
     tag.title = TEXTS[state.currentLang].liveNowTitle || "";
 
     // restart animation on existing node, or a new price on the same item goes unnoticed

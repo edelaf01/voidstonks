@@ -177,7 +177,7 @@
           ?
         </button>
         <button type="button" id="btn-debug-toggle" class="hud-icon-btn hidden" onclick="globalThis.toggleScannerDebug()"
-          title="Enseña la imagen que está leyendo el OCR">
+          title="Enseña la imagen que está leyendo el lector de texto">
           DIAG
         </button>
         <button type="button" id="hud-collapse-btn" class="hud-icon-btn is-collapse"
@@ -234,7 +234,7 @@
 
       <div id="live-debug-snapshot" class="hud-debug hidden" style="display: none">
         <div class="hud-debug-head">
-          <span id="lbl-ocr-debug" class="hud-debug-label">Lo que lee el OCR</span>
+          <span id="lbl-ocr-debug" class="hud-debug-label">Lo que lee el lector de texto</span>
           <span class="hud-debug-actions">
             <button type="button" id="btn-debug-record" class="hud-debug-copy"
               onclick="globalThis.toggleDebugRecorder()" title="Guarda cada imagen que lee el escáner con su resultado">
@@ -323,7 +323,7 @@
             data-tooltip="YES: copies the results to the clipboard after each scan, in Warframe chat format (on the web it needs the AutoCopy extension). NO: copies only when you press the button.">ⓘ</span>
           <button id="btn-copy-scan-results" class="orokin-btn-mini" onclick="globalThis.copyScanResultsToClipboard()"
             style="background: rgba(0, 229, 255, 0.1); border: 1px solid rgba(0, 229, 255, 0.4); color: #00e5ff; font-size: 10px; padding: 3px 10px; border-radius: 4px; font-weight: 800; cursor: pointer; margin-left: 10px; transition: all 0.2s; white-space: nowrap;">
-            📋 COPY
+            COPY
           </button>
         </div>
         <button type="button" class="close-modal-btn" aria-label="Cerrar" data-aria="cerrar" onclick="closeScanModal()">✕</button>
@@ -514,7 +514,11 @@
       <span id="data-freshness-chip" class="data-fresh-chip hidden"></span>
       <a href="guide.html" class="header-guide-cta" id="txt-header-guide-cta"
         title="Guía paso a paso / Step-by-step guide">
-        <span class="guide-cta-icon">📖</span>
+        <svg class="guide-cta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 6v15"></path>
+          <path d="M12 6C10 4 7 3 3 3v15c4 0 7 1 9 3 2-2 5-3 9-3V3c-4 0-7 1-9 3z"></path>
+        </svg>
         <span class="lang-es">Cómo usar VoidStonks</span><span class="lang-en">How to use VoidStonks</span>
       </a>
       <div id="scanner-section" class="scanner-wrapper">
@@ -598,7 +602,11 @@
 
       <div id="header-extra" class="header-extra">
       <a href="guide.html" class="header-guide-cta header-guide-extra">
-        <span class="guide-cta-icon" aria-hidden="true">📖</span>
+        <svg class="guide-cta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 6v15"></path>
+          <path d="M12 6C10 4 7 3 3 3v15c4 0 7 1 9 3 2-2 5-3 9-3V3c-4 0-7 1-9 3z"></path>
+        </svg>
       </a>
       <button type="button" id="btn-palette-trigger" class="palette-trigger vs-plain"
         aria-label="Buscar en VoidStonks (Ctrl+K)" title="Buscar en VoidStonks (Ctrl+K)" aria-haspopup="dialog">

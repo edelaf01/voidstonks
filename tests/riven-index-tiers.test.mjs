@@ -34,6 +34,7 @@ globalThis.document = {
   body: { appendChild() {} },
 };
 globalThis.window = globalThis;
+globalThis.addEventListener = () => {};
 globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
 
 const { state } = await import("../deploy/js/state.js");

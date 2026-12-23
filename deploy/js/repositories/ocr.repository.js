@@ -47,8 +47,14 @@ export const OCRRepository = {
         });
     },
 
+    esperaArranque(promesa, timeout) {
+        let reloj;
+        const limite = new Promise((r) => { reloj = setTimeout(() => r(false), timeout); });
+        return Promise.race([promesa, limite]).finally(() => clearTimeout(reloj));
+    },
+
     async warmUp(timeout = 60000) {
-        if (this.initPromise) return this.initPromise;
+        if (this.initPromise) return this.esperaArranque(this.initPromise, timeout);
 
         const arranque = this._arranque;
         this.initPromise = (async () => {
@@ -87,8 +93,7 @@ export const OCRRepository = {
             }
         })();
 
-        const timeoutPromise = new Promise(r => setTimeout(() => r(false), timeout));
-        return Promise.race([this.initPromise, timeoutPromise]);
+        return this.esperaArranque(this.initPromise, timeout);
     },
 
     MAX_WORKERS: 2,

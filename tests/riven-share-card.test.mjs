@@ -82,9 +82,9 @@ test("banda completa con rolls desconocidos construye y pinta la tarjeta sin fab
   assert.equal(es.grade, "S+");
   assert.equal(es.scoreText, "94%");
   assert.equal(es.price.available, true);
-  assert.equal(es.price.lowText, "450 p");
-  assert.equal(es.price.fairText, "680 p");
-  assert.equal(es.price.highText, "950 p");
+  assert.equal(es.price.lowText, "450 pl");
+  assert.equal(es.price.fairText, "680 pl");
+  assert.equal(es.price.highText, "950 pl");
   assert.equal(es.price.noEstimateText, null);
   assert.equal(es.confidence.text, "Confianza alta");
   assert.equal(es.confidence.pips, 3);
@@ -119,9 +119,9 @@ test("banda completa con rolls desconocidos construye y pinta la tarjeta sin fab
   assert.ok(texts.includes("Torid Crita-satitis"));
   assert.ok(texts.includes("Rango 8"));
   assert.ok(!texts.some((t) => /ciclos|rolls/i.test(t)));
-  assert.ok(texts.includes("450 p"));
-  assert.ok(texts.includes("680 p"));
-  assert.ok(texts.includes("950 p"));
+  assert.ok(texts.includes("450 pl"));
+  assert.ok(texts.includes("680 pl"));
+  assert.ok(texts.includes("950 pl"));
   assert.ok(texts.includes("Confianza alta"));
   assert.ok(texts.includes("voidstonks.com"));
   const negDraw = calls.find((c) => c.text === "-40%");

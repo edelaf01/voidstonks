@@ -5,6 +5,7 @@ import { showLoadingIn } from "../ui_loader.js";
 import { damageMeta, damageIconHtml } from "../../utils/damage_types.js";
 import { farmLinkHtml } from "../../utils/farm_links.js";
 import { rutaIconoContenido } from "../../utils/iconos_items.js";
+import { fmtRestante } from "../../utils/formato.js";
 import { fetchLichWeapons } from "../../services/farms/lich_weapons.service.js";
 import { serverNow, isClockSynced } from "../../services/server_clock.service.js";
 import {
@@ -470,14 +471,9 @@ function startRotationTimers(vendors, t) {
         el.classList.add("expired");
         return;
       }
-      const safe = Math.max(0, diff);
-      const d = Math.floor(safe / 86400000);
-      const h = Math.floor((safe % 86400000) / 3600000);
-      const m = Math.floor((safe % 3600000) / 60000);
-      const s = Math.floor((safe % 60000) / 1000);
       el.classList.remove("expired");
       el.classList.toggle("urgent", diff < 3600000);
-      el.textContent = d > 0 ? `${d}d ${h}h ${m}m` : `${h}h ${m}m ${s}s`;
+      el.textContent = fmtRestante(diff, { desde: "h" });
     });
 
     if (!anyExpired) return;

@@ -316,8 +316,8 @@ test("_curioFrase genera frases distintas en español e ingles escapando html y 
   assert.ok(_curioFrase(eBaja, true).includes('class="curio-baja"'));
 
   const fSube = _curioFrase(eSube, true);
-  assert.ok(fSube.includes("50p"));
-  assert.ok(fSube.includes("80p"));
+  assert.ok(fSube.includes("50 pl"));
+  assert.ok(fSube.includes("80 pl"));
 
   const fWeekly = _curioFrase({ tipo: "global_weekly", suben: 44, bajan: 22 }, true);
   assert.ok(fWeekly.includes("44"));
@@ -328,7 +328,7 @@ test("_curioFrase genera frases distintas en español e ingles escapando html y 
   assert.ok(fPrima.includes("33 armas"));
 
   const fCara = _curioFrase({ tipo: "global_cara", arma: "Torid", valor: 290 }, true);
-  assert.ok(fCara.includes("290p"));
+  assert.ok(fCara.includes("290 pl"));
 
   const eDesconocido = { arma: "Braton", tipo: "inexistente" };
   assert.equal(_curioFrase(eDesconocido, true), '<span class="curio-arma">Braton</span>');

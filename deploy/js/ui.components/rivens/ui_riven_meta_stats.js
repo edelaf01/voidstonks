@@ -232,8 +232,8 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
       ? meta.official_median
       : (meta.official_avg_price || 0);
 
-    const officialPrice = hasOfficial ? `${basePrice}p` : "N/A";
-    const wfmPrice = wfmAvgVal ? `${wfmAvgVal}p` : "N/A";
+    const officialPrice = hasOfficial ? `${basePrice} pl` : "N/A";
+    const wfmPrice = wfmAvgVal ? `${wfmAvgVal} pl` : "N/A";
     const pop = meta.popularity_pct != null ? `${Math.round(meta.popularity_pct)}/100` : (isEs ? "sin datos" : "no data");
     const sample = meta.wfm_market_sample
       ? `${meta.wfm_market_sample} ${isEs ? "ofertas" : "listings"}`
@@ -255,7 +255,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
 
     const webMinVal = meta.web_min !== undefined ? meta.web_min : Math.round(wfmAvgVal * 0.25);
     const webMaxVal = meta.web_max !== undefined ? meta.web_max : 0;
-    const rangeText = (webMinVal > 0 && webMaxVal >= webMinVal) ? `${webMinVal}–${webMaxVal}p` : "";
+    const rangeText = (webMinVal > 0 && webMaxVal >= webMinVal) ? `${webMinVal}–${webMaxVal} pl` : "";
 
     const liqVal = meta.liquidity_score != null ? `${meta.liquidity_score}/100` : (isEs ? "sin datos" : "no data");
 
@@ -279,7 +279,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
       row(isEs ? "Venta real · sin ciclar" : "Real sale · unrolled", officialPrice, baseTooltip, "real") +
       row(`${isEs ? "Piden en WFM" : "Asking on WFM"}${fechaWfm ? ` (${fechaWfm})` : ""}`, `${wfmPrice}${sample !== "N/A" ? ` · ${sample}` : ""}`, premiumTooltip, "ask") +
       (rangeText ? row(isEs ? "Rango de lo que piden" : "Asking range", rangeText, premiumTooltip, "ask") : "") +
-      (hasOfficial ? row(getRivenMetricName("risk", isEs), `<span style="color:${etiquetaVol.color}">${etiquetaVol.riesgo}</span>${nivelVol ? ` <span style="color:#666;font-weight:400;">σ${stddevVal}p</span>` : ""}`, etiquetaVol.tooltip) : "");
+      (hasOfficial ? row(getRivenMetricName("risk", isEs), `<span style="color:${etiquetaVol.color}">${etiquetaVol.riesgo}</span>${nivelVol ? ` <span style="color:#666;font-weight:400;">σ${stddevVal} pl</span>` : ""}`, etiquetaVol.tooltip) : "");
 
     const demandRows =
       row(getRivenMetricName("trend", isEs), pop, trendTooltip) +

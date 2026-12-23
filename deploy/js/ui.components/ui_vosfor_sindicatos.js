@@ -1,5 +1,6 @@
 import { escapeHTML } from "./ui_components.js";
 import { exposeGlobals } from "../utils/global_registry.js";
+import { fmtNumero } from "../utils/formato.js";
 
 const abiertos = new Set();
 const completos = new Set();
@@ -26,8 +27,7 @@ export function setFiltroSindicatos(valor) {
 
 const normalizar = (txt) => String(txt || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-const uno = (n) => (n > 0 ? n.toLocaleString(undefined, { maximumFractionDigits: 1, minimumFractionDigits: n < 10 ? 1 : 0 }) : "–");
-const miles = (n) => n.toLocaleString();
+const uno = (n) => (n > 0 ? fmtNumero(n, { maximumFractionDigits: 1, minimumFractionDigits: n < 10 ? 1 : 0 }) : "–");
 
 function celda(valor, detalleHtml, gana) {
     return `<td class="vos-sind-num${gana ? " vos-sind-gana" : ""}">${uno(valor)}<div class="vos-sind-detalle">${detalleHtml}</div></td>`;
@@ -82,7 +82,7 @@ function bloqueSindicato(s, ctx, filtrado = false) {
         const nombre = nombreDe(f.slug);
         return `
         <tr>
-          <td class="vos-sind-arcano"><div class="vos-sind-arc-cab">${imgArcano ? imgArcano(f.slug, nombre) : ""}<div class="vos-sind-arc-info">${escapeHTML(nombre)}<div class="vos-sind-detalle">${miles(f.standing)} ${escapeHTML(t.syndStanding || "rep.")}${f.rango ? ` · ${escapeHTML(t.syndRank || "rango")} ${f.rango}` : ""}</div></div></div></td>
+          <td class="vos-sind-arcano"><div class="vos-sind-arc-cab">${imgArcano ? imgArcano(f.slug, nombre) : ""}<div class="vos-sind-arc-info">${escapeHTML(nombre)}<div class="vos-sind-detalle">${fmtNumero(f.standing)} ${escapeHTML(t.syndStanding || "rep.")}${f.rango ? ` · ${escapeHTML(t.syndRank || "rango")} ${f.rango}` : ""}</div></div></div></td>
           ${celda(f.porMilSuelto, f.suelto > 0 ? `${Math.round(f.suelto)}${plat}` : "", f.mejor === "suelto" && f.renta > 0)}
           ${celda(f.porMilSet, f.max > 0 ? `${Math.round(f.max)}${plat} · ${f.copias}×` : "", f.mejor === "set" && f.renta > 0)}
           ${celdaVosfor(f, ctx)}

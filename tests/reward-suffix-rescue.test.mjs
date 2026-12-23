@@ -27,15 +27,34 @@ const PIEZAS = FRAMES.flatMap((f) => [
 ]);
 
 describe("una tarjeta cuyo nombre llegó mal leído", () => {
-    test("se recupera por el sufijo: 4 recompensas, no 3", () => {
+    const lee = (columnas, palabras = FIX.words) => {
         indexa(PIEZAS);
-        const words = FIX.words.map((w) => ({
+        const words = palabras.map((w) => ({
             text: w.text, confidence: 90,
             bbox: { x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1 },
         }));
-        const leidos = OCRService.parseRewards({ words, imageW: FIX.canvas.w, columnas: FIX.columnas })
-            .map((i) => i.name);
-        assert.deepEqual([...leidos].sort(), [...FIX.esperado].sort());
+        return OCRService.parseRewards({ words, imageW: FIX.canvas.w, columnas });
+    };
+    const nombres = (items) => items.map((i) => i.name).sort();
+
+    test("se recupera por el sufijo: 4 recompensas, no 3", () => {
+        const leidos = lee(FIX.columnas);
+        assert.deepEqual(nombres(leidos), [...FIX.esperado].sort());
+        assert.equal(leidos.find((i) => i.name.startsWith("Hydroid")).owned, null);
+    });
+
+    test("sin columnas ni etiqueta no se rescata", () => {
+        assert.deepEqual(nombres(lee(undefined)), FIX.esperado.filter((n) => !n.startsWith("Hydroid")).sort());
+    });
+
+    test("con columnas pero ninguna otra tarjeta leída no se rescata", () => {
+        const { x0, x1 } = FIX.columnas[0];
+        const solo = FIX.words.filter((w) => {
+            const centro = (w.x0 + w.x1) / 2 / FIX.canvas.w;
+            return centro >= x0 && centro <= x1;
+        });
+        assert.ok(solo.some((w) => w.text === "Hydiid"));
+        assert.deepEqual(lee(FIX.columnas, solo), []);
     });
 
     test("la palabra mal leída la tira la normalización, así que el rescate mira las CRUDAS", () => {

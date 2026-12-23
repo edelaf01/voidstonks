@@ -5,6 +5,7 @@ import { leeConfigMeleeDuplicate, guardaConfigMeleeDuplicate, cargaArmasMeleeDup
 import { creaSelectorArma } from "./weapons/ui_weapon_picker.js";
 import { getWeaponImagePath, getWeaponDetails, DEFAULT_WEAPON_DATA_URL } from "../utils/rivens/weapon_image.js";
 import { escapeHTML } from "../utils/escape_html.js";
+import { fmtNumero } from "../utils/formato.js";
 import { mkEl, fmtAltLabel, fmtAltVal, buildModRow, buildAltRow, withRankLock, withoutRankLock, restoreRankFocus } from "./ui_tools_ranks.js";
 import { errorHtml } from "./ui_error.js";
 
@@ -27,7 +28,6 @@ let liveTimer = null;
 let lastLiveText = "";
 
 const txt = () => (TEXTS[state.currentLang] || TEXTS.es).tools;
-const locale = () => (state.currentLang === "en" ? "en-US" : "es-ES");
 const byId = (id) => rootEl?.querySelector(`#${id}`) || null;
 const currentWeapon = () => (config.ccManual === null && config.arma ? armasMap.get(config.arma) || null : null);
 const currentCC = () => (config.ccManual !== null ? config.ccManual : currentWeapon()?.cc ?? null);
@@ -47,7 +47,7 @@ function parseClamped(raw, min, max) {
 function fmtNum(val, digits = 1) {
   const rounded = Number(val.toFixed(digits));
   const clean = Math.abs(rounded) < EPS ? 0 : rounded;
-  return clean.toLocaleString(locale(), { maximumFractionDigits: digits });
+  return fmtNumero(clean, { maximumFractionDigits: digits });
 }
 
 const fmtPct = (val, t, digits = 1) => t.fmtPct.replace("{v}", fmtNum(val, digits));

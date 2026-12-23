@@ -20,6 +20,7 @@ import { TEXTS, DROP_CHANCES } from "../../config.js";
 import { escapeHTML } from "../ui_components.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { farmLinkHtml } from "../../utils/farm_links.js";
+import { fmtFecha } from "../../utils/formato.js";
 import { initSesionesFarmeo, leeSesiones, minutosDeReliquia } from "../../services/farms/sesiones_farmeo.service.js";
 import { resumenMisiones } from "../../utils/inventory/rendimiento_mision.js";
 import { resumenSuerte } from "../../utils/inventory/suerte_reliquias.js";
@@ -171,7 +172,7 @@ function guideHtml(prefs, t) {
     const numbers = [
         ["3/4", t.readProg],
         [`${t.approx}5.0 ${t.runsShort}`, t.readRuns],
-        [`${t.gain} 45p`, t.readGain],
+        [`${t.gain} 45 pl`, t.readGain],
         [`120 ${t.perHour}`, t.readPerHour],
         [`${t.approx}22 ${t.mins}`, t.readMins],
     ].map(([ejemplo, desc]) =>
@@ -390,7 +391,7 @@ function sesionesHtml(t) {
             + `</div></div>`
         : "";
     const filas = recientes.map((s) => {
-        const hora = Number.isFinite(s.inicio) ? new Date(s.inicio).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+        const hora = Number.isFinite(s.inicio) ? fmtFecha(s.inicio, { hour: "2-digit", minute: "2-digit" }) : "";
         const partes = [];
         if (s.reliquia) partes.push(farmLinkHtml(s.reliquia, "relic"));
         if (s.mision) partes.push(escapeHTML(modeName(s.mision)));

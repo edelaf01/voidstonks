@@ -99,7 +99,7 @@ export function panelesDeRecompensas(items, { anchoReferencia, mejor = null, mej
     const porque = [];
     if (set) {
       const cierra = set.left === 0;
-      porque.push({ texto: `${cierra ? t.tagBestSet : t.tagBestSetNear}${cierra && precioSet > 0 ? ` · ${precioSet}p` : ""}`, tipo: cierra ? "set" : "set-cerca" });
+      porque.push({ texto: `${cierra ? t.tagBestSet : t.tagBestSetNear}${cierra && precioSet > 0 ? ` · ${precioSet} pl` : ""}`, tipo: cierra ? "set" : "set-cerca" });
     }
     if (pl) porque.push({ texto: t.tagBestPl, tipo: "pl" });
     if (duc) porque.push({ texto: t.tagBestDuc, tipo: "duc" });

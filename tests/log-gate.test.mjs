@@ -150,14 +150,13 @@ test("enMisionPorLog devuelve null si no hay log, y el estado de la misión si l
   });
 });
 
-test("las recompensas abiertas se anuncian en fase abierta y llena dentro del plazo", () => {
+test("las recompensas abiertas solo se anuncian con las cartas llenas y dentro del plazo", () => {
   assert.equal(recompensasAbiertasPorLog(), false);
   conLog([MISION, ABIERTAS], () => {
-    assert.equal(recompensasAbiertasPorLog(), true);
-    assert.equal(recompensasAbiertasPorLog(Date.now() + 20_000), false, "pasado el plazo deja de anunciarse");
+    assert.equal(recompensasAbiertasPorLog(), false, "abierta sin cartas todavía no hay nada que leer");
     EELogLive.leer([LLENAS]);
     assert.equal(recompensasAbiertasPorLog(), true);
-    assert.equal(recompensasAbiertasPorLog(Date.now() + 20_000), false, "pasado el plazo en fase llena también deja de anunciarse");
+    assert.equal(recompensasAbiertasPorLog(Date.now() + 20_000), false, "pasado el plazo deja de anunciarse");
     EELogLive.leer([CERRADAS]);
     assert.equal(recompensasAbiertasPorLog(), false);
   });

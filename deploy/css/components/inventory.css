@@ -289,6 +289,45 @@
     border-color: rgba(66, 245, 108, 0.35);
 }
 
+.inv-row-mini .inv-dots-row {
+    display: grid;
+    justify-items: start;
+    justify-content: start;
+}
+
+.inv-row-mini .inv-dots-row > * {
+    grid-area: 1 / 1;
+}
+
+.inv-row-mini .inv-dots-row > .inv-qty-ph {
+    grid-area: 1 / 2;
+}
+
+.inv-row-mini .inv-dots-ph {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.inv-row-mini .inv-dots-ph:not(.inv-qty-ph) .owned-qty {
+    display: none;
+}
+
+.inv-row-mini .inv-qty-ph .owned-qty {
+    visibility: hidden !important;
+}
+
+.inv-row-mini .inv-dots-row > .live-tracker {
+    justify-self: stretch;
+    position: relative;
+}
+
+.inv-row-mini .live-tracker .owned-qty {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
 .inv-row-mini.is-price-stale {
     background: rgba(221, 169, 56, 0.05);
     box-shadow: inset 2px 0 0 0 rgba(221, 169, 56, 0.5);

@@ -1,5 +1,6 @@
 import { getActiveFissures, getArbitration, getActiveInvasions } from "../../repositories/api.repository.js";
 import { serverNow, syncServerClock } from "../server_clock.service.js";
+import { fmtRestante } from "../../utils/formato.js";
 
 // date header from edge cache is stale: clock syncs with one uncacheable call per session
 let _clockSynced = false;
@@ -127,17 +128,11 @@ async function loadFissures(force) {
             const expiryDate = new Date(f.expiry);
             if (expiryDate <= now) return acc;
 
-            const diffMs = expiryDate - now;
-            const diffMins = Math.round(diffMs / 60000);
-            const timeText = diffMins >= 60
-                ? `${Math.floor(diffMins / 60)}h ${diffMins % 60}m`
-                : `${diffMins}m`;
-
             acc.push({
                 node: f.node,
                 type: f.missionType,
                 tier: f.tier,
-                eta: timeText,
+                eta: fmtRestante(expiryDate - now, { dias: false, segundos: false }),
                 expiry: f.expiry,
                 isSP: f.isHard === true,
                 isOmnia: f.tier === "Omnia",

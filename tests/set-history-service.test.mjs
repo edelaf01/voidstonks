@@ -16,6 +16,7 @@ globalThis.fetch = async (url) => {
 const ok = (datos) => ({ ok: true, json: async () => datos });
 
 const { historialSets } = await import("../deploy/js/services/market/set_history.service.js");
+const { sueltaJson } = await import("../deploy/js/repositories/json.repository.js");
 
 test("historialSets descarga y guarda en caché con histórico y eventos", async () => {
   respuestas = { historial_sets: ok({ s: 1 }), eventos_prime: ok({ e: 1 }) };
@@ -26,6 +27,7 @@ test("historialSets descarga y guarda en caché con histórico y eventos", async
 });
 
 test("historialSets ignora la caché caducada", async () => {
+  sueltaJson("assets/json/historial_sets.json");
   almacen = { voidstonks_historial_sets_v3: JSON.stringify({ ts: 0, datos: { h: "viejo", e: {} } }) };
   respuestas = { historial_sets: ok({ s: 2 }) };
   assert.deepEqual((await historialSets()).h, { s: 2 });
