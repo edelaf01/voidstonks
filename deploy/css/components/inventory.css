@@ -132,18 +132,7 @@
     border-radius: var(--radius-ctl);
     border: 1px solid rgba(0, 229, 255, 0.3);
     font-size: 0.85em;
-    min-width: 55px;
-    text-align: center;
     box-shadow: 0 0 8px rgba(0, 229, 255, 0.1);
-}
-
-.qty-number {
-    min-width: 28px;
-    text-align: center;
-    font-weight: 900;
-    color: var(--wf-gold-text);
-    font-family: monospace;
-    font-size: 1.1em;
 }
 
 .loading-blink {
@@ -203,8 +192,6 @@
     align-items: center;
     gap: 10px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    cursor: pointer;
-    user-select: none;
     width: 100%;
     box-sizing: border-box;
 }
@@ -216,7 +203,6 @@
 .inv-set-header .header-controls {
     display: flex;
     flex-direction: column;
-    align-items: center;
     justify-content: center;
     gap: 6px;
     flex-shrink: 0;
@@ -469,32 +455,13 @@
     gap: 2px;
 }
 
-.momento-rango {
-    color: var(--wf-forma);
-    font-size: 0.62rem;
-    line-height: 1;
-    white-space: nowrap;
-    cursor: help;
-}
-
 .momento-ve,
-.momento-bajo,
-.momento-caida {
+.momento-bajo {
     color: var(--wf-forma);
     font-size: 0.62rem;
     line-height: 1;
     white-space: nowrap;
     cursor: help;
-}
-
-.momento-caida {
-    white-space: normal;
-}
-
-.momento-rango:focus-visible {
-    outline: 2px solid var(--wf-gold-text);
-    outline-offset: 1px;
-    border-radius: var(--radius-ctl);
 }
 
 .momento-pill.conf-alta { border-style: solid; }
@@ -556,7 +523,7 @@
 
 .inv-set-header .header-fase {
     flex: 0 0 100%;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     color: var(--wf-forma);
     line-height: 1.3;
     text-align: left;
@@ -632,38 +599,14 @@
 
 .inv-card-tabs {
     display: flex;
-    border-bottom: 1px solid var(--wf-border-box);
     background: rgba(0, 0, 0, 0.18);
+    border-bottom: 1px solid var(--wf-border-box);
 }
 
 .inv-card-tab {
-    flex: 1 1 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    background: transparent;
-    border: 0;
-    border-bottom: 2px solid transparent;
     margin-bottom: -1px;
-    padding: 11px 8px;
     color: var(--wf-forma);
-    font-size: 0.76rem;
-    font-weight: 800;
-    letter-spacing: 0.6px;
-    text-transform: uppercase;
-    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.inv-card-tab[aria-selected="true"] {
-    color: var(--wf-gold-text);
-    border-bottom-color: var(--wf-gold-text);
-    background: color-mix(in srgb, var(--wf-gold-text) 8%, transparent);
-}
-
-.inv-card-tab:focus-visible {
-    outline: 2px solid var(--wf-gold-text);
-    outline-offset: -2px;
+    --tab-accent: var(--wf-gold-text);
 }
 
 .inv-card-bd {
@@ -715,23 +658,12 @@
 }
 
 .inv-card-chip {
-    display: inline-flex;
     flex: 1 1 auto;
-    min-width: 0;
-    justify-content: center;
-    align-items: center;
-    gap: 5px;
-    box-sizing: border-box;
-    height: var(--chip-h);
     background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--wf-border-ctl);
-    border-radius: var(--radius-chip);
-    padding: 0 8px;
     color: var(--wf-uncommon);
-    font-size: 0.74rem;
-    font-weight: 600;
     white-space: nowrap;
-    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    --chip-accent: var(--chip-c, var(--wf-gold-text));
+    border-color: var(--wf-border-ctl);
 }
 
 .inv-card-chip.is-tone-all { --chip-c: var(--wf-gold-text); }
@@ -740,19 +672,8 @@
 .inv-card-chip.is-tone-esperar { --chip-c: var(--wf-forma); }
 .inv-card-chip.is-tone-own { --chip-c: var(--wf-green); }
 
-.inv-card-chip[aria-pressed="true"] {
-    color: inherit;
-    border-color: var(--chip-c, var(--wf-gold-text));
-    background: color-mix(in srgb, var(--chip-c, var(--wf-gold-text)) 16%, transparent);
-}
-
 .inv-card-chip[aria-pressed="true"] .inv-card-n {
     color: var(--chip-c, var(--wf-gold-text));
-}
-
-.inv-card-chip:focus-visible {
-    outline: 2px solid var(--wf-gold-text);
-    outline-offset: 2px;
 }
 
 .inv-card-dot {
@@ -765,7 +686,7 @@
 
 .inv-card-n {
     font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     color: var(--wf-forma);
 }
 
@@ -797,7 +718,7 @@
 
 .inv-card-lab {
     color: var(--wf-forma);
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.8px;
     text-transform: uppercase;
     font-weight: 700;
@@ -943,9 +864,7 @@
     text-align: left;
     line-height: 1.25;
     min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
     text-decoration: underline dotted color-mix(in srgb, var(--wf-gold-text) 45%, transparent);
     text-underline-offset: 2px;
     transition: color 0.15s ease, text-decoration-color 0.15s ease;
@@ -1007,13 +926,14 @@
 .inv-card-nm small {
     color: var(--wf-forma);
     font-size: 0.72rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.inv-card-row.is-sell .inv-card-nm small {
-    white-space: normal;
+.inv-card-nm-top .inv-card-own {
+    margin-left: auto;
+}
+
+.inv-card-own + .inv-card-acts {
+    margin-left: 0;
 }
 
 .inv-card-own {
@@ -1225,7 +1145,7 @@
 }
 
 .inv-vt-date span {
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     color: var(--wf-forma);
 }
 
@@ -1268,18 +1188,24 @@
 }
 
 .inv-vt-sets {
-    display: flex;
-    flex-wrap: wrap;
+    --vt-own: 3.6rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
     gap: 6px;
     min-width: 0;
+    container-type: inline-size;
+}
+
+.inv-vt:not(:has(.inv-card-own)) .inv-vt-sets {
+    --vt-own: 0px;
 }
 
 .inv-vt-chip {
-    display: inline-flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--vt-own) 2.7rem auto;
     align-items: center;
-    gap: 2px 5px;
-    max-width: 100%;
+    gap: 4px 5px;
+    max-width: 26rem;
     min-width: 0;
     box-sizing: border-box;
     background: color-mix(in srgb, var(--wf-panel-bg) 88%, var(--wf-forma) 12%);
@@ -1293,13 +1219,25 @@
 }
 
 .inv-vt-chip .inv-card-name {
-    flex: 0 1 auto;
+    grid-area: 1 / 1;
+    justify-self: start;
     min-width: 0;
     font-size: 0.76rem;
     font-weight: 600;
 }
 
+.inv-vt-chip .inv-card-own {
+    grid-area: 1 / 2;
+    text-align: center;
+}
+
+.inv-vt-chip :is(.inv-vt-pct, .inv-vt-price) {
+    grid-area: 1 / 3;
+    justify-self: end;
+}
+
 .inv-vt-chip .inv-card-acts {
+    grid-area: 1 / 4;
     margin-left: 0;
 }
 
@@ -1307,6 +1245,37 @@
     min-width: 20px;
     min-height: 20px;
     font-size: 0.76rem;
+}
+
+@container (max-width: 16.99rem) {
+    .inv-vt-chip {
+        grid-template-columns: var(--vt-own) 2.7rem minmax(0, 1fr);
+    }
+
+    .inv-vt-chip .inv-card-name {
+        grid-area: 1 / 1 / auto / -1;
+    }
+
+    .inv-vt-chip .inv-card-own {
+        grid-area: 2 / 1;
+    }
+
+    .inv-vt-chip :is(.inv-vt-pct, .inv-vt-price) {
+        grid-area: 2 / 2;
+    }
+
+    .inv-vt-chip .inv-card-acts {
+        grid-area: 2 / 3;
+        justify-self: end;
+    }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    .inv-card-act,
+    .inv-vt-chip .inv-card-act {
+        min-width: 32px;
+        min-height: 32px;
+    }
 }
 
 .inv-set-group.inv-set-flash {
@@ -1340,19 +1309,6 @@
 }
 
 @media (hover: hover) {
-    .inv-card-tab:hover {
-        color: var(--wf-uncommon);
-    }
-
-    .inv-card-tab[aria-selected="true"]:hover {
-        color: var(--wf-gold-text);
-    }
-
-    .inv-card-chip:hover {
-        border-color: var(--wf-forma);
-        color: inherit;
-    }
-
     .inv-card-seg-btn:hover:not([aria-pressed="true"]) {
         color: var(--wf-uncommon);
         background: color-mix(in srgb, var(--wf-uncommon) 8%, transparent);
@@ -1420,6 +1376,17 @@
     }
 }
 
+@container (max-width: 559px) {
+    .inv-set-header .header-main {
+        order: -1;
+        flex: 0 0 100%;
+    }
+
+    .inv-set-header .header-info {
+        margin-left: auto;
+    }
+}
+
 @container (min-width: 560px) {
     .inv-card-body {
         padding: 16px 18px 18px;
@@ -1470,10 +1437,6 @@
     }
 
     .inv-card-tab {
-        padding: 9px 4px;
-        font-size: 0.68rem;
-        letter-spacing: 0.4px;
-        gap: 4px;
         flex-direction: column;
     }
 }

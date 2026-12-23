@@ -252,12 +252,17 @@ export async function fetchActiveBounties(force = false) {
         const hasTau = allMissions.some((m) => m.factionKey === "Tau");
         const cap = hasTau ? (Number(fxExpiry) || Infinity) : now + 120000;
         const expiryTime = Math.max(Math.min(rawExpiry, cap), now + 60000);
-        await dbHelper.set(WORKER_URL_KEY, { expiryTime, data: allMissions });
+        await dbHelper.set(WORKER_URL_KEY, { expiryTime, ts: now, data: allMissions });
         return allMissions;
     } catch (e) {
         console.error("Bounties error:", e);
         const stale = await dbHelper.get(WORKER_URL_KEY).catch(() => null);
-        if (Array.isArray(stale?.data) && stale.data.length > 0) return stale.data;
+        if (Array.isArray(stale?.data) && stale.data.length > 0) {
+            return Object.defineProperties([...stale.data], {
+                fromCache: { value: true },
+                ts: { value: stale.ts || stale.expiryTime },
+            });
+        }
         throw e;
     }
 }

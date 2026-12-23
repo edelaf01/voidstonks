@@ -98,7 +98,6 @@ export default [
     {
         files: [
             "deploy/js/services/scanner/scanner.service.js",
-            "deploy/js/ui.components/rivens/ui_arbitrage.js",
             "deploy/js/utils/vision/kubrow_color_extractor.js",
         ],
         rules: { "no-restricted-imports": "off" },

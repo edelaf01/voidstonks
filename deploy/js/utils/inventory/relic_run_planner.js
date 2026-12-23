@@ -393,6 +393,7 @@ export function planRuns(opts) {
     stock[rel.id] -= 1;
     if (trazas != null) trazas -= coste;
     t += m;
+    const mismaFisura = f === actual;
     actual = f;
 
     const porQue = construirPorQue({ rel, q, k, escuadra, valueOf, uMotivos, modo, evCache, lambda, trazasAntes });
@@ -411,7 +412,7 @@ export function planRuns(opts) {
 
     const ultimo = pasos[pasos.length - 1];
     let paso;
-    if (ultimo && ultimo.fisura.node === f.node && ultimo.fisura.type === f.type) {
+    if (ultimo && mismaFisura) {
       paso = ultimo;
       const entrada = paso.reliquias.find((x) => x.id === rel.id && x.refino === q);
       if (entrada) {

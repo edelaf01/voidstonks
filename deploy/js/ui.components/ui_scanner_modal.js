@@ -62,18 +62,18 @@ export const ScannerModal = {
         imgEl.src = imageUrl;
         modal.classList.remove("hidden");
 
-        this.autoCloseTimer = setTimeout(() => this.close(), this.AUTO_CLOSE_DELAY_MS);
+        this.autoCloseTimer = setTimeout(() => (this.selectedItem ? globalThis.closeScanModal() : this.close()), this.AUTO_CLOSE_DELAY_MS);
 
         const itemsWithDetails = await this.enrichItemDetails(items, width, height, scale);
-        this.currentResults = itemsWithDetails;
-        this.selectedItem = null;
+        const vigente = this.currentResults === items;
+        if (vigente) this.currentResults = itemsWithDetails;
 
         if (!state.scanHistory) state.scanHistory = [];
         const isDuplicate = state.scanHistory.length > 0 &&
             state.scanHistory[0].items.length === itemsWithDetails.length &&
             state.scanHistory[0].items.every((it, idx) => it.name === itemsWithDetails[idx].name);
         
-        if (!isDuplicate) {
+        if (!isDuplicate && !isHistoric) {
             state.scanHistory.unshift({
                 id: Date.now(),
                 timestamp: new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
@@ -89,11 +89,14 @@ export const ScannerModal = {
             }
         }
 
-        this.handleAutoActions(itemsWithDetails);
+        if (!vigente) return;
+        if (!isHistoric) this.handleAutoActions(itemsWithDetails);
 
-        this.setPrices = await this.fetchSetPrices(itemsWithDetails, 1500, () => {
+        const precios = await this.fetchSetPrices(itemsWithDetails, 1500, () => {
             if (this.currentResults === itemsWithDetails && !modal.classList.contains("hidden")) this.pintaValoracion(itemsWithDetails, imgEl, width, height, scale);
         });
+        if (this.currentResults !== itemsWithDetails) return;
+        this.setPrices = precios;
         this.pintaValoracion(itemsWithDetails, imgEl, width, height, scale);
     },
 

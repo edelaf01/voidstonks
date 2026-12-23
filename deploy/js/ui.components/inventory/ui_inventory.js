@@ -2,6 +2,7 @@ import { state, saveAppState, updateInventoryCount } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML, showToast, showCustomConfirm, emptyStateHtml, qtyToast } from "../ui_components.js";
 import { showLoadingIn } from "../ui_loader.js";
+import { generateDotsHtml } from "../ui_tooltips.js";
 
 import { renderRelicInvCounter } from "./ui_relics.js";
 import { trackBestSetForRelic } from "./ui_set_tracker.js";
@@ -11,7 +12,8 @@ import { inventorySignature } from "../../utils/inventory/inventory_signature.js
 import { goalMetaHtml, renderInvGoalChips, relicRuns, compareByGoalSets } from "./ui_inventory_goals.js";
 import { calculateRelicValue } from "../../services/inventory/relics.service.js";
 import { carcasaActiva } from "../../utils/shell.js";
-import { getRelicStatus } from "../../utils/ui_utils.js";
+import { getRelicStatus, isRelicVaulted } from "../../utils/ui_utils.js";
+import { avisa } from "../../utils/ganchos.js";
 import {
   renderPrimeInventory,
   modifyPrimePart,
@@ -40,7 +42,24 @@ export function inventarioCambiado() {
   if (state.activeTab === "set") globalThis.searchSet?.();
   globalThis.scheduleFarmRoutesRefresh?.();
   globalThis.scheduleGoalsRefresh?.();
+  document.querySelectorAll(".live-tracker[data-part]").forEach((el) => {
+    el.innerHTML = generateDotsHtml(state.primeInventory[el.dataset.part] || 0, Number.parseInt(el.dataset.req, 10) || 1);
+  });
+  avisa("inventario-cambiado");
 }
+
+for (const base of ["relicsDatabase", "setsDatabase"]) {
+  state.subscribe(base, () => queueMicrotask(() => {
+    if (lastInventoryHash) renderInventory().catch((e) => console.warn("[INVENTORY] datos cargados:", e));
+  }));
+}
+
+state.subscribe("activeResurgenceList", () => {
+  renderInventory();
+  if (state.currentActiveSet) globalThis.renderSetTracker?.();
+  if (state.activeTab === "set") globalThis.searchSet?.();
+  globalThis.scheduleGoalsRefresh?.();
+});
 
 export function clearInventory() {
   const isParts = state.currentInvView === "parts";
@@ -88,7 +107,9 @@ export async function renderInventory() {
   const goal = state.invGoal || "sets";
   const newHash = inventorySignature(state.inventory) + state.invSearchVal + state.invFilterTier
     + goal + state.invOnlyActive + state.currentLang + (state.refinement || "") + (state.squadSize || 4)
-    + JSON.stringify(state.primeInventory);
+    + JSON.stringify(state.primeInventory)
+    + Object.keys(state.relicStatusDB || {}).length + [...(state.activeResurgenceList || [])].join()
+    + "|" + Object.keys(state.relicsDatabase || {}).length + "|" + Object.keys(state.setsDatabase || {}).length;
   if (newHash === lastInventoryHash && list.children.length > 0) {
     return;
   }
@@ -126,7 +147,7 @@ export async function renderInventory() {
       }
       if (state.invOnlyActive) {
         const raw = typeof item === "string" ? item : item.name;
-        if (state.relicStatusDB[raw] === "vaulted") return false;
+        if (isRelicVaulted(raw)) return false;
       }
       return true;
     });
@@ -195,8 +216,8 @@ export async function renderInventory() {
                 <span class="qty-label">x${count}</span>
             </div>
             <div class="inv-qty-controls">
-                <button class="inv-btn minus" data-action="modify-inv" data-relic="${escapeHTML(itemName)}" data-amount="-1">−</button>
-                <button class="inv-btn plus" data-action="modify-inv" data-relic="${escapeHTML(itemName)}" data-amount="1">+</button>
+                <button class="inv-btn minus" data-action="modify-inv" data-relic="${escapeHTML(itemName)}" data-amount="-1" aria-label="${escapeHTML((TEXTS[state.currentLang].inventory.btnDecPart).replace("{part}", itemName))}">−</button>
+                <button class="inv-btn plus" data-action="modify-inv" data-relic="${escapeHTML(itemName)}" data-amount="1" aria-label="${escapeHTML((TEXTS[state.currentLang].inventory.btnIncPart).replace("{part}", itemName))}">+</button>
             </div>
       `;
       fragment.appendChild(row);
@@ -253,6 +274,8 @@ export function modifyInv(name, amount) {
   showToast(qtyToast(name, amount));
   globalThis.scheduleFarmRoutesRefresh?.();
   globalThis.scheduleGoalsRefresh?.();
+  if (state.activeTab === "set") globalThis.searchSet?.();
+  avisa("inventario-cambiado");
 
   const safeNameHtml = escapeHTML(name);
   const row = document.querySelector(`.inv-row[data-relic="${safeNameHtml}"]`);
@@ -309,11 +332,21 @@ export function filterInvTier(tier) {
 
 export function addCurrentToInv() {
   if (!state.selectedRelic) return;
+  if (!Object.keys(state.relicsDatabase || {}).length) {
+    showToast(TEXTS[state.currentLang]?.inventory?.relicInvLoading || "");
+    return;
+  }
+  if (!state.relicsDatabase[state.selectedRelic]) {
+    showToast((TEXTS[state.currentLang]?.inventory?.relicInvUnknown || "").replace("{relic}", state.selectedRelic));
+    return;
+  }
 
   updateInventoryCount(state.selectedRelic, 1);
   saveAppState();
   globalThis.scheduleFarmRoutesRefresh?.();
   globalThis.scheduleGoalsRefresh?.();
+  if (state.activeTab === "set") globalThis.searchSet?.();
+  avisa("inventario-cambiado");
 
   const msg =
     state.currentLang === "es"

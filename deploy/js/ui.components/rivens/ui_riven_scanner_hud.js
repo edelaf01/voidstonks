@@ -35,6 +35,7 @@ export const RivenScannerHUD = {
     lastTasadoEn: 0,
     _tasacionCache: null,
     _ultimaCaptura: null,
+    _cierres: 0,
 
     init() {
         if (this.container) return;
@@ -169,6 +170,7 @@ export const RivenScannerHUD = {
     },
 
     dismiss() {
+        this._cierres++;
         if (this.container) {
             this.container.style.display = "none";
         }
@@ -195,6 +197,7 @@ export const RivenScannerHUD = {
 
     async repinta(parsedL, parsedR) {
         this.init();
+        const cierres = this._cierres;
         this.lastL = parsedL;
         this.lastR = parsedR;
         if (this._tasacionCache) {
@@ -210,11 +213,13 @@ export const RivenScannerHUD = {
             if (!activeCard) return;
             await this._renderSingle(activeCard, this._tasacionCache?.appraisal !== undefined ? this._tasacionCache : null);
         }
+        if (cierres !== this._cierres) return;
         this.container.style.display = "block";
     },
 
     async show(parsedL, parsedR, captura) {
         this.init();
+        const cierres = this._cierres;
         const huella = this._huella(parsedL, parsedR);
         const reutiliza = this._puedeReutilizarTasacion(parsedL, parsedR, huella);
         this.lastL = parsedL;
@@ -233,6 +238,7 @@ export const RivenScannerHUD = {
             await this._renderSingle(activeCard, reutiliza ? this._tasacionCache : null);
         }
 
+        if (cierres !== this._cierres) return;
         this.container.style.display = "block";
         const handle = this.container.querySelector(".riven-hud-header");
         if (handle) handle.style.cursor = "grab";
@@ -342,6 +348,7 @@ export const RivenScannerHUD = {
     },
 
     async _renderSingle(riven, tasacion = null) {
+        const cierres = this._cierres;
         if (this.container) this.container.style.width = "min(330px, calc(100vw - 16px))";
         const isEs = state.currentLang === "es";
         const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
@@ -430,6 +437,7 @@ export const RivenScannerHUD = {
             `;
         }
 
+        if (cierres !== this._cierres) return;
         if (!tasacion) {
             const huella = this._huella(riven, null);
             this._tasacionCache = { huella, card: riven, appraisal, mlBand: _bq, tasacion: _tr, grade: _g };
@@ -512,12 +520,14 @@ export const RivenScannerHUD = {
     },
 
     async _renderComparison(rollA, rollB, comparisonGuardada = null) {
+        const cierres = this._cierres;
         let comparison = comparisonGuardada;
         if (!comparison) {
             const { RivenOCRService } = await import("../../services/rivens/riven_ocr.service.js?v=3");
             comparison = await RivenOCRService.compareRolls(rollA, rollB);
         }
 
+        if (cierres !== this._cierres) return;
         if (!comparison) {
             await this._renderSingle(rollA);
             return;
@@ -530,10 +540,11 @@ export const RivenScannerHUD = {
             this.lastTasadoEn = Date.now();
         }
 
-        const { getMetaStats } = await import("../../services/rivens/riven_market.service.js");
+        const { getMetaStats } = await import("../../services/rivens/riven_market.service.js?v=1.9");
         const { calculateRivenGrade } = await import("../../utils/rivens/riven_logic.js");
         const F = await import("./ui_riven_hud_filas.js");
-        
+        if (cierres !== this._cierres) return;
+
         const meta = getMetaStats(rollA.weaponName) || getMetaStats(rollB.weaponName);
         const isEs = state.currentLang === "es";
 
@@ -674,10 +685,11 @@ export const RivenScannerHUD = {
     },
 
     async openCalculator(rollIndex) {
+        const copia = (r) => r && { ...r, stats: r.stats?.map((s) => ({ ...s })) };
         globalThis.activeGradingRolls = {
-            rollL: this.lastL,
-            rollR: this.lastR,
-            activeIndex: rollIndex
+            rollL: copia(this.lastL),
+            rollR: copia(this.lastR),
+            activeIndex: (rollIndex === 1 ? this.lastR : this.lastL) ? rollIndex : 1 - rollIndex
         };
 
         const { openGradingModal } = await import("./ui_rivens.js");

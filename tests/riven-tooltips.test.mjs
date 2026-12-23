@@ -57,7 +57,7 @@ test("las etiquetas de las métricas de precio distinguen venta real de precio p
 test("cada métrica tiene un solo nombre por idioma, y el suyo tiene explicación", () => {
   assert.equal(getRivenMetricName("liquidity", true), "Rapidez de venta");
   assert.equal(getRivenMetricName("liquidity", false), "Sale speed");
-  assert.equal(getRivenMetricName("reroll", true), "Extra por rerollear");
+  assert.equal(getRivenMetricName("reroll", true), "Extra por ciclar");
   assert.equal(getRivenMetricName("potentialWeb", true), "Potencial en WFM");
   assert.equal(getRivenMetricName("nope", true), "");
   for (const clave of ["trend", "liquidity", "reroll", "potentialReal", "potentialWeb"]) {

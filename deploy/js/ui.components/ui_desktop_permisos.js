@@ -1,8 +1,10 @@
-import { guardarPermisos, configuraAtajoEscaneo } from "../services/desktop.service.js";
+import { guardarPermisos, configuraAtajoEscaneo, posponPermisos } from "../services/desktop.service.js";
 import { TEXTS } from "../config.js";
+import { state } from "../state.js";
+import { abreVentana, cierraVentana } from "./ui_ventana.js";
 
 const bilingue = (es, en) => `<span class="lang-es">${es}</span><span class="lang-en">${en}</span>`;
-const ERROR_GUARDAR = bilingue("No se pudo guardar. ¿Sigue abierto el lanzador?", "Could not save. Is the launcher still running?");
+const ERROR_GUARDAR = bilingue("No se pudo guardar. ¿Sigue abierta la app de VoidStonks?", "Could not save. Is the VoidStonks app still running?");
 
 const PERMISOS = [
   {
@@ -42,15 +44,26 @@ const PERMISOS = [
 
 let modal = null;
 
+function cierraPermisos() {
+  if (!modal) return;
+  const raiz = modal;
+  modal = null;
+  raiz.remove();
+  cierraVentana(raiz);
+}
+
 export function abrirPermisos(caps, { alGuardar } = {}) {
-  modal?.remove();
+  cierraPermisos();
   const visibles = PERMISOS.filter((p) => p.disponible(caps));
   const marcado = (id) => (caps.pendientes?.includes(id) ? true : !!caps.permisos?.[id]);
   modal = document.createElement("div");
   modal.id = "ds-permisos";
   modal.innerHTML = `
-    <div class="ds-permisos-caja" role="dialog" aria-modal="true" aria-labelledby="ds-permisos-titulo">
-      <h2 id="ds-permisos-titulo">${bilingue("Permisos de la app de escritorio", "Desktop app permissions")}</h2>
+    <div class="ds-permisos-caja">
+      <div class="ds-permisos-cabecera">
+        <h2 id="ds-permisos-titulo">${bilingue("Permisos de la app de escritorio", "Desktop app permissions")}</h2>
+        <button type="button" class="close-modal-btn" data-aria="cerrar" aria-label="${TEXTS[state.currentLang]?.controls?.cerrar || "Close"}">✕</button>
+      </div>
       <p class="ds-permisos-intro">${bilingue(
         "Estas funciones solo existen en la versión de escritorio. Puedes cambiarlas cuando quieras desde «Permisos», abajo.",
         "These features only exist in the desktop version. You can change them any time from “Permissions” at the bottom.")}</p>
@@ -66,31 +79,40 @@ export function abrirPermisos(caps, { alGuardar } = {}) {
       <p class="ds-permisos-error" hidden>${ERROR_GUARDAR}</p>
     </div>`;
   document.body.appendChild(modal);
+  const raiz = modal;
 
-  modal.querySelector(".ds-permisos-luego").addEventListener("click", () => {
-    modal.remove();
-    modal = null;
+  const luego = () => {
+    posponPermisos(caps.pendientes);
+    cierraPermisos();
+  };
+  modal.querySelector(".ds-permisos-luego").addEventListener("click", luego);
+  modal.querySelector(".close-modal-btn").addEventListener("click", luego);
+  abreVentana(modal, {
+    caja: modal.querySelector(".ds-permisos-caja"),
+    cerrar: luego,
+    titulo: modal.querySelector("#ds-permisos-titulo"),
   });
   modal.querySelector(".ds-permisos-guardar").addEventListener("click", async () => {
     const elegidos = Object.fromEntries(PERMISOS.map((p) => [p.id, false]));
     for (const caja of modal.querySelectorAll("[data-permiso]")) elegidos[caja.dataset.permiso] = caja.checked;
     const errorEl = modal.querySelector(".ds-permisos-error");
     errorEl.hidden = true;
-    if (!(await guardarPermisos(elegidos))) {
+    const resultado = await guardarPermisos(elegidos);
+    if (resultado === "cancelado") return;
+    if (!resultado) {
       errorEl.innerHTML = ERROR_GUARDAR;
       errorEl.hidden = false;
       return;
     }
     if (caps?.atajo && elegidos.atajo && !(await configuraAtajoEscaneo(true))) {
-      const cajaAtajo = modal.querySelector('[data-permiso="atajo"]');
+      const cajaAtajo = raiz.querySelector('[data-permiso="atajo"]');
       if (cajaAtajo) cajaAtajo.checked = false;
       errorEl.innerHTML = bilingue(TEXTS.es.desktopPermissions.scanHotkeyFailed, TEXTS.en.desktopPermissions.scanHotkeyFailed);
       errorEl.hidden = false;
       alGuardar?.({ ...elegidos, atajo: false });
       return;
     }
-    modal.remove();
-    modal = null;
+    if (modal === raiz) cierraPermisos();
     alGuardar?.(elegidos);
   });
 }

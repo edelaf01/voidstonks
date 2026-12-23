@@ -27,6 +27,7 @@ import {
   ruleChallenges,
   SPECIAL_TIER_VALUE,
 } from "../../services/farms/alerts.service.js";
+import { errorHtml } from "../ui_error.js";
 
 let bountyInterval = null;
 let alarmPanelOpen = false;
@@ -257,16 +258,18 @@ const ALARM_MISSION_TYPES = [
   "Void Flood",
   "Alchemy",
   "Mirror Defense",
+  "Rescue",
 ];
 
 const FACTION_ALARM_OPTIONS = {
   any: { types: ALARM_MISSION_TYPES, special: null },
-  Ostrons: { types: ["Exterminate", "Capture", "Defense", "Mobile Defense"], special: "NARMER" },
+  Ostrons: { types: ["Exterminate", "Capture", "Defense", "Mobile Defense", "Rescue"], special: "NARMER" },
   "Solaris United": { types: ["Exterminate", "Capture", "Defense", "Mobile Defense"], special: "NARMER" },
   Entrati: { types: ["Exterminate", "Capture", "Defense", "Mobile Defense"], special: false },
   "The Holdfasts": { types: ["Void Cascade", "Void Armageddon", "Void Flood", "Exterminate", "Mobile Defense"], special: false },
   Cavia: { types: ["Exterminate", "Survival", "Assassination", "Alchemy", "Mirror Defense"], special: false },
   "The Hex": { types: ["Exterminate", "Capture", "Defense", "Survival", "Assassination", "Alchemy", "Mobile Defense"], special: "CODA" },
+  Tau: { types: ["Assassination", "Void Cascade", "Mayhem", "Racket", "Spy", "Survival"], special: false },
 };
 
 function buildTierOptionsHtml(factionKey, t, selected) {
@@ -549,7 +552,7 @@ function buildHeaderHtml(t) {
       <div class="farms-header">
           <div class="farms-title">
             <span id="lbl-fast-farms-title">${escapeHTML(t.lblFastFarms || "Active Farms")}</span>
-            <span class="info-icon" id="bounties-guide-icon" tabindex="0" data-tooltip="${escapeHTML(t.fastFarmGuide || "")}">ℹ️</span>
+            <span class="info-icon" id="bounties-guide-icon" tabindex="0" role="button" aria-label="${escapeHTML(t.controls.ayuda)}" data-key-click data-tooltip="${escapeHTML(t.fastFarmGuide || "")}">ℹ️</span>
           </div>
           <div class="farms-actions">
               <div class="farm-segment" role="group">
@@ -580,11 +583,39 @@ function buildChipbarHtml(groups, viewPrefs, t) {
     const cfg = FACTION_CONFIG[key] || { name: key, color: "#fff" };
     const hidden = viewPrefs.hiddenFactions.includes(key);
     return `
-        <button type="button" class="farm-chip ${hidden ? "off" : ""}" data-faction="${escapeHTML(key)}" style="--chip-color:${cfg.color};">
+        <button type="button" class="farm-chip ${hidden ? "off" : ""}" aria-pressed="${!hidden}" data-faction="${escapeHTML(key)}" style="--chip-color:${cfg.color};">
             ${escapeHTML(factionName(key, t))} <span class="chip-count">${groups[key].length}</span>
         </button>`;
   }).join("");
   return chips ? `<div class="farm-chipbar">${chips}</div>` : "";
+}
+
+const STALE_GRACE_MS = 2 * 60 * 1000;
+
+function staleSince(bounties, expiry) {
+  const margin = isClockSynced() ? 0 : 5 * 60 * 1000;
+  const late = serverNow() - expiry - margin;
+  if (!(late >= 0)) return 0;
+  if (bounties.fromCache) return bounties.ts || expiry;
+  return late > STALE_GRACE_MS ? expiry : 0;
+}
+
+function staleText(since, t) {
+  const elapsed = Math.max(0, serverNow() - since);
+  return elapsed < 3600000
+    ? t.lichWeapons.staleMinutes.replace("{n}", String(Math.max(1, Math.floor(elapsed / 60000))))
+    : t.lichWeapons.staleHours.replace("{n}", String(Math.floor(elapsed / 3600000)));
+}
+
+function staleNoticeHtml(bounties, t) {
+  const since = staleSince(bounties, new Date(bounties[0]?.expiry).getTime());
+  if (!since) return "";
+  return `
+      <div class="state-error">
+        <span class="warning-icon">⚠</span>
+        <div><strong>${escapeHTML(staleText(since, t))}</strong></div>
+        <button type="button" class="state-retry" id="farm-stale-retry">${escapeHTML(t.btnRetry)}</button>
+      </div>`;
 }
 
 export function stopBountyTimers() {
@@ -615,14 +646,7 @@ export async function renderBountiesTab(force = false) {
     allBounties = await fetchActiveBounties(force);
   } catch (err) {
     if (myTurn !== renderToken) return;
-    container.innerHTML = `${headerHTML}
-      <div class="no-fissures-msg state-error">
-        <span class="warning-icon">⚠</span>
-        <div>
-          <strong>${escapeHTML(t.msgBountiesError)}</strong>
-        </div>
-        <button type="button" class="state-retry">${escapeHTML(t.btnRetry)}</button>
-      </div>`;
+    container.innerHTML = `${headerHTML}${errorHtml(t.msgBountiesError, t.btnRetry)}`;
     bindAlarmPanel(container, t);
     bindHeaderButtons(container);
     container.querySelector(".state-retry")?.addEventListener("click", () => renderBountiesTab(true));
@@ -633,6 +657,7 @@ export async function renderBountiesTab(force = false) {
   handleAlarmHits(evaluateAlarms("bounty", allBounties));
   if (getAlarmPrefs().enabled) startAlarmWatcher(fetchActiveBounties, handleAlarmHits);
 
+  const staleHtml = staleNoticeHtml(allBounties, t);
   const optOverrides = getOptimalOverrides();
   const tauFornax = allBounties.find((b) => b.fornax);
   const visibleBounties = state.showAllFarms
@@ -656,7 +681,7 @@ export async function renderBountiesTab(force = false) {
             </div>
           </div>`;
 
-    container.innerHTML = `${headerHTML}${emptyPickerHtml}`;
+    container.innerHTML = `${headerHTML}${staleHtml}${emptyPickerHtml}`;
     bindAlarmPanel(container, t);
     bindHeaderButtons(container);
     container.querySelector("#farm-goto-all")?.addEventListener("click", () => {
@@ -676,7 +701,7 @@ export async function renderBountiesTab(force = false) {
   });
 
   const expiryTimes = [];
-  let html = headerHTML + buildChipbarHtml(groups, viewPrefs, t);
+  let html = headerHTML + staleHtml + buildChipbarHtml(groups, viewPrefs, t);
 
   for (const [key, missions] of Object.entries(groups)) {
     if (viewPrefs.hiddenFactions.includes(key)) continue;
@@ -794,7 +819,8 @@ export async function renderBountiesTab(force = false) {
       const diff = item.at - now;
       if (diff <= -margin) {
         anyExpired = true;
-        el.textContent = t.lblRotating || "ROTATING...";
+        const since = staleSince(allBounties, item.at);
+        el.textContent = since ? staleText(since, t) : (t.lblRotating || "ROTATING...");
         el.classList.add("expired");
         return;
       }
@@ -822,6 +848,7 @@ export async function renderBountiesTab(force = false) {
 }
 
 function bindHeaderButtons(container) {
+  container.querySelector("#farm-stale-retry")?.addEventListener("click", () => renderBountiesTab(true));
   container.querySelectorAll(".farm-seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const next = btn.dataset.showall === "1";

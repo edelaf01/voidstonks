@@ -6,6 +6,7 @@ import { creaSelectorArma } from "./weapons/ui_weapon_picker.js";
 import { getWeaponImagePath, getWeaponDetails, DEFAULT_WEAPON_DATA_URL } from "../utils/rivens/weapon_image.js";
 import { escapeHTML } from "../utils/escape_html.js";
 import { mkEl, fmtAltLabel, fmtAltVal, buildModRow, buildAltRow, withRankLock, withoutRankLock, restoreRankFocus } from "./ui_tools_ranks.js";
+import { errorHtml } from "./ui_error.js";
 
 const EPS = 1e-9;
 const CHECK_ITEMS = MD_BONOS.filter((b) => !b.opciones && b.tipo !== "combo");
@@ -368,7 +369,7 @@ function syncWeaponStatus() {
   status.innerHTML = busy
     ? `<div class="vs-loading-block md-loading" role="status" aria-live="polite"><span class="vs-spinner vs-spinner-sm" aria-hidden="true"></span><span class="vs-loading-label">${escapeHTML(t.loading)}</span></div>`
     : failed
-      ? `<div class="md-error-banner" role="alert"><span>${escapeHTML(t.loadError)}</span><button type="button" class="tr-retry md-retry-btn" data-md-retry="1">${escapeHTML(t.retry)}</button></div>`
+      ? errorHtml(t.loadError, t.retry, { atributos: 'data-md-retry="1"' })
       : "";
 }
 

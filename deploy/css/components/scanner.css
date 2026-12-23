@@ -1,51 +1,6 @@
-.scanner-guide-overlay {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 10;
-}
-
-.scan-area-bracket {
-    width: 80%;
-    height: 20%;
-    border: 2px dashed rgba(0, 229, 255, 0.5);
-    border-radius: 8px;
-    position: relative;
-    margin-bottom: 20px;
-}
-
-.scanner-instructions-box {
-    background: rgba(15, 17, 21, 0.8);
-    border: 1px solid var(--wf-border-box);
-    border-left: 3px solid var(--wf-blue);
-    padding: 10px 15px;
-    border-radius: var(--radius-box);
-    width: 85%;
-    max-width: 400px;
-    backdrop-filter: blur(4px);
-}
-
-.scanner-instructions-box p {
-    margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.4;
-    color: #ddd;
-}
-
-.scanner-instructions-box strong {
-    color: var(--wf-blue);
-    text-transform: uppercase;
-}
 
 
 .item-icon-mini {
-    width: 28px;
-    height: 28px;
-    object-fit: contain;
     flex-shrink: 0;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
     border-radius: var(--radius-ctl);
@@ -54,9 +9,6 @@
 }
 
 .item-icon-small {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
     flex-shrink: 0;
     filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
     border-radius: var(--radius-box);
@@ -393,7 +345,7 @@
     top: 80px;
     right: 20px;
     width: 320px;
-    z-index: 10001;
+    z-index: var(--z-hud);
     font-family: "Segoe UI", system-ui, sans-serif;
     user-select: none;
     color: #e0e0e0;
@@ -527,6 +479,14 @@
     background: rgba(255, 193, 7, 0.12);
 }
 
+@media (max-width: 768px), (pointer: coarse) {
+    .hud-icon-btn,
+    .hud-icon-btn.is-collapse {
+        min-width: 40px;
+        height: 40px;
+    }
+}
+
 .hud-body {
     display: flex;
     flex-direction: column;
@@ -643,14 +603,12 @@
     border-color: rgba(224, 112, 112, 0.4);
 }
 
-.hud-btn.amber,
-.hud-btn-sm.amber {
+.hud-btn.amber {
     color: #c8963a;
     border: 1px solid rgba(255, 180, 50, 0.35);
 }
 
-.hud-btn.amber:hover:not(:disabled),
-.hud-btn-sm.amber:hover {
+.hud-btn.amber:hover:not(:disabled) {
     color: #f0b040;
     border-color: rgba(255, 180, 50, 0.7);
     background: rgba(255, 180, 50, 0.1);
@@ -665,30 +623,6 @@
 
 .hud-subactions:empty {
     display: none !important;
-}
-
-.hud-btn-sm {
-    padding: 4px 6px;
-    font-family: inherit;
-    font-size: 0.6em;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    background: none;
-    border-radius: var(--radius-ctl);
-    cursor: pointer;
-    transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-
-.hud-btn-sm.cyan {
-    flex: 1;
-    color: #5090a0;
-    border: 1px solid rgba(0, 229, 255, 0.3);
-}
-
-.hud-btn-sm.cyan:hover {
-    color: #00e5ff;
-    border-color: rgba(0, 229, 255, 0.6);
-    background: rgba(0, 229, 255, 0.1);
 }
 
 .hud-debug {
@@ -733,22 +667,6 @@
 .hud-debug-actions {
     display: flex;
     gap: 4px;
-}
-
-#scanner-mode-toggle-container .scanner-rec-btn {
-    background: none;
-    border: none;
-    color: #888;
-    font-size: 0.65em;
-    font-weight: 800;
-    padding: 5px 15px;
-    border-radius: 18px;
-    cursor: pointer;
-    letter-spacing: 1px;
-}
-
-#scanner-mode-toggle-container .scanner-rec-btn.is-recording {
-    color: #ff5a5a;
 }
 
 .hud-debug-copy.is-recording {
@@ -1114,7 +1032,7 @@
 .coach-overlay {
     position: fixed;
     inset: 0;
-    z-index: 10002;
+    z-index: var(--z-notice);
     display: none;
 }
 
@@ -1251,9 +1169,7 @@
 .scan-card-choose-btn:focus-visible,
 .hud-icon-btn:focus-visible,
 .hud-btn:focus-visible,
-.hud-btn-sm:focus-visible,
 .hud-debug-copy:focus-visible,
-#scanner-mode-toggle-container .scanner-rec-btn:focus-visible,
 #scanner-section .ocr-engine-btn:focus-visible,
 .coach-btn:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);

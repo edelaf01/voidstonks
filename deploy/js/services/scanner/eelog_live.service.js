@@ -1,9 +1,12 @@
 import { seguirEELogDelLanzador } from "../../repositories/launcher.repository.js";
 import { parseLinea } from "../../utils/eelog_events.js";
 import { ESTADO_JUEGO_INICIAL, siguienteEstado, modoEscaner } from "../../utils/eelog_estado.js";
+import { relicKey } from "../../utils/inventory/relic_counts.js";
 
 const MAX_EVENTOS = 200;
 const COLA_INICIAL = 1024 * 1024;
+const MISMA_RAFAGA_MS = 60_000;
+const DIALOGOS = new Set(["reliquia", "refino", "rivenCiclo", "construir", "ventaKiosco", "dialogo"]);
 
 export const EELogLive = {
   ruta: "",
@@ -16,6 +19,9 @@ export const EELogLive = {
   onConstruido: null,
   onVendido: null,
   _porGastar: null,
+  _antesDeEquipar: null,
+  _abiertaEnLog: null,
+  _gastadasPorEscaneo: [],
   _porConstruir: null,
   _porVender: null,
   _atrasado: false,
@@ -53,27 +59,71 @@ export const EELogLive = {
       if (!ev) continue;
       hay = true;
       this.eventos.push(ev);
+      const yaLlenas = this.juego.recompensas?.fase === "llenas";
       this.juego = siguienteEstado(this.juego, ev);
       if (ev.tipo === "pantalla") this.pantalla = ev;
+      if (DIALOGOS.has(ev.tipo)) {
+        this._antesDeEquipar = ev.tipo === "reliquia" ? { reliquia: this.reliquia, porGastar: this._porGastar } : null;
+        this._porConstruir = null;
+      }
       if (ev.tipo === "reliquia") this.reliquia = this._porGastar = ev;
+      if (ev.tipo === "reliquia" && !this._abiertaEnLog?.clave) this._abiertaEnLog = null;
+      if (ev.tipo === "nivel" && ev.empieza) this._envejeceGastadas();
       if (ev.tipo === "construir") this._porConstruir = ev;
       if (ev.tipo === "ventaKiosco") this._porVender = ev;
       if (ev.tipo === "resultadoDialogo") {
         if (ev.ok && this._porConstruir && enVivo) this.onConstruido?.(this._porConstruir.nombre);
         this._porConstruir = null;
         if (!ev.ok) this._porVender = null;
+        if (!ev.ok && this._antesDeEquipar) {
+          this.reliquia = this._antesDeEquipar.reliquia;
+          this._porGastar = this._antesDeEquipar.porGastar;
+        }
+        this._antesDeEquipar = null;
       }
       if (ev.tipo === "ventaHecha") {
         if (ev.ok && this._porVender && enVivo) this.onVendido?.(this._porVender);
         this._porVender = null;
       }
-      if (ev.tipo === "recompensas" && ev.fase === "llenas" && this._porGastar) {
-        if (enVivo) this.onReliquiaAbierta?.(this._porGastar.nombre);
+      if (ev.tipo === "recompensas" && ev.fase === "llenas" && (this._porGastar || !yaLlenas)) {
+        if (enVivo) this._abreReliquia(this._porGastar?.nombre);
         this._porGastar = null;
+        this._antesDeEquipar = null;
       }
     }
     if (this.eventos.length > MAX_EVENTOS) this.eventos.splice(0, this.eventos.length - MAX_EVENTOS);
     if (hay) this._avisa();
+  },
+
+  _envejeceGastadas(ahora = Date.now()) {
+    this._gastadasPorEscaneo = this._gastadasPorEscaneo.filter((g) => {
+      if (ahora - g.contado < MISMA_RAFAGA_MS) return true;
+      g.contado = ahora;
+      return ++g.inicios < 2;
+    });
+  },
+
+  _abreReliquia(nombre) {
+    const clave = nombre ? relicKey(nombre) : null;
+    const i = this._gastadasPorEscaneo.findIndex((g) => !clave || g.clave === clave);
+    if (i >= 0) {
+      this._gastadasPorEscaneo.splice(i, 1);
+      this._abiertaEnLog = null;
+    } else if (clave) {
+      this._abiertaEnLog = { clave };
+      this.onReliquiaAbierta?.(nombre);
+    } else {
+      this._abiertaEnLog = { clave: null };
+    }
+  },
+
+  escaneoGasta(nombre) {
+    if (this.reliquiaPorGastar()) return false;
+    const abierta = this._abiertaEnLog;
+    this._abiertaEnLog = null;
+    if (abierta) return !abierta.clave;
+    if (this.estado === "leyendo") this._gastadasPorEscaneo.push({ clave: relicKey(nombre), inicios: 0, contado: 0 });
+    return true;
   },
 
   cambiaEstado(nombre, datos) {
@@ -82,9 +132,14 @@ export const EELogLive = {
       this.pantalla = null;
       this.reliquia = null;
       this._porGastar = null;
+      this._antesDeEquipar = null;
       this._porConstruir = null;
       this._porVender = null;
       this.juego = ESTADO_JUEGO_INICIAL;
+    }
+    if (nombre === "reinicio") {
+      this._abiertaEnLog = null;
+      this._gastadasPorEscaneo = [];
     }
     if (nombre === "ruta") {
       this._atrasado = true;

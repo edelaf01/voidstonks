@@ -98,9 +98,9 @@ export const ScannerService = {
     _votoRolls: creaVotoRolls(),
 
     async start() {
-        if (this.isScanning) return;
+        if (this.isScanning) return true;
         this.isScanning = true;
-        this._sesion++;
+        const sesion = ++this._sesion;
         this.latchedContext = "UNKNOWN";
         this.ctxLatch = INITIAL_LATCH;
         this._cabeceraConContexto = null;
@@ -126,6 +126,8 @@ export const ScannerService = {
         this.rivenConsensusBuffer = [];
         this._votoRolls = creaVotoRolls();
         this.qtyVotes = new Map();
+        this.sessionInventory = new Map();
+        this.inventoryHasScanned = false;
         this.sessionRelics = new Map();
         this.relicQtyVotes = new Map();
         globalThis.ScannerService = this;
@@ -136,9 +138,15 @@ export const ScannerService = {
         initializeOCRDatabase().catch(err => console.warn("Error fetching OCR reference database from backend:", err));
         import("../rivens/rivens.service.js").then(m => m.fetchRivenWeapons()).catch(err => console.warn("Error fetching Riven weapons:", err));
 
-        await OCRRepository.warmUp();
+        const listo = await OCRRepository.warmUp();
+        if (sesion !== this._sesion) return false;
+        if (!listo) {
+            this.stop();
+            return false;
+        }
         OCRService.initMatcherData();
         this.loop();
+        return true;
     },
 
     stop() {

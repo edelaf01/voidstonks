@@ -35,12 +35,14 @@ import {
     retryArcaneStats,
     pixRank,
     HEX_ARCANES,
+    refrescaArcanos,
     realizableR0,
     realizableMax,
     PACK_COST,
     arcaneUnitValue,
     fetchArcanePricesUpdated
 } from "../services/vosfor.service.js?v=2.7";
+import { errorHtml } from "./ui_error.js";
 
 const platIcon = (size = 13) => `<img src="assets/relic_contents/platinum.webp" class="vos-icon vos-icon--${size}" alt="pl">`;
 const PLAT = platIcon();
@@ -106,6 +108,7 @@ let arcanePricesUpdated = null;
 let arcanePricesReq = null;
 let expandedPack = null;
 let expandAllPacks = false;
+const cerradosAMano = new Set();
 let unsubscribe = null;
 let rerenderTimer = null;
 let packSort = "balanced";
@@ -385,12 +388,11 @@ function vosSkeleton(rows = 3, label, kind) {
 
 function vosState(kind, opts = {}) {
     const { msg, hint, actionLabel, action } = opts;
-    const isErr = kind === "error";
     const hintHtml = hint ? `<p class="vos-state-hint">${escapeHTML(hint)}</p>` : "";
     const actHtml = action && actionLabel
         ? `<button type="button" class="vos-btn" onclick="${action}">${escapeHTML(actionLabel)}</button>`
         : "";
-    return `<div class="${isErr ? "vos-state is-error" : "vs-empty vos-state is-empty"}" role="${isErr ? "alert" : "status"}"><p class="vos-state-msg">${escapeHTML(msg)}</p>${hintHtml}${actHtml}</div>`;
+    return `<div class="vs-empty vos-state is-empty" role="status"><p class="vos-state-msg">${escapeHTML(msg)}</p>${hintHtml}${actHtml}</div>`;
 }
 
 function packName(pack) {
@@ -707,7 +709,7 @@ function rankingLeaderboardCard(spend) {
                 }
 
                 return `
-                  <div class="vosfor-ranking-row" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();(this.querySelector('a')||this).click();}">
+                  <div class="vosfor-ranking-row">
                     ${rankingMedal(idx)}
                     ${arcaneImgHtml(slug, arcName(meta))}
                     <div class="vosfor-rank-info">
@@ -867,7 +869,7 @@ function buildTargetDropdownItems(el) {
             const active = slug === targetArcSlug ? "active-sort-item" : "";
             const searchKey = normSearch([slug, meta.es, meta.en, p.es, p.en, syn.es, syn.en].filter(Boolean).join(" "));
             items.push(`
-              <div class="dropdown-item ${active}" data-slug="${slug}" data-pack="${p.id}" data-search="${escapeHTML(searchKey)}" onclick="globalThis.selectTargetArcane('${slug}', '${p.id}')">
+              <div class="dropdown-item ${active}" role="option" aria-selected="${Boolean(active)}" tabindex="-1" data-key-click data-slug="${slug}" data-pack="${p.id}" data-search="${escapeHTML(searchKey)}" onclick="globalThis.selectTargetArcane('${slug}', '${p.id}')">
                 ${arcaneImgHtml(slug, arcName(meta))}
                 <div class="vos-dd-body">
                   <div class="vos-dd-title">${escapeHTML(arcName(meta))}</div>
@@ -1020,13 +1022,13 @@ function targetArcaneSimulatorCard() {
       <div class="vosfor-target-controls">
         <div>
           <label class="vos-ctl-label">${escapeHTML(t.targetSimPackLabel)}</label>
-          <select class="wf-input vosfor-select" onchange="onTargetPackChange(this.value)">${packOptions}</select>
+          <select class="wf-input vosfor-select" aria-label="${escapeHTML(t.targetSimPackLabel)}" onchange="onTargetPackChange(this.value)">${packOptions}</select>
         </div>
         <div class="vos-rel">
           <label class="vos-ctl-label">${escapeHTML(t.targetSimArcLabel)}</label>
-          <div class="custom-dropdown-container vos-dd-wrap">
-            <input type="text" id="targetArcInput" class="wf-input vosfor-search-input vos-input-pr" placeholder="${escapeHTML(t.searchArcanePlaceholder)}" autocomplete="off" value="${escapeHTML(targetArcName)}" onfocus="globalThis.showTargetArcDropdown()" oninput="globalThis.filterTargetArcDropdown(this.value)">
-            <div id="targetArcDropdown" class="custom-dropdown vos-dropdown-menu hidden">
+          <div class="custom-dropdown-container vos-dd-wrap" data-key-list>
+            <input type="text" id="targetArcInput" aria-label="${escapeHTML(t.targetSimArcLabel)}" class="wf-input vosfor-search-input vos-input-pr" placeholder="${escapeHTML(t.searchArcanePlaceholder)}" autocomplete="off" value="${escapeHTML(targetArcName)}" onfocus="globalThis.showTargetArcDropdown()" oninput="globalThis.filterTargetArcDropdown(this.value)">
+            <div id="targetArcDropdown" role="listbox" aria-label="${escapeHTML(t.targetSimArcLabel)}" class="custom-dropdown vos-dropdown-menu hidden">
             </div>
           </div>
         </div>
@@ -1035,7 +1037,7 @@ function targetArcaneSimulatorCard() {
           <div class="vos-qty-badge-row">
             <span id="target-qty-badge" class="vos-qty-badge">${targetCopies} ${escapeHTML(copyUnit)} ${escapeHTML(rankLabel)}</span>
           </div>
-          <input id="target-copies-slider" type="range" class="vosfor-slider" min="1" max="${Math.max(copiesMax * 2, targetCopies * 2, 42)}" step="1" value="${targetCopies}" oninput="onTargetCopiesChange(this.value)">
+          <input id="target-copies-slider" aria-label="${escapeHTML(t.targetSimQtyLabel)}" type="range" class="vosfor-slider" min="1" max="${Math.max(copiesMax * 2, targetCopies * 2, 42)}" step="1" value="${targetCopies}" oninput="onTargetCopiesChange(this.value)">
           <div class="vosfor-preset-group vos-preset-group--spread">
             ${presetsHtml}
           </div>
@@ -1052,7 +1054,7 @@ function targetArcaneSimulatorCard() {
             <span class="vos-editable-tag">${escapeHTML(t.editable)}</span>
           </div>
           <div class="vos-pulls-row">
-            <input id="target-pulls-input" type="number" class="vosfor-calc-input vos-pulls-input" min="1" max="999999" value="${packsNeeded}" oninput="onTargetPacksChange(this.value)" title="${escapeHTML((t.targetSimPullsTip || "").replace("{cost}", PACK_COST))}">
+            <input id="target-pulls-input" aria-label="${escapeHTML(t.targetSimPullsNeed)}" type="number" class="vosfor-calc-input vos-pulls-input" min="1" max="999999" value="${packsNeeded}" oninput="onTargetPacksChange(this.value)" title="${escapeHTML((t.targetSimPullsTip || "").replace("{cost}", PACK_COST))}">
             <span class="vos-pulls-count">(<span id="target-val-pulls">${pullsNeeded.toLocaleString()}</span> ${escapeHTML(t.arcanes)})</span>
           </div>
         </div>
@@ -1147,7 +1149,7 @@ function updateSellSimDOM() {
         }
         if (!m.st) {
             if (isFailed) {
-                box.innerHTML = `<div class="state-error"><span>${escapeHTML(t.noMarketPrice)}</span><button type="button" class="state-retry">${escapeHTML(t.retry)}</button></div>`;
+                box.innerHTML = errorHtml(t.noMarketPrice, t.retry, { rol: "status" });
                 box.querySelector(".state-retry")?.addEventListener("click", () => retryArcaneStats(sellArcSlug));
                 return;
             }
@@ -1262,9 +1264,9 @@ function sellSimulatorCard() {
       <div class="vosfor-target-controls">
         <div class="vos-rel">
           <label class="vos-ctl-label">${escapeHTML(t.sellSimArcLabel)}</label>
-          <div class="custom-dropdown-container vos-dd-wrap">
-            <input type="text" id="sellArcInput" class="wf-input vosfor-search-input vos-input-pr" placeholder="${escapeHTML(t.searchArcanePlaceholder)}" autocomplete="off" value="${escapeHTML(selName)}" onfocus="globalThis.showSellArcDropdown()" oninput="globalThis.filterSellArcDropdown(this.value)">
-            <div id="sellArcDropdown" class="custom-dropdown vos-dropdown-menu vos-dropdown-menu--sell hidden"></div>
+          <div class="custom-dropdown-container vos-dd-wrap" data-key-list>
+            <input type="text" id="sellArcInput" aria-label="${escapeHTML(t.sellSimArcLabel)}" class="wf-input vosfor-search-input vos-input-pr" placeholder="${escapeHTML(t.searchArcanePlaceholder)}" autocomplete="off" value="${escapeHTML(selName)}" onfocus="globalThis.showSellArcDropdown()" oninput="globalThis.filterSellArcDropdown(this.value)">
+            <div id="sellArcDropdown" role="listbox" aria-label="${escapeHTML(t.sellSimArcLabel)}" class="custom-dropdown vos-dropdown-menu vos-dropdown-menu--sell hidden"></div>
           </div>
         </div>
         <div>
@@ -1277,13 +1279,13 @@ function sellSimulatorCard() {
         <div>
           <label class="vos-ctl-label vos-ctl-label--mb2">${escapeHTML(t.sellSimQtyLabel)} <span id="sell-qty-badge" class="vos-sell-qty-badge">x${sellQty}</span></label>
           <div class="vos-sell-qty-row">
-            <input id="sell-qty-slider" type="range" class="vosfor-slider vos-flex-1" min="1" max="${Math.max(50, sellQty * 2)}" step="1" value="${sellQty}" oninput="onSellQtyChange(this.value)">
-            <input id="sell-qty-input" type="number" class="vosfor-calc-input vos-sell-qty-input" min="1" max="99999" value="${sellQty}" oninput="onSellQtyChange(this.value)">
+            <input id="sell-qty-slider" aria-label="${escapeHTML(t.sellSimQtyLabel)}" type="range" class="vosfor-slider vos-flex-1" min="1" max="${Math.max(50, sellQty * 2)}" step="1" value="${sellQty}" oninput="onSellQtyChange(this.value)">
+            <input id="sell-qty-input" aria-label="${escapeHTML(t.sellSimQtyLabel)}" type="number" class="vosfor-calc-input vos-sell-qty-input" min="1" max="99999" value="${sellQty}" oninput="onSellQtyChange(this.value)">
           </div>
         </div>
         <div>
           <label class="vos-ctl-label">${escapeHTML(t.sellSimRatePackLabel)}</label>
-          <select class="wf-input vosfor-select" onchange="globalThis.onSellRatePackChange(this.value)">
+          <select class="wf-input vosfor-select" aria-label="${escapeHTML(t.sellSimRatePackLabel)}" onchange="globalThis.onSellRatePackChange(this.value)">
             <option value="auto" ${sellRatePackId === "auto" ? "selected" : ""}>${escapeHTML(t.sellSimRatePackAuto)}</option>
             ${sortedPacksByRate().map((p) => `<option value="${p.id}" ${p.id === sellRatePackId ? "selected" : ""}>${escapeHTML(packName(p))}</option>`).join("")}
           </select>
@@ -1311,7 +1313,7 @@ function buildSellDropdownItems(el) {
         const active = slug === sellArcSlug ? "active-sort-item" : "";
         const searchKey = normSearch([slug, am.es, am.en].filter(Boolean).join(" "));
         return `
-          <div class="dropdown-item ${active}" data-search="${escapeHTML(searchKey)}" onclick="globalThis.selectSellArcane('${slug}')">
+          <div class="dropdown-item ${active}" role="option" aria-selected="${Boolean(active)}" tabindex="-1" data-key-click data-slug="${slug}" data-search="${escapeHTML(searchKey)}" onclick="globalThis.selectSellArcane('${slug}')">
             ${arcaneImgHtml(slug, arcName(am))}
             <div class="vos-dd-body">
               <div class="vos-dd-title">${escapeHTML(arcName(am))}</div>
@@ -1326,6 +1328,11 @@ export function showSellArcDropdown() {
     const el = document.getElementById("sellArcDropdown");
     if (!el) return;
     buildSellDropdownItems(el);
+    el.querySelectorAll(".dropdown-item").forEach((item) => {
+        item.style.display = "flex";
+        item.classList.toggle("active-sort-item", item.dataset.slug === sellArcSlug);
+        item.setAttribute("aria-selected", String(item.dataset.slug === sellArcSlug));
+    });
     el.classList.remove("hidden");
 }
 
@@ -1539,10 +1546,10 @@ function renderOthersGrouped(pack, spend) {
             ? `<canvas id="jade-cosmic-canvas" class="jade-cosmic-canvas"></canvas>`
             : "";
         const hunhowQuoteHtml = isJadeGroup
-            ? `<div class="hunhow-meme-quote">"I , am Hunhow.Sirius, Orion, stop fighting... fetch me my remote, Pop Pop wants to watch NASCAR." <span class="hunhow-author">- Hunhow</span></div>`
+            ? `<div class="hunhow-meme-quote">"I am Hunhow. Sirius, Orion, stop fighting... Fetch me my remote, Pop Pop wants to watch NASCAR." <span class="hunhow-author">- Hunhow</span></div>`
             : "";
         html += `
-          <div class="vosfor-syndicate-group-header ${extraClass}" ${isJadeGroup ? `onclick="globalThis.toggleHunhowMemeQuote(this)" title="${escapeHTML(t.jadeToggle)}"` : ""}>
+          <div class="vosfor-syndicate-group-header ${extraClass}" ${isJadeGroup ? `role="button" tabindex="0" data-key-click onclick="globalThis.toggleHunhowMemeQuote(this)" title="${escapeHTML(t.jadeToggle)}"` : ""}>
             ${easterEggHtml}
             ${syndicateIconHtml(g.info.wikiIcon, g.info.icon)}
             <div class="vos-syn-grp-info">
@@ -1602,6 +1609,8 @@ export function packBodyHtml(pack, bestRate = bestPackRate(vosData)) {
       </div>`;
 }
 
+const packPendingHtml = (ev, t) => `<span class="${ev.failed ? "vos-pack-sub" : "vos-pack-loading"}">${escapeHTML(ev.failed ? t.incompletePrices : t.loadingPrices)} ${ev.loaded}/${ev.total}</span>`;
+
 function packCard(pack, bestRate) {
     const t = vosT();
     const isOthers = pack.id === "others";
@@ -1612,7 +1621,9 @@ function packCard(pack, bestRate) {
         return "";
     }
 
-    const isOpen = expandAllPacks || expandedPack === pack.id || (searchQuery.trim().length > 0);
+    const isOpen = expandAllPacks || searchQuery.trim().length > 0
+        ? !cerradosAMano.has(pack.id)
+        : expandedPack === pack.id;
     const isBestEv = !isOthers && bestRate && bestRate.packId === pack.id;
     const syn = PACK_SYNDICATES[pack.id] || PACK_SYNDICATES.others;
     const cost = pack.cost?.vosfor || PACK_COST;
@@ -1622,7 +1633,7 @@ function packCard(pack, bestRate) {
     if (isOthers) {
         evHtml = ev.ready
             ? ""
-            : `<span class="vos-pack-loading">${escapeHTML(t.loadingPrices)} ${ev.loaded}/${ev.total}</span>`;
+            : packPendingHtml(ev, t);
     } else if (ev.ready) {
         const rateCls = isBestEv ? "vos-rate-val--best" : "vos-rate-val--normal";
         const netPlatTxt = escapeHTML((t.packNetPlat || "")
@@ -1652,7 +1663,7 @@ function packCard(pack, bestRate) {
             topHtml = `<span class="vos-pack-sub vos-pack-top">${topLine}</span>`;
         }
     } else {
-        evHtml = `<span class="vos-pack-loading">${escapeHTML(t.loadingPrices)} ${ev.loaded}/${ev.total}</span>`;
+        evHtml = packPendingHtml(ev, t);
     }
 
     const bestEvTag = isBestEv
@@ -1723,7 +1734,7 @@ function searchAndControlsBar() {
 
     return `
     <div class="vosfor-search-bar vos-search-bar-row">
-      <input type="text" id="arcaneInput" class="wf-input vosfor-search-input vos-search-input" placeholder="${escapeHTML(t.searchPlaceholder)}" autocomplete="off" value="${escapeHTML(searchQuery)}" oninput="globalThis.onVosforSearchInput(this.value)">
+      <input type="text" id="arcaneInput" aria-label="${escapeHTML(t.searchPlaceholder)}" class="wf-input vosfor-search-input vos-search-input" placeholder="${escapeHTML(t.searchPlaceholder)}" autocomplete="off" value="${escapeHTML(searchQuery)}" oninput="globalThis.onVosforSearchInput(this.value)">
       <button type="button" class="vos-btn vos-expand-all-btn" onclick="toggleVosforExpandAll()">
         ${expandAllPacks ? escapeHTML(t.collapseAll) : escapeHTML(t.expandAll)}
       </button>
@@ -1739,7 +1750,7 @@ function pixCard(bestRate) {
         const name = arcName(r.meta);
         const vals = r.ready
             ? `<span class="vosfor-pix-val"><b>${r.platPerPix}</b>${PLAT}/pix</span><span class="vosfor-pix-val vosfor-pix-dim">· R0 ${r.sellR0}${PLAT}</span><span class="vosfor-pix-val vosfor-pix-dim">· ${r.pix} pix</span>`
-            : `<span class="vosfor-pix-val vosfor-pix-dim">${escapeHTML(t.loading)}</span><span></span><span></span>`;
+            : `<span class="vosfor-pix-val vosfor-pix-dim">${escapeHTML(r.failed ? t.verdictNoData : t.loading)}</span><span></span><span></span>`;
         return `<div class="vosfor-pix-row">
             <span class="vosfor-pix-medal">${rankingMedal(i)}</span>
             ${arcaneImgHtml(r.slug, name)}
@@ -1752,14 +1763,14 @@ function pixCard(bestRate) {
         <span class="vosfor-pix-medal">${vosforIcon(15)}</span>
         <span class="vosfor-pix-icon-slot" aria-hidden="true"></span>
         <span class="vosfor-pix-name">${escapeHTML((t.pixSpendOnVosfor || "").replace("{cost}", PACK_COST))}</span>
-        <span class="vosfor-pix-val"><b>${pr.vosforPlatPerPix}</b>${PLAT}/pix</span>
+        <span class="vosfor-pix-val"><b>${pr.rate > 0 ? pr.vosforPlatPerPix : pr.rateFailed ? "–" : "…"}</b>${PLAT}/pix</span>
         <span></span>
         <span></span>
     </div>`;
 
-    const verdict = pr.ready
-        ? (pr.arcaneBeatsVosfor ? t.pixVerdictArcane : t.pixVerdictVosfor)
-        : t.pixLoading;
+    let verdict = t.pixLoading;
+    if (pr.rows.every((r) => r.failed) || (pr.ready && pr.rateFailed)) verdict = t.verdictNoData;
+    else if (pr.ready && pr.rate > 0) verdict = pr.arcaneBeatsVosfor ? t.pixVerdictArcane : t.pixVerdictVosfor;
 
     return `
       <div class="vosfor-pix-widget">
@@ -1924,11 +1935,9 @@ export async function renderVosforTab() {
         try {
             vosData = await loadVosforData();
         } catch {
-            box.innerHTML = vosState("error", {
-                msg: t.error,
-                hint: t.errorHint,
-                actionLabel: t.retry,
-                action: "retryVosforLoad()",
+            box.innerHTML = errorHtml(t.error, t.retry, {
+                pista: t.errorHint,
+                atributos: 'onclick="retryVosforLoad()"',
             });
             return;
         }
@@ -1994,7 +2003,10 @@ export async function initVosforTab() {
     if (!globalRefreshTimer) {
         globalRefreshTimer = setIntervalVisible(() => {
             console.log("Global 1-hour arcane refresh triggered.");
-            requestAllPacks().catch(console.error);
+            if (!vosData) return;
+            refrescaArcanos([...HEX_ARCANES, ...slugsDeSindicatos(vosData)]).catch(console.error);
+            arcanePricesReq = null;
+            loadArcanePricesUpdated();
         }, 1 * 60 * 60 * 1000);
     }
 }
@@ -2079,6 +2091,7 @@ function renderOpenPackBody(packId = expandedPack) {
 export function toggleVosforPack(packId) {
     if (activeTab !== "packs") {
         expandedPack = packId;
+        cerradosAMano.delete(packId);
         setVosforTab("packs");
         const pack = getPackById(packId);
         if (pack) {
@@ -2092,17 +2105,15 @@ export function toggleVosforPack(packId) {
         return;
     }
 
-    const prevPackId = expandedPack;
-    expandedPack = expandedPack === packId ? null : packId;
-
     if (expandAllPacks || searchQuery.trim().length > 0) {
-        if (expandedPack && vosData) {
-            const pack = getPackById(expandedPack);
-            if (pack) requestPackStats(pack, true).catch(console.error);
-        }
+        if (!cerradosAMano.delete(packId)) cerradosAMano.add(packId);
+        else if (getPackById(packId)) requestPackStats(getPackById(packId), true).catch(console.error);
         renderVosforPacks();
         return;
     }
+
+    const prevPackId = expandedPack;
+    expandedPack = expandedPack === packId ? null : packId;
 
     if (prevPackId && prevPackId !== expandedPack) {
         const prevBody = document.getElementById(`vosfor-pack-body-${prevPackId}`);
@@ -2177,6 +2188,7 @@ export function onVosforGuideToggle() {
 
 export function onVosforSearchClear() {
     searchQuery = "";
+    cerradosAMano.clear();
     renderVosforTab();
 }
 
@@ -2200,11 +2212,13 @@ export function simulateArcane(slug) {
 
 export function toggleVosforExpandAll() {
     expandAllPacks = !expandAllPacks;
+    cerradosAMano.clear();
     renderVosforTab();
 }
 
 export function onVosforSearchInput(val) {
     searchQuery = val || "";
+    cerradosAMano.clear();
     scheduleRerender();
 }
 

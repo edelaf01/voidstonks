@@ -1,5 +1,3 @@
-export const CATULAST_COST = 7500;
-
 export const CATULAST_RELICS = Object.freeze({
   "AXI A27": 2,
   "AXI N26": 2,

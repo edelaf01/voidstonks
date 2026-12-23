@@ -22,6 +22,7 @@ export const pistasDelLog = {
   tarjetas: () => null,
   armaRiven: () => null,
   reliquiaPorGastar: () => null,
+  escaneoGasta: () => true,
   rejillaLista: () => null,
   cambioPantalla: () => 0,
   recompensasAbiertas: () => false,

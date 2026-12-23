@@ -6,7 +6,9 @@ import { serverNow } from "../services/server_clock.service.js";
 import { getFreshnessInfo } from "./ui_data_freshness.js";
 import { setIntervalVisible } from "../utils/intervalo_visible.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
+import { saveFarmRoutesPrefs } from "../services/inventory/farm_routes.service.js";
 import { exposeGlobals } from "../utils/global_registry.js";
+import { escucha } from "../utils/ganchos.js";
 import { getItemIcon, progresoSets, etiquetaProgresoSet } from "../utils/ui_utils.js";
 import { getRelicCounts, relicKey } from "../utils/inventory/relic_counts.js";
 import { MEMORY_CACHE } from "../services/market/prices.service.js";
@@ -23,6 +25,7 @@ const TIER_ICONS = new Set(["lith", "meso", "neo", "axi", "requiem"]);
 let initialized = false;
 let loadGen = 0;
 let planDirty = true;
+let refrescoEnCola = false;
 let lastData = {
   sets: [],
   urgentes: [],
@@ -77,6 +80,10 @@ function restaurarDescarte(id) {
   const set = descartados();
   if (!set.delete(id)) return;
   guardaPref(claveDescartes(), JSON.stringify([...set]));
+}
+
+function caducado(iso) {
+  return Date.parse(iso) <= serverNow();
 }
 
 function formatRestante(iso) {
@@ -146,7 +153,6 @@ async function cargaFarm(inv) {
     } catch {
       plan = null;
     }
-    planDirty = false;
   }
   const prefs = alertas.getAlarmPrefs();
   const tieneReglas = prefs.rules.some((r) => (r.kind || "bounty") === "fissure");
@@ -259,7 +265,7 @@ function iconoFisura(tier) {
 
 function lineasFarm(data, t, inv) {
   const out = [];
-  const paso = data.plan?.pasos?.[0];
+  const paso = data.plan?.pasos?.find((p) => !caducado(p.fisura?.expiry));
   const r = paso?.reliquias?.[0];
   if (paso && r) {
     const piezas = [...(r.porQue?.piezas || [])].sort((a, b) => (b.aporte || 0) - (a.aporte || 0));
@@ -346,7 +352,7 @@ function lineasLimitado(data, t, inv) {
   const vistos = new Set();
   for (const { item } of data.alarmas || []) {
     const clave = `${item.node}|${item.tier}`;
-    if (vistos.has(clave)) continue;
+    if (vistos.has(clave) || caducado(item.expiry)) continue;
     vistos.add(clave);
     out.push({
       id: `alarm:${clave}|${item.expiry}`,
@@ -361,7 +367,7 @@ function lineasLimitado(data, t, inv) {
     });
   }
   const baro = data.traders?.baro;
-  if (baro?.activo && baro.fin) {
+  if (baro?.activo && baro.fin && !caducado(baro.fin)) {
     out.push({
       id: `baro:${baro.fin}`,
       tipo: "trader",
@@ -375,7 +381,7 @@ function lineasLimitado(data, t, inv) {
     });
   }
   const varzia = data.traders?.varzia;
-  if (varzia?.activo && varzia.fin) {
+  if (varzia?.activo && varzia.fin && !caducado(varzia.fin)) {
     out.push({
       id: `varzia:${varzia.fin}`,
       tipo: "trader",
@@ -520,6 +526,7 @@ async function refreshHoy() {
     cargaFarm(inv).catch(() => null),
   ]);
   if (gen !== loadGen) return;
+  if (farm) planDirty = false;
   let cercanos = [];
   try {
     cercanos = setsCercanos();
@@ -549,10 +556,12 @@ function irA(tab, ctx = "") {
 }
 
 function abreRutas() {
+  saveFarmRoutesPrefs({ collapsed: false, view: "picks" });
   irA("relic");
-  requestAnimationFrame(() => {
-    document.querySelector('.farm-routes[data-fr-host="relic"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+  Promise.resolve(globalThis.renderFarmRoutes?.()).catch(console.error);
+  const host = document.querySelector('.farm-routes[data-fr-host="relic"]');
+  host?.classList.remove("collapsed");
+  requestAnimationFrame(() => host?.scrollIntoView({ behavior: "smooth", block: "start" }));
 }
 
 function abreFisuras() {
@@ -575,7 +584,13 @@ function ejecutaAccion(act) {
 
 function marcaPlanSucio() {
   planDirty = true;
-  queueMicrotask(refreshHoy);
+  loadGen++;
+  if (refrescoEnCola || state.activeTab !== "relic") return;
+  refrescoEnCola = true;
+  queueMicrotask(() => {
+    refrescoEnCola = false;
+    refreshHoy();
+  });
 }
 
 export function initHoy() {
@@ -630,6 +645,10 @@ export function initHoy() {
   state.subscribe("setsDatabase", marcaPlanSucio);
   state.subscribe("primeInventory", marcaPlanSucio);
   state.subscribe("inventory", marcaPlanSucio);
+  escucha("inventario-cambiado", marcaPlanSucio);
+  state.subscribe("activeTab", (tab) => {
+    if (tab === "relic" && planDirty) refreshHoy();
+  });
   refreshHoy();
   setIntervalVisible(refreshHoy, REFRESH_MS);
 }

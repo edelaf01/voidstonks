@@ -1,5 +1,6 @@
 import { state } from "../../state.js";
 import { ORDERS_TEXTS as T } from "../../assets/orders_texts.js";
+import { creaVentana } from "../ui_ventana.js";
 import { getScope } from "../../services/market/wfm_auth.service.js";
 import { estado, suscribe, enEspera, revisa, aplica, marcaVistas } from "../../services/market/reprice_lento.service.js";
 
@@ -90,6 +91,7 @@ function fila(d, t) {
     const marca = el("input");
     marca.type = "checkbox";
     marca.checked = true;
+    marca.setAttribute("aria-label", d.orden.itemName || d.orden.itemSlug);
     const info = el("span", "reprice-info");
     const rango = Number.isInteger(d.orden.rank) ? ` R${d.orden.rank}` : "";
     info.append(el("span", "reprice-name", `${d.orden.itemName || d.orden.itemSlug}${rango}`), el("span", "reprice-why", motivo(d, t)));
@@ -99,37 +101,21 @@ function fila(d, t) {
     precio.type = "number";
     precio.min = "1";
     precio.value = String(d.precio);
+    precio.setAttribute("aria-label", `${t.yourPrice}: ${d.orden.itemName || d.orden.itemSlug}`);
     nodo.append(marca, info, ahora, el("span", "reprice-arrow", "→"), precio);
-    return { nodo, orden: d.orden, marcada: () => marca.checked, precio: () => Math.max(1, Math.round(Number(precio.value) || d.precio)) };
+    return { nodo, orden: d.orden, marcada: () => marca.checked, campo: precio, precio: () => {
+        const n = Number(precio.value);
+        return Number.isInteger(n) && n >= 1 ? n : null;
+    } };
 }
 
 function abreRevision(ordenes, alTerminar, r) {
     if (document.querySelector(".reprice-modal")) return;
     const t = txt();
-    const backdrop = el("div", "orders-modal-backdrop");
-    const modal = el("div", "orders-modal reprice-modal");
-    modal.setAttribute("role", "dialog");
-    modal.setAttribute("aria-modal", "true");
-
-    const cierra = () => {
-        backdrop.remove();
-        document.removeEventListener("keydown", tecla);
-    };
-    const tecla = (e) => { if (e.key === "Escape") cierra(); };
-    document.addEventListener("keydown", tecla);
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) cierra(); });
-
-    const head = el("div", "orders-modal-head");
-    const x = el("button", "orders-modal-x", "×");
-    x.type = "button";
-    x.setAttribute("aria-label", t.close);
-    x.addEventListener("click", cierra);
-    head.append(el("h3", "orders-modal-title", t.repriceTitle), x);
-
+    const { caja: modal, cerrar: cierra, mostrar } = creaVentana(t.repriceTitle, t.close, "reprice-modal");
     const cuerpo = el("div", "reprice-body");
-    modal.append(head, cuerpo);
-    backdrop.appendChild(modal);
-    document.body.appendChild(backdrop);
+    modal.appendChild(cuerpo);
+    mostrar();
 
     marcaVistas();
     const datosRevision = r || enEspera(ordenes);
@@ -168,6 +154,12 @@ function abreRevision(ordenes, alTerminar, r) {
     cuenta();
 
     aplicar.addEventListener("click", () => {
+        const mala = filas.find((f) => f.marcada() && f.precio() === null);
+        if (mala) {
+            mala.campo.focus?.();
+            globalThis.showToast?.(txt().invalidPrice);
+            return;
+        }
         const elegidas = filas
             .filter((f) => f.marcada())
             .map((f) => ({ orden: f.orden, precio: f.precio() }));
@@ -177,8 +169,8 @@ function abreRevision(ordenes, alTerminar, r) {
             if (ocupado) return;
             const tTermina = txt();
             globalThis.showToast?.(`${tTermina.repriceDone}: ${hechas}${fallos ? ` · ${tTermina.repriceFailed}: ${fallos}` : ""}${frenado ? ` ${tTermina.repriceRate}` : ""}`);
-            if (!frenado && (hechas > 0 || fallos > 0)) {
-                alTerminar?.();
+            if (hechas > 0 || fallos > 0) {
+                alTerminar?.(frenado);
             }
         });
     });

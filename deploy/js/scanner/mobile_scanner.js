@@ -32,6 +32,10 @@ export class MobileScanner {
   visionCalib = null;
   guide = null;
   _wakeLock = null;
+  _cerrado = false;
+  _lectorFallo = false;
+  _cargandoLector = true;
+  _relojLector = null;
 
   toggleScannerDebug() {
     this.debugMode = !this.debugMode;
@@ -70,35 +74,43 @@ export class MobileScanner {
     globalThis.currentScanner = this;
     OCRService.initMatcherData();
     this.createOverlay();
+    this.muestraLector();
 
     try {
       const success = await OpenCVEngine.waitReady(30000);
+      if (this._cerrado) return;
       if (!success) this.setVisionStatus("ERROR", "#ff4b2b");
 
-      OCRRepository.warmUp().then(() => {
-        this.setVisionStatus(this.t.camReady, "#2ecc71");
-      });
+      this.cargaLector();
       PaddleRepository.warmUp().catch((e) => console.warn("[Paddle] no disponible:", e));
 
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("HTTPS Required");
-      this.stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: false, video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }
       });
+      if (this._cerrado) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      this.stream = stream;
       this.video.srcObject = this.stream;
       await this.video.play();
+      if (this._cerrado) return;
       applyBestCameraConstraints(this.stream).catch(() => { });
 
       this.startDiscoveryLoop();
       this.acquireWakeLock();
 
       if (!oneTimeNoticeSeen(HOWTO_KEY_MOBILE)) this.showHowTo();
-    } catch (err) { const sc = TEXTS[state.currentLang]?.scanner || {}; showToast(err.name === "NotAllowedError" ? (sc.toastCamDenied || "No camera permission.") : (sc.toastError || "The scanner could not start. Try again.")); this.close(); }
+    } catch (err) { if (this._cerrado) return; const sc = TEXTS[state.currentLang]?.scanner || {}; showToast(err.name === "NotAllowedError" ? (sc.toastCamDenied || "No camera permission.") : (sc.toastError || "The scanner could not start. Try again.")); this.close(); }
   }
 
   async acquireWakeLock() {
     if (!("wakeLock" in navigator)) return;
     try {
-      this._wakeLock = await navigator.wakeLock.request("screen");
+      const lock = await navigator.wakeLock.request("screen");
+      if (this._cerrado) { lock.release().catch(() => {}); return; }
+      this._wakeLock = lock;
       if (!this._onVisibility) {
         this._onVisibility = () => {
           if (document.visibilityState === "visible" && this.video) this.acquireWakeLock();
@@ -129,6 +141,38 @@ export class MobileScanner {
   setVisionStatus(text, color) {
     const el = document.getElementById("scanner-vision-status");
     if (el) { el.innerText = text; el.style.color = color; }
+  }
+
+  muestraLector(color = "#506070") {
+    if (this._cerrado) return;
+    const listo = OCRRepository.workers.length > 0;
+    clearTimeout(this._relojLector);
+    if (listo) this._lectorFallo = false;
+    else if (!this._cargandoLector && !this._lectorFallo) {
+      if (OCRRepository.initPromise) this._relojLector = setTimeout(() => this.muestraLector(), 1000);
+      else this._lectorFallo = true;
+    }
+    if (listo) this.setVisionStatus(this.t.camReady, color);
+    else if (this._lectorFallo) this.setVisionStatus(this.t.camReaderError, "#ff4b2b");
+    else this.setVisionStatus(this.t.camPreparing, "#f1c40f");
+    const retry = document.getElementById("scanner-reader-retry");
+    if (retry) retry.style.display = this._lectorFallo ? "block" : "none";
+  }
+
+  async cargaLector() {
+    this._lectorFallo = false;
+    this._cargandoLector = true;
+    this.muestraLector();
+    const listo = await OCRRepository.warmUp();
+    if (this._cerrado) return;
+    this._cargandoLector = false;
+    this._lectorFallo = !listo;
+    this.muestraLector("#2ecc71");
+    if (!listo) OCRRepository.initPromise?.then(() => this.muestraLector("#2ecc71"));
+  }
+
+  avisaSinLector() {
+    showToast(this._lectorFallo ? this.t.camReaderError : this.t.toastEngineWait, { type: "warning" });
   }
 
   //TODO all how tos maybe should be in a separate file perchance.
@@ -195,6 +239,12 @@ export class MobileScanner {
     const status = document.createElement("div"); status.id = "scanner-vision-status";
     status.style.cssText = "position:absolute; top:44px; left:31px; font-family:monospace; font-size:11px; font-weight:900; z-index:100004; letter-spacing:1px; color:#506070;";
     headerBar.appendChild(status);
+
+    const readerRetry = document.createElement("button"); readerRetry.id = "scanner-reader-retry"; readerRetry.type = "button";
+    readerRetry.innerText = t.camRetry;
+    readerRetry.style.cssText = "position:absolute; top:64px; left:31px; min-height:44px; padding:8px 16px; border-radius:12px; background:rgba(0,0,0,0.6); border:1px solid #ff4b2b; color:#fff; font-size:11px; font-weight:900; cursor:pointer; z-index:100006; pointer-events:auto; display:none;";
+    readerRetry.onclick = () => { OCRRepository.terminateAll(); this.cargaLector(); };
+    headerBar.appendChild(readerRetry);
 
     const dbgToggle = document.createElement("button");
     dbgToggle.innerText = "DEBUG"; dbgToggle.id = "btn-debug-hud";
@@ -307,6 +357,7 @@ export class MobileScanner {
   }
 
   close() {
+    this._cerrado = true;
     if (this.photoUrl) { URL.revokeObjectURL(this.photoUrl); this.photoUrl = null; }
     this.photoEl = null;
     if (this.stream) {
@@ -478,9 +529,9 @@ export class MobileScanner {
 
     const workers = OCRRepository.workers;
     if (!workers || workers.length === 0) {
-      showToast(this.t.toastEngineWait, { type: "warning" });
+      this.avisaSinLector();
       this.isProcessing = false;
-      this.setVisionStatus(this.t.camReady, "#506070");
+      this.muestraLector();
       this.showHint(true);
       this.showScanProgress(null, null);
       return;
@@ -493,7 +544,7 @@ export class MobileScanner {
       if (vw < 50 || vh < 50) {
         showToast(this.t.toastSourceNotReady, { type: "warning" });
         this.isProcessing = false;
-        this.setVisionStatus(this.t.camReady, "#506070");
+        this.muestraLector();
         this.showHint(true);
         this.showScanProgress(null, null);
         return;
@@ -509,11 +560,11 @@ export class MobileScanner {
       await this.processStrips(grab, { burst: !this.photoEl });
     } catch (err) {
       console.error(err);
-      showToast(this.t.toastCaptureError);
+      if (!this._cerrado) showToast(this.t.toastCaptureError);
       this.showScanProgress(null, null);
     } finally {
       this.isProcessing = false;
-      this.setVisionStatus(this.t.camReady, "#506070");
+      this.muestraLector();
       this.showHint(true);
     }
   }
@@ -571,7 +622,7 @@ export class MobileScanner {
     // pool starts with 1 worker; photo mode runs parallel preprocessors so the 2nd worker is needed here
     await OCRRepository.ensureSecondWorker().catch(() => {});
     if (!OCRRepository.workers || OCRRepository.workers.length === 0) {
-      showToast(this.t.toastEngineWait, { type: "warning" });
+      this.avisaSinLector();
       this.showScanProgress(null, null);
       return;
     }
@@ -592,6 +643,7 @@ export class MobileScanner {
     const { items, roi, ms, trace, skew } = opts.burst
       ? await scanRewardBurst(grabFrame, deps, { onProgress })
       : await scanRewardPhoto(grabFrame(), deps, onProgress);
+    if (this._cerrado) return;
 
     console.log(`[SCAN] ${ms}ms · ${trace.join(" · ")}`);
     if (debugLog && this.debugMode) {
@@ -606,7 +658,7 @@ export class MobileScanner {
       debugLog.appendChild(res);
     }
 
-    this.setVisionStatus(this.t.camReady, "#506070");
+    this.muestraLector();
     this.showHint(true);
     this.showScanProgress(null, null);
 
@@ -645,6 +697,7 @@ export class MobileScanner {
   async processUploadedPhoto(file) {
     if (!file) return;
     if (this.isProcessing) { showToast(this.t.toastProcessing); return; }
+    if (!OCRRepository.workers.length) { this.avisaSinLector(); return; }
     this.isProcessing = true;
     this.setVisionStatus(this.t.camReading, "#f1c40f");
     this.showHint(false);
@@ -670,11 +723,11 @@ export class MobileScanner {
       await this.processStrips(mainCvs, { burst: false });
     } catch (e) {
       console.error("[Scanner] processUploadedPhoto:", e);
-      showToast(this.t.toastPhotoError);
+      if (!this._cerrado) showToast(this.t.toastPhotoError);
     } finally {
       if (url) URL.revokeObjectURL(url);
       this.isProcessing = false;
-      this.setVisionStatus(this.t.camReady, "#506070");
+      this.muestraLector();
       this.showHint(true);
     }
   }
@@ -684,7 +737,7 @@ export class MobileScanner {
     if (this.photoUrl) { URL.revokeObjectURL(this.photoUrl); this.photoUrl = null; }
     const cb = document.getElementById("scanner-clear-photo");
     if (cb) cb.style.display = "none";
-    this.setVisionStatus(this.t.camReady, "#506070");
+    this.muestraLector();
     this.showHint(true);
   }
 
@@ -753,13 +806,16 @@ export class MobileScanner {
       </div>
     `;
 
+    const hechas = new Set();
+    let mejorPrecio = 0;
     const syncable = items.filter((it) => (it.owned || 0) > 0);
     if (syncable.length) {
       const syncAll = document.createElement("button");
       syncAll.innerText = `⟳ ${t.syncAllBtn}`;
       syncAll.style.cssText = "width:100%; margin-bottom:10px; background:rgba(0,255,120,0.12); border:1px solid rgba(0,255,120,0.3); color:#00ff78; font-size:11px; font-weight:900; padding:10px; border-radius:10px; cursor:pointer;";
       syncAll.onclick = () => {
-        const n = syncable.filter((it) => syncRewardFromGame(it.name, it.owned)).length;
+        const n = syncable.filter((it) => syncRewardFromGame(it.name, it.owned) && hechas.add(items.indexOf(it))).length;
+        renderCards(mejorPrecio);
         showToast(n
           ? (t.syncAllDone || "{n}").replace("{n}", n)
           : (t.syncAllNone || ""));
@@ -775,6 +831,7 @@ export class MobileScanner {
 
     const prices = new Array(items.length).fill(null);
     const renderCards = (maxPl) => {
+      mejorPrecio = maxPl;
       grid.innerHTML = "";
       items.forEach((it, idx) => {
         const price = prices[idx];
@@ -787,9 +844,17 @@ export class MobileScanner {
                       : `<span style="color:#555;">${escapeHTML(t.lblNoBadge)}</span>`);
 
         const icon = getItemIcon(it.name);
+        const hecha = hechas.has(idx);
+        const etiqueta = (it.owned > 0
+          ? (hecha ? t.cardSetDone : t.cardSet)
+          : (hecha ? t.cardAdded : t.cardAdd)).replace("{n}", it.owned);
+        const estiloHecha = hecha
+          ? ' disabled style="background:rgba(0,255,120,0.15); border-color:rgba(0,255,120,0.4); color:#00ff78;"'
+          : "";
 
         const card = document.createElement("div");
         card.className = `premium-mobile-card ${isBest ? "best" : ""}`;
+        if (hecha) card.style.opacity = "0.65";
         card.innerHTML = `
           <div class="mobile-card-top">
             ${icon ? `<img class="mobile-card-icon" src="${icon}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
@@ -808,8 +873,8 @@ export class MobileScanner {
             <div class="mobile-inv-badge">${owned}</div>
           </div>
           <div class="mobile-card-actions">
-            <button class="mobile-action-btn" data-add="${escapeHTML(it.name)}" data-owned="${it.owned || 0}">${escapeHTML(t.cardAdd)}</button>
-            <button class="mobile-action-btn" style="flex:0 0 35px;" onclick="globalThis.currentScanner.showPartPicker('${it.name.replaceAll("'", "\\'")}', ${idx})">✎</button>
+            <button class="mobile-action-btn" data-add="${escapeHTML(it.name)}" data-owned="${it.owned || 0}" data-idx="${idx}"${estiloHecha}>${hecha ? "✓ " : ""}${escapeHTML(etiqueta)}</button>
+            <button type="button" class="mobile-action-btn" style="flex:0 0 35px;" data-pick="${idx}" aria-label="${escapeHTML(t.pickerTitle)}">✎</button>
           </div>
         `;
         grid.appendChild(card);
@@ -817,6 +882,12 @@ export class MobileScanner {
     };
 
     grid.addEventListener("click", (ev) => {
+      const lapiz = ev.target.closest("button[data-pick]");
+      if (lapiz) {
+        const idx = Number(lapiz.dataset.pick);
+        this.showPartPicker(items[idx].name, idx);
+        return;
+      }
       const btn = ev.target.closest("button[data-add]");
       if (!btn || btn.disabled) return;
       const name = btn.getAttribute("data-add");
@@ -828,12 +899,8 @@ export class MobileScanner {
       } else {
         selectRewardToInventory(name);
       }
-      btn.disabled = true;
-      btn.innerText = `✓ ${t.cardAdded}`;
-      btn.style.background = "rgba(0,255,120,0.15)";
-      btn.style.borderColor = "rgba(0,255,120,0.4)";
-      btn.style.color = "#00ff78";
-      btn.closest(".premium-mobile-card")?.style.setProperty("opacity", "0.65");
+      hechas.add(Number(btn.dataset.idx));
+      renderCards(mejorPrecio);
       try { navigator.vibrate?.(25); } catch {}
     });
 
@@ -856,7 +923,7 @@ export class MobileScanner {
 
     picker = document.createElement("div");
     picker.id = "mobile-part-picker";
-    picker.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); backdrop-filter:blur(10px); z-index:1000000; display:flex; flex-direction:column; padding:20px;";
+    picker.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); backdrop-filter:blur(10px); z-index:3000015; display:flex; flex-direction:column; padding:20px;";
     picker.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
            <span style="color:#00e5ff; font-weight:900;">${escapeHTML(this.t.pickerTitle)}</span>

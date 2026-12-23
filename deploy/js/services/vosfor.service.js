@@ -65,15 +65,6 @@ async function hydrateFromIDB(slugs) {
     }));
 }
 
-export async function clearArcaneCacheIDB() {
-    const data = await loadVosforData();
-    if (data && data.arcanes) {
-        await Promise.all(
-            Object.keys(data.arcanes).map((slug) => dbHelper.delete(`arcstat_${slug}`))
-        );
-    }
-}
-
 function packChunks(pack) {
     const chunks = [];
     for (let i = 0; i < pack.items.length; i += CHUNK_SIZE) {
@@ -105,6 +96,13 @@ export async function requestAllPacks(force = false) {
     if (data.others?.length) await requestPackStats(othersPack(data), false, force);
 }
 
+export async function refrescaArcanos(extra) {
+    const data = await loadVosforData();
+    const enPacks = new Set([...data.packs, othersPack(data)].flatMap((p) => p.items));
+    await requestAllPacks(true);
+    await requestPackStats({ id: "sueltos", items: [...new Set(extra)].filter((s) => !enPacks.has(s)) }, false, true);
+}
+
 export async function fetchArcanePricesUpdated() {
     try {
         const res = await getArcaneUpdated();
@@ -131,7 +129,7 @@ async function pump() {
         if (!force && missing.length === 0) continue;
 
         try {
-            const res = await getArcaneBatch(chunk);
+            const res = await getArcaneBatch(chunk, force);
             if (res.ok) {
                 const data = await res.json();
                 for (const [slug, stats] of Object.entries(data)) {
@@ -303,6 +301,7 @@ export function computePackEV(pack, arcanes) {
 
     return {
         ready,
+        failed: !ready && pack.items.every((s) => ARC_STATS.has(s) || FAILED_STATS.has(s)),
         loaded: loaded.length,
         total: pack.items.length,
         evPlat: evPlatRounded,
@@ -499,6 +498,7 @@ export function pixRank(data, bestRate) {
             sellR0: Math.round(sellR0 * 10) / 10,
             platPerPix: pix > 0 ? Math.round((sellR0 / pix) * 100) / 100 : 0,
             ready: !!st,
+            failed: !st && FAILED_STATS.has(slug),
         });
     }
     const vosforPlatPerPix = (rate > 0 && cfg.vosforPix > 0)
@@ -510,9 +510,13 @@ export function pixRank(data, bestRate) {
         rows,
         vosforPlatPerPix,
         rate,
+        rateFailed: !(rate > 0) && data?.packs?.length > 0 && data.packs.every((p) => {
+            const ev = computePackEV(p, data.arcanes);
+            return ev.ready || ev.failed;
+        }),
         cfg,
         arcaneBeatsVosfor: !!bestArcane && bestArcane.platPerPix > vosforPlatPerPix,
-        ready: rows.every((r) => r.ready),
+        ready: rows.every((r) => r.ready || r.failed),
     };
 }
 

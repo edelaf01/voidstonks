@@ -9,6 +9,7 @@ import { exposeGlobals } from "../utils/global_registry.js";
 import { isTouchPointer } from "../utils/tap.js";
 import { posicionFuera, DEBAJO_PRIMERO, AL_LADO_PRIMERO } from "../utils/tooltip_position.js";
 import { getRelicDropTooltip } from "./ui_tooltips.js";
+import { abreVentana, cierraVentana } from "./ui_ventana.js";
 
 export function preloadCriticalAssets() {
   const assets = [
@@ -183,23 +184,12 @@ export function closeOrokinConfirm() {
 
 let promptModal = null;
 let promptAccept = null;
-let promptPrevFocus = null;
-
-function onPromptKeydown(e) {
-  if (e.key !== "Escape") return;
-  e.preventDefault();
-  e.stopPropagation();
-  closeOrokinPrompt();
-}
 
 function closeOrokinPrompt() {
   if (!promptModal || promptModal.modal.classList.contains("hidden")) return;
   promptModal.modal.classList.add("hidden");
-  document.removeEventListener("keydown", onPromptKeydown, true);
   promptAccept = null;
-  const prev = promptPrevFocus;
-  promptPrevFocus = null;
-  if (prev?.isConnected) prev.focus?.();
+  cierraVentana(promptModal.modal);
 }
 
 function acceptOrokinPrompt() {
@@ -256,12 +246,6 @@ export function showCustomPrompt(message, onAccept, defaultValue = "") {
   const ui = ensureOrokinPrompt();
   const t = TEXTS[state.currentLang] || {};
 
-  if (!ui.modal.classList.contains("hidden")) {
-    document.removeEventListener("keydown", onPromptKeydown, true);
-  } else {
-    promptPrevFocus = document.activeElement;
-  }
-
   promptAccept = onAccept;
   ui.msgEl.textContent = message ?? "";
   ui.input.value = defaultValue == null ? "" : String(defaultValue);
@@ -269,7 +253,12 @@ export function showCustomPrompt(message, onAccept, defaultValue = "") {
   ui.cancelBtn.textContent = t.btnCancel || "CANCEL";
 
   ui.modal.classList.remove("hidden");
-  document.addEventListener("keydown", onPromptKeydown, true);
+  abreVentana(ui.modal, {
+    caja: ui.modal.querySelector(".scan-result-card"),
+    cerrar: closeOrokinPrompt,
+    foco: ui.input,
+    titulo: ui.msgEl,
+  });
   ui.input.focus();
   if (ui.input.value) ui.input.select();
 }
@@ -505,11 +494,22 @@ export function initGlobalTooltipSystem() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || tooltipEl.classList.contains("hidden")) return;
+    e.preventDefault();
     if (openTimer) clearTimeout(openTimer);
     if (closeTimer) clearTimeout(closeTimer);
     currentHoverTarget = null;
     tooltipEl.classList.add("hidden");
     tooltipEl.classList.remove("mega-mode");
+  });
+}
+
+export function updateControlLabels() {
+  const nombres = TEXTS[state.currentLang]?.controls || {};
+  document.querySelectorAll("[data-aria]").forEach((el) => {
+    const nombre = nombres[el.dataset.aria];
+    if (!nombre) return;
+    el.setAttribute("aria-label", nombre);
+    if (el.hasAttribute("title")) el.title = nombre;
   });
 }
 

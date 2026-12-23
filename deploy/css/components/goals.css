@@ -18,10 +18,6 @@
 }
 
 .gl-title {
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
   color: #e8eaed;
 }
 
@@ -113,23 +109,10 @@
 
 .gl-add-btn {
   flex: 0 0 auto;
-  padding: 8px 14px;
-  font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.4px;
   color: #17110a;
   background: var(--gl-accent);
-  border: 1px solid var(--gl-accent);
-  border-radius: var(--radius-ctl);
-  cursor: pointer;
   white-space: nowrap;
-  transition: filter 0.15s ease;
-}
-
-.gl-add-btn:hover,
-.gl-add-btn:focus-visible {
-  filter: brightness(1.12);
+  border-color: var(--gl-accent);
 }
 
 .gl-list {
@@ -367,10 +350,6 @@
 }
 
 .gl-detail-name {
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
   color: var(--gl-accent);
 }
 
@@ -546,7 +525,8 @@
 }
 
 .gl-tag-vaulted,
-.gl-tag-aya {
+.gl-tag-aya,
+.gl-tag-catulast {
   font-size: 0.66rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -566,6 +546,20 @@
   color: #d396ff;
   background: rgba(165, 69, 224, 0.16);
   border: 1px solid rgba(165, 69, 224, 0.4);
+}
+
+.gl-tag-catulast {
+  color: var(--wf-catulast);
+  background: rgba(240, 144, 56, 0.15);
+  border: 1px solid rgba(240, 144, 56, 0.4);
+  padding: 1px 3px;
+  letter-spacing: 0;
+  white-space: normal;
+}
+
+.gl-relic-tag {
+  flex-wrap: wrap;
+  gap: 3px;
 }
 
 .gl-fissure-now {
@@ -900,9 +894,8 @@
   min-width: 0;
   font-weight: 800;
   font-size: 0.85rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .gp-meta {
@@ -915,7 +908,7 @@
 
 .gp-meta .gl-sets-pill {
   padding: 1px 6px;
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
 }
 
 .gp-meta .gl-prog-bar {
@@ -986,13 +979,14 @@
 
 .gp-part-name {
   color: #b4bcc6;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .gp-relic {
   flex-shrink: 0;
+  box-sizing: border-box;
+  min-width: 5.8rem;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1008,6 +1002,19 @@
 .gp-relic .gp-era-icon {
   width: 14px;
   height: 14px;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .gp-relic {
+    min-height: 32px;
+  }
+}
+
+@media (pointer: coarse) {
+  html[data-shell="desktop"] .gp-remove {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .gp-relic.is-none {
@@ -1129,7 +1136,7 @@
     backdrop-filter: none !important;
     border-left: 1px solid var(--wf-blue) !important;
     border-radius: 0 0 0 12px !important;
-    z-index: 9000 !important;
+    z-index: var(--z-m-panel) !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     transition: right 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;

@@ -23,7 +23,7 @@ function preciosPorDefecto() {
 
 export function planDesdePrefs({ fisuras = [], era, ahora, precios } = {}) {
   const p = getRelicPicksPrefs();
-  const eraEfectiva = era === undefined ? (p.era || null) : (era || null);
+  const eraEfectiva = era === undefined ? (p.eraRuta || null) : (era || null);
   return planRuns({
     inventario: {
       piezas: state.primeInventory || {},

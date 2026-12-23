@@ -26,6 +26,10 @@ export function motorActivo() { return activo || motorElegido(); }
 
 export function rejillaConClasico() { return motorActivo() !== MOTOR_PRECISO || !!PaddleRepository.ultimoFallo; }
 
+export function motorCargando() { return !!PaddleRepository._initPromise && !PaddleRepository.listo(); }
+
+export function esperaMotor() { return PaddleRepository.warmUp().catch(() => {}); }
+
 export function restauraMotor() {
     if (!motorDecidido()) return (activo = MOTOR_CLASICO);
     return aplicaMotor(motorElegido());

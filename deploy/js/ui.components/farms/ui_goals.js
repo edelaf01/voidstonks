@@ -11,7 +11,7 @@ import {
 import { fetchAllFissures, fissuresUnavailable } from "../../services/farms/fissures.service.js";
 import { buildGoalsPlans } from "../../utils/inventory/goal_plan.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
-import { getRequiredCount, getItemIcon } from "../../utils/ui_utils.js";
+import { getRequiredCount, getItemIcon, catulastInfo } from "../../utils/ui_utils.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { seEstaMirando } from "../../utils/shell.js";
@@ -300,7 +300,12 @@ function relicRowHtml(setName, partName, r, t, ft) {
     : r.availability === "vaulted"
       ? `<span class="gl-tag-vaulted">${escapeHTML(t.vaulted)}</span>`
       : "";
-  const tagCell = `<span class="gl-relic-tag">${availTag}</span>`;
+  const catulast = catulastInfo(r.relic);
+  const catulastTag = catulast
+    ? `<span class="gl-tag-catulast" title="${escapeHTML(catulast.title)}">${escapeHTML(catulast.text)}</span>`
+    : "";
+  const catulastLine = catulast ? `<div class="gl-more-line">${escapeHTML(catulast.title)}</div>` : "";
+  const tagCell = `<span class="gl-relic-tag">${availTag}${catulastTag}</span>`;
   const ownedText = (r.owned > 0 || !r.vaulted)
     ? t.owned.replace("{n}", String(r.owned))
     : "";
@@ -320,7 +325,9 @@ function relicRowHtml(setName, partName, r, t, ft) {
     let bodyHtml = "";
     if (r.availability === "varzia") {
       summaryText = t.varzia;
-      bodyHtml = `<div class="gl-more-line">${escapeHTML(t.varziaHint)}</div>${formatOpenLine(r, t)}`;
+      bodyHtml = `<div class="gl-more-line">${escapeHTML(t.varziaHint)}</div>${catulastLine}${formatOpenLine(r, t)}`;
+    } else if (r.availability === "catulast") {
+      bodyHtml = `${catulastLine}${formatOpenLine(r, t)}`;
     } else if (r.availability === "vaulted") {
       summaryText = t.buyVarzia;
       bodyHtml = `<div class="gl-more-line">${escapeHTML(t.buyVarziaHint)}</div>${formatOpenLine(r, t)}`;
@@ -329,7 +336,7 @@ function relicRowHtml(setName, partName, r, t, ft) {
       const getHtml = top.length
         ? top.map((s) => formatSourceLine(s, t, ft)).join("")
         : `<div class="gl-more-line gl-dim">${escapeHTML(t.noSources)}</div>`;
-      bodyHtml = `${getHtml}${formatOpenLine(r, t)}`;
+      bodyHtml = `${getHtml}${catulastLine}${formatOpenLine(r, t)}`;
     }
     actionHtml = `<details class="gl-relic-more" data-gl-relic="${escapeHTML(relicKey)}"${isOpen ? " open" : ""}>`
       + `<summary class="gl-more-btn">${escapeHTML(summaryText)}</summary>`
@@ -543,7 +550,7 @@ export async function renderGoalsTab() {
   const dbLoaded = Boolean(state.setsDatabase && Object.keys(state.setsDatabase).length > 0);
   if (!dbLoaded) {
     banner.innerHTML = "";
-    list.innerHTML = `<div class="vs-empty fr-empty gl-empty">${escapeHTML(t.loading)}</div>`;
+    list.innerHTML = `<div class="vs-loading-block" role="status" aria-live="polite"><span class="vs-spinner vs-spinner-md" aria-hidden="true"></span><span class="vs-loading-label">${escapeHTML(t.loading)}</span></div>`;
     return;
   }
 

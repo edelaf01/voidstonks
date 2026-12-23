@@ -54,7 +54,6 @@ Object.assign(rawState, {
   completedParts: new Set(),
   lfgPresets: [],
   tradePresets: [],
-  arbSettings: { minSpread: 5, minPct: 8, minPrice: 0, sort: "spread" },
   inventory: [],
   invFilterTier: "ALL",
   invSearchVal: "",
@@ -84,11 +83,71 @@ export const state = new Proxy(rawState, {
     return true;
   }
 });
+const CLAVE_GUARDADO = "voidStonks_save";
 let saveTimer = null;
-export function saveAppState() {
-  if (saveTimer) clearTimeout(saveTimer);
+let hayCambios = false;
+let guardadoIlegible = null;
 
-  saveTimer = setTimeout(() => {
+function apartaGuardado(crudo) {
+  try {
+    for (let n = 1; ; n++) {
+      const clave = `${CLAVE_GUARDADO}_copia_${n}`;
+      const previa = localStorage.getItem(clave);
+      if (previa === crudo) return clave;
+      if (previa !== null) continue;
+      localStorage.setItem(clave, crudo);
+      return localStorage.getItem(clave) === crudo ? clave : null;
+    }
+  } catch (e) {
+    console.error("[state] no se pudo apartar el guardado ilegible:", e);
+    return null;
+  }
+}
+
+function avisaGuardadoIlegible(clave) {
+  const es = state.currentLang === "es";
+  let texto;
+  if (clave) {
+    texto = es
+      ? `No se pudo leer todo tu guardado. Hay una copia intacta en este navegador (${clave})`
+      : `Your save could not be fully read. An intact copy is kept in this browser (${clave})`;
+  } else {
+    texto = es
+      ? "No se pudo leer tu guardado ni copiarlo: almacenamiento lleno. No se guardará nada hasta que liberes espacio"
+      : "Your save could not be read or copied: storage full. Nothing will be saved until you free some space";
+  }
+  globalThis.showToast?.(texto, { type: "warning", tag: "guardado-ilegible", duration: 30000 });
+}
+
+export function flushAppState() {
+  if (!hayCambios) return false;
+  clearTimeout(saveTimer);
+  escribeGuardado();
+  return true;
+}
+
+export function saveAppState() {
+  hayCambios = true;
+  programaGuardado();
+}
+
+export function saveOnHide() {
+  if (!flushAppState()) programaGuardado();
+}
+
+function programaGuardado() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(escribeGuardado, 1000);
+}
+
+function escribeGuardado() {
+    saveTimer = null;
+    if (guardadoIlegible !== null) {
+      const clave = apartaGuardado(guardadoIlegible);
+      avisaGuardadoIlegible(clave);
+      if (!clave) return;
+      guardadoIlegible = null;
+    }
     const data = {
       lang: state.currentLang,
       activeTab: state.activeTab,
@@ -108,7 +167,6 @@ export function saveAppState() {
       completedParts: Array.from(state.completedParts),
       lfgPresets: state.lfgPresets,
       tradePresets: state.tradePresets,
-      arbSettings: state.arbSettings,
       inventory: state.inventory,
       showAllFarms: state.showAllFarms,
       primeInventory: state.primeInventory,
@@ -120,7 +178,8 @@ export function saveAppState() {
     };
 
     try {
-      localStorage.setItem("voidStonks_save", JSON.stringify(data));
+      localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(data));
+      hayCambios = false;
     } catch (e) {
       console.error("[state] no se pudo guardar en localStorage:", e);
       globalThis.showToast?.(
@@ -129,8 +188,6 @@ export function saveAppState() {
           : "Save failed: storage full",
       );
     }
-    saveTimer = null;
-  }, 1000);
 }
 function detectLang() {
   const nav = globalThis.navigator;
@@ -144,15 +201,19 @@ function detectLang() {
 }
 
 export function loadAppState() {
-  const saved = localStorage.getItem("voidStonks_save");
+  const saved = localStorage.getItem(CLAVE_GUARDADO);
   const domValues = {};
   if (!saved) {
     state.currentLang = detectLang();
     return { activeTab: "relic", domValues };
   }
 
+  state.currentLang = detectLang();
   try {
     const data = JSON.parse(saved);
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new TypeError("guardado sin datos");
+    if (data.inventory && !Array.isArray(data.inventory)) throw new TypeError("inventario ilegible");
+    if (data.primeInventory && (typeof data.primeInventory !== "object" || Array.isArray(data.primeInventory))) throw new TypeError("piezas ilegibles");
 
     state.currentLang = data.lang || detectLang();
     if (TABS.includes(data.activeTab)) state.activeTab = data.activeTab;
@@ -166,7 +227,7 @@ export function loadAppState() {
       state.currentInvView = data.currentInvView;
     }
     if (data.relicInput) state.selectedRelic = data.relicInput;
-    if (data.currentActiveSet) {
+    if (data.currentActiveSet && data.currentActiveSet !== "Others") {
       state.currentActiveSet = data.currentActiveSet;
       state.activeSetParts = data.activeSetParts || [];
       state.completedParts = new Set(data.completedParts || []);
@@ -175,7 +236,6 @@ export function loadAppState() {
     if (Number.isFinite(data.squadSize)) state.squadSize = Math.min(4, Math.max(1, data.squadSize));
     if (data.lfgPresets) state.lfgPresets = data.lfgPresets;
     if (data.tradePresets) state.tradePresets = data.tradePresets;
-    if (data.arbSettings) state.arbSettings = { ...state.arbSettings, ...data.arbSettings };
     if (data.inventory) state.inventory = data.inventory;
     if (data.primeInventory) state.primeInventory = data.primeInventory;
     if (data.autoSyncRewards !== undefined) state.autoSyncRewards = data.autoSyncRewards;
@@ -192,6 +252,9 @@ export function loadAppState() {
     state.lfgActivity = domValues.lfgActivity;
   } catch (e) {
     console.warn("Error cargando save:", e);
+    const clave = apartaGuardado(saved);
+    if (!clave) guardadoIlegible = saved;
+    avisaGuardadoIlegible(clave);
   }
 
   return { activeTab: state.activeTab || "relic", domValues };
@@ -204,6 +267,10 @@ export function hydrateDOM(domValues) {
   set("usernameInput", domValues.username);
   set("mrInput", domValues.mr);
   set("lfgActivity", domValues.lfgActivity);
+  const opcionLfg = [...document.querySelectorAll("#lfgDropdown .dropdown-item[data-lfg]")]
+    .find((el) => el.dataset.lfg === domValues.lfgActivity);
+  const rotuloLfg = document.getElementById("lfgSelectedText");
+  if (opcionLfg && rotuloLfg) rotuloLfg.textContent = opcionLfg.textContent.trim();
 }
 
 export function updateInventoryCount(relicName, change) {
@@ -223,18 +290,6 @@ export function updateInventoryCount(relicName, change) {
   } else if (change > 0) {
     state.inventory.push({ name: relicName, count: change });
   }
-}
-export function updateInventoryBatch(relicList) {
-  relicList.forEach((relicName) => {
-    const itemIndex = state.inventory.findIndex((i) => i.name === relicName);
-    if (itemIndex >= 0) {
-      state.inventory[itemIndex].count += 1;
-    } else {
-      state.inventory.push({ name: relicName, count: 1 });
-    }
-  });
-
-  state.inventory = state.inventory.filter((i) => i.count > 0);
 }
 
 const updateVisionSetting = (key, value) => {

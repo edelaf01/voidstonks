@@ -7,7 +7,7 @@ import { fetchPrimeManifest, fetchSetsCatalogo } from "./repositories/api.reposi
 import { warmupPrices } from "./services/inventory/inventory.service.js";
 import { preloadPricesToMemory, ensurePriceSnapshot } from "./repositories/storage.repository.js";
 import { exposeGlobals } from "./utils/global_registry.js";
-import { state, loadAppState, saveAppState, hydrateDOM } from "./state.js";
+import { state, loadAppState, saveAppState, flushAppState, saveOnHide, hydrateDOM } from "./state.js";
 import { openPiP, initPiP } from "./utils/pip_overlay.js";
 import {
   switchTab,
@@ -27,6 +27,7 @@ import {
   initGlobalTooltipSystem,
   keepPanelInertWhileClosed,
   preloadCriticalAssets,
+  updateControlLabels,
 } from "./ui.components/ui_components.js";
 import {
   toggleInventoryPanel,
@@ -52,10 +53,12 @@ import "./ui.components/farms/ui_goals_panel.js";
 import { initTabFan } from "./ui.components/ui_tab_fan.js?v=1.1";
 import { initMobileFooter } from "./ui.components/ui_mobile_footer.js?v=1.0";
 import { esEscritorio } from "./utils/shell.js";
+import { initKeyboardClicks } from "./utils/tap.js";
 import { conDepuracion } from "./services/desktop.service.js";
 import { initSwipeNav } from "./utils/swipe_nav.js";
 import { initPalette } from "./ui.components/ui_palette.js";
 import { initTutorial } from "./ui.components/ui_tutorial.js";
+import { vigilaVentanas } from "./ui.components/ui_ventana.js";
 import { initDataFreshness } from "./ui.components/ui_data_freshness.js";
 import { initHoy } from "./ui.components/ui_hoy.js";
 import { aplicarHashInicial } from "./utils/deeplinks.js";
@@ -84,6 +87,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   initDisclaimerSystem();
   setupGlobalClickListeners();
   initGlobalTooltipSystem();
+  initKeyboardClicks();
+  updateControlLabels();
+  state.subscribe("currentLang", updateControlLabels);
   for (const id of ["inventory-container", "best-missions-container", "goals-panel-container"]) {
     keepPanelInertWhileClosed(document.getElementById(id));
   }
@@ -107,6 +113,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initSwipeNav();
   initPalette();
   initTutorial();
+  vigilaVentanas();
   initDataFreshness();
   initHoy();
   initFarmLinks();
@@ -174,6 +181,7 @@ function setupScannerDrawer() {
 }
 
 function handleClipboardAction(msg) {
+  loadAppState();
   globalThis.history.replaceState(
     {},
     document.title,
@@ -181,8 +189,8 @@ function handleClipboardAction(msg) {
   );
   navigator.clipboard
     .writeText(msg)
-    .then(() => alert(` Copied!\n\n"${msg}"`))
-    .catch(() => prompt("Copy your message:", msg));
+    .then(() => alert(`${state.currentLang === "es" ? "¡Copiado!" : "Copied!"}\n\n"${msg}"`))
+    .catch(() => prompt(state.currentLang === "es" ? "Copia tu mensaje:" : "Copy your message:", msg));
 }
 
 async function loadAsyncData() {
@@ -213,7 +221,10 @@ async function loadAsyncData() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && appLoaded) saveAppState();
+  if (document.hidden && appLoaded) saveOnHide();
+});
+globalThis.addEventListener("pagehide", () => {
+  if (appLoaded) flushAppState();
 });
 
 let activeScannerInstance = null;

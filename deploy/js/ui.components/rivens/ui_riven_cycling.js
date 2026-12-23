@@ -19,7 +19,7 @@ const tx = (isEs, es, en) => (isEs ? es : en);
 
 function nombreStat(clave, typeIdx, isEs) {
     const e = RIVEN_STATS.find((s) => claveStat(s.name_en, typeIdx) === clave);
-    return e ? (isEs ? e.name_es : e.name_en) : clave;
+    return e ? (isEs ? e.name_es : e.label_en || e.name_en) : clave;
 }
 
 function lista(claves, typeIdx, isEs) {

@@ -9,14 +9,17 @@ const undercutListeners = new Set();
 const priceListeners = new Set();
 
 let unsubscribe = null;
+let turno = 0;
 
 const DEAL_RATIO = 0.7;
+const PRECIO_VIVO_MS = 10 * 60 * 1000;
 
 export function setWatchlist(items) {
     watched.clear();
     for (const it of items) {
         if (!it?.itemId) continue;
-        watched.set(it.itemId, {
+        if (!watched.has(it.itemId)) watched.set(it.itemId, []);
+        watched.get(it.itemId).push({
             median: it.median ?? null,
             myPrice: it.myPrice ?? null,
             myType: it.type || "sell",
@@ -56,36 +59,41 @@ function handleOrder(order) {
 
     if (user?.status === "offline") return;
 
-    const info = watched.get(itemId);
-    if (!info) return;
+    const infos = (watched.get(itemId) || [])
+        .filter((i) => i.myRank === null || (order.rank ?? 0) === i.myRank);
+    if (!infos.length) return;
 
-    if (info.myRank !== null && (order.rank ?? 0) !== info.myRank) return;
-
-    const prev = livePrices.get(itemId) || { sell: null, buy: null };
+    const rank = infos[0].myRank;
+    const clave = `${itemId}|${rank ?? ""}`;
+    const ahora = Date.now();
+    const prev = { sell: null, buy: null, ...livePrices.get(clave) };
+    if (ahora - (prev[`${type}At`] || 0) > PRECIO_VIVO_MS) prev[type] = null;
     const better = type === "sell"
         ? prev.sell === null || platinum < prev.sell
         : prev.buy === null || platinum > prev.buy;
 
     if (better) {
-        const next = { ...prev, [type]: platinum, at: Date.now() };
-        livePrices.set(itemId, next);
-        emitir(priceListeners, { itemId, name: info.name, ...next });
+        const next = { ...prev, [type]: platinum, [`${type}At`]: ahora, at: ahora };
+        livePrices.set(clave, next);
+        emitir(priceListeners, { itemId, name: infos[0].name, rank, ...next });
     }
 
-    if (type === "sell" && info.median && platinum <= info.median * DEAL_RATIO) {
+    const { name, median } = infos.find((i) => i.median) || infos[0];
+    if (type === "sell" && median && platinum <= median * DEAL_RATIO) {
         const deal = {
             itemId,
-            name: info.name,
+            name,
             platinum,
-            median: info.median,
-            discount: Math.round((1 - platinum / info.median) * 100),
+            median,
+            discount: Math.round((1 - platinum / median) * 100),
             user: user?.ingameName || "?",
             quantity: order.quantity ?? 1
         };
         emitir(dealListeners, deal);
     }
 
-    if (info.myPrice && type === info.myType) {
+    for (const info of infos) {
+        if (!info.myPrice || type !== info.myType) continue;
         const undercut = info.myType === "sell"
             ? platinum < info.myPrice
             : platinum > info.myPrice;
@@ -97,6 +105,7 @@ function handleOrder(order) {
                 theirs: platinum,
                 mine: info.myPrice,
                 type: info.myType,
+                rank,
                 user: user?.ingameName || "?"
             });
         }
@@ -105,11 +114,22 @@ function handleOrder(order) {
 
 export async function startWatching(opts = {}) {
     if (unsubscribe) return true;
-    unsubscribe = await subscribeNewOrders(handleOrder, opts);
+    const mio = turno;
+    const baja = await subscribeNewOrders((o) => handleOrder(o), opts);
+    if (mio !== turno || unsubscribe) {
+        baja();
+        return !!unsubscribe;
+    }
+    unsubscribe = baja;
     return true;
 }
 
+export function olvidaPrecios() {
+    livePrices.clear();
+}
+
 export function stopWatching() {
+    turno++;
     if (unsubscribe) {
         unsubscribe();
         unsubscribe = null;

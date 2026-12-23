@@ -3,6 +3,7 @@ import { TEXTS } from "../config.js";
 import { exposeGlobals } from "./global_registry.js";
 import { writeTabHash, readHashState } from "./tab_hash.js";
 import { esEscritorio } from "./shell.js";
+import { portapapeles } from "./portapapeles.js";
 import { parseRivenCtx, encodeRivenHash } from "./riven_link.js";
 
 const WEB_BASE_URL = "https://voidstonks.com/";
@@ -67,32 +68,6 @@ function aplicarTextosCompartir() {
   }
 }
 
-async function copiarTexto(texto) {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(texto);
-      return true;
-    } catch {}
-  }
-  const area = document.createElement("textarea");
-  area.value = texto;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.opacity = "0";
-  document.body.appendChild(area);
-  area.select();
-  area.setSelectionRange?.(0, texto.length);
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    ok = false;
-  } finally {
-    area.remove();
-  }
-  return ok;
-}
-
 export function urlCompartible(hash) {
   const base = globalThis.document?.documentElement && esEscritorio()
     ? WEB_BASE_URL
@@ -104,7 +79,12 @@ export function urlCompartible(hash) {
 
 export async function copiarEnlaceHash(hash, { mensajeOk, tipoOk = "success", duracionOk = 2500 } = {}) {
   if (!hash) return false;
-  const ok = await copiarTexto(urlCompartible(hash));
+  const via = await portapapeles.copia(urlCompartible(hash));
+  if (via === "queued") {
+    globalThis.showToast?.(TEXTS[state.currentLang]?.clipboard?.queued, { type: "info", tag: "deeplink-share" });
+    return true;
+  }
+  const ok = via !== "failed";
   const t = textos();
   globalThis.showToast?.(ok ? (mensajeOk || t.copied) : t.copyError, {
     type: ok ? tipoOk : "error",

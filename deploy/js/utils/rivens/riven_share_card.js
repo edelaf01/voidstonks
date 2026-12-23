@@ -97,7 +97,7 @@ function localizedStatLabel(rawName, internalName, weaponType, isEs) {
     if (enLower.includes(" / ") && enLower.split(" / ").includes(normLower)) return true;
     return false;
   });
-  if (def) return isEs ? def.name_es : def.name_en;
+  if (def) return isEs ? def.name_es : def.label_en || def.name_en;
   return String(internalName || rawName || "").trim();
 }
 

@@ -2,7 +2,7 @@ import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../ui_components.js";
 import { showLoadingIn } from "../ui_loader.js";
-import { serverNow } from "../../services/server_clock.service.js";
+import { serverNow, syncServerClock } from "../../services/server_clock.service.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { getItemIcon, progresoSets } from "../../utils/ui_utils.js";
 import { farmLinkHtml } from "../../utils/farm_links.js";
@@ -10,6 +10,7 @@ import { applyIcon } from "../../utils/wfm_assets.js";
 import { getPriceValue } from "../../services/market/prices.service.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { fetchTradersData, loadTraderNames } from "../../services/farms/traders.service.js";
+import { errorHtml } from "../ui_error.js";
 
 const CACHE_MS = 5 * 60 * 1000;
 
@@ -31,6 +32,7 @@ async function loadTraders(force) {
     const [data, names] = await Promise.all([
       fetchTradersData(force),
       loadTraderNames(),
+      syncServerClock(),
     ]);
     const vault = data?.vault || null;
     const baro = data?.baro || null;
@@ -143,7 +145,7 @@ function catalogueNames() {
 }
 
 function formatCountdown(ms) {
-  if (ms <= 0) return "0s";
+  if (ms <= 0) return TEXTS[state.currentLang].traders.waitingData;
   const total = Math.floor(ms / 1000);
   const d = Math.floor(total / 86400);
   const h = Math.floor((total % 86400) / 3600);
@@ -371,8 +373,9 @@ function baroHtml(baro, t) {
   if (!baro) return `<div class="tr-card"><div class="vs-empty tr-empty">${escapeHTML(t.unavailable)}</div></div>`;
   const now = serverNow();
   const active = Date.parse(baro.activation) <= now && now < Date.parse(baro.expiry);
+  const ended = Date.parse(baro.expiry) <= now;
   const inv = Array.isArray(baro.inventory) ? baro.inventory : [];
-  const timer = active
+  const timer = ended ? countdownHtml(baro.expiry) : active
     ? `<div class="tr-timer-label">${escapeHTML(t.leavesIn)}</div>${countdownHtml(baro.expiry)}`
     : `<div class="tr-timer-label">${escapeHTML(t.arrivesIn)}</div>${countdownHtml(baro.activation)}`;
   const groups =
@@ -381,7 +384,7 @@ function baroHtml(baro, t) {
     groupHtml(t.weapons, inv.filter(isTraderWeapon), t.ducats, true, { icons: selfIcon, linkKind: "weapon" });
   const body = active
     ? groups || `<div class="vs-empty tr-empty">${escapeHTML(t.noItems)}</div>`
-    : `<div class="tr-meta">${escapeHTML(t.arrives)} ${escapeHTML(formatDate(baro.activation))} · ${escapeHTML(t.leaves)} ${escapeHTML(formatDate(baro.expiry))}</div>`;
+    : ended ? "" : `<div class="tr-meta">${escapeHTML(t.arrives)} ${escapeHTML(formatDate(baro.activation))} · ${escapeHTML(t.leaves)} ${escapeHTML(formatDate(baro.expiry))}</div>`;
   return `<div class="tr-card">
       <div class="tr-card-head">
         <div>
@@ -401,7 +404,7 @@ function tradersSig(data) {
 }
 
 function startTicker() {
-  stopTradersTimers();
+  clearTimers();
   tickInterval = setInterval(() => {
     const now = serverNow();
     let expired = false;
@@ -451,19 +454,20 @@ export async function renderTradersTab(force = false, auto = false) {
   } catch {
     if (gen !== renderGen) return;
     stopTradersTimers();
-    container.innerHTML = `<div class="tr-error">
-        <div>${escapeHTML(t.error)}</div>
-        <button type="button" class="tr-retry" onclick="globalThis.retryTraders()">${escapeHTML(t.retry)}</button>
-      </div>`;
+    container.innerHTML = errorHtml(t.error, t.retry, { atributos: 'onclick="globalThis.retryTraders()"' });
   }
 }
 
-export function stopTradersTimers() {
-  renderGen++;
+function clearTimers() {
   if (tickInterval) clearInterval(tickInterval);
   tickInterval = null;
   if (reloadTimer) clearTimeout(reloadTimer);
   reloadTimer = null;
+}
+
+export function stopTradersTimers() {
+  renderGen++;
+  clearTimers();
 }
 
 export async function resumenTraders() {

@@ -5,6 +5,7 @@ import { serverNow, syncServerClock } from "../server_clock.service.js";
 let _clockSynced = false;
 
 const FISSURE_TTL = 120 * 1000;
+const MARGEN_RELOJ_MS = 5 * 60 * 1000;
 let _fissureCache = { data: null, ts: 0 };
 let _inflight = null;
 let _fissuresUnavailable = false;
@@ -114,7 +115,7 @@ async function loadFissures(force) {
             const earliestExpiry = Math.min(...expiryTimes);
             const latestActivation = Math.max(...activationTimes);
 
-            if (Date.now() > earliestExpiry) {
+            if (Date.now() - earliestExpiry > MARGEN_RELOJ_MS) {
                 globalThis._serverTimeOffset = Date.now() - (latestActivation + earliestExpiry) / 2;
                 console.warn(`[FISSURES] Desfase de reloj detectado: ${Math.round(globalThis._serverTimeOffset / 60000)}min. Corrigiendo.`);
             }
@@ -150,7 +151,7 @@ async function loadFissures(force) {
     } catch (e) {
         console.error("Error en Worldstate:", e);
         allFissures = _fissureCache.data || [];
-        _fissuresUnavailable = allFissures.length === 0;
+        _fissuresUnavailable = !allFissures.some((f) => new Date(f.expiry).getTime() > serverNow());
     }
 
     return allFissures;
@@ -162,7 +163,7 @@ export async function fetchBestFissures(force = false) {
     return allFissures.filter((f) => passesPrefs(f, prefs));
 }
 
-export async function countHiddenFissures(nowMs = Date.now()) {
+export async function countHiddenFissures(nowMs = serverNow()) {
     const vivas = (f) => !f.expiry || (new Date(f.expiry) - nowMs) > 0;
     const todas = (await fetchAllFissures()).filter(vivas);
     const prefs = getFissurePrefs();

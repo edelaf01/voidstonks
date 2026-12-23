@@ -19,6 +19,7 @@ import { getPartDucats, formatDucatRatio } from "./ui_ducanator.js";
 import { calculateGroupSubtotal, arbitrajeSet } from "../../services/inventory/inventory_value.service.js";
 import { initLivePrices, repaintLivePrices } from "./ui_inventory_live.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
+import { avisa } from "../../utils/ganchos.js";
 
 const TARGET_SVG_INLINE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="22" height="22" style="filter:drop-shadow(0 0 2px rgba(0,204,204,0.5));">
   <defs>
@@ -43,6 +44,10 @@ const TARGET_SVG_INLINE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 
   </g>
 </svg>`;
 
+function etiquetaGrupo(setName) {
+  return setName === "Otros" ? (TEXTS[state.currentLang]?.inventory?.sinSet || setName) : setName;
+}
+
 export function modifyPrimePart(name, amount) {
   const current = state.primeInventory[name] || 0;
   const newQty = Math.max(0, current + amount);
@@ -66,14 +71,16 @@ export function modifyPrimePart(name, amount) {
   }
 
   saveAppState();
+  if (state.activeTab === "ducat") globalThis.renderDucanatorTab?.();
+  avisa("inventario-cambiado");
 
-  const safePartHtml = escapeHTML(name);
+  const safePart = CSS.escape(name);
 
   if (current === 0 || newQty === 0) {
     renderPrimeInventory();
   } else {
     const qtySpans = document.querySelectorAll(
-      `.inv-btn-small[data-part="${safePartHtml}"] ~ .qty-num, .qty-num[data-part="${safePartHtml}"]`
+      `.inv-btn-small[data-part="${safePart}"] ~ .qty-num, .qty-num[data-part="${safePart}"]`
     );
     qtySpans.forEach(span => {
       span.textContent = newQty;
@@ -94,7 +101,7 @@ export function modifyPrimePart(name, amount) {
     }
   }
   requestAnimationFrame(() => {
-    const trackers = document.querySelectorAll(`.live-tracker[data-part="${safePartHtml}"]`);
+    const trackers = document.querySelectorAll(`.live-tracker[data-part="${safePart}"]`);
     trackers.forEach(t => {
       const required = Number.parseInt(t.dataset.req) || 1;
       t.innerHTML = generateDotsHtml(newQty, required);
@@ -133,7 +140,7 @@ export function modifyPrimePart(name, amount) {
       }
     }
 
-    const rewardCounts = document.querySelectorAll(`.app-owned-val[data-part="${safePartHtml}"]`);
+    const rewardCounts = document.querySelectorAll(`.app-owned-val[data-part="${safePart}"]`);
     rewardCounts.forEach(span => {
       const lbl = TEXTS[state.currentLang].inventory.partOwnedLabel;
       span.textContent = `${lbl}: ${newQty}`;
@@ -143,7 +150,7 @@ export function modifyPrimePart(name, amount) {
 
 export function deletePrimeSet(setName) {
   const t = TEXTS[state.currentLang].inventory;
-  showCustomConfirm(`${t.confirmDeleteSet || "Delete entire set?"} (${setName})`, () => {
+  showCustomConfirm(`${t.confirmDeleteSet || "Delete entire set?"} (${etiquetaGrupo(setName)})`, () => {
     const removed = [];
     Object.keys(state.primeInventory).forEach((name) => {
       if (getSetName(name) === setName) {
@@ -153,7 +160,7 @@ export function deletePrimeSet(setName) {
     });
 
     saveAppState();
-    renderPrimeInventory();
+    globalThis.inventarioCambiado?.();
     if (removed.length > 0) {
       const u = TEXTS[state.currentLang].undo;
       showToast(u.setDeleted, {
@@ -165,7 +172,7 @@ export function deletePrimeSet(setName) {
               state.primeInventory[name] = qty;
             });
             saveAppState();
-            renderPrimeInventory();
+            globalThis.inventarioCambiado?.();
           },
         },
       });
@@ -201,7 +208,7 @@ export function decrementPrimeSet(setName) {
 
   if (anyRemoved) {
     saveAppState();
-    renderPrimeInventory();
+    globalThis.inventarioCambiado?.();
     const u = TEXTS[state.currentLang].undo;
     showToast(u.setDecremented, {
       tag: "undo-prime-set",
@@ -212,7 +219,7 @@ export function decrementPrimeSet(setName) {
             state.primeInventory[name] = qty;
           });
           saveAppState();
-          renderPrimeInventory();
+          globalThis.inventarioCambiado?.();
         },
       },
     });
@@ -279,7 +286,7 @@ export function renderPrimeInventory() {
 
   if (searchInput) {
     setNames = setNames.filter(n => {
-      if (n.toLowerCase().includes(searchInput)) return true;
+      if (etiquetaGrupo(n).toLowerCase().includes(searchInput)) return true;
       const parts = groups[n] || [];
       return parts.some(p => p.name.toLowerCase().includes(searchInput));
     });
@@ -320,7 +327,7 @@ export function renderPrimeInventory() {
 
       const cachedRaw = globalThis.MEMORY_CACHE?.get(getSlug(p));
       const plat = cachedRaw ? (Number.parseInt(cachedRaw, 10) || 0) : 0;
-      setTotalPlat += plat * required;
+      setTotalPlat += plat * owned;
     });
 
     let farmablePieces = 0;
@@ -458,11 +465,11 @@ export function renderPrimeInventory() {
               ? `<img src="${setIcon}" class="item-icon-small" loading="lazy" onerror="this.style.display='none'">`
               : "";
           })()}
-            <span class="set-title">${escapeHTML(setName)}</span>
-            <button type="button" class="tracker-link-icon inv-card-btn" data-action="open-set-detail" data-setname="${escapeHTML(setName)}" data-tooltip="${escapeHTML(invT.cardTipTracker)}" aria-label="${escapeHTML(trackerAria)}">
+            <span class="set-title">${escapeHTML(etiquetaGrupo(setName))}</span>
+            ${setName === "Otros" ? "" : `<button type="button" class="tracker-link-icon inv-card-btn" data-action="open-set-detail" data-setname="${escapeHTML(setName)}" data-tooltip="${escapeHTML(invT.cardTipTracker)}" aria-label="${escapeHTML(trackerAria)}">
               ${TARGET_SVG_INLINE}
             </button>
-            <a href="https://warframe.market/items/${getSlug(setName + " Set")}" target="_blank" rel="noopener noreferrer" class="market-link-icon" data-tooltip="${escapeHTML(invT.cardTipMarket)}" aria-label="${escapeHTML(marketAria)}" style="margin-left:6px; flex-shrink:0; font-size:1.1em;">↗</a>
+            <a href="https://warframe.market/items/${getSlug(setName + " Set")}" target="_blank" rel="noopener noreferrer" class="market-link-icon" data-tooltip="${escapeHTML(invT.cardTipMarket)}" aria-label="${escapeHTML(marketAria)}" style="margin-left:6px; flex-shrink:0; font-size:1.1em;">↗</a>`}
           </div>
 
           ${momentoSlots.spark}
@@ -487,7 +494,7 @@ export function renderPrimeInventory() {
 
               return `
               <div class="inv-row-mini">
-                <div class="row-main" data-action="open-set-detail" data-setname="${escapeHTML(setName)}" style="cursor:pointer;">
+                <div class="row-main"${setName === "Otros" ? "" : ` data-action="open-set-detail" data-setname="${escapeHTML(setName)}" style="cursor:pointer;"`}>
                   ${(() => {
                   const partIcon = getItemIcon(partName);
                   return partIcon

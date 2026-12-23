@@ -11,6 +11,7 @@ export function updateScannerLabels(t) {
     setText("hud-title", sh.title);
     setText("close-drawer-btn", sh.btnStopScan);
     setText("hud-context-badge", sh.statusIdle);
+    setText("live-inv-msg", sh.statusIdle);
     setText("btn-debug-toggle", sh.btnDebug);
     setText("btn-manual-scan", sh.btnScan);
     setText("btn-save-inv", sh.btnSave);
@@ -45,6 +46,7 @@ export function updateScannerLabels(t) {
     setTitle("btn-auto-scan", sh.titleAutoScan);
     setTitle("btn-clear-session", sh.titleClearSession);
     setTitle("btn-reset-grid", sh.titleResetGrid);
+    setTitle("hud-collapse-btn", sh.titleCollapse);
     setTitle("btn-debug-record", sh.titleRecord);
     setTitle("btn-debug-export", sh.titleExport);
   }
@@ -62,6 +64,7 @@ export function updateScannerLabels(t) {
   const histClear = document.querySelector("#scan-history-dropdown .scan-history-clear-btn");
   if (histClear && t.history?.btnClearTooltip) {
     histClear.title = t.history.btnClearTooltip;
+    histClear.setAttribute("aria-label", t.history.btnClearTooltip);
   }
 
   const rs = t.rewardScanner;
@@ -83,7 +86,10 @@ export function updateScannerLabels(t) {
     setText("btn-accept-scan", sc.noticeAccept);
 
     const infoIcon = document.getElementById("scanner-info-icon");
-    if (infoIcon && sc.infoIcon) infoIcon.dataset.tooltip = sc.infoIcon;
+    if (infoIcon && sc.infoIcon) {
+      infoIcon.dataset.tooltip = sc.infoIcon;
+      infoIcon.setAttribute("aria-label", sc.infoIcon);
+    }
 
     const fab = document.getElementById("mobile-scan-btn");
     if (fab && sc.fabLabel) {
@@ -105,7 +111,6 @@ export function updateScannerLabels(t) {
     setText("calib-btn-next", ct.btnNext);
     const skip = document.getElementById("btn-calib-skip");
     if (skip && ct.skipHelp) {
-      skip.title = ct.skipHelp;
       skip.dataset.tooltip = ct.skipHelp;
     }
   }

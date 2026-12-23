@@ -17,6 +17,7 @@ globalThis._serverTimeOffset = globalThis._serverTimeOffset || 0;
 import {
   fetchBestFissures,
   countHiddenFissures,
+  fissuresUnavailable,
   fetchArbitration,
   getFissurePrefs,
   saveFissurePrefs,
@@ -34,6 +35,7 @@ import {
 import { escapeHTML, showToast } from "../ui_components.js";
 import { showLoadingIn } from "../ui_loader.js";
 import { setIntervalVisible } from "../../utils/intervalo_visible.js";
+import { errorHtml } from "../ui_error.js";
 
 const TAU_PLANETS = ["Fornax", "Perita"];
 const isTauMission = (m) => TAU_PLANETS.some((p) => (m.node || "").includes(`(${p})`));
@@ -177,7 +179,7 @@ function buildFissurePanelShell(missionDiv) {
          <span id="fissure-toggle-label" class="toggle-label">${t.lblFissuresShort || "Fisuras"}</span>
       </button>
 
-      <div class="panel-main-header" id="fissure-panel-header" style="cursor:pointer;">
+      <div class="panel-main-header" id="fissure-panel-header" style="cursor:pointer;" role="button" tabindex="0" data-key-click aria-label="${escapeHTML(t.controls.refrescarFisuras)}" data-aria="refrescarFisuras">
           <svg class="gauss-icon" id="gauss-runner" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path d="M18.5,5.5 C18.5,5.5 14,8 12,10 C10,12 5,11 2,12 C5,13 9,14 11,16 C13,18 16,19 18.5,19 C16,17 14,14 14,12 C14,10 16,7 18.5,5.5 Z M22,2 L20,4 C20,4 17,7 17,12 C17,17 20,20 20,20 L22,22" fill="currentColor"/>
           </svg>
@@ -185,7 +187,7 @@ function buildFissurePanelShell(missionDiv) {
       </div>
 
       <div class="fissure-filters-bar">
-          <button type="button" class="fissure-filters-toggle" id="fissure-filters-toggle" aria-expanded="false">
+          <button type="button" class="fissure-filters-toggle vs-chip" id="fissure-filters-toggle" aria-expanded="false">
             <span class="fissure-filters-icon">⚙</span>
             <span class="fissure-filters-text">${escapeHTML(t.fissurePrefs.toggle)}</span>
           </button>
@@ -592,6 +594,17 @@ async function renderMissionList(forceRefetch = false) {
   }
 
   allMissions = validMissions;
+
+  if (allMissions.length === 0 && fissuresUnavailable()) {
+    listArea.innerHTML = errorHtml(t.msgFissuresError, t.btnRetry);
+    const retryBtn = listArea.querySelector(".state-retry");
+    retryBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      retryBtn.disabled = true;
+      renderMissionList(true);
+    });
+    return;
+  }
 
   const ocultas = await countHiddenFissures(syncedNow);
   const fBtn = document.getElementById("fissure-filters-toggle");

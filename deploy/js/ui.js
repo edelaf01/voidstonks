@@ -21,7 +21,6 @@ import {
   renderLFGPresets,
   renderTradePresets,
 } from "./ui.components/ui_lfg.js";
-import { applyArbTexts } from "./ui.components/rivens/ui_arbitrage.js";
 import { initVosforTab, renderVosforTab } from "./ui.components/ui_vosfor.js?v=3.0";
 import { initFissurePanel, updateRecommendedMissions } from "./ui.components/farms/ui_fissures.js?v=1.1";
 import { exposeGlobals } from "./utils/global_registry.js";
@@ -66,7 +65,6 @@ function initTabContent(mode) {
   if (mode === "tools") import("./ui.components/ui_tools.js").then((m) => m.renderToolsTab()).catch(console.error);
   if (mode === "riven") {
     cargaRivens().then((m) => m.initRivenMarketIndex()).catch(console.error);
-    applyArbTexts();
   } else if (mode === "relic") {
     renderFarmRoutes().catch((e) => console.warn("[rutas] al abrir Reliquia:", e));
   } else if (mode === "set") {
@@ -508,13 +506,12 @@ export function updateUILabels() {
   updateScannerLabels(t);
   renderOcrEngine();
   rivensUI?.then((m) => {
-    m.populateRivenSelects();
+    m.populateRivenSelects(state.weaponMap?.[document.getElementById("rivenWeaponInput")?.value.trim()]?.t);
     updateRivenSelects(t);
     m.updateIndexTranslations();
     if (state.rivenIndexData) m.filterRivenIndex();
     globalThis.refreshCurrentRivenMetaStats?.();
   }).catch(console.error);
-  applyArbTexts();
   renderLFGPresets();
   renderTradePresets();
   if (state.activeTab === "vosfor") renderVosforTab().catch(console.error);
@@ -574,7 +571,6 @@ export function bindInputsToState() {
     });
   };
 
-  listen("relicInput", "selectedRelic");
   listen("refinement", "refinement");
   listen("usernameInput", "username");
   listen("mrInput", "mr");
@@ -586,12 +582,6 @@ export function setupGlobalClickListeners() {
 
   setupPriceBadgeCopy();
 
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    const fondos = [...document.querySelectorAll(".modal-backdrop[onclick]")]
-      .filter((f) => f.getClientRects().length > 0);
-    fondos.at(-1)?.click();
-  });
   document.addEventListener("click", (e) => {
     const target = e.target;
 

@@ -215,7 +215,7 @@ export async function calculateRelicValue(relicName) {
   const valued = await Promise.all(drops.map(async (d) => ({
     ...d,
     plat: await getPriceValue(d.name, getSlug(d.name)),
-    duc: /forma/i.test(d.name || "") ? 0 : (d.ducats || DUCATS_BY_RARITY[rarityFromChance(d.chance)] || 15),
+    duc: /forma/i.test(d.name || "") ? 0 : (d.ducats || (/\bprime\b/i.test(d.name || "") ? DUCATS_BY_RARITY[rarityFromChance(d.chance)] || 15 : 0)),
   })));
 
   const { refinement, squadSize } = getPlayerOdds();

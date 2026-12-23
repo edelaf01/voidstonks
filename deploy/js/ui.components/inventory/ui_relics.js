@@ -1,6 +1,6 @@
 import { state, saveAppState } from "../../state.js";
 import { TEXTS } from "../../config.js";
-import { addToQueue, getPriceValue } from "../../services/market/prices.service.js";
+import { addToQueue, getPriceValue, motivoSinPrecio } from "../../services/market/prices.service.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { relicOpenEV, getPlayerOdds } from "../../utils/inventory/relic_drop_odds.utils.js";
 import { escapeHTML } from "../ui_components.js";
@@ -18,7 +18,7 @@ import {
 import { updateRecommendedMissions } from "../farms/ui_fissures.js?v=1.1";
 import { trackBestSetForRelic, renderSetTracker } from "./ui_set_tracker.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
-import { isTouchPointer } from "../../utils/tap.js";
+import { isTouchPointer, onTap } from "../../utils/tap.js";
 import { squadTag } from "../../utils/chat_link.js";
 import { syncCtxHash } from "../../utils/deeplinks.js";
 
@@ -26,42 +26,50 @@ let debounceTimer;
 
 let lastFissureRelic = null;
 
-export function findBestRelicMatch(inputVal) {
-  if (!inputVal) return "";
-  const normInput = inputVal.toUpperCase().trim();
-  const normNoRelic = normInput.replace(/\s+RELIC$/, "");
+const ESPERA_PRECIOS_MS = 20000;
+let esperaTimer = null;
+let esperaVencida = false;
+let veredictoId = 0;
 
-  const eras = ["AXI", "LITH", "NEO", "MESO", "REQUIEM"];
-  if (eras.includes(normNoRelic)) {
-    const exact = state.allRelicNames.find(
-      (n) => n.toUpperCase() === normInput || n.toUpperCase() === normNoRelic + " RELIC"
-    );
-    return exact || "";
-  }
+function empiezaEspera() {
+  clearTimeout(esperaTimer);
+  esperaVencida = false;
+  esperaTimer = setTimeout(() => {
+    esperaVencida = true;
+    updateRelicTotal();
+  }, ESPERA_PRECIOS_MS);
+}
 
-  let found = state.allRelicNames.find(
-    (n) => n.toUpperCase() === normInput || n.toUpperCase() === normNoRelic + " RELIC"
-  );
-  if (found) return found;
+const nombreDeReliquia = (texto) => String(texto || "").toUpperCase().trim().replace(/\s+RELIC$/, "");
 
-  found = state.allRelicNames.find(
-    (n) => n.toUpperCase() === normNoRelic || n.toUpperCase().startsWith(normNoRelic)
-  );
-  if (found) return found;
+function findExactRelic(inputVal) {
+  const buscada = nombreDeReliquia(inputVal);
+  return (state.allRelicNames || []).find((n) => nombreDeReliquia(n) === buscada) || "";
+}
 
-  if (state.relicsDatabase) {
-    for (const [relicName, drops] of Object.entries(state.relicsDatabase)) {
-      if (drops.some((d) => d.name.toUpperCase().includes(normInput))) {
-        return relicName;
-      }
-    }
-  }
-  return "";
+function engancharCierreListaReliquias(input) {
+  const lista = document.getElementById("relicDropdown");
+  if (!lista || lista.dataset.cierre) return;
+  lista.dataset.cierre = "true";
+  const cerrar = () => {
+    lista.classList.add("hidden");
+    lista.style.display = "none";
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || lista.classList.contains("hidden")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    cerrar();
+  });
+  onTap(document, (e) => {
+    if (e.target !== input && !lista.contains(e.target)) cerrar();
+  });
 }
 
 export function handleRelicTyping() {
   const input = document.getElementById("relicInput");
   if (!input) return;
+  engancharCierreListaReliquias(input);
   const val = input.value.toUpperCase().trim();
   const container = document.getElementById("relic-contents");
   const dropdown = document.getElementById("relicDropdown");
@@ -145,12 +153,15 @@ export function manualRelicUpdate() {
       return;
     }
 
-    const realName = findBestRelicMatch(inputVal);
+    const realName = findExactRelic(inputVal);
     if (!realName) {
       return;
     }
 
-    state.selectedRelic = realName;
+    if (state.selectedRelic !== realName) {
+      state.selectedRelic = realName;
+      saveAppState();
+    }
 
     const listDiv = document.getElementById("relic-drops-list");
     const container = document.getElementById("relic-contents");
@@ -166,6 +177,7 @@ export function manualRelicUpdate() {
       const fragment = document.createDocumentFragment();
       items.forEach((item) => fragment.appendChild(createRelicDropRow(item)));
       listDiv.replaceChildren(fragment);
+      empiezaEspera();
       initLongPressDrag(listDiv);
       generateMessage();
 
@@ -350,7 +362,7 @@ function createRelicDropRow(item) {
     ${!isUntradable
       ? `<div class="actions-col-wrapper" style="margin-right:10px;">
         <a href="https://warframe.market/items/${getSlug(item.name)}" target="_blank" class="market-btn-mini" onclick="event.stopPropagation()" title="Warframe Market">${TEXTS[state.currentLang]?.inventory?.marketPriceBtn || "MARKET PRICE"}</a>
-        <button class="mini-action-btn" data-action="modify-prime-part" data-part="${escapeHTML(item.name)}" data-amount="1" onclick="event.stopPropagation(); requestAnimationFrame(() => { globalThis.modifyPrimePart('${escapeHTML(item.name)}', 1); showToast(globalThis.qtyToast('${escapeHTML(item.name)}', 1)); })">+1</button>
+        <button class="mini-action-btn" data-action="modify-prime-part" data-part="${escapeHTML(item.name)}" data-amount="1" aria-label="${escapeHTML((TEXTS[state.currentLang].inventory.btnIncPart).replace("{part}", item.name))}" onclick="event.stopPropagation(); requestAnimationFrame(() => { globalThis.modifyPrimePart('${escapeHTML(item.name)}', 1); showToast(globalThis.qtyToast('${escapeHTML(item.name)}', 1)); })">+1</button>
       </div>`
       : `<div class="actions-col-wrapper" style="margin-right:10px;"></div>`
     }
@@ -371,6 +383,22 @@ export function updateRelicTotal() {
   const { refinement, squadSize } = getPlayerOdds();
   const badges = document.querySelectorAll("#relic-drops-list .price-badge");
 
+  badges.forEach((b) => {
+    if (motivoSinPrecio(getSlug(b.dataset.item)) === "fallo") b.dataset.sinDato = "1";
+  });
+  const cargando = !esperaVencida && Array.from(badges).some((b) => b.classList.contains("loading"));
+  if (cargando) {
+    const pendiente = document.getElementById("relic-profit-display");
+    if (pendiente) {
+      pendiente.textContent = "...";
+      pendiente.classList.add("loading");
+    }
+    pintaVeredictoNeutro("relicVerdictLoading", "relicVerdictLoadingDetail");
+    return;
+  }
+  const faltan = Array.from(badges).some((b) =>
+    b.classList.contains("loading") || b.dataset.sinDato === "1");
+
   const priceOf = (item) =>
     Number.parseInt(
       Array.from(badges).find((b) => b.dataset.item === item.name)?.innerText,
@@ -390,29 +418,47 @@ export function updateRelicTotal() {
     disp.classList.remove("loading");
   }
 
-  updateRelicVerdict(state.selectedRelic, totalEV);
+  updateRelicVerdict(state.selectedRelic, totalEV, faltan);
 }
 
-export function updateRelicVerdict(relicName, openEV) {
+function pintaVeredictoNeutro(titulo, detalle) {
+  veredictoId++;
+  const box = document.getElementById("relic-verdict");
+  if (!box) return;
+  const t = TEXTS[state.currentLang]?.inventory || {};
+  box.classList.remove("hidden", "open", "sell");
+  box.classList.add("neutral");
+  box.innerHTML = `
+    <span class="verdict-tag">${t[titulo]}</span>
+    <span class="verdict-detail">${t[detalle]}</span>`;
+}
+
+export function updateRelicVerdict(relicName, openEV, faltan = false) {
   const box = document.getElementById("relic-verdict");
   if (!box || !relicName) return;
   const t = TEXTS[state.currentLang]?.inventory || {};
 
   // warframe.market lists relics with a "_relic" suffix on the slug
   const relicSlug = `${getSlug(relicName)}_relic`;
+  if (esperaVencida) pintaVeredictoNeutro("relicVerdictMissing", "relicVerdictMissingDetail");
+  else pintaVeredictoNeutro("relicVerdictLoading", "relicVerdictLoadingDetail");
+  const id = veredictoId;
   getPriceValue(relicName, relicSlug).then((sellPrice) => {
-    if (state.selectedRelic !== relicName) return;
-    box.classList.remove("hidden", "open", "sell", "neutral");
+    if (id !== veredictoId || state.selectedRelic !== relicName) return;
+    clearTimeout(esperaTimer);
 
     if (!sellPrice || sellPrice <= 0) {
-      box.classList.add("neutral");
-      box.innerHTML = `
-        <span class="verdict-tag">${t.relicVerdictNoPrice}</span>
-        <span class="verdict-detail">${t.relicVerdictNoPriceDetail}</span>`;
+      if (motivoSinPrecio(relicSlug) === "fallo") pintaVeredictoNeutro("relicVerdictMissing", "relicVerdictMissingDetail");
+      else pintaVeredictoNeutro("relicVerdictNoPrice", "relicVerdictNoPriceDetail");
       return;
     }
 
     const open = openEV >= sellPrice;
+    if (faltan && !open) {
+      pintaVeredictoNeutro("relicVerdictMissing", "relicVerdictMissingDetail");
+      return;
+    }
+    box.classList.remove("hidden", "open", "sell", "neutral");
     const diff = Math.abs(openEV - sellPrice);
     box.classList.add(open ? "open" : "sell");
     const tag = open ? t.relicVerdictOpen : t.relicVerdictSell;

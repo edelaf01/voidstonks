@@ -302,7 +302,7 @@
   grid-template-columns: auto 1fr auto;
   gap: 6px;
   align-items: baseline;
-  font-size: .68rem;
+  font-size: 0.6875rem;
   color: #9a8db0;
   min-width: 0;
 }
@@ -344,7 +344,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 6px 10px;
-  font-size: .66rem;
+  font-size: 0.6875rem;
   color: #9a8db0;
   min-width: 0;
   overflow-wrap: anywhere;

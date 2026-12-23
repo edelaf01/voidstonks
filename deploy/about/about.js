@@ -280,7 +280,7 @@
         { name: "Manual inventory and browser or phone scanner", note: "Track parts and relics by hand, or scan via screen share or phone camera", web: "yes", desktop: "yes" },
         { name: "Automatic screen OCR scanner", note: "Watches your screen for prime inventory pages, equipped relics and fissure rewards", web: "no", desktop: "yes" },
         { name: "In-game HUD overlay", note: "Transparent click-through panels drawn on top of Warframe", web: "no", desktop: "yes" },
-        { name: "warframe.market login and My orders", note: "On desktop, the app talks directly to warframe.market without VoidStonks servers so you can see and manage your orders. Under construction on web.", web: "wip", desktop: "yes" },
+        { name: "warframe.market login and Orders", note: "On desktop, the app talks directly to warframe.market without VoidStonks servers so you can see and manage your orders. Under construction on web.", web: "wip", desktop: "yes" },
         { name: "Automatic EE.log reading", note: "Reads mission progress, equipped relics and end-of-mission rewards from EE.log", web: "no", desktop: "yes" },
         { name: "Auto inventory updates and background copy", note: "Updates your inventory without rescanning and copies chat messages while Warframe is focused", web: "no", desktop: "yes" },
       ],
@@ -323,7 +323,7 @@
         },
         {
           q: "Can I log into warframe.market and manage my orders?",
-          a: "Right now, only in the desktop app. You log in from the app itself, and it talks to warframe.market directly without sending your login through VoidStonks servers. From there you can see and manage your orders. On the web, warframe.market login and My orders are still under construction.",
+          a: "Right now, only in the desktop app. You log in from the app itself, and it talks to warframe.market directly without sending your login through VoidStonks servers. From there you can see and manage your orders. On the web, warframe.market login and Orders are still under construction.",
         },
         {
           q: "Does it work on Linux and consoles?",
@@ -391,7 +391,7 @@
           bullets: [
             "Vas pasando páginas de tu inventario de primes y te apunta cada pieza con sus copias.",
             "Detecta sola la reliquia que equipas antes de entrar en misión y la descuenta cuando salen las recompensas.",
-            "En la pantalla de recompensas te marca al momento qué opción da más plat o más ducados.",
+            "En la pantalla de recompensas te marca al momento qué opción da más platino o más ducados.",
           ],
           slides: [
             { label: "Escanear inventario", alt: "Escáner leyendo el inventario de piezas prime", caption: "Lectura página a página de tus piezas prime con cantidades y precios." },
@@ -426,13 +426,13 @@
           ],
           slides: [
             { label: "Reliquias y sets", alt: "Probabilidades de reliquia y progreso de sets prime", caption: "Probabilidades y precios de cada pieza para ver si renta abrir la reliquia o venderla intacta." },
-            { label: "Historial", alt: "Gráfica histórica del set de Saryn Prime", caption: "Gráficas de precio para ver cuándo suben en bóveda y cuándo bajan con Resurgimiento Prime." },
-            { label: "Vender ahora", alt: "Piezas sobrantes para vender agrupadas por set", caption: "Tus piezas repetidas agrupadas por set con el total en plat." },
+            { label: "Historial", alt: "Gráfica histórica del set de Saryn Prime", caption: "Gráficas de precio para ver cuándo suben en bóveda y cuándo bajan con Resurgencia Prime." },
+            { label: "Vender ahora", alt: "Piezas sobrantes para vender agrupadas por set", caption: "Tus piezas repetidas agrupadas por set con el total en platino." },
           ],
         },
         inventory: {
           heading: "Inventario prime y qué reliquias abrir",
-          desc: "Lleva la cuenta de tus piezas prime y reliquias con precios al día. Puedes ordenar tus reliquias por plat por partida o por el set que tengas más cerca de terminar.",
+          desc: "Lleva la cuenta de tus piezas prime y reliquias con precios al día. Puedes ordenar tus reliquias por platino por partida o por el set que tengas más cerca de terminar.",
           bullets: [
             "Te suma cuánto valen tus piezas prime y marca si cada set está subiendo o bajando.",
             "Ordena tus reliquias por platino medio o por las partidas que te quedan para cerrar un set.",
@@ -440,15 +440,15 @@
           ],
           slides: [
             { label: "Piezas prime", alt: "Lista de piezas prime con precios y tendencias", caption: "Tus piezas prime con precio actual y tendencia de cada set." },
-            { label: "Prioridad de reliquias", alt: "Reliquias ordenadas por partidas para cerrar un set", caption: "Reliquias ordenadas por plat por partida o por los sets que casi tienes completos." },
+            { label: "Prioridad de reliquias", alt: "Reliquias ordenadas por partidas para cerrar un set", caption: "Reliquias ordenadas por platino por partida o por los sets que casi tienes completos." },
           ],
         },
         farms: {
           heading: "Farms activos, rotaciones, Baro y alarmas",
-          desc: "Mira qué fisuras, contratos, Arbitramentos y rotaciones de armas Coda o Tenet hay ahora mismo. También tienes a Baro Ki'Teer y a Varzia en la misma pestaña, con alarmas para lo que estés buscando.",
+          desc: "Mira qué fisuras, contratos, arbitración y rotaciones de armas Coda o Tenet hay ahora mismo. También tienes a Baro Ki'Teer y a Varzia en la misma pestaña, con alarmas para lo que estés buscando.",
           bullets: [
-            "Fisuras y Arbitramentos activos con cuenta atrás en directo.",
-            "Lo que trae Baro Ki'Teer y el calendario de Resurgimiento Prime de Varzia.",
+            "Fisuras y arbitración activas con cuenta atrás en directo.",
+            "Lo que trae Baro Ki'Teer y el calendario de Resurgencia Prime de Varzia.",
             "Alarmas que te avisan cuando sale una fisura rápida o el arma que buscas.",
           ],
           slides: [
@@ -458,15 +458,15 @@
         },
         tools: {
           heading: "Vosfor, ducados y generador LFG",
-          desc: "Tres utilidades pequeñas para disolver arcanos con Loid, elegir qué fundir en ducados para Baro y montar mensajes de reclutamiento desde el móvil o el PC.",
+          desc: "Tres utilidades pequeñas para disolver arcanos con Loid, elegir qué cambiar por ducados con Baro y montar mensajes de reclutamiento desde el móvil o el PC.",
           bullets: [
             "Vosfor mira si sale mejor vender un arcano o disolverlo, y ordena los packs de Loid por platino medio.",
-            "Ducados ordena tus piezas prime por ducados por plat para no fundir nada caro para Baro sin querer.",
+            "Ducados ordena tus piezas prime por ducados por platino para no cambiar nada caro para Baro sin querer.",
             "El generador LFG te monta el mensaje de reclutamiento y lo pasa del móvil al PC con un código de 4 dígitos.",
           ],
           slides: [
             { label: "Packs de Vosfor", alt: "Packs de Loid y probabilidad del arcano buscado", caption: "Packs de Loid ordenados por platino medio y si renta más disolver o vender." },
-            { label: "Ducados vs plat", alt: "Piezas prime ordenadas por ducados frente a platino", caption: "Mira qué piezas conviene fundir en ducados para Baro y cuáles vender por platino." },
+            { label: "Ducados o platino", alt: "Piezas prime ordenadas por ducados frente a platino", caption: "Mira qué piezas conviene cambiar por ducados para Baro y cuáles vender por platino." },
             { label: "Generador LFG", alt: "Montando un mensaje de reclutamiento para caza de Eidolon", caption: "Prepara mensajes de reclutamiento y pásalos al PC con un código de 4 dígitos." },
           ],
         },
@@ -532,11 +532,11 @@
       compareRows: [
         { name: "Precios, reliquias y sets prime", note: "Precios de warframe.market, historial de sets, ducados y Vender ahora", web: "yes", desktop: "yes" },
         { name: "Precios y tasador de rivens", note: "Stats buscadas por arma, notas por tirada, precios estimados y curiosidades", web: "yes", desktop: "yes" },
-        { name: "Farms, mercaderes, Vosfor y LFG", note: "Fisuras activas, contratos, Arbitramentos, alarmas, packs de Loid y mensajes LFG", web: "yes", desktop: "yes" },
+        { name: "Farms, mercaderes, Vosfor y LFG", note: "Fisuras activas, contratos, arbitración, alarmas, packs de Loid y mensajes LFG", web: "yes", desktop: "yes" },
         { name: "Inventario a mano y escáner en navegador o móvil", note: "Apunta piezas y reliquias a mano o escanea compartiendo pantalla o con el móvil", web: "yes", desktop: "yes" },
         { name: "Escáner OCR automático en pantalla", note: "Detecta automáticamente las páginas del inventario prime, la reliquia equipada y las recompensas", web: "no", desktop: "yes" },
         { name: "Overlay dentro del juego", note: "Paneles transparentes sobre Warframe que no bloquean el ratón", web: "no", desktop: "yes" },
-        { name: "Login de warframe.market y Mis órdenes", note: "En escritorio inicias sesión directo en warframe.market sin pasar por servidores de VoidStonks para ver y gestionar tus órdenes. En la web está en construcción.", web: "wip", desktop: "yes" },
+        { name: "Login de warframe.market y Órdenes", note: "En escritorio inicias sesión directo en warframe.market sin pasar por servidores de VoidStonks para ver y gestionar tus órdenes. En la web está en construcción.", web: "wip", desktop: "yes" },
         { name: "Lectura automática de EE.log", note: "Sigue la misión, las reliquias equipadas y las recompensas leyendo EE.log", web: "no", desktop: "yes" },
         { name: "Inventario automático y copiar sin minimizar", note: "Actualiza tu inventario sin reescanear y copia mensajes al portapapeles sin salir del juego", web: "no", desktop: "yes" },
       ],
@@ -579,7 +579,7 @@
         },
         {
           q: "¿Puedo iniciar sesión en warframe.market y gestionar mis órdenes?",
-          a: "De momento solo en la app de escritorio. Inicias sesión en warframe.market desde la propia app, que conecta directamente con warframe.market sin pasar tu login por los servidores de VoidStonks. Desde ahí ves y gestionas tus órdenes. En la web, el login de warframe.market y Mis órdenes siguen en construcción.",
+          a: "De momento solo en la app de escritorio. Inicias sesión en warframe.market desde la propia app, que conecta directamente con warframe.market sin pasar tu login por los servidores de VoidStonks. Desde ahí ves y gestionas tus órdenes. En la web, el login de warframe.market y Órdenes siguen en construcción.",
         },
         {
           q: "¿Funciona en Linux y en consolas?",
@@ -668,8 +668,9 @@
     let saved = {};
     try {
       const parsed = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) saved = parsed;
-    } catch {}
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+      saved = parsed;
+    } catch { return; }
     saved.lang = lang;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(saved));

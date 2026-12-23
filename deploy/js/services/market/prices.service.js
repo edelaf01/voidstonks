@@ -2,6 +2,7 @@
 export {
     MEMORY_CACHE,
     getPriceValue,
+    motivoSinPrecio,
     addToQueue,
     preloadPricesToMemory,
     ensurePriceSnapshot,

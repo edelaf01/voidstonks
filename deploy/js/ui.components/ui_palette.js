@@ -338,10 +338,6 @@ export function openPalette() {
   input.focus();
 }
 
-export function closePalette() {
-  close();
-}
-
 function close(restore = true) {
   if (!veil || veil.classList.contains("hidden")) return;
   if (veil.contains(document.activeElement)) document.activeElement.blur?.();

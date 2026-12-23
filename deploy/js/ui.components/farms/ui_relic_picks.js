@@ -60,12 +60,6 @@ function optionsHtml(pairs, selected) {
 function filtersHtml(prefs, t) {
     const sorts = [["best", t.picksSortBest], ["useful", t.picksSortUseful], ["odds", t.picksSortOdds],
         ["value", t.picksSortValue], ["minutes", t.picksSortMinutes]];
-    const selectedTypes = new Set(prefs.tipos || []);
-    const typeBoxes = missionTypesList().map((type) => `<label class="lfg-checkbox-wrapper" data-tooltip="${escapeHTML(t.routeFilterTypeHelp)}">
-        <input type="checkbox" data-rp="tipo" value="${escapeHTML(type)}" ${selectedTypes.has(type) ? "checked" : ""}>
-        <span class="lfg-label">${escapeHTML(modeName(type))}</span>
-      </label>`).join("");
-
     return `<div class="set-rec-filters">
       <div class="set-rec-filter-row">
         <input type="text" data-rp="query" class="wf-input set-rec-filter-input" autocomplete="off"
@@ -88,6 +82,23 @@ function filtersHtml(prefs, t) {
           <input type="checkbox" data-rp="ready" ${prefs.readyOnly ? "checked" : ""}>
           <span class="lfg-label">${escapeHTML(t.picksReadyOnly)}</span>
         </label>
+      </div>
+    </div>`;
+}
+
+function routeFiltersHtml(prefs, t) {
+    const selectedTypes = new Set(prefs.tipos || []);
+    const typeBoxes = missionTypesList().map((type) => `<label class="lfg-checkbox-wrapper" data-tooltip="${escapeHTML(t.routeFilterTypeHelp)}">
+        <input type="checkbox" data-rp="tipo" value="${escapeHTML(type)}" ${selectedTypes.has(type) ? "checked" : ""}>
+        <span class="lfg-label">${escapeHTML(modeName(type))}</span>
+      </label>`).join("");
+
+    return `<div class="set-rec-filters">
+      <div class="set-rec-filter-row">
+        <select data-rp="era-ruta" class="alarm-select" aria-label="${escapeHTML(t.era)}"
+                data-tooltip="${escapeHTML(t.picksEraHelp)}">
+          ${optionsHtml([["", t.anyEra], ...ERAS.map((e) => [e, e])], prefs.eraRuta)}
+        </select>
         <label class="lfg-checkbox-wrapper" data-tooltip="${escapeHTML(t.routeFilterSPHelp)}">
           <input type="checkbox" data-rp="sp" ${prefs.sp ? "checked" : ""}>
           <span class="lfg-label">${escapeHTML(t.routeFilterSP)}</span>
@@ -384,14 +395,15 @@ export function renderRelicPicks(raiz, todas, t, fisuras = []) {
     const prefs = getRelicPicksPrefs();
     _routeState.set(cuerpo, { fisuras, t });
 
-    cuerpo.innerHTML = filtersHtml(prefs, t)
-        + `<div class="fr-set" data-rp="route-section">`
+    cuerpo.innerHTML = `<div class="fr-set" data-rp="route-section">`
         + `<div class="fr-set-head"><span class="fr-title">${escapeHTML(t.routeTitle)}</span></div>`
+        + routeFiltersHtml(prefs, t)
         + routeControlsHtml(prefs, t)
         + `<div data-rp="route"></div>`
         + `</div>`
         + `<div class="fr-set" data-rp="others-section">`
         + `<div class="fr-set-head"><span class="fr-title">${escapeHTML(t.routeOtherOptions)}</span></div>`
+        + filtersHtml(prefs, t)
         + `<div data-rp="cards"></div>`
         + `</div>`;
 
@@ -400,6 +412,7 @@ export function renderRelicPicks(raiz, todas, t, fisuras = []) {
 
     const query = cuerpo.querySelector('[data-rp="query"]');
     const era = cuerpo.querySelector('[data-rp="era"]');
+    const eraRuta = cuerpo.querySelector('[data-rp="era-ruta"]');
     const sort = cuerpo.querySelector('[data-rp="sort"]');
     const ready = cuerpo.querySelector('[data-rp="ready"]');
     const sp = cuerpo.querySelector('[data-rp="sp"]');
@@ -425,10 +438,8 @@ export function renderRelicPicks(raiz, todas, t, fisuras = []) {
         pintarRuta(cuerpo, fisuras, t);
     };
 
-    era?.addEventListener("change", () => {
-        aplicarLista();
-        pintarRuta(cuerpo, fisuras, t);
-    });
+    era?.addEventListener("change", aplicarLista);
+    eraRuta?.addEventListener("change", () => aplicarRuta({ eraRuta: eraRuta.value }));
     sort?.addEventListener("change", aplicarLista);
     ready?.addEventListener("change", aplicarLista);
     sp?.addEventListener("change", () => aplicarRuta({ sp: !!sp.checked }));

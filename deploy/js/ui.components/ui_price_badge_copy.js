@@ -15,8 +15,12 @@ export function setupPriceBadgeCopy() {
     const line = chatLine(item, price);
     if (!line) return;
     const t = TEXTS[state.currentLang] || TEXTS.es;
-    ClipboardService.copy(line).then(() => {
+    ClipboardService.copy(line).then((via) => {
+      if (via === "queued") {
+        showToast(t.clipboard.queued, { type: "info", tag: "price-copy" });
+        return;
+      }
       showToast((t.priceBadgeCopied || "Copied: {line}").replace("{line}", line), { duration: 2000, tag: "price-copy" });
-    }).catch(() => {});
+    });
   }, true);
 }

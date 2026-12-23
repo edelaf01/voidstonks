@@ -1,8 +1,13 @@
 import { escapeHTML } from "../utils/escape_html.js";
+import { abreVentana, cierraVentana } from "./ui_ventana.js";
 
 // steps are injected as HTML because they carry <b> and must never interpolate outside data
 export function showHowToPanel({ title = "", steps = [], gotIt = "OK", onDismiss } = {}) {
-    document.getElementById("scanner-howto")?.remove();
+    const anterior = document.getElementById("scanner-howto");
+    if (anterior) {
+        anterior.remove();
+        cierraVentana(anterior);
+    }
 
     const panel = document.createElement("div");
     panel.id = "scanner-howto";
@@ -23,9 +28,12 @@ export function showHowToPanel({ title = "", steps = [], gotIt = "OK", onDismiss
       <button id="scanner-howto-ok" type="button" style="margin-top:6px; background:rgba(0,229,255,0.14); border:1px solid rgba(0,229,255,0.4); color:#00e5ff; font-size:12px; font-weight:900; padding:11px 34px; border-radius:12px; cursor:pointer;">${escapeHTML(gotIt)}</button>
     `;
 
-    panel.querySelector("#scanner-howto-ok").onclick = () => {
+    const ok = panel.querySelector("#scanner-howto-ok");
+    ok.onclick = () => {
         panel.remove();
+        cierraVentana(panel);
         onDismiss?.();
     };
     document.body.appendChild(panel);
+    abreVentana(panel, { cerrar: () => ok.click(), foco: ok, titulo: panel.firstElementChild });
 }

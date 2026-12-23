@@ -39,22 +39,26 @@ export const dbHelper = {
     async set(key, value) {
         try {
             const db = await this.open();
-            return new Promise((resolve) => {
+            await new Promise((resolve, reject) => {
                 const tx = db.transaction(STORE_NAME, "readwrite");
-                tx.objectStore(STORE_NAME).put(value, key);
                 tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+                tx.onabort = () => reject(tx.error);
+                tx.objectStore(STORE_NAME).put(value, key);
             });
-        } catch { }
+        } catch (e) { console.warn(`[db] no se pudo guardar ${key}:`, e); }
     },
     async delete(key) {
         try {
             const db = await this.open();
-            return new Promise((resolve) => {
+            await new Promise((resolve, reject) => {
                 const tx = db.transaction(STORE_NAME, "readwrite");
-                tx.objectStore(STORE_NAME).delete(key);
                 tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+                tx.onabort = () => reject(tx.error);
+                tx.objectStore(STORE_NAME).delete(key);
             });
-        } catch { }
+        } catch (e) { console.warn(`[db] no se pudo borrar ${key}:`, e); }
     },
     async preloadPrices() {
         try {
@@ -105,6 +109,9 @@ let snapshotPromise = null;
 let snapshotHasta = 0;
 let snapshotAnterior = {};
 let snapshotTimestamp = null;
+let snapshotFallos = 0;
+const SNAPSHOT_ESPERA = 60 * 1000;
+const SNAPSHOT_ESPERA_MAX = 10 * 60 * 1000;
 
 function applySnapshot(prices) {
     if (!prices) return;
@@ -134,7 +141,7 @@ async function loadPriceSnapshot() {
         const t = typeof doc.t === "number" && Number.isFinite(doc.t) ? doc.t : null;
         if (t !== null) snapshotTimestamp = t;
         applySnapshot(doc.p);
-        await dbHelper.set(SNAPSHOT_KEY, { time: Date.now(), t, p: doc.p });
+        await dbHelper.set(SNAPSHOT_KEY, { time: Date.now(), t, p: doc.p }).catch((e) => console.warn("Snapshot sin guardar:", e));
         return doc.p;
     } catch (e) {
         console.warn("Snapshot de precios no disponible:", e);
@@ -148,9 +155,36 @@ export function getSnapshotAge() {
 export function ensurePriceSnapshot(ahora = Date.now()) {
     if (!snapshotPromise || ahora >= snapshotHasta) {
         snapshotHasta = ahora + SNAPSHOT_TTL;
-        snapshotPromise = loadPriceSnapshot();
+        const descarga = loadPriceSnapshot();
+        snapshotPromise = descarga;
+        descarga.then((precios) => {
+            if (snapshotPromise !== descarga) return;
+            if (precios) {
+                snapshotFallos = 0;
+                return;
+            }
+            snapshotHasta = ahora + Math.min(SNAPSHOT_ESPERA * 2 ** snapshotFallos, SNAPSHOT_ESPERA_MAX);
+            snapshotFallos++;
+        });
     }
     return snapshotPromise;
+}
+
+const SIN_PRECIO_TTL = 30 * 60 * 1000;
+const FALLO_PRECIO_TTL = 2 * 60 * 1000;
+const SIN_PRECIO = new Map();
+
+function apuntaSinPrecio(slug, motivo) {
+    SIN_PRECIO.set(slug, { motivo, hasta: Date.now() + (motivo === "fallo" ? FALLO_PRECIO_TTL : SIN_PRECIO_TTL) });
+}
+
+export function motivoSinPrecio(slug) {
+    if (MEMORY_CACHE.has(slug)) return null;
+    const nota = SIN_PRECIO.get(slug);
+    if (!nota) return null;
+    if (Date.now() < nota.hasta) return nota.motivo;
+    SIN_PRECIO.delete(slug);
+    return null;
 }
 
 const PENDING_REQUESTS = new Map();
@@ -193,6 +227,7 @@ async function processQueue() {
                 if (price === undefined) {
                     const retries = (RETRY_COUNTS.get(slug) || 0) + 1;
                     if (retries >= MAX_RETRIES) {
+                        apuntaSinPrecio(slug, "fallo");
                         currentBatch.get(slug)?.forEach((r) => r(0));
                         currentBatch.delete(slug);
                         RETRY_COUNTS.delete(slug);
@@ -202,6 +237,7 @@ async function processQueue() {
                     }
                 } else {
                     if (price > 0) savePriceToCache(slug, price);
+                    else apuntaSinPrecio(slug, "sin");
                     RETRY_COUNTS.delete(slug);
                     currentBatch.get(slug)?.forEach((r) => r(price));
                     currentBatch.delete(slug);
@@ -216,6 +252,7 @@ async function processQueue() {
             chunk.forEach((slug) => {
                 const retries = (RETRY_COUNTS.get(slug) || 0) + 1;
                 if (retries >= MAX_RETRIES) {
+                    apuntaSinPrecio(slug, "fallo");
                     currentBatch.get(slug)?.forEach((r) => r(0));
                     currentBatch.delete(slug);
                     RETRY_COUNTS.delete(slug);
@@ -243,6 +280,7 @@ export function getPriceValue(itemName, itemSlug) {
     ) return Promise.resolve(0);
 
     if (MEMORY_CACHE.has(itemSlug)) return Promise.resolve(MEMORY_CACHE.get(itemSlug));
+    if (motivoSinPrecio(itemSlug)) return Promise.resolve(0);
     if (IN_FLIGHT_PROMISES.has(itemSlug)) return IN_FLIGHT_PROMISES.get(itemSlug);
 
     const fetchPromise = new Promise(async (resolve) => {

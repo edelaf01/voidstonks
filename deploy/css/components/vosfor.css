@@ -2,6 +2,7 @@
 .vosfor-container {
     --vos-best: var(--wf-green);
     --vos-accent: var(--vosfor-accent-text);
+    --state-accent: var(--vos-accent);
     --vos-muted: var(--wf-forma);
     --vos-warn: var(--wf-rare);
     --vos-err: var(--wf-error);
@@ -57,47 +58,17 @@
 
 .vos-tabs {
     display: flex;
-    align-items: stretch;
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    box-sizing: border-box;
     background: var(--vos-bar-bg);
-    border: 1px solid var(--vos-border);
-    border-radius: var(--radius-ctl);
-    overflow: hidden;
+    border-color: var(--vos-border);
 }
 
 .vos-tab {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: var(--ctl-h);
-    display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 9px 4px;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: transparent;
     color: var(--vos-muted);
-    font-family: inherit;
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    text-align: center;
-    box-sizing: border-box;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.vos-tab[aria-selected="true"] {
-    color: var(--vos-accent);
-    border-bottom-color: var(--vos-accent);
-    background: var(--vos-accent-soft);
+    --tab-accent: var(--vos-accent);
 }
 
 .vos-panel {
@@ -196,52 +167,20 @@
 }
 
 button.vos-chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--gap-ctl);
-    min-width: 0;
-    max-width: 100%;
-    height: var(--chip-h);
-    padding: 0 9px;
-    box-sizing: border-box;
-    border: 1px solid var(--vos-border-ctl);
-    border-radius: var(--radius-chip);
     background: var(--vos-bar-bg);
     color: var(--vos-text);
-    font-family: inherit;
-    font-size: 0.74rem;
-    font-weight: 600;
     white-space: nowrap;
-    cursor: pointer;
-    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-}
-
-button.vos-chip[aria-pressed="true"] {
-    color: var(--vos-accent);
-    border-color: var(--vos-accent);
-    background: var(--vos-accent-soft);
+    --chip-accent: var(--vos-accent);
+    border-color: var(--vos-border-ctl);
 }
 
 .vos-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--gap-ctl);
-    box-sizing: border-box;
-    height: var(--ctl-h);
     max-width: 100%;
-    padding: 0 12px;
-    border: 1px solid var(--vos-border-ctl);
-    border-radius: var(--radius-ctl);
     background: var(--vos-bar-bg);
     color: var(--vos-text);
-    font-family: inherit;
-    font-size: 0.76rem;
-    font-weight: 700;
     white-space: nowrap;
-    cursor: pointer;
-    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    --btn-accent: var(--vos-accent);
+    border-color: var(--vos-border-ctl);
 }
 
 #arcaneInput,
@@ -367,21 +306,6 @@ button.vos-chip[aria-pressed="true"] {
         transform: scale(1.18);
         border-color: color-mix(in srgb, var(--active-theme-color) 90%, transparent);
     }
-}
-
-.vosfor-syndicate-tag {
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--vosfor-accent-text);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: color-mix(in srgb, var(--active-theme-color) 15%, transparent);
-    border: 1px solid color-mix(in srgb, var(--active-theme-color) 30%, transparent);
-    border-radius: var(--radius-chip);
-    height: var(--chip-h);
-    padding: 0 10px;
-    box-sizing: border-box;
 }
 
 .vosfor-syndicate-img {
@@ -672,24 +596,10 @@ select.vosfor-select {
 }
 
 .vosfor-ranking-title {
-    font-size: 1.05rem;
-    font-weight: 800;
     color: var(--wf-gold-text);
     display: flex;
     align-items: center;
     gap: 8px;
-}
-
-.vosfor-ranking-nav {
-    display: flex;
-    gap: var(--gap-ctl);
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: var(--radius-ctl);
-    padding: 3px;
-    flex-wrap: wrap;
-    min-width: 0;
-    max-width: 100%;
 }
 
 .vosfor-ranking-nav-btn {
@@ -726,8 +636,11 @@ select.vosfor-select {
     min-width: 0;
 }
 
-.vosfor-ranking-row {
+button.vosfor-ranking-row {
     cursor: pointer;
+}
+
+.vosfor-ranking-row {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -843,31 +756,6 @@ select.vosfor-select {
     box-sizing: border-box;
 }
 
-.vosfor-preset-btn {
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: var(--vos-dim);
-    border-radius: var(--radius-ctl);
-    height: var(--ctl-h);
-    padding: 0 9px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: color 0.18s, border-color 0.18s, background 0.18s;
-}
-
-@media (hover: hover) {
-    .vosfor-preset-btn:hover:not(.active) {
-        border-color: var(--active-theme-color);
-        color: var(--vos-accent);
-    }
-}
-
-.vosfor-preset-btn.active {
-    background: var(--active-theme-color);
-    border-color: var(--active-theme-color);
-    color: var(--vos-bright);
-}
 
 .vos-guide {
     background: var(--vos-panel-bg);
@@ -969,7 +857,7 @@ select.vosfor-select {
     font-family: "Segoe UI", sans-serif;
 }
 
-.custom-dropdown .dropdown-item {
+.vos-dropdown-menu .dropdown-item {
     background: var(--vos-surface);
     color: var(--vos-text);
     padding: 8px 12px;
@@ -978,55 +866,23 @@ select.vosfor-select {
 }
 
 @media (hover: hover) {
-    .custom-dropdown .dropdown-item:hover {
+    .vos-dropdown-menu .dropdown-item:hover {
         background: var(--vos-hover-bg) !important;
         color: var(--vos-bright) !important;
         border-left: 4px solid var(--vos-accent) !important;
     }
 
-    .custom-dropdown .dropdown-item:hover div,
-    .custom-dropdown .dropdown-item:hover span {
+    .vos-dropdown-menu .dropdown-item:hover div,
+    .vos-dropdown-menu .dropdown-item:hover span {
         color: var(--vos-bright) !important;
     }
 }
 
-.vosfor-calc-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-    margin-bottom: 12px;
-}
-
-.vosfor-calc-header > div {
-    max-width: none !important;
-}
-
 @media (max-width: 640px) {
-    .vosfor-calc-header {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
     .vosfor-target-controls,
     #sell-sim-results .vosfor-stat-cards {
         grid-template-columns: 1fr;
     }
-}
-
-.vosfor-calc-input-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid color-mix(in srgb, var(--active-theme-color) 50%, transparent);
-    border-radius: var(--radius-ctl);
-    padding: 4px 10px;
-}
-
-.vosfor-calc-input-group label {
-    font-size: 0.85rem;
-    color: var(--vos-dim);
-    font-weight: 600;
 }
 
 .vosfor-calc-input {
@@ -1046,139 +902,8 @@ select.vosfor-select {
     margin: 0;
 }
 
-.vosfor-calc-card {
-    background: linear-gradient(145deg, rgba(30, 25, 45, 0.6) 0%, rgba(15, 15, 25, 0.8) 100%);
-    border: 1px solid color-mix(in srgb, var(--active-theme-color) 20%, transparent);
-    border-radius: var(--radius-box);
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-    backdrop-filter: blur(8px);
-    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
 
-@media (hover: hover) {
-    .vosfor-calc-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-    }
-}
 
-.vosfor-calc-card.highlight {
-    background: linear-gradient(145deg, color-mix(in srgb, var(--vos-best) 10%, transparent) 0%, rgba(20, 40, 25, 0.8) 100%);
-    border-color: color-mix(in srgb, var(--vos-best) 40%, transparent);
-    box-shadow: 0 4px 15px color-mix(in srgb, var(--vos-best) 5%, transparent);
-}
-
-@media (hover: hover) {
-    .vosfor-calc-card.highlight:hover {
-        border-color: color-mix(in srgb, var(--vos-best) 70%, transparent);
-        box-shadow: 0 6px 20px color-mix(in srgb, var(--vos-best) 15%, transparent);
-    }
-}
-
-.vosfor-calc-card.highlight-liquid {
-    background: linear-gradient(145deg, color-mix(in srgb, var(--vos-liquid) 10%, transparent) 0%, rgba(20, 30, 45, 0.8) 100%);
-    border-color: color-mix(in srgb, var(--vos-liquid) 40%, transparent);
-    box-shadow: 0 4px 15px color-mix(in srgb, var(--vos-liquid) 5%, transparent);
-}
-
-@media (hover: hover) {
-    .vosfor-calc-card.highlight-liquid:hover {
-        border-color: color-mix(in srgb, var(--vos-liquid) 70%, transparent);
-        box-shadow: 0 6px 20px color-mix(in srgb, var(--vos-liquid) 15%, transparent);
-    }
-}
-
-.vosfor-calc-card-tag {
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    font-weight: 800;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-    margin-bottom: 2px;
-    overflow-wrap: anywhere;
-}
-
-.vosfor-calc-card-name {
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: var(--vos-bright);
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-    overflow-wrap: anywhere;
-}
-
-.vosfor-calc-card-stat {
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: var(--vos-best);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(0, 0, 0, 0.2);
-    padding: 6px 12px;
-    border-radius: var(--radius-box);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    margin-top: 4px;
-    flex-wrap: wrap;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.vosfor-calc-card-stat-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: var(--vos-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-right: 4px;
-}
-
-.vosfor-calc-card-sub {
-    font-size: 0.8rem;
-    color: var(--vos-text);
-    background: rgba(0, 0, 0, 0.15);
-    padding: 6px 12px;
-    border-radius: var(--radius-box);
-    border: 1px solid rgba(255, 255, 255, 0.04);
-    line-height: 1.4;
-    margin-top: 4px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 3px;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.vosfor-calc-card-trade {
-    font-size: 0.76rem;
-    color: var(--vos-trade);
-    background: color-mix(in srgb, var(--vos-warn) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--vos-warn) 25%, transparent);
-    padding: 6px 12px;
-    border-radius: var(--radius-box);
-    margin-top: 6px;
-    line-height: 1.4;
-}
-
-.vosfor-summary-card {
-    background: linear-gradient(135deg, color-mix(in srgb, var(--active-theme-color) 12%, transparent) 0%, rgba(30, 25, 45, 0.6) 100%);
-    border: 1px solid color-mix(in srgb, var(--active-theme-color) 35%, transparent);
-    border-radius: var(--radius-box);
-    padding: 12px 16px;
-}
-
-.vosfor-summary-title {
-    font-size: 0.75rem;
-    color: var(--vosfor-accent-text);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    font-weight: 700;
-    margin-bottom: 6px;
-}
 
 .vosfor-explain-text {
     font-size: 0.84rem;
@@ -1346,12 +1071,6 @@ select.vosfor-select {
     background: color-mix(in srgb, var(--vos-best) 15%, transparent);
     color: var(--vos-best);
     border-color: color-mix(in srgb, var(--vos-best) 40%, transparent);
-}
-
-.badge-high-liquid {
-    background: color-mix(in srgb, var(--vos-liquid) 15%, transparent);
-    color: var(--vos-liquid);
-    border-color: color-mix(in srgb, var(--vos-liquid) 40%, transparent);
 }
 
 .vosfor-highlights {
@@ -1676,31 +1395,7 @@ select.vosfor-select {
     background: color-mix(in srgb, var(--vos-warn) 10%, transparent);
 }
 
-@media (max-width: 600px) {
-    .vosfor-calc-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-    .vosfor-calc-input-group {
-        width: 100%;
-        justify-content: space-between;
-    }
-}
 
-.vosfor-calc-card-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.vosfor-calc-card-body {
-    flex: 1;
-    min-width: 0;
-}
-
-.vosfor-calc-card-sub img,
-.vosfor-calc-card-stat img,
 .vosfor-stat-card-val img {
     flex-shrink: 0;
 }
@@ -1953,7 +1648,7 @@ select.vosfor-select {
 }
 
 .vos-sind-detalle {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     color: #949ba6;
     font-weight: 400;
     transition: opacity 0.15s;
@@ -2067,7 +1762,7 @@ select.vosfor-select {
 }
 
 .vos-speed-chip {
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     border: 1px solid;
     border-radius: var(--radius-ctl);
@@ -2112,7 +1807,7 @@ select.vosfor-select {
     cursor: help;
     font-family: inherit;
     font-variant-numeric: tabular-nums;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 600;
     border: 1px solid;
     border-radius: var(--radius-ctl);
@@ -2184,13 +1879,8 @@ select.vosfor-select {
 }
 
 .vosfor-rarity-header {
-    padding-bottom: 4px;
     margin-top: 12px;
     margin-bottom: 8px;
-    font-weight: bold;
-    font-size: 0.9rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     color: var(--vos-rar-hdr, var(--vos-text));
     border-bottom: 1px solid color-mix(in srgb, var(--vos-rar-hdr, var(--vos-text)) 25%, transparent);
@@ -2262,11 +1952,8 @@ select.vosfor-select {
 }
 
 .vos-prob-title {
-    font-weight: 700;
     color: var(--vos-dim);
     margin-bottom: 4px;
-    font-size: 0.72rem;
-    text-transform: uppercase;
 }
 
 .vos-prob-list {
@@ -2329,7 +2016,7 @@ select.vosfor-select {
     overflow-y: auto;
     background: var(--vos-surface);
     border: 1px solid var(--active-theme-color);
-    z-index: 9999;
+    z-index: var(--z-lift);
     border-radius: 0 0 6px 6px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7);
 }
@@ -2361,7 +2048,7 @@ select.vosfor-select {
 }
 
 .vos-editable-tag {
-    font-size: 0.65rem;
+    font-size: 0.6875rem;
     color: var(--vosfor-accent-text);
 }
 
@@ -2433,12 +2120,12 @@ select.vosfor-select {
 }
 
 .vos-sell-sub {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     color: var(--vos-faint);
 }
 
 .vos-sell-sub--accent {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     color: var(--vos-accent);
 }
 
@@ -2748,19 +2435,11 @@ select.vosfor-select {
     color: var(--vos-dim);
 }
 
-.vos-state.is-error {
-    text-align: center;
-    color: var(--vos-err);
-    font-size: 0.92rem;
-    padding: 24px;
-}
-
 .vos-state .vos-btn {
     margin-top: 10px;
 }
 
 .vosfor-container :is(
-    .vos-tab,
     .vos-seg-btn,
     .vos-pack-head
 ):focus-visible {
@@ -2771,8 +2450,6 @@ select.vosfor-select {
 }
 
 .vosfor-container :is(
-    button.vos-chip,
-    .vos-btn,
     .vos-guide-sum,
     .vos-arc-link,
     .vos-arc-act,
@@ -2791,25 +2468,11 @@ select.vosfor-select {
 }
 
 @media (hover: hover) {
-    .vos-tab:hover {
-        color: var(--vos-bright);
-    }
-
-    .vos-tab[aria-selected="true"]:hover {
-        color: var(--vos-accent);
-    }
-
     .vos-seg-btn:hover:not([aria-pressed="true"]) {
         color: var(--vos-bright);
         background: color-mix(in srgb, var(--vos-accent) 8%, transparent);
     }
 
-    button.vos-chip:hover {
-        border-color: var(--vos-accent);
-        color: var(--vos-bright);
-    }
-
-    .vos-btn:hover:not(:disabled),
     .vos-sind-filtro-x:hover {
         color: var(--vos-accent);
         border-color: var(--vos-accent);
@@ -2969,10 +2632,6 @@ select.vosfor-select {
 
     .vos-tab {
         flex-direction: row;
-        gap: 6px;
-        padding: 11px 8px;
-        font-size: 0.76rem;
-        letter-spacing: 0.6px;
     }
 
     .vos-seg {
@@ -3076,7 +2735,6 @@ select.vosfor-select {
 }
 
 .vosfor-slider:focus-visible,
-.vosfor-preset-btn:focus-visible,
 .vosfor-calc-input:focus-visible {
     outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
     outline-offset: 2px;

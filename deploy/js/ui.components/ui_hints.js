@@ -1,70 +1,3 @@
-// help button with a panel and one line tips
-
-let openPanel = null;
-
-function closeOpenPanel() {
-  if (!openPanel) return;
-  openPanel.classList.remove("open");
-  openPanel.__btn?.setAttribute("aria-expanded", "false");
-  openPanel = null;
-}
-
-document.addEventListener("click", (e) => {
-  if (!openPanel) return;
-  if (e.target.closest(".vs-help")) return;
-  closeOpenPanel();
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeOpenPanel();
-});
-
-export function createHelpButton({ title = "", body = "", label = "", align = "left" } = {}) {
-  const wrap = document.createElement("span");
-  wrap.className = "vs-help";
-
-  // <button>, not <span>: a tap on a non interactive element gets lost and joins keyboard order
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "vs-help-btn";
-  btn.textContent = "?";
-  btn.setAttribute("aria-label", label || title || "?");
-  btn.setAttribute("aria-expanded", "false");
-
-  const panel = document.createElement("div");
-  panel.className = `vs-help-panel vs-help-${align}`;
-  panel.__btn = btn;
-
-  if (title) {
-    const h = document.createElement("div");
-    h.className = "vs-help-title";
-    h.textContent = title;
-    panel.appendChild(h);
-  }
-
-  for (const para of Array.isArray(body) ? body : [body]) {
-    if (!para) continue;
-    const p = document.createElement("p");
-    p.className = "vs-help-text";
-    p.textContent = para;
-    panel.appendChild(p);
-  }
-
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const wasOpen = panel === openPanel;
-    closeOpenPanel();
-    if (!wasOpen) {
-      panel.classList.add("open");
-      btn.setAttribute("aria-expanded", "true");
-      openPanel = panel;
-    }
-  });
-
-  wrap.appendChild(btn);
-  wrap.appendChild(panel);
-  return wrap;
-}
-
 export function createTip({ text, icon = "👆", storageKey = "", variant = "" } = {}) {
   if (!text) return null;
   if (storageKey && localStorage.getItem(storageKey) === "1") return null;
@@ -106,7 +39,7 @@ const GUIDE_SECTION = {
   relic: "relic", set: "set", riven: "riven",
   bounties: "farms", lfg: "farms",
   vosfor: "vosfor", ducat: "ducat",
-  orders: "context",
+  orders: "orders", tools: "tools",
 };
 
 export function updateGuideLink(tab, lang) {

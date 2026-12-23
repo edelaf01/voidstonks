@@ -1,12 +1,12 @@
 import { state } from "../../state.js";
 import { missionMinutes, bestFissure, tiersOpenedBy, normalizeTier } from "./relic_route.js";
 import { getRelicCounts } from "./relic_counts.js";
-import { getRequiredCount } from "../ui_utils.js";
+import { getRequiredCount, catulastInfo } from "../ui_utils.js";
 import { rarityFromChance, normalizeRarity } from "./relic_drop_odds.utils.js";
 
 const ERA_ORDER = ["Lith", "Meso", "Neo", "Axi", "Requiem"];
 const STATUS_RANK = { ready: 0, owned: 1, none: 2 };
-const AVAIL_RANK = { active: 0, varzia: 1, vaulted: 2 };
+const AVAIL_RANK = { active: 0, varzia: 1, catulast: 2, vaulted: 3 };
 
 function bareRelic(name) {
   return String(name || "").replace(/\s+Relic$/i, "").trim();
@@ -36,12 +36,12 @@ function sortedSources(rawSources) {
     .sort((a, b) => (a.minutes - b.minutes) || ((Number(b.chance) || 0) - (Number(a.chance) || 0)));
 }
 
-function relicAvailability(relic, sources, relicStatusDB) {
+function relicAvailability(relic, sources, relicStatusDB, resurgence) {
+  if (resurgence?.has(relic.toUpperCase())) return "varzia";
   const st = relicStatusDB?.[relic] || relicStatusDB?.[`${relic} Relic`];
   if (st === "aya") return "varzia";
-  if (st === "vaulted") return "vaulted";
-  if (sources.length > 0) return "active";
-  return st === "active" ? "active" : "vaulted";
+  if (st !== "vaulted" && (sources.length > 0 || st === "active")) return "active";
+  return catulastInfo(relic) ? "catulast" : "vaulted";
 }
 
 function relicStatus(owned, fissure) {
@@ -65,6 +65,7 @@ export function buildGoalPlan(setName, deps = {}) {
   const relicCounts = deps.relicCounts ?? getRelicCounts();
   const relicSources = deps.relicSources ?? state.relicSourcesDatabase ?? {};
   const relicStatusDB = deps.relicStatusDB ?? state.relicStatusDB ?? {};
+  const resurgence = deps.resurgence ?? state.activeResurgenceList;
   const fissures = deps.fissures ?? [];
   const reqFn = deps.getRequiredCount ?? getRequiredCount;
 
@@ -107,7 +108,7 @@ export function buildGoalPlan(setName, deps = {}) {
       const rarity = rarityFromChance(src?.chance) ?? normalizeRarity(src?.rarity) ?? "common";
       const ownedRelics = Math.max(0, Number(relicCounts[relic] ?? relicCounts[`${relic} Relic`] ?? 0) || 0);
       const sources = sortedSources(relicSources[relic] || relicSources[`${relic} Relic`] || []);
-      const availability = relicAvailability(relic, sources, relicStatusDB);
+      const availability = relicAvailability(relic, sources, relicStatusDB, resurgence);
       const fissure = bestFissure(fissuresByTier.get(era) || []);
       const status = relicStatus(ownedRelics, fissure);
       byName.set(relic, {
@@ -118,7 +119,7 @@ export function buildGoalPlan(setName, deps = {}) {
         owned: ownedRelics,
         status,
         availability,
-        vaulted: availability !== "active",
+        vaulted: availability !== "active" && availability !== "catulast",
         sources,
         fissure,
       });

@@ -508,7 +508,7 @@ export const RivenOCRService = {
         if (!weaponName) return null;
 
         try {
-            const { getMetaStats } = await import("./riven_market.service.js");
+            const { getMetaStats } = await import("./riven_market.service.js?v=1.9");
             const { appraiseParsedRiven } = await import("./riven_appraisal.service.js");
 
             const meta = getMetaStats(weaponName);

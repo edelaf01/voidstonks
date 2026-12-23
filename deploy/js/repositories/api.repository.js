@@ -180,15 +180,6 @@ export async function fetchActiveResurgence() {
     }
 }
 
-export async function getProfileData(username, platform) {
-//TODO disabled at the moment must delete profile stuff
-
-    return fetchWithTimeout(
-        `${WORKER_URL}?type=profile&platform=${platform}&user=${encodeURIComponent(username)}`,
-        { cache: "no-cache" },
-    );
-}
-
 export async function getPricesBatch(chunk) {
     return fetchWithTimeout(`${WORKER_URL}?type=prices_batch&q=${chunk.join(",")}`);
 }
@@ -197,8 +188,9 @@ export async function getPricesSnapshot(ahora = Date.now()) {
     return fetchWithTimeout(`${WORKER_URL}?type=prices_snapshot&b=${Math.floor(ahora / 300000)}`, { timeout: 15000, cache: "no-cache" });
 }
 
-export async function getArcaneBatch(chunk) {
-    return fetchWithTimeout(`${WORKER_URL}?type=arcane_batch&q=${chunk.join(",")}`, { timeout: 25000 });
+export async function getArcaneBatch(chunk, force = false) {
+    const hora = force ? `&b=${Math.floor(Date.now() / 3600000)}` : "";
+    return fetchWithTimeout(`${WORKER_URL}?type=arcane_batch&q=${chunk.join(",")}${hora}`, { timeout: 25000 });
 }
 
 export async function getArcaneUpdated() {

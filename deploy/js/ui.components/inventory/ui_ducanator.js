@@ -3,7 +3,7 @@ import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { getItemIcon } from "../../utils/ui_utils.js";
-import { getPriceValue, MEMORY_CACHE } from "../../services/market/prices.service.js";
+import { getPriceValue, motivoSinPrecio, MEMORY_CACHE } from "../../services/market/prices.service.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { ducatsBeatSale } from "../../utils/inventory/reward_value.js";
 import { ducadosDePieza } from "../../utils/inventory/catalog_parts.js";
@@ -38,6 +38,7 @@ export function renderDucanatorView(list, opts = {}) {
   const sortCol = opts.sortCol || "ratio";
   const sortDir = opts.sortDir || -1;
   const rerender = opts.rerender || null;
+  const pedir = opts.pedir !== false;
 
   const baseEntries = Object.entries(state.primeInventory)
     .filter(([name, qty]) => (!ownedOnly || qty > 0) && getPartDucats(name) > 0);
@@ -46,11 +47,14 @@ export function renderDucanatorView(list, opts = {}) {
     .filter(([name]) => !searchInput || name.toLowerCase().includes(searchInput))
     .map(([name, qty]) => {
       const ducats = getPartDucats(name);
-      const cachedRaw = MEMORY_CACHE.get(getSlug(name));
-      const plat = cachedRaw !== undefined ? (Number.parseInt(cachedRaw, 10) || 0) : null;
+      const slug = getSlug(name);
+      const cachedRaw = MEMORY_CACHE.get(slug);
+      const motivo = motivoSinPrecio(slug);
+      const plat = cachedRaw !== undefined ? (Number.parseInt(cachedRaw, 10) || 0) : motivo === "sin" ? 0 : null;
+      const pendiente = plat === null && !motivo && pedir;
       const eff = ducatRatio(ducats, plat === null ? 0 : plat);
       const { sobran, guardas } = keepSets ? copiasQueSobran(name, setDeps) : { sobran: qty, guardas: 0 };
-      return { name, qty, ducats, plat, eff, sobran, guardas };
+      return { name, qty, ducats, plat, pendiente, eff, sobran, guardas };
     });
 
   const effNum = (r) => (r.eff === Infinity ? Number.MAX_VALUE : r.eff);
@@ -87,8 +91,9 @@ export function renderDucanatorView(list, opts = {}) {
         keepParts += r.qty;
       }
     }
-    const effTxt = r.eff === Infinity ? "∞" : r.eff.toFixed(1);
-    const platTxt = platReady ? `${r.plat}` : "...";
+    const sinDato = !platReady && !r.pendiente;
+    const effTxt = sinDato ? "-" : r.eff === Infinity ? "∞" : r.eff.toFixed(1);
+    const platTxt = platReady ? `${r.plat}` : sinDato ? "-" : "...";
     const effPct = r.eff === Infinity
       ? 100
       : (maxFiniteEff > 0 ? Math.max(6, Math.round((r.eff / maxFiniteEff) * 100)) : 0);
@@ -152,11 +157,11 @@ export function renderDucanatorView(list, opts = {}) {
       <div class="duc-summary"${rows.length === 0 ? " hidden" : ""}>
         <div class="duc-stat duc-stat-gold">
           <span class="duc-stat-val">${fundableDucats.toLocaleString()}<span class="ducat-icon-inline"></span></span>
-          <span class="duc-stat-label">${escapeHTML(dt.fundSection || "Trade for ducats")} · ${fundableParts}</span>
+          <span class="duc-stat-label">${escapeHTML(dt.fundSection || "Trade for ducats")} · ${fundableParts} ${escapeHTML(fundableParts === 1 ? dt.partOne : dt.partMany)}</span>
         </div>
         <div class="duc-stat duc-stat-plat">
           <span class="duc-stat-val">${keepPlat.toLocaleString()}<span class="plat-icon-inline"></span></span>
-          <span class="duc-stat-label">${escapeHTML(dt.keepSection || "Better to sell")} · ${keepParts}</span>
+          <span class="duc-stat-label">${escapeHTML(dt.keepSection || "Better to sell")} · ${keepParts} ${escapeHTML(keepParts === 1 ? dt.partOne : dt.partMany)}</span>
         </div>
       </div>
       ${rows.length === 0
@@ -169,7 +174,7 @@ export function renderDucanatorView(list, opts = {}) {
           + section(dt.setSection || "Kept for your sets", setRows, "set")}
     </div>`;
 
-  const pending = rows.filter((r) => r.plat === null);
+  const pending = rows.filter((r) => r.pendiente);
   if (pending.length > 0) {
     globalThis.ducanatorFetchId = (globalThis.ducanatorFetchId || 0) + 1;
     const fetchId = globalThis.ducanatorFetchId;
@@ -221,7 +226,7 @@ export function clearDucatSearch() {
   renderDucanatorTab();
 }
 
-export function renderDucanatorTab() {
+export function renderDucanatorTab({ pedir = true } = {}) {
   const list = document.getElementById("ducat-content");
   if (!list) return;
   const search = document.getElementById("ducat-search")?.value || "";
@@ -232,9 +237,10 @@ export function renderDucanatorTab() {
     keepSets: document.getElementById("ducat-keep-sets")?.checked !== false,
     sortCol: ducatSortCol,
     sortDir: ducatSortDir,
+    pedir,
     rerender: () => {
       if (state.activeTab !== "ducat") return;
-      renderDucanatorTab();
+      renderDucanatorTab({ pedir: false });
     },
   };
   renderDucanatorView(list, opts);

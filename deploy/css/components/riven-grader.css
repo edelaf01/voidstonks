@@ -96,47 +96,6 @@
   margin: 8px 0 4px;
 }
 
-.gsc-grade {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  padding-left: 12px;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.gsc-badge {
-  width: 52px;
-  height: 52px;
-  border-radius: 10px;
-  font-size: 1.7rem;
-  font-weight: 900;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 0 18px rgba(220, 179, 255, 0.35),
-              inset 0 1px 0 rgba(255, 255, 255, 0.35),
-              inset 0 -6px 12px rgba(0, 0, 0, 0.35);
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
-}
-
-.gsc-badge.grade-s { box-shadow: 0 0 20px rgba(255, 215, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
-.gsc-badge.grade-a { box-shadow: 0 0 18px color-mix(in srgb, var(--grade-a) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
-.gsc-badge.grade-b { box-shadow: 0 0 16px color-mix(in srgb, var(--grade-b) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
-.gsc-badge.grade-c { box-shadow: 0 0 14px color-mix(in srgb, var(--grade-c) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
-.gsc-badge.grade-f { box-shadow: 0 0 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -6px 12px rgba(0, 0, 0, 0.3); }
-
-.gsc-grade-score {
-  font-size: 0.7rem;
-  color: #888;
-}
-
-.gsc-grade-score b {
-  color: #dcb3ff;
-}
-
 .gsc-chips {
   display: flex;
   flex-wrap: wrap;
@@ -258,11 +217,6 @@
   border-color: rgba(255, 255, 255, 0.25);
 }
 
-.gsc-flag.cyan {
-  border-color: rgba(0, 229, 255, 0.25);
-  background: rgba(0, 229, 255, 0.06);
-}
-
 .gsc-flag.green {
   border-color: rgba(0, 255, 120, 0.18);
   background: rgba(0, 255, 120, 0.05);
@@ -295,8 +249,6 @@
   color: #ddd;
 }
 
-.gsc-flag.cyan summary { color: var(--riven-cyan); }
-
 .gsc-flag.green summary { color: var(--wf-green); }
 
 .gsc-flag.amber summary { color: var(--wf-gold-text); }
@@ -327,61 +279,6 @@
 .gsc-flag-line.amber { color: var(--wf-gold-text); border-color: rgba(224, 176, 0, 0.3); background: rgba(224, 176, 0, 0.07); }
 .gsc-flag-line.red { color: var(--wf-error); border-color: rgba(255, 68, 68, 0.3); background: rgba(255, 68, 68, 0.08); }
 
-.grade-card.compact {
-  padding: 5px 8px;
-  margin-bottom: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(0, 0, 0, 0.2) 100%);
-  border: 1px solid rgba(208, 96, 255, 0.14);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  transition: border-color 0.2s, transform 0.15s;
-}
-
-.grade-card.compact:hover {
-  border-color: rgba(208, 96, 255, 0.35);
-  transform: translateX(2px);
-}
-
-.grade-card.compact .grade-badge-large {
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 0 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-.grade-card.compact .grade-badge-large {
-  width: 24px;
-  height: 24px;
-  font-size: 0.85em;
-  border-radius: var(--radius-ctl);
-  margin-right: 8px;
-}
-
-.grade-card.compact .grade-info {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  column-gap: 8px;
-  min-width: 0;
-}
-
-.grade-card.compact .grade-stat-name {
-  font-size: 0.78em;
-  margin-bottom: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.grade-card.compact .grade-track {
-  grid-column: 1 / -1;
-  height: 3px;
-  margin-top: 3px;
-}
-
-.grade-card.compact .grade-info > div:nth-child(2) {
-  font-size: 0.68em;
-  color: #aaa;
-  white-space: nowrap;
-}
-
 .results-compare-row {
   display: flex;
   flex-wrap: wrap;
@@ -399,25 +296,9 @@
     font-size: 1.3rem;
   }
 
-  .gsc-badge {
-    width: 44px;
-    height: 44px;
-    font-size: 1.4rem;
-  }
-
   .gsc-chip {
     font-size: 0.7rem;
   }
-}
-
-.stats-table {
-  display: flex;
-  flex-direction: column;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(0, 0, 0, 0.25) 100%);
-  border: 1px solid rgba(208, 96, 255, 0.18);
-  border-radius: var(--radius-box);
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 #modal-riven-preview-container {
@@ -437,14 +318,7 @@
 
 #grading-modal .gr-card {
   max-width: 1180px;
-  width: 96%;
   height: auto;
-  max-height: calc(100vh - 32px);
-}
-
-#grading-modal .scan-header {
-  flex-shrink: 0;
-  padding: 10px 20px;
 }
 
 #grading-modal .gr-modal-header {
@@ -610,7 +484,7 @@
   right: 0;
   max-height: 200px;
   overflow-y: auto;
-  z-index: 1000;
+  z-index: var(--z-dropdown);
   background: #111;
   border: 1px solid rgba(162, 53, 226, 0.4);
   border-radius: 0 0 6px 6px;
@@ -713,51 +587,15 @@
 
 #grading-modal .gr-tabs {
   display: flex;
-  align-items: stretch;
-  gap: 6px;
   width: 100%;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  padding-bottom: 8px;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  background: rgba(0, 0, 0, 0.18);
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
-#grading-modal .gr-tab {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 7px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-ctl);
-  background: rgba(255, 255, 255, 0.03);
+.gr-tab {
+  --tab-accent: var(--wf-riven);
+  --tab-on: #f3e8ff;
   color: var(--riven-text-dim);
-  font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-#grading-modal .gr-tab:hover {
-  color: var(--riven-text-main);
-  border-color: rgba(162, 53, 226, 0.55);
-  background: rgba(162, 53, 226, 0.12);
-}
-
-#grading-modal .gr-tab[aria-selected="true"] {
-  color: #f3e8ff;
-  border-color: var(--wf-riven);
-  background: rgba(162, 53, 226, 0.24);
-  box-shadow: 0 0 12px rgba(162, 53, 226, 0.3);
-}
-
-#grading-modal .gr-tab:focus-visible {
-  outline: 2px solid var(--wf-riven);
-  outline-offset: -2px;
 }
 
 #grading-modal .gr-tabpanel {
@@ -868,21 +706,6 @@
     padding: 0 8px;
     font-size: 0.75rem;
     white-space: nowrap;
-  }
-
-  #grading-modal .gr-tabs {
-    overflow-x: visible;
-  }
-
-  #grading-modal .gr-tab {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 44px;
-    padding: 6px 4px;
-    font-size: 0.68rem;
-    letter-spacing: 0.02em;
-    white-space: normal;
-    text-align: center;
   }
 
   #grading-modal .gr-compare .comparison-cards-wrapper {

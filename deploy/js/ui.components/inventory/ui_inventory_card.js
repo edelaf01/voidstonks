@@ -50,10 +50,13 @@ function diffDias(v, ahora) {
 }
 
 function cambioDe(f, trMap, d) {
-    const tr = trMap.get(f.nombre);
-    if (tr) return { antes: tr.antes, actual: f.precio > 0 ? Math.round(f.precio) : tr.actual, pct: tr.pct };
     if (d === 7 && f.p7 > 0 && f.precio > 0) {
-        return { antes: Math.round(f.p7), actual: Math.round(f.precio), pct: Math.round(((f.precio - f.p7) / f.p7) * 100) };
+        return { antes: Math.round(f.p7), actual: Math.round(f.precio), pct: -Math.round(((f.p7 - f.precio) / f.p7) * 100) || 0 };
+    }
+    const tr = trMap.get(f.nombre);
+    if (tr) {
+        const actual = f.precio > 0 ? Math.round(f.precio) : tr.actual;
+        return { antes: tr.antes, actual, pct: tr.antes > 0 ? Math.round(((actual - tr.antes) / tr.antes) * 100) : tr.pct };
     }
     if (d === 7 && f.serie?.length >= 2) {
         const antes = Math.round(f.serie[f.serie.length - 2].p);
@@ -224,7 +227,7 @@ function sellBadgeHtml(t, f, ahora) {
 
 function sellLista(momento, ahora) {
     return momento
-        .filter((f) => f.estado === "vender" && f.propio)
+        .filter((f) => f.estado === "vender" && f.sets > 0)
         .sort((a, b) => {
             const da = diasVentana(a, ahora);
             const db = diasVentana(b, ahora);

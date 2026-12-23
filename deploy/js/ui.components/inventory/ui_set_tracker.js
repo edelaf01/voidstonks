@@ -16,7 +16,7 @@ import {
 } from "../../utils/ui_utils.js";
 import { generateDotsHtml } from "../ui_tooltips.js";
 import { isTouchPointer } from "../../utils/tap.js";
-import { getPartRarity, calculatePartExpectedRuns, DROP_RATES_BY_RARITY } from "../../utils/inventory/relic_drop_odds.utils.js";
+import { getPartRarity, calculatePartExpectedRuns, getPlayerOdds, DROP_RATES_BY_RARITY } from "../../utils/inventory/relic_drop_odds.utils.js";
 
 const SIM_TEXTS = {
   es: {
@@ -148,10 +148,6 @@ function runsBadgeHtml(stats, st, relicImgHtml) {
   return `<div class="tracker-runs-summary-badge" title="${escapeHTML(st.runsEstTitle)}">${relicImgHtml} ${escapeHTML(st.runsFormat.replace("{n}", stats.avgRuns.toFixed(1)))}</div>`;
 }
 
-export function calculateSetTotalExpectedRuns(refinement, squadSize, targetPart = "all") {
-  return calculateSetStats(refinement, squadSize, targetPart).avgRuns;
-}
-
 function updateTrackerSim(refinement, squadSize, targetPart) {
   if (refinement) state.trackerRefinement = refinement;
   if (squadSize) state.trackerSquadSize = parseInt(squadSize, 10);
@@ -220,6 +216,20 @@ function updateTrackerSim(refinement, squadSize, targetPart) {
   }
 };
 
+const generalAplicado = {};
+
+function sigueAjustesGenerales() {
+  const { refinement, squadSize } = getPlayerOdds();
+  if (refinement !== generalAplicado.refinement) {
+    generalAplicado.refinement = refinement;
+    state.trackerRefinement = refinement;
+  }
+  if (squadSize !== generalAplicado.squadSize) {
+    generalAplicado.squadSize = squadSize;
+    state.trackerSquadSize = squadSize;
+  }
+}
+
 export function renderSetTracker() {
   const container = document.getElementById("set-tracker");
   const list = document.getElementById("tracker-list");
@@ -255,8 +265,7 @@ export function renderSetTracker() {
   container.style.display = "block";
   list.innerHTML = "";
 
-  state.trackerRefinement = state.trackerRefinement || "radiant";
-  state.trackerSquadSize = state.trackerSquadSize || 4;
+  sigueAjustesGenerales();
   if (!state.selectedTrackerPart || state.selectedTrackerPart === "all" || !state.activeSetParts.includes(state.selectedTrackerPart)) {
     state.selectedTrackerPart = state.activeSetParts[0] || "";
   }
@@ -338,18 +347,18 @@ export function renderSetTracker() {
       </div>
 
       <div class="tracker-sim-controls" onclick="event.stopPropagation()">
-        <select id="tracker-part-sel" class="tracker-sim-select" onchange="globalThis.updateTrackerSim(null, null, this.value)">
+        <select id="tracker-part-sel" aria-label="${escapeHTML(t.controls.piezaObjetivo)}" class="tracker-sim-select" onchange="globalThis.updateTrackerSim(null, null, this.value)">
           ${partOptionsHtml}
         </select>
 
-        <select id="tracker-refinement-sel" class="tracker-sim-select" onchange="globalThis.updateTrackerSim(this.value, null, null)">
+        <select id="tracker-refinement-sel" aria-label="${escapeHTML(t.controls.refinamiento)}" class="tracker-sim-select" onchange="globalThis.updateTrackerSim(this.value, null, null)">
           <option value="radiant" ${state.trackerRefinement === 'radiant' ? 'selected' : ''}>${st.radiant}</option>
           <option value="flawless" ${state.trackerRefinement === 'flawless' ? 'selected' : ''}>${st.flawless}</option>
           <option value="exceptional" ${state.trackerRefinement === 'exceptional' ? 'selected' : ''}>${st.exceptional}</option>
           <option value="intact" ${state.trackerRefinement === 'intact' ? 'selected' : ''}>${st.intact}</option>
         </select>
 
-        <select id="tracker-squad-sel" class="tracker-sim-select" onchange="globalThis.updateTrackerSim(null, this.value)">
+        <select id="tracker-squad-sel" aria-label="${escapeHTML(t.lblSquad)}" class="tracker-sim-select" onchange="globalThis.updateTrackerSim(null, this.value)">
           <option value="4" ${state.trackerSquadSize === 4 ? 'selected' : ''}>${st.squad4}</option>
           <option value="3" ${state.trackerSquadSize === 3 ? 'selected' : ''}>${st.squad3}</option>
           <option value="2" ${state.trackerSquadSize === 2 ? 'selected' : ''}>${st.squad2}</option>
@@ -511,6 +520,7 @@ export function renderSetTracker() {
     btnMinus.className = "t-check";
     btnMinus.style.padding = "2px 8px";
     btnMinus.innerText = "-";
+    btnMinus.setAttribute("aria-label", TEXTS[state.currentLang].inventory.btnDecPart.replace("{part}", partName));
     btnMinus.style.visibility = ownedCount > 0 ? "visible" : "hidden";
     btnMinus.onclick = (e) => {
       e.stopPropagation();
@@ -526,6 +536,7 @@ export function renderSetTracker() {
     const btnPlus = document.createElement("button");
     btnPlus.className = "t-check";
     btnPlus.innerText = "+";
+    btnPlus.setAttribute("aria-label", TEXTS[state.currentLang].inventory.btnIncPart.replace("{part}", partName));
     btnPlus.onclick = (e) => {
       e.stopPropagation();
       globalThis.modifyPrimePart(partName, 1);
@@ -575,7 +586,7 @@ export function renderSetTracker() {
 }
 
 export function updateMacroTracker(setName) {
-  const tracker = document.querySelector(`.macro-tracker[data-set="${escapeHTML(setName)}"]`);
+  const tracker = document.querySelector(`.macro-tracker[data-set="${CSS.escape(setName)}"]`);
   if (!tracker) return;
 
   const itemNames = Object.keys(state.itemsDatabase).filter((k) => k.toLowerCase().includes(setName.toLowerCase()));

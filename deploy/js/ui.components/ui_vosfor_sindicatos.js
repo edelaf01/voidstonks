@@ -142,7 +142,7 @@ export function sindicatosCard(sindicatos, ctx) {
       <div class="vosfor-sindicatos-widget">
         <details class="vos-sind-intro"><summary>ⓘ ${escapeHTML(t.syndMoreInfo || "Más info")}</summary><p>${escapeHTML(t.syndIntro || "")}</p></details>
         <div class="vosfor-search-bar vos-search-bar-row vos-sind-filtro">
-          <input type="text" id="sindFiltroInput" class="wf-input vosfor-search-input vos-search-input" placeholder="${escapeHTML(t.searchArcanePlaceholder || "")}" value="${escapeHTML(filtro)}" autocomplete="off" oninput="globalThis.onVosforSindFiltro(this.value)">
+          <input type="text" id="sindFiltroInput" aria-label="${escapeHTML(t.searchArcanePlaceholder || "")}" class="wf-input vosfor-search-input vos-search-input" placeholder="${escapeHTML(t.searchArcanePlaceholder || "")}" value="${escapeHTML(filtro)}" autocomplete="off" oninput="globalThis.onVosforSindFiltro(this.value)">
           <button type="button" id="sindFiltroClear" class="vos-sind-filtro-x" aria-label="${escapeHTML(t.searchClear || "")}" onclick="globalThis.onVosforSindFiltroClear()"${filtro ? "" : " hidden"}>×</button>
         </div>
         <div class="vos-sind-orden">

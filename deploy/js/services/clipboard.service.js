@@ -2,6 +2,7 @@
 export const ClipboardService = {
     extensionReady: false,
     nativo: null,
+    respaldo: null,
     _pending: null,
     _seq: 0,
 
@@ -28,6 +29,7 @@ export const ClipboardService = {
             await navigator.clipboard.writeText(text);
             return "clipboard";
         } catch {
+            if (this.respaldo?.(text)) return "clipboard";
             this._pending = text;
             return "queued";
         }

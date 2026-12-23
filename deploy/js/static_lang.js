@@ -26,8 +26,9 @@
     let s = {};
     try {
       let parsed = JSON.parse(localStorage.getItem("voidStonks_save") || "{}");
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) s = parsed;
-    } catch (e) {}
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+      s = parsed;
+    } catch (e) { return; }
     s.lang = l;
     try { localStorage.setItem("voidStonks_save", JSON.stringify(s)); } catch (e) {}
   }

@@ -116,6 +116,7 @@ export function buildSetRoute(setName, deps) {
     relics.sort((a, b) =>
       (preferTier ? (b.tier === preferTier) - (a.tier === preferTier) : 0)
       || (b.owned > 0 && b.fissures.length > 0) - (a.owned > 0 && a.fissures.length > 0)
+      || (b.owned > 0) - (a.owned > 0)
       || byRuns(a, b)
       || (b.owned - a.owned)
       || (b.chance - a.chance));

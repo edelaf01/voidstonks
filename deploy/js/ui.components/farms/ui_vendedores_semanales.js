@@ -12,6 +12,7 @@ import {
   marcaVisitado,
 } from "../../services/farms/vendedores_semanales.service.js";
 import { cartaModHtml } from "../shared/ui_carta_mod.js";
+import { errorHtml } from "../ui_error.js";
 
 const MS_SEMANA = 7 * 86400000;
 
@@ -315,7 +316,7 @@ function resumenColapsado(vendedor, stock, lang, t) {
     const main = stock.posible[0];
     const elige = Number(vendedor?.sorteo?.elige);
     const text = elige > 0 ? t.randomPickTitle.replace("{n}", String(elige)) : t.possibleStock;
-    return { icon: iconoItem(main), text, extra: String(stock.posible.length) };
+    return { icon: iconoItem(main), text, extra: stock.posible.length > 1 ? t.possibleCount.replace("{n}", String(stock.posible.length)) : "" };
   }
   return { icon: "", text: vendedor?.ciclo ? t.cycleUnconfirmed : "", extra: "" };
 }
@@ -544,7 +545,7 @@ function bindEvents(container) {
     const target = e.target;
     if (!(target instanceof Element)) return;
 
-    if (target.closest(".wv-retry")) {
+    if (target.closest(".state-retry")) {
       renderVendedoresSemanales();
       return;
     }
@@ -599,10 +600,7 @@ export async function renderVendedoresSemanales() {
   if (!data || !Array.isArray(data.vendedores)) {
     lastData = null;
     clearTicker();
-    container.innerHTML = `<div class="wv-error">
-      <div>${escapeHTML(t.error)}</div>
-      <button type="button" class="wv-retry">${escapeHTML(t.retry)}</button>
-    </div>`;
+    container.innerHTML = errorHtml(t.error, t.retry);
     return;
   }
 
