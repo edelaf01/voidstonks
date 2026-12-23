@@ -44,3 +44,64 @@ export function initMobileFooter() {
   apply();
   globalThis.addEventListener("resize", apply);
 }
+
+export function initFooterVisibility() {
+  const contentArea = document.querySelector(".content-area");
+  const footerRelic = document.getElementById("footer-relic");
+
+  if (!contentArea || !footerRelic) return;
+
+  function checkFooterVisibility() {
+    if (footerRelic.style.display === "none") {
+      footerRelic.classList.remove("footer-visible");
+      return;
+    }
+
+    if (contentArea.scrollHeight <= contentArea.clientHeight) {
+      footerRelic.classList.add("footer-visible");
+      return;
+    }
+
+    const scrollBottom = contentArea.scrollTop + contentArea.clientHeight;
+    const distanceToBottom = contentArea.scrollHeight - scrollBottom;
+
+    if (distanceToBottom < 80) {
+      footerRelic.classList.add("footer-visible");
+    } else {
+      footerRelic.classList.remove("footer-visible");
+    }
+  }
+
+  const root = document.documentElement;
+  const header = document.querySelector(".site-header");
+  let pending = false;
+
+  function refresh() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      const h = footerRelic.offsetHeight;
+      if (h > 0) root.style.setProperty("--footer-relic-h", h + "px");
+      if (header && header.offsetHeight > 0) {
+        root.style.setProperty("--mobile-header-h", header.offsetHeight + "px");
+      }
+      checkFooterVisibility();
+    });
+  }
+
+  contentArea.addEventListener("scroll", checkFooterVisibility, { passive: true });
+  window.addEventListener("resize", refresh);
+
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(refresh);
+    ro.observe(contentArea);
+    ro.observe(footerRelic);
+    if (header) ro.observe(header);
+  }
+
+  new MutationObserver(refresh).observe(contentArea, { childList: true, subtree: true });
+  new MutationObserver(refresh).observe(footerRelic, { attributes: true, attributeFilter: ["style"] });
+
+  refresh();
+}

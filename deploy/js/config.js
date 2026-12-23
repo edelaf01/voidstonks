@@ -95,6 +95,7 @@ export const RIVEN_STATS = [
   {
     slug: "chance_to_gain_extra_combo_count",
     name_en: "Chance not to gain Combo",
+    label_en: "Chance To Gain Extra Combo Count",
     name_es: "Prob. Combo Extra",
   },
   {
@@ -265,26 +266,6 @@ export const RIVEN_WEIGHTS = {
   "3-0": { buff: 0.75, curse: 0 },
   "3-1": { buff: 0.9375, curse: 0.75 },
 };
-export const AYA_STRATEGY_CONFIG = {
-  minLevel: 40,
-  maxLevel: 60,
-  excludeSP: true,
-  requiredReward: "Aya",
-  priorities: [
-    {
-      id: "best",
-      keywords: ["artifact", "hidden", "artefacto"],
-      tagKey: "best",
-    },
-    {
-      id: "fast",
-      keywords: ["capture", "assassinate", "captura", "asesinato"],
-      tagKey: "fast",
-    },
-    { id: "runnable", keywords: ["rescue", "rescate"], tagKey: "runnable" },
-  ],
-};
-
 export const NODE_MAP = {
   SolNode718: "Cambire",
   SolNode719: "Persto",
@@ -414,34 +395,6 @@ export const ZARIMAN_DATA = {
     sp: [2, 2, 3, 5, 6, 8],
   },
   value: 2500,
-};
-export const BOUNTY_NAMES = {
-  Ostrons: {
-    "5-15": "Spy Catcher",
-    "10-30": "Search and Rescue",
-    "20-40": "Cull the Enemy",
-    "30-50": "Capture Leader",
-    "40-60": "Sabotage Lines",
-    "100-100": "Sabotage Bounty",
-    "50-70": "Rise and Fall",
-  },
-  Entrati: {
-    "5-15": "Salvage",
-    "15-25": "Core Samples",
-    "25-30": "Anomaly Retrieval",
-    "30-40": "Cleanse the Land",
-    "40-60": "For Science!",
-    "100-100": "Brute Force",
-  },
-  "Solaris United": {
-    "5-15": "Scorched Earth",
-    "10-30": "Bury Them",
-    "20-40": "Seems Legit",
-    "30-50": "Hunter-Killer",
-    "40-60": "Courier Ambush",
-    "100-100": "Software Subterfuge",
-    "50-70": "Master's Voice",
-  },
 };
 export const OPTIMAL_FILTERS = [
   {

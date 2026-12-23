@@ -6,6 +6,10 @@ const MAX_SIDE = 1800;
 const SCOUT_SIDE = 1500;
 
 const PADDLE_SIDE = 1400;
+const REPASO_SIDE = 2000;
+const REPASO_AMPLIA = 3;
+const RATIO_NUEVA = 0.8;
+const MAX_RECOMPENSAS = 4;
 
 
 const BLUR_THRESHOLD = 9.5;
@@ -183,6 +187,128 @@ export function findNameRowY(words, bucketSize = 0.02) {
     return bestKey === null ? null : { y: bestKey * bucketSize, count: bestCount };
 }
 
+const sumaRatio = (items) => items.reduce((s, it) => s + (it.ratio ?? 0), 0);
+const mediana = (nums) => [...nums].sort((a, b) => a - b)[nums.length >> 1];
+const sinInsignia = (it) => !it.crafted && it.owned == null;
+
+export function fusionaLecturas(primera, segunda, margen) {
+    const salida = [...primera];
+    for (const it of segunda) {
+        const cerca = salida
+            .map((otro, i) => ({ i, d: Math.abs(otro.xFrac - it.xFrac) }))
+            .filter(({ d }) => d <= margen)
+            .sort((a, b) => a.d - b.d)[0];
+        if (!cerca) {
+            if ((it.ratio ?? 0) >= RATIO_NUEVA) salida.push(it);
+            continue;
+        }
+        const previa = salida[cerca.i];
+        const gana = (it.ratio ?? 0) > (previa.ratio ?? 0) ? it : previa;
+        const otra = gana === it ? previa : it;
+        salida[cerca.i] = otra.name === gana.name && sinInsignia(gana) && !sinInsignia(otra)
+            ? { ...gana, owned: otra.owned, crafted: otra.crafted, ownedRead: otra.ownedRead, sinCifra: otra.sinCifra }
+            : gana;
+    }
+    return salida.sort((a, b) => a.xFrac - b.xFrac);
+}
+
+export function eligeLectura(primera, fusionada) {
+    const { kept } = filterByColumns(fusionada);
+    const tope = kept.length > MAX_RECOMPENSAS
+        ? [...kept].sort((a, b) => (b.ratio ?? 0) - (a.ratio ?? 0)).slice(0, MAX_RECOMPENSAS).sort((a, b) => a.xFrac - b.xFrac)
+        : kept;
+    if (tope.length !== primera.length) return tope.length > primera.length ? tope : primera;
+    return sumaRatio(tope) >= sumaRatio(primera) ? tope : primera;
+}
+
+function filaDePrimes(words, w, h) {
+    const primes = words.filter((p) => cleanToken(p.text) === "PRIME").map((p) => ({
+        x: (p.bbox.x0 + p.bbox.x1) / 2, y: (p.bbox.y0 + p.bbox.y1) / 2, alto: p.bbox.y1 - p.bbox.y0,
+    }));
+    if (!primes.length) return null;
+    const alto = mediana(primes.map((p) => p.alto));
+    const angulo = measureTextSkew(words);
+    if (angulo !== null && Math.abs(angulo) >= 1.5 && Math.abs(angulo) <= 20) {
+        const cx = primes.reduce((s, p) => s + p.x, 0) / primes.length;
+        const cy = primes.reduce((s, p) => s + p.y, 0) / primes.length;
+        const pendiente = Math.tan(angulo * Math.PI / 180);
+        if (primes.every((p) => Math.abs(p.y - cy - (p.x - cx) * pendiente) <= alto * 1.5)) {
+            return { cy: (cy + (w / 2 - cx) * pendiente) / h, xs: primes.map((p) => p.x / w), alto: alto / h, angulo };
+        }
+    }
+    const { y } = findNameRowY(words.map((p) => ({ text: p.text, cy: (p.bbox.y0 + p.bbox.y1) / 2 / h })));
+    const suyas = primes.filter((p) => Math.abs(p.y / h - y) < 0.03);
+    return { cy: y, xs: suyas.map((p) => p.x / w), alto: alto / h, angulo: 0 };
+}
+
+export function recorteDeFila(fila, columnas, paso, W, H) {
+    const xs = [...fila.xs, ...columnas];
+    const izq = Math.min(...xs), der = Math.max(...xs);
+    const hueco = paso || der - izq;
+    const x0 = hueco > 0.05 ? Math.max(0, Math.min(izq - hueco * 0.7, der - hueco * 3.7)) * W : 0;
+    const x1 = hueco > 0.05 ? Math.min(1, Math.max(der + hueco * 0.7, izq + hueco * 3.7)) * W : W;
+    const ancho = x1 - x0;
+    const linea = fila.alto * H;
+    const cx = (x0 + x1) / 2;
+    const pendiente = Math.tan(fila.angulo * Math.PI / 180);
+    const cy = fila.cy * H + (cx - W / 2) * pendiente;
+    const holgura = fila.angulo ? 0 : ancho * (fila.xs.length < 3 ? 0.09 : 0.03);
+    const arriba = linea * 9 + holgura, abajo = linea * 3.5 + holgura;
+    if (fila.angulo) return { cx, cy: cy + (abajo - arriba) / 2, w: ancho, h: arriba + abajo, angulo: fila.angulo };
+    const y0 = Math.max(0, cy - arriba), y1 = Math.min(H, cy + abajo);
+    return { cx, cy: (y0 + y1) / 2, w: ancho, h: y1 - y0, angulo: 0 };
+}
+
+export function xEnFuente(u, v, recorte, k) {
+    const rad = recorte.angulo * Math.PI / 180;
+    return recorte.cx + Math.cos(rad) * (u / k - recorte.w / 2) - Math.sin(rad) * (v / k - recorte.h / 2);
+}
+
+function pintaRecorte(source, W, H, recorte, k) {
+    const cvs = document.createElement("canvas");
+    cvs.width = Math.max(1, Math.round(recorte.w * k));
+    cvs.height = Math.max(1, Math.round(recorte.h * k));
+    const ctx = cvs.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#0a0e16";
+    ctx.fillRect(0, 0, cvs.width, cvs.height);
+    ctx.imageSmoothingQuality = "high";
+    ctx.translate(cvs.width / 2, cvs.height / 2);
+    ctx.rotate(-recorte.angulo * Math.PI / 180);
+    ctx.scale(k, k);
+    ctx.drawImage(source, -recorte.cx, -recorte.cy, W, H);
+    return cvs;
+}
+
+async function repasaFila(source, W, H, primera, deps, trace) {
+    const { words, kept, pitch, ancho, alto } = primera;
+    const fila = filaDePrimes(words, ancho, alto);
+    if (!fila) return kept;
+    const recorte = recorteDeFila(fila, kept.map((it) => it.xFrac), pitch, W, H);
+    const k = Math.min(REPASO_AMPLIA, REPASO_SIDE / Math.max(recorte.w, recorte.h));
+    if (!fila.angulo && k < (ancho / W) * 1.15) return kept;
+
+    const cvs = pintaRecorte(source, W, H, recorte, k);
+    try {
+        const palabras = await deps.paddleRepository.recognizeWordsWithBoxes(cvs);
+        const ys = palabras.filter((w) => cleanToken(w.text) === "PRIME").map((w) => w.bbox.y0);
+        const filaY = ys.length ? mediana(ys) : 0;
+        const propias = deps.ocrService.parseRewards({ words: palabras, imageW: cvs.width })
+            .filter((it) => typeof it.xPos === "number")
+            .map((it) => ({ ...it, xFrac: it.xPos / cvs.width, from: "repaso" }))
+            .sort((a, b) => a.xFrac - b.xFrac);
+        const paso = filterByColumns(propias).pitch;
+        const leidas = assignBadges(propias, paso, palabras, cvs.width, filaY)
+            .map((it) => ({ ...it, xFrac: xEnFuente(it.xFrac * cvs.width, filaY || cvs.height / 2, recorte, k) / W }))
+            .filter((it) => it.xFrac >= 0 && it.xFrac <= 1);
+        const elegida = eligeLectura(kept, fusionaLecturas(kept, leidas, pitch ? pitch * 0.45 : 0.04));
+        trace.push(`repaso x${k.toFixed(2)} giro ${fila.angulo.toFixed(1)}: ${kept.length} + ${leidas.length} → ${elegida.length}`);
+        return elegida;
+    } finally {
+        cvs.width = 0;
+        cvs.height = 0;
+    }
+}
+
 export async function scanRewardPhoto(source, deps, onProgress, opts = {}) {
     const { ocrRepository, ocrService, opencvEngine, paddleRepository } = deps;
     const t0 = performance.now();
@@ -193,6 +319,7 @@ export async function scanRewardPhoto(source, deps, onProgress, opts = {}) {
     const H = source.naturalHeight || source.videoHeight || source.height;
     if (!W || !H) return { items: [], roi: null, ms: 0, trace: ["fuente sin dimensiones"] };
 
+    let soloPaddle = null;
     if (paddleRepository && !opts.skipPaddle) {
         try {
             progress(null, 40);
@@ -205,14 +332,21 @@ export async function scanRewardPhoto(source, deps, onProgress, opts = {}) {
             const skew = measureTextSkew(words);
             const { kept, pitch } = filterByColumns(items.sort((a, b) => a.xFrac - b.xFrac));
             trace.push(`paddle: ${items.length} → ${kept.length} (paso ${pitch ? pitch.toFixed(3) : "n/d"})`);
-            if (kept.length >= 2) {
+            const repasa = !opts.sinRepaso && kept.length < MAX_RECOMPENSAS;
+            if (kept.length >= 2 || repasa) {
                 const primeYs = words
                     .filter((w) => cleanToken(w.text) === "PRIME")
                     .map((w) => w.bbox.y0)
                     .sort((a, b) => a - b);
                 const nameRowY = primeYs.length ? primeYs[Math.floor(primeYs.length / 2)] : 0;
-                const withBadges = assignBadges(kept, pitch, words, cvs.width, nameRowY);
-                return {
+                let withBadges = assignBadges(kept, pitch, words, cvs.width, nameRowY);
+                if (repasa) {
+                    progress(null, 65);
+                    withBadges = await repasaFila(source, W, H,
+                        { words, kept: withBadges, pitch, ancho: cvs.width, alto: cvs.height }, deps, trace)
+                        .catch((e) => { trace.push(`repaso fallido: ${String(e).slice(0, 60)}`); return withBadges; });
+                }
+                const resultado = {
                     items: withBadges.map((it) => ({ ...it, xPos: it.xFrac * W })),
                     roi: { x: 0, y: 0, w: W, h: H, auto: false },
                     debugCanvas: cvs,
@@ -221,6 +355,8 @@ export async function scanRewardPhoto(source, deps, onProgress, opts = {}) {
                     skew,
                     engine: "paddle",
                 };
+                if (withBadges.length >= 2) return resultado;
+                if (withBadges.length) soloPaddle = resultado;
             }
         } catch (e) {
             trace.push(`paddle no disponible: ${String(e).slice(0, 60)}`);
@@ -351,6 +487,10 @@ export async function scanRewardPhoto(source, deps, onProgress, opts = {}) {
     const { roi, kept, pitch, passes } = best;
     trace.push(`elegido: y=${roi.y} h=${roi.h} · paso=${pitch ? pitch.toFixed(3) : "n/d"} · ${kept.length} recompensas`);
 
+    if (soloPaddle && kept.length <= soloPaddle.items.length) {
+        return { ...soloPaddle, ms: Math.round(performance.now() - t0) };
+    }
+
     const items = kept.map((it) => ({ ...it, xPos: roi.x + it.xFrac * roi.w }));
 
     return {
@@ -382,7 +522,7 @@ export async function scanRewardBurst(grabFrame, deps, opts = {}) {
         if (onProgress) onProgress(null, 15 + (i / shots.length) * 70);
 
         const isLast = i === shots.length - 1;
-        const res = await scanRewardPhoto(source, deps, null, { skipIfNoAnchor: !isLast });
+        const res = await scanRewardPhoto(source, deps, null, { skipIfNoAnchor: !isLast, sinRepaso: true });
         perFrame.push(res);
         trace.push(`frame ${i + 1}: ${res.items.length}${res.skipped ? " (sin ancla, descartado)" : ""} (${res.ms}ms)`);
 

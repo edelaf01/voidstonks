@@ -45,7 +45,7 @@ function paintLivePrice(slug, plat) {
       tag.className = "price-live-tag";
       badge.after(tag);
     }
-    tag.textContent = `${plat}p`;
+    tag.textContent = `${plat} pl`;
     tag.title = TEXTS[state.currentLang].liveNowTitle || "";
 
     // restart animation on existing node, or a new price on the same item goes unnoticed
@@ -80,12 +80,16 @@ function paintStale(slug, diff) {
     tag.title = (up ? t.staleUpTitle : t.staleDownTitle) || "";
   }
 
-  if (!repainting) refreshStaleChip();
+  if (!repainting) {
+    if (staleFilterOn) applyStaleFilter();
+    refreshStaleChip();
+  }
 }
 
 export function toggleStaleFilter() {
   staleFilterOn = !staleFilterOn;
   applyStaleFilter();
+  refreshStaleChip();
 }
 
 function applyStaleFilter() {
@@ -121,21 +125,22 @@ function refreshStaleChip() {
 
   const t = TEXTS[state.currentLang];
   const n = document.querySelectorAll(".is-price-stale").length;
+  const vigilando = n === 0 && !staleFilterOn;
 
   chip.style.display = "";
-  chip.classList.toggle("is-empty", n === 0);
-  chip.disabled = n === 0;
+  chip.classList.toggle("is-empty", vigilando);
+  chip.disabled = vigilando;
 
   const count = chip.querySelector(".inv-chip-count");
   if (count) {
-    count.textContent = n > 0 ? String(n) : "";
-    count.hidden = n === 0;
+    count.textContent = vigilando ? "" : String(n);
+    count.hidden = vigilando;
   }
 
   const label = document.getElementById("inv-stale-label");
-  if (label) label.textContent = (n === 0 ? t.staleChipWatching : t.staleChip) || label.textContent;
+  if (label) label.textContent = (vigilando ? t.staleChipWatching : t.staleChip) || label.textContent;
 
-  chip.title = (n === 0 ? t.staleChipWatchingTitle : t.staleChipTitle) || "";
+  chip.title = (vigilando ? t.staleChipWatchingTitle : t.staleChipTitle) || "";
 }
 
 function paintLiveSetHeader(slug) {

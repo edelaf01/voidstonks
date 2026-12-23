@@ -1,5 +1,6 @@
 import { rejillaArcanos, lineasArcano, veredictoArcano } from "./inventory/arcanos_disolucion.js";
 import { botonesDeCartas } from "./rivens/riven_objetivo_fusion.js";
+import { plantilla, sinPrime } from "./inventory/reward_labels.js";
 
 export const MAX_FILAS_KIOSKO = 5;
 
@@ -118,8 +119,6 @@ export const POR_ERA = 2;
 export const ORDEN_ERAS = ["Lith", "Meso", "Neo", "Axi", "Requiem"];
 const POS_RELIQUIAS = { x: 0.985, y: 0.08, anclaje: "derecha", anchoMin: 0.2 };
 
-const plantilla = (texto, datos) => String(texto || "").replace(/\{(\w+)\}/g, (_, k) => datos[k] ?? "");
-const sinPrime = (set) => String(set || "").replace(/ Prime$/, "");
 
 function piezaClave(parts = []) {
   return parts.find((pz) => pz.missing === 1) || [...parts].sort((a, b) => a.missing - b.missing)[0] || null;
@@ -186,7 +185,7 @@ function celdaRuta(m, t) {
 function filaValor(p, t, conRefino, icono, iconoDe, conRuta = false, conVaulted = false) {
   const m = p.mejor || {};
   const sufijo = p.porVestigio > 0 && p.mejorRefino !== "Intact"
-    ? ` · ${plantilla(t.relicsPerTrace, { n: p.porVestigio.toFixed(2), u: icono === "ducado" ? " duc" : "p" })}` : "";
+    ? ` · ${plantilla(t.relicsPerTrace, { n: p.porVestigio.toFixed(2), u: icono === "ducado" ? " duc" : " pl" })}` : "";
   return [
     { texto: `${p.relic} ×${p.owned}`, tono: "blanco" },
     ...(conVaulted ? [celdaVaulted(p, t)] : []),
@@ -255,7 +254,7 @@ function filaPorQueAhora(pq, t) {
   const sel = refinos.find((r) => r.elegido) || refinos.find((r) => r.q === pq.elegido);
   const int = refinos.find((r) => r.q === "Intact");
   const elegido = pq.elegido || sel?.q;
-  const u = pq.modo === "ducados" ? "d" : "p";
+  const u = pq.modo === "ducados" ? " duc" : " pl";
   if (elegido && elegido !== "Rad" && Number.isFinite(rad?.neto) && Number.isFinite(sel?.neto) && t.relicsWhyRadNo) {
     const d = rad.neto - sel.neto;
     const clave = d > 0 && rad.sinTrazas && t.relicsWhyRadNoTraces ? t.relicsWhyRadNoTraces : t.relicsWhyRadNo;

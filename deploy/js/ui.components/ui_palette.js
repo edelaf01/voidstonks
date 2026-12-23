@@ -2,6 +2,8 @@ import { state, TABS } from "../state.js";
 import { TEXTS, TIER_URLS } from "../config.js";
 import { buildSearchIndex, searchIndex } from "../utils/fuzzy_search.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
+import { rutaIconoContenido } from "../utils/iconos_items.js";
+import { rotulaBoton } from "./ui_ventana.js";
 
 const MAX_PER_KIND = 6;
 const EMPTY_TABS_SHOWN = 9;
@@ -54,11 +56,6 @@ function hayModalAbierto() {
   return false;
 }
 
-function slugIconPath(name) {
-  const slug = String(name).toLowerCase().trim().replaceAll(/\s+/g, "_").replaceAll(/[^a-z0-9_]/g, "");
-  return `assets/relic_contents/${slug}.webp`;
-}
-
 function resultIcon(r) {
   if (r.kind === "tab") {
     const src = document.getElementById(`btn-${r.id}`)?.querySelector("img.tab-icon-img")?.getAttribute("src");
@@ -70,10 +67,10 @@ function resultIcon(r) {
     return { src: TIER_URLS[tier] || "assets/relic.webp", fallback: "assets/relic.webp" };
   }
   if (r.kind === "set") {
-    return { src: slugIconPath(r.id), fallback: "assets/mod.svg" };
+    return { src: rutaIconoContenido(r.id), fallback: "assets/mod.svg" };
   }
   if (r.kind === "riven") {
-    return { src: slugIconPath(r.id), fallback: "assets/riven.webp" };
+    return { src: rutaIconoContenido(r.id), fallback: "assets/riven.webp" };
   }
   return null;
 }
@@ -283,13 +280,6 @@ function build() {
   veil.addEventListener("keydown", onKeydown);
 }
 
-function applyTriggerTexts() {
-  if (!trigger) return;
-  const label = t().triggerLabel || t().title;
-  trigger.setAttribute("aria-label", label);
-  trigger.title = label;
-}
-
 function applyTexts() {
   const p = t();
   veil.querySelector(".palette").setAttribute("aria-label", p.title);
@@ -336,10 +326,6 @@ export function openPalette() {
   refresh();
   list.scrollTop = 0;
   input.focus();
-}
-
-export function closePalette() {
-  close();
 }
 
 function close(restore = true) {
@@ -393,11 +379,11 @@ function choose(i) {
 export function initPalette() {
   trigger = document.getElementById("btn-palette-trigger");
   if (trigger) {
-    applyTriggerTexts();
+    rotulaBoton(trigger, t());
     trigger.addEventListener("click", () => openPalette());
   }
   state.subscribe("currentLang", () => {
-    applyTriggerTexts();
+    rotulaBoton(trigger, t());
     if (veil && !veil.classList.contains("hidden")) {
       applyTexts();
       refresh();

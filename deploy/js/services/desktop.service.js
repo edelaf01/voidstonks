@@ -71,6 +71,16 @@ export function estrenaAutoCopia(permisos, { visto = oneTimeNoticeSeen, marca = 
   return true;
 }
 
+const CLAVE_PERMISO_LUEGO = "vs_permiso_luego_";
+
+export function permisosPorPreguntar(pendientes, { visto = oneTimeNoticeSeen } = {}) {
+  return (pendientes || []).filter((id) => !visto(CLAVE_PERMISO_LUEGO + id));
+}
+
+export function posponPermisos(pendientes, { marca = markOneTimeNoticeSeen } = {}) {
+  for (const id of pendientes || []) marca(CLAVE_PERMISO_LUEGO + id);
+}
+
 let overlayActivo = false;
 export function activaOverlay(si) {
   overlayActivo = !!si && enLanzador();
@@ -103,10 +113,10 @@ async function vacia() {
   vaciando = false;
 }
 
-export function mostrarPaneles(grupo, paneles, { mismoAncho = false, duracionMs = 0 } = {}, { manda = panelesEnJuego } = {}) {
+export function mostrarPaneles(grupo, paneles, { mismoAncho = false, duracionMs = 0, clave } = {}, { manda = panelesEnJuego } = {}) {
   if (!overlayActivo) return Promise.resolve(false);
   visibles.add(grupo);
-  return encola({ grupo, paneles, mismoAncho, duracionMs }, manda);
+  return encola({ grupo, paneles, mismoAncho, duracionMs, ...(clave === undefined ? {} : { clave }) }, manda);
 }
 
 export function quitarPaneles(grupo, { manda = panelesEnJuego } = {}) {

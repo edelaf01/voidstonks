@@ -75,6 +75,8 @@ export function creaLectorEELog({ cola = 0, buscaRuta = rutaEELog, stat = fs.sta
   let ruta = buscaRuta();
   let s = new Seguidor();
   let falta = false;
+  let ino;
+  let pausado = null;
   return {
     get ruta() { return ruta; },
     tick() {
@@ -85,8 +87,9 @@ export function creaLectorEELog({ cola = 0, buscaRuta = rutaEELog, stat = fs.sta
         try { info = stat(ruta); } catch { info = null; }
       }
       if (!info) {
+        if (s.pos > 0) pausado = { ruta, ino, s };
         const nueva = buscaRuta();
-        if (nueva !== ruta) {
+        if (nueva !== ruta && (nueva || !pausado)) {
           ruta = nueva;
           s = new Seguidor(falta ? 0 : -1);
           if (ruta) {
@@ -100,6 +103,12 @@ export function creaLectorEELog({ cola = 0, buscaRuta = rutaEELog, stat = fs.sta
         s = new Seguidor(0);
         return eventos;
       }
+      if (pausado) {
+        if (pausado.ruta === ruta && pausado.ino === info.ino && info.size >= pausado.s.pos) s = pausado.s;
+        else if (ruta === previa) eventos.push(["reinicio", ruta]);
+        pausado = null;
+      }
+      ino = info.ino;
       if (s.pos < 0) {
         s.pos = Math.max(info.size - cola, 0);
         s.tirar = s.pos > 0;

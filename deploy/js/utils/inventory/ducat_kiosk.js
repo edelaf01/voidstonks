@@ -1,5 +1,7 @@
 // tracks ducat kiosk sales and deducts sold parts from inventory on confirmation
 
+import { esPiezaGuardable } from "./pieza_guardable.js";
+
 export const esKioscoDucados = (texto) => /DUCAT|DUCAD|K[I1]\s?[O0]SK|QUIOSC/i.test(texto || "");
 
 export const esDialogoVenta = (texto) => /SELL|VENDER|VENTA/i.test(texto || "") && /ITEM|OBJET|ART[IÍ]C|PIEZA|FOR|POR/i.test(texto || "");
@@ -27,6 +29,7 @@ export function parseVentaKiosco(lineas, resolver) {
 export function vuelcaSesion(primeInventory, sessionInventory) {
     const inventario = { ...primeInventory };
     for (const [name, count] of sessionInventory) {
+        if (!esPiezaGuardable(name)) continue;
         if (count !== null) inventario[name] = count;
         else inventario[name] ??= 1;
     }

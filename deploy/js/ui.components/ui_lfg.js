@@ -2,6 +2,7 @@ import { state, saveAppState } from "../state.js";
 import { TEXTS } from "../config.js";
 import { showToast, escapeHTML, showCustomConfirm, showCustomPrompt } from "./ui_components.js";
 import { ClipboardService } from "../services/clipboard.service.js";
+import { copiaPorSeleccion, portapapeles } from "../utils/portapapeles.js";
 import { exposeGlobals } from "../utils/global_registry.js";
 import { squadTag } from "../utils/chat_link.js";
 
@@ -45,7 +46,8 @@ export function updateLFGUI() {
     return `<div style="margin-bottom:10px; font-size:0.85em; color:#888; border-left:2px solid var(--active-theme-color, var(--wf-blue)); padding-left:8px;">${escapeHTML(text)}</div>`;
   };
 
-  const createSelect = (id, options) => `<div style="margin-bottom:10px;"><select id="${id}" class="wf-input" onchange="generateLFGMessage()">`
+  const nombres = TEXTS[state.currentLang].controls;
+  const createSelect = (id, nombre, options) => `<div style="margin-bottom:10px;"><select id="${id}" class="wf-input" aria-label="${escapeHTML(nombre)}" onchange="generateLFGMessage()">`
     + options.map(([value, label]) => `<option value="${escapeHTML(value)}">${escapeHTML(label || value)}</option>`).join("")
     + `</select></div>`;
 
@@ -68,9 +70,9 @@ export function updateLFGUI() {
   } else if (act === "eidolon") {
     container.innerHTML = `
             <div style="margin-bottom:10px;">
-                <label style="font-size:0.8em; color:#888; margin-bottom:5px; display:block;">${escapeHTML(t.lblLfgPace || "Pace")} <span data-tooltip="${escapeHTML(tips.rotation || "Rotation info")
+                <label style="font-size:0.8em; color:#888; margin-bottom:5px; display:block;">${escapeHTML(t.lblLfgPace || "Pace")} <span tabindex="0" role="button" aria-label="${escapeHTML(nombres.ayuda)}" data-key-click data-tooltip="${escapeHTML(tips.rotation || "Rotation info")
       }">(?)</span></label>
-                <select id="lfg-eidolon-runs" class="wf-input" onchange="generateLFGMessage()">
+                <select id="lfg-eidolon-runs" class="wf-input" aria-label="${escapeHTML(t.lblLfgPace || "Pace")}" onchange="generateLFGMessage()">
                     <option value="3x3">${escapeHTML(roles.run3x3)}</option>
                     <option value="5x3">${escapeHTML(roles.run5x3)}</option>
                     <option value="6x3">${escapeHTML(roles.run6x3)}</option>
@@ -97,14 +99,14 @@ export function updateLFGUI() {
   } else if (act === "arbi") {
     container.innerHTML = `
             ${createInfo(tips.arbi)}
-            <select id="lfg-arbi-type" class="wf-input" onchange="generateLFGMessage()">
+            <select id="lfg-arbi-type" class="wf-input" aria-label="${escapeHTML(nombres.estilo)}" onchange="generateLFGMessage()">
                 <option value="Meta">${escapeHTML(roles.meta)}</option>
                 <option value="Casual">${escapeHTML(roles.casual)}</option>
             </select>`;
   } else if (act === "circuit") {
     container.innerHTML = `
             ${createInfo(tips.circuit)}
-            <select id="lfg-circuit-mode" class="wf-input" onchange="generateLFGMessage()">
+            <select id="lfg-circuit-mode" class="wf-input" aria-label="${escapeHTML(nombres.dificultad)}" onchange="generateLFGMessage()">
                 <option value="normal">${escapeHTML(roles.normal || "Normal")}</option>
                 <option value="SP">${escapeHTML(roles.steelpath || "Steel Path")}</option>
             </select>`;
@@ -121,7 +123,7 @@ export function updateLFGUI() {
   } else if (act === "isovault") {
     container.innerHTML = `
             ${createInfo(tips.isovault)}
-            <select id="lfg-isovault-tier" class="wf-input" onchange="generateLFGMessage()">
+            <select id="lfg-isovault-tier" class="wf-input" aria-label="${escapeHTML(nombres.nivelCamara)}" onchange="generateLFGMessage()">
                 <option value="T1">T1</option>
                 <option value="T2">T2</option>
                 <option value="T3" selected>T3</option>
@@ -129,7 +131,7 @@ export function updateLFGUI() {
   } else if (act === "kuva") {
     container.innerHTML = `
             ${createInfo(tips.kuva)}
-            <select id="lfg-kuva-type" class="wf-input" onchange="generateLFGMessage()">
+            <select id="lfg-kuva-type" class="wf-input" aria-label="${escapeHTML(nombres.tipoMision)}" onchange="generateLFGMessage()">
                 <option value="Survival">${escapeHTML(roles.kuvaSurvival || "Survival")}</option>
                 <option value="Flood">${escapeHTML(roles.kuvaFlood || "Flood")}</option>
                 <option value="Siphon">${escapeHTML(roles.kuvaSiphon || "Siphon")}</option>
@@ -154,13 +156,13 @@ export function updateLFGUI() {
   } else if (act === "lich") {
     container.innerHTML = `
             ${createInfo(tips.lich)}
-            ${createSelect("lfg-lich-type", [["Lich", roles.lich], ["Sister", roles.sister], ["Coda", roles.coda]])}
-            ${createSelect("lfg-lich-mode", [["murmur", roles.murmur], ["killconvert", roles.killconvert], ["thrallshare", roles.thrallshare]])}`;
+            ${createSelect("lfg-lich-type", nombres.tipoAdversario, [["Lich", roles.lich], ["Sister", roles.sister], ["Coda", roles.coda]])}
+            ${createSelect("lfg-lich-mode", nombres.modalidad, [["murmur", roles.murmur], ["killconvert", roles.killconvert], ["thrallshare", roles.thrallshare]])}`;
   } else if (act === "cascade") {
     container.innerHTML = `
             ${createInfo(tips.cascade)}
-            ${createSelect("lfg-cascade-mode", [["normal", roles.normal], ["SP", roles.steelpath]])}
-            ${createSelect("lfg-cascade-pace", [["levelcap", roles.levelcap], ["casual", roles.casual]])}
+            ${createSelect("lfg-cascade-mode", nombres.dificultad, [["normal", roles.normal], ["SP", roles.steelpath]])}
+            ${createSelect("lfg-cascade-pace", t.lblLfgPace || "Pace", [["levelcap", roles.levelcap], ["casual", roles.casual]])}
             <div class="lfg-grid">
                 ${createCheckbox("Nuke", roles.nuke)}
                 ${createCheckbox("Support", roles.support, tips.support)}
@@ -168,7 +170,7 @@ export function updateLFGUI() {
   } else if (act === "spdisruption") {
     container.innerHTML = `
             ${createInfo(tips.spdisruption)}
-            ${createSelect("lfg-disruption-pace", [["rounds20", roles.rounds20], ["rounds40", roles.rounds40], ["levelcap", roles.levelcap]])}
+            ${createSelect("lfg-disruption-pace", t.lblLfgPace || "Pace", [["rounds20", roles.rounds20], ["rounds40", roles.rounds40], ["levelcap", roles.levelcap]])}
             <div class="lfg-grid">
                 ${createCheckbox("Nuke", roles.nuke)}
                 ${createCheckbox("Speed", roles.speed)}
@@ -176,11 +178,11 @@ export function updateLFGUI() {
   } else if (act === "isleweaver") {
     container.innerHTML = `
             ${createInfo(tips.isleweaver)}
-            ${createSelect("lfg-isleweaver-mode", [["normal", roles.normal], ["SP", roles.steelpath]])}`;
+            ${createSelect("lfg-isleweaver-mode", nombres.dificultad, [["normal", roles.normal], ["SP", roles.steelpath]])}`;
   } else if (act === "perita") {
     container.innerHTML = `
             ${createInfo(tips.perita)}
-            ${createSelect("lfg-perita-boss", [["any", roles.bossAny], ["Dactolyst"], ["Hunhullus"], ["Prime Vanguard"]])}`;
+            ${createSelect("lfg-perita-boss", nombres.jefe, [["any", roles.bossAny], ["Dactolyst"], ["Hunhullus"], ["Prime Vanguard"]])}`;
   } else if (act === "exploiter") {
     container.innerHTML = `
             ${createInfo(tips.exploiter)}
@@ -193,7 +195,7 @@ export function updateLFGUI() {
   } else if (act === "railjack") {
     container.innerHTML = `
             ${createInfo(tips.voidstorm)}
-            ${createSelect("lfg-railjack-mode", [["normal", roles.normal], ["SP", roles.steelpath]])}
+            ${createSelect("lfg-railjack-mode", nombres.dificultad, [["normal", roles.normal], ["SP", roles.steelpath]])}
             <div class="lfg-grid">
                 ${createCheckbox("Pilot", roles.pilot)}
                 ${createCheckbox("Gunner", roles.gunner)}
@@ -201,8 +203,9 @@ export function updateLFGUI() {
   } else if (act === "radshare") {
     container.innerHTML = `
             <div style="padding:10px; background:#1a1c20; border:1px dashed #444; color:#aaa; font-size:0.9em;">
-                <span data-tooltip="${escapeHTML(tips.radshare || "")}">${escapeHTML(t.lfgOpts.radshareInfo)
-      }</span>
+                <strong>${escapeHTML(t.lfgOpts.radshareInfo)}</strong>
+                <div>${escapeHTML(tips.radshare || "")}</div>
+                <div id="lfg-radshare-falta" role="status" style="margin-top:6px; color:#f1c40f;"></div>
             </div>`;
   }
   generateLFGMessage();
@@ -229,6 +232,9 @@ export function generateLFGMessage() {
 
     const t = TEXTS[state.currentLang];
     const opts = t.lfgOpts || {};
+
+    const falta = document.getElementById("lfg-radshare-falta");
+    if (falta) falta.textContent = extra ? "" : opts.radshareNeedRelic;
 
     let activityName = opts[act] || act.toUpperCase();
     let msg = `H ${activityName}`;
@@ -401,11 +407,11 @@ export function renderTradePresets() {
                   <span style="font-size:0.85em; font-weight:bold; color:#888;">${escapeHTML(
     t.title || "Trade Messages",
   )}</span>
-                  <button class="mini-action-btn" data-action="save-trade-preset">+ ${escapeHTML(
+                  <button class="mini-action-btn vs-btn" data-action="save-trade-preset">+ ${escapeHTML(
     t.btnSave || "Save",
   )}</button>
                 </div>
-                <textarea id="trade-msg-input" class="wf-input" rows="2"
+                <textarea id="trade-msg-input" class="wf-input" aria-label="${escapeHTML(TEXTS[state.currentLang].controls.mensajeComercio)}" rows="2"
                   placeholder="${escapeHTML(t.placeholderText || "WTS [Arcane Energize] 100p")}"
                   style="width:100%; resize:vertical; margin-bottom:8px; font-size:0.85em;">${escapeHTML(currentText)}</textarea>`;
 
@@ -415,8 +421,8 @@ export function renderTradePresets() {
     html += `<div class="presets-list">`;
     state.tradePresets.forEach((p, index) => {
       html += `
-                <div class="preset-chip" data-action="load-trade-preset" data-index="${index}" title="${escapeHTML(p.text)}">
-                    <span class="p-name">${escapeHTML(p.name)}</span>
+                <div class="preset-chip vs-chip" data-action="load-trade-preset" data-index="${index}" title="${escapeHTML(p.text)}">
+                    <span class="p-name" role="button" tabindex="0" data-key-click>${escapeHTML(p.name)}</span>
                     <button type="button" class="p-del" data-action="delete-trade-preset" data-index="${index}" aria-label="${escapeHTML(delLabel)}" title="${escapeHTML(delLabel)}">×</button>
                 </div>
             `;
@@ -493,7 +499,7 @@ export function renderLFGPresets() {
                   <span style="font-size:0.85em; font-weight:bold; color:#888;">${escapeHTML(
     t.title,
   )}</span>
-                  <button class="mini-action-btn" data-action="save-lfg-preset">+ ${escapeHTML(
+                  <button class="mini-action-btn vs-btn" data-action="save-lfg-preset">+ ${escapeHTML(
     t.btnSave,
   )}</button>
                 </div>`;
@@ -505,8 +511,8 @@ export function renderLFGPresets() {
     const opts = TEXTS[state.currentLang]?.lfgOpts || {};
     state.lfgPresets.forEach((p, index) => {
       html += `
-                <div class="preset-chip" data-action="load-lfg-preset" data-index="${index}">
-                    <span class="p-name">${escapeHTML(p.name)}</span>
+                <div class="preset-chip vs-chip" data-action="load-lfg-preset" data-index="${index}">
+                    <span class="p-name" role="button" tabindex="0" data-key-click>${escapeHTML(p.name)}</span>
                     <span class="p-act">${escapeHTML(
         opts[p.activity] || p.activity.toUpperCase(),
       )}</span>
@@ -632,6 +638,9 @@ const deleteLFGPreset = function (index) {
     });
   });
 };
+
+ClipboardService.respaldo = copiaPorSeleccion;
+portapapeles.copia = (texto) => ClipboardService.copy(texto);
 
 exposeGlobals({
   changeLFGCount,

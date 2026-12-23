@@ -27,7 +27,7 @@ test("cada panel dice lo mismo que la insignia del modal", () => {
     { tipo: "chips", chips: [{ texto: "TE LLEVAS ≈5.2p", tipo: "valor" }] },
     { tipo: "chips", chips: [{ texto: "MÁS PLAT", tipo: "pl" }, { texto: "MÁS DUCADOS", tipo: "duc" }] },
   ]);
-  assert.deepEqual(p[3].bloques[1], { tipo: "chips", chips: [{ texto: "CIERRA SET · 65p", tipo: "set" }] });
+  assert.deepEqual(p[3].bloques[1], { tipo: "chips", chips: [{ texto: "CIERRA SET · 65 pl", tipo: "set" }] });
   assert.deepEqual(p.map((x) => x.bloques.find((b) => b.tipo === "estado")), [
     { tipo: "estado", texto: "5 en juego", tono: "verde" },
     { tipo: "estado", texto: "4 en juego", tono: "verde" },

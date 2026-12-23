@@ -8,11 +8,11 @@ const setNameCache = new Map();
 const requiredCountCache = new Map();
 
 export function getSetName(fullName) {
-  if (!fullName) return (state.currentLang === "es" ? "Otros" : "Others");
+  if (!fullName) return "Otros";
   if (state.setDePieza?.[fullName]) return state.setDePieza[fullName];
   if (setNameCache.has(fullName)) return setNameCache.get(fullName);
   const match = fullName.match(/(.*?) (Prime|Vandal|Wraith)/);
-  const res = match ? match[0].trim() : (state.currentLang === "es" ? "Otros" : "Others");
+  const res = match ? match[0].trim() : "Otros";
   setNameCache.set(fullName, res);
   return res;
 }
@@ -175,7 +175,7 @@ export function getItemIcon(itemName) {
   return result;
 }
 
-export const DEFAULT_WEAPON_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%"><defs><radialGradient id="bgGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="%231a2233" /><stop offset="100%" stop-color="%230c0f17" /></radialGradient><linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23ffe082" /><stop offset="100%" stop-color="%23ffb300" /></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="3" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="100%" height="100%" fill="url(%23bgGlow)" rx="12" stroke="%2321263d" stroke-width="1.5"/><circle cx="64" cy="64" r="44" stroke="%2321263d" stroke-width="2" fill="none" opacity="0.6"/><circle cx="64" cy="64" r="44" stroke="url(%23goldGrad)" stroke-width="1.5" fill="none" stroke-dasharray="24 16" opacity="0.4"/><g filter="url(%23glow)" stroke="url(%23goldGrad)" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.85"><path d="M44 84 L84 44" /><path d="M40 76 L48 84" /><path d="M44 84 L38 90" stroke-width="5" /><path d="M80 40 L88 32 M88 32 L84 32 M88 32 L88 36" stroke-width="2" /></g><path d="M18 18 L24 18 M18 18 L18 24 M110 18 L104 18 M110 18 L110 24 M18 110 L24 110 M18 110 L18 104 M110 110 L104 110 M110 110 L110 104" stroke="%23383f61" stroke-width="1" fill="none" opacity="0.5"/></svg>`;
+export const DEFAULT_WEAPON_SVG = `data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22 width=%22100%25%22 height=%22100%25%22><defs><radialGradient id=%22bgGlow%22 cx=%2250%25%22 cy=%2250%25%22 r=%2250%25%22><stop offset=%220%25%22 stop-color=%22%231a2233%22 /><stop offset=%22100%25%22 stop-color=%22%230c0f17%22 /></radialGradient><linearGradient id=%22goldGrad%22 x1=%220%25%22 y1=%220%25%22 x2=%22100%25%22 y2=%22100%25%22><stop offset=%220%25%22 stop-color=%22%23ffe082%22 /><stop offset=%22100%25%22 stop-color=%22%23ffb300%22 /></linearGradient><filter id=%22glow%22><feGaussianBlur stdDeviation=%223%22 result=%22coloredBlur%22/><feMerge><feMergeNode in=%22coloredBlur%22/><feMergeNode in=%22SourceGraphic%22/></feMerge></filter></defs><rect width=%22100%25%22 height=%22100%25%22 fill=%22url(%23bgGlow)%22 rx=%2212%22 stroke=%22%2321263d%22 stroke-width=%221.5%22/><circle cx=%2264%22 cy=%2264%22 r=%2244%22 stroke=%22%2321263d%22 stroke-width=%222%22 fill=%22none%22 opacity=%220.6%22/><circle cx=%2264%22 cy=%2264%22 r=%2244%22 stroke=%22url(%23goldGrad)%22 stroke-width=%221.5%22 fill=%22none%22 stroke-dasharray=%2224 16%22 opacity=%220.4%22/><g filter=%22url(%23glow)%22 stroke=%22url(%23goldGrad)%22 stroke-width=%223.5%22 stroke-linecap=%22round%22 fill=%22none%22 opacity=%220.85%22><path d=%22M44 84 L84 44%22 /><path d=%22M40 76 L48 84%22 /><path d=%22M44 84 L38 90%22 stroke-width=%225%22 /><path d=%22M80 40 L88 32 M88 32 L84 32 M88 32 L88 36%22 stroke-width=%222%22 /></g><path d=%22M18 18 L24 18 M18 18 L18 24 M110 18 L104 18 M110 18 L110 24 M18 110 L24 110 M18 110 L18 104 M110 110 L104 110 M110 110 L110 104%22 stroke=%22%23383f61%22 stroke-width=%221%22 fill=%22none%22 opacity=%220.5%22/></svg>`;
 
 export function progresoSets(setNames) {
   const piezas = [];
@@ -204,28 +204,33 @@ export function etiquetaProgresoSet(p) {
   return (t.setPiezas || "{a}/{b}").replace("{a}", p.tengo).replace("{b}", p.total);
 }
 
-export function getRelicStatus(relicName) {
-  const clean = typeof relicName === "string" ? relicName.replace(/\s+Relic$/i, "").trim() : "";
-  const upper = clean.toUpperCase();
-  const catulastRank = upper ? CATULAST_RELICS[upper] : undefined;
-  const key = (upper && state.activeResurgenceList?.has(upper))
-    ? "aya"
-    : catulastRank
-      ? "catulast"
-      : (state.relicStatusDB?.[relicName] || state.relicStatusDB?.[clean] || "vaulted");
+function bareRelicName(relicName) {
+  return typeof relicName === "string" ? relicName.replace(/\s+Relic$/i, "").trim() : "";
+}
+
+export function catulastInfo(relicName) {
+  const rank = CATULAST_RELICS[bareRelicName(relicName).toUpperCase()];
+  if (!rank) return null;
   const t = TEXTS[state.currentLang] || TEXTS.en;
-  const text = t[key] || t.vaulted || "VAULTED";
-  if (key === "catulast") {
-    const title = (t.catulastRank || "Cleaving Glaive rank {n}").replace("{n}", catulastRank);
-    return { key, text, title };
-  }
-  return { key, text };
+  return { text: t.catulast, title: t.catulastRank.replace("{n}", rank) };
+}
+
+export function getRelicStatus(relicName) {
+  const clean = bareRelicName(relicName);
+  const catulast = catulastInfo(clean);
+  const base = (clean && state.activeResurgenceList?.has(clean.toUpperCase()))
+    ? "aya"
+    : (state.relicStatusDB?.[relicName] || state.relicStatusDB?.[clean] || "vaulted");
+  if (catulast && base === "vaulted") return { key: "catulast", ...catulast };
+  const t = TEXTS[state.currentLang] || TEXTS.en;
+  const text = t[base] || t.vaulted || "VAULTED";
+  if (catulast) return { key: base, text: `${text} · ${catulast.text}`, title: catulast.title };
+  return { key: base, text };
 }
 
 export function isRelicVaulted(relicName, statusDB = state.relicStatusDB, resurgence = state.activeResurgenceList) {
-  const clean = typeof relicName === "string" ? relicName.replace(/\s+Relic$/i, "").trim() : "";
-  const upper = clean.toUpperCase();
-  if (!clean || resurgence?.has(upper) || CATULAST_RELICS[upper]) return false;
+  const clean = bareRelicName(relicName);
+  if (!clean || resurgence?.has(clean.toUpperCase()) || catulastInfo(clean)) return false;
   return (statusDB?.[relicName] || statusDB?.[clean]) === "vaulted";
 }
 

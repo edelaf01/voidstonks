@@ -31,6 +31,7 @@ const PICKS_KEY = "vs_relic_picks_v2";
 const PICKS_DEFAULTS = {
     query: "",
     era: "",
+    eraRuta: "",
     readyOnly: false,
     sortBy: "best",
     tipos: [],
@@ -46,9 +47,11 @@ const PICKS_SORTS = new Set(["best", "useful", "odds", "value", "minutes"]);
 const PICKS_MODOS = new Set(["plat", "ducados"]);
 
 function normalizeRelicPicksPrefs(data = {}) {
+    const era = PICKS_ERAS.has(data.era) ? data.era : "";
     return {
         query: typeof data.query === "string" ? data.query : "",
-        era: PICKS_ERAS.has(data.era) ? data.era : "",
+        era,
+        eraRuta: PICKS_ERAS.has(data.eraRuta) ? data.eraRuta : era,
         readyOnly: typeof data.readyOnly === "boolean" ? data.readyOnly : false,
         sortBy: PICKS_SORTS.has(data.sortBy) ? data.sortBy : PICKS_DEFAULTS.sortBy,
         tipos: Array.isArray(data.tipos)

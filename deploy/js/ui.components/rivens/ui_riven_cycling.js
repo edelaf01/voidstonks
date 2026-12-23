@@ -1,5 +1,6 @@
 import { RIVEN_STATS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
+import { fmtNumero } from "../../utils/formato.js";
 import { opcionesDeCartas } from "../../utils/rivens/riven_objetivo_fusion.js";
 import {
     claveStat, consejoDeCiclo, probPorCiclo, poolDeStats, kuvaEsperada, costeCiclo, tipoDeArma,
@@ -19,7 +20,7 @@ const tx = (isEs, es, en) => (isEs ? es : en);
 
 function nombreStat(clave, typeIdx, isEs) {
     const e = RIVEN_STATS.find((s) => claveStat(s.name_en, typeIdx) === clave);
-    return e ? (isEs ? e.name_es : e.name_en) : clave;
+    return e ? (isEs ? e.name_es : e.label_en || e.name_en) : clave;
 }
 
 function lista(claves, typeIdx, isEs) {
@@ -28,7 +29,7 @@ function lista(claves, typeIdx, isEs) {
 
 export function textoKuva(kuva, isEs) {
     if (!Number.isFinite(kuva)) return tx(isEs, "imposible", "impossible");
-    return kuva >= 10000 ? `~${Math.round(kuva / 1000)}k` : `~${Math.round(kuva).toLocaleString(isEs ? "es-ES" : "en-US", { useGrouping: "always" })}`;
+    return kuva >= 10000 ? `~${Math.round(kuva / 1000)}k` : `~${fmtNumero(Math.round(kuva), { useGrouping: "always" }, isEs ? "es" : "en")}`;
 }
 
 export function textoCiclos(p, isEs) {
@@ -260,7 +261,7 @@ export function consejoCicloHtml({ stats, rolls, tipo, buscados, negOk, isEs, ro
             "It already meets the goal: cycle only if you want better values.")}</div>`;
     } else {
         const fila = (etiqueta, o, mejor, bloqueado) => `<div class="riven-ciclo-fila${mejor ? " mejor" : ""}">
-            <span>${etiqueta} <small>(${costeCiclo(ciclosHechos, bloqueado).toLocaleString(isEs ? "es-ES" : "en-US", { useGrouping: "always" })}/${tx(isEs, "ciclo", "cycle")})</small></span>
+            <span>${etiqueta} <small>(${fmtNumero(costeCiclo(ciclosHechos, bloqueado), { useGrouping: "always" }, isEs ? "es" : "en")}/${tx(isEs, "ciclo", "cycle")})</small></span>
             <strong>${textoCiclos(o.p, isEs)} ·</strong><strong>${textoKuva(o.kuva, isEs)} kuva</strong></div>`;
         const b = c.bloqueo;
         const nombreBloqueo = b ? `${b.negativo ? "-" : "+"}${nombreStat(b.stat, typeIdx, isEs)}` : "";

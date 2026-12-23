@@ -84,7 +84,6 @@ function aplicaEstado(nodo, estado) {
 }
 
 function pinta({ grupo, paneles, mismoAncho }, conservar = false) {
-  if (!conservar) cerrados.delete(grupo);
   const el = grupoDe(grupo);
   const previos = conservar ? [...el.children].map((n) => n.dataset.estado) : null;
   el.classList.toggle("igual", !!mismoAncho);
@@ -178,6 +177,7 @@ capa.addEventListener("click", (e) => {
 globalThis.overlay.alRecibir((msg) => {
   if (msg.idioma === "es" || msg.idioma === "en") document.documentElement.lang = msg.idioma;
   if (msg.tipo === "grupo") {
+    if (ultimos.get(msg.grupo)?.clave !== msg.clave) cerrados.delete(msg.grupo);
     ultimos.set(msg.grupo, msg);
     pinta(msg);
   } else if (msg.tipo === "quita") {

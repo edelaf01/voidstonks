@@ -7,7 +7,7 @@ import { fetchPrimeManifest, fetchSetsCatalogo } from "./repositories/api.reposi
 import { warmupPrices } from "./services/inventory/inventory.service.js";
 import { preloadPricesToMemory, ensurePriceSnapshot } from "./repositories/storage.repository.js";
 import { exposeGlobals } from "./utils/global_registry.js";
-import { state, loadAppState, saveAppState, hydrateDOM } from "./state.js";
+import { state, loadAppState, saveAppState, flushAppState, saveOnHide, hydrateDOM } from "./state.js";
 import { openPiP, initPiP } from "./utils/pip_overlay.js";
 import {
   switchTab,
@@ -27,12 +27,8 @@ import {
   initGlobalTooltipSystem,
   keepPanelInertWhileClosed,
   preloadCriticalAssets,
+  updateControlLabels,
 } from "./ui.components/ui_components.js";
-import {
-  toggleInventoryPanel,
-  renderInventory,
-  clearInventory,
-} from "./ui.components/inventory/ui_inventory.js";
 import { renderPrimeInventory } from "./ui.components/inventory/ui_prime_inventory.js";
 import { manualRelicUpdate, updateProfitLabel } from "./ui.components/inventory/ui_relics.js";
 import { renderSetTracker } from "./ui.components/inventory/ui_set_tracker.js";
@@ -50,12 +46,16 @@ import "./ui.components/market/ui_orders.js?v=1.5";
 import "./ui.components/farms/ui_goals.js";
 import "./ui.components/farms/ui_goals_panel.js";
 import { initTabFan } from "./ui.components/ui_tab_fan.js?v=1.1";
-import { initMobileFooter } from "./ui.components/ui_mobile_footer.js?v=1.0";
+import { initFooterVisibility, initMobileFooter } from "./ui.components/ui_mobile_footer.js?v=1.1";
 import { esEscritorio } from "./utils/shell.js";
+import { initKeyboardClicks } from "./utils/tap.js";
 import { conDepuracion } from "./services/desktop.service.js";
 import { initSwipeNav } from "./utils/swipe_nav.js";
 import { initPalette } from "./ui.components/ui_palette.js";
 import { initTutorial } from "./ui.components/ui_tutorial.js";
+import { vigilaVentanas } from "./ui.components/ui_ventana.js";
+import { abreHojaEscaner, cierraHojaEscaner, quitaResultados } from "./scanner/scan_sheet.js";
+import { TEXTS } from "./config.js";
 import { initDataFreshness } from "./ui.components/ui_data_freshness.js";
 import { initHoy } from "./ui.components/ui_hoy.js";
 import { aplicarHashInicial } from "./utils/deeplinks.js";
@@ -70,11 +70,7 @@ const conRivens = (nombre) => (...args) => cargaRivens().then((m) => m[nombre](.
 let appLoaded = false;
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const urlParams = new URLSearchParams(globalThis.location.search);
-  if (urlParams.get("clip")) {
-    handleClipboardAction(urlParams.get("clip"));
-    return;
-  }
+  initFooterVisibility();
   const { domValues } = loadAppState();
   appLoaded = true;
   hydrateDOM(domValues);
@@ -84,6 +80,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   initDisclaimerSystem();
   setupGlobalClickListeners();
   initGlobalTooltipSystem();
+  initKeyboardClicks();
+  updateControlLabels();
+  state.subscribe("currentLang", updateControlLabels);
   for (const id of ["inventory-container", "best-missions-container", "goals-panel-container"]) {
     keepPanelInertWhileClosed(document.getElementById(id));
   }
@@ -107,6 +106,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initSwipeNav();
   initPalette();
   initTutorial();
+  vigilaVentanas();
   initDataFreshness();
   initHoy();
   initFarmLinks();
@@ -173,18 +173,6 @@ function setupScannerDrawer() {
   }
 }
 
-function handleClipboardAction(msg) {
-  globalThis.history.replaceState(
-    {},
-    document.title,
-    globalThis.location.pathname,
-  );
-  navigator.clipboard
-    .writeText(msg)
-    .then(() => alert(` Copied!\n\n"${msg}"`))
-    .catch(() => prompt("Copy your message:", msg));
-}
-
 async function loadAsyncData() {
   try {
     initFissurePanel().catch(console.error);
@@ -213,42 +201,54 @@ async function loadAsyncData() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && appLoaded) saveAppState();
+  if (document.hidden && appLoaded) saveOnHide();
+});
+globalThis.addEventListener("pagehide", () => {
+  if (appLoaded) flushAppState();
 });
 
 let activeScannerInstance = null;
-let isScannerActive = false;
 
-async function startMobileScanner() {
-  const scanBtn = document.getElementById("mobile-scan-btn");
+const botonEscaner = () => document.getElementById("mobile-scan-btn");
 
-  if (isScannerActive && activeScannerInstance) {
+function cierraEscanerMovil() {
+  const scanner = activeScannerInstance;
+  if (!scanner) return;
+  try {
+    scanner.close();
+  } catch (e) {
+    console.warn("Error al cerrar escáner:", e);
+  }
+  activeScannerInstance = null;
+  botonEscaner()?.classList.remove("scanning", "processing");
+}
+
+function abreEntradaEscaner(aviso = "") {
+  import("./scanner/mobile_scanner.js").catch(() => {});
+  abreHojaEscaner({
+    aviso,
+    hacerFoto: () => arrancaEscanerMovil(),
+    subirImagen: (archivo) => arrancaEscanerMovil(archivo),
+  });
+}
+
+function startMobileScanner() {
+  if (activeScannerInstance) {
     console.log(" Cerrando escáner anterior...");
-
-    try {
-      activeScannerInstance.close();
-    } catch (e) {
-      console.warn("Error al cerrar escáner:", e);
-    }
-
-    activeScannerInstance = null;
-    isScannerActive = false;
-
-    if (scanBtn) {
-      scanBtn.classList.remove("scanning", "processing");
-    }
-
+    cierraEscanerMovil();
     return;
   }
-
-  if (scanBtn) {
-    if (scanBtn.classList.contains("processing")) {
-      console.log("Ya hay un proceso en marcha...");
-      return;
-    }
-
-    scanBtn.classList.add("processing");
+  if (botonEscaner()?.classList.contains("processing")) {
+    console.log("Ya hay un proceso en marcha...");
+    return;
   }
+  abreEntradaEscaner();
+}
+
+async function arrancaEscanerMovil(archivo = null) {
+  const scanBtn = botonEscaner();
+  if (activeScannerInstance || scanBtn?.classList.contains("processing")) return;
+  scanBtn?.classList.add("processing");
 
   console.log("Iniciando Mobile Scanner...");
 
@@ -265,7 +265,7 @@ async function startMobileScanner() {
     const scanner = new MobileScanner();
 
     activeScannerInstance = scanner;
-    isScannerActive = true;
+    scanner.alFallarCamara = abreEntradaEscaner;
 
     if (scanBtn) {
       scanBtn.classList.remove("processing");
@@ -278,86 +278,40 @@ async function startMobileScanner() {
 
       originalClose();
 
+      if (activeScannerInstance !== scanner) return;
       activeScannerInstance = null;
-      isScannerActive = false;
-
-      if (scanBtn) {
-        scanBtn.classList.remove("scanning", "processing");
-      }
+      scanBtn?.classList.remove("scanning", "processing");
     };
 
-    await scanner.start();
+    await scanner.start(archivo);
   } catch (err) {
     console.error(" Error al iniciar Mobile Scanner:", err);
 
-    activeScannerInstance = null;
-    isScannerActive = false;
+    cierraEscanerMovil();
+    scanBtn?.classList.remove("scanning", "processing");
 
-    if (scanBtn) {
-      scanBtn.classList.remove("scanning", "processing");
-    }
-
-    if (globalThis.showToast) {
-      const errorMsg =
-        state.currentLang === "es"
-          ? "Error al abrir la cámara"
-          : "Error opening camera";
-      globalThis.showToast(errorMsg);
-    }
+    const t = TEXTS[state.currentLang] || TEXTS.es;
+    globalThis.showToast?.(archivo ? t.rewardScanner.toastPhotoError : t.scanner.toastError);
   }
-};
+}
 
-
-
-const wrapperSwitchTab = function (mode) {
-  if (activeScannerInstance && mode !== "relic") {
-    try {
-      activeScannerInstance.close();
-    } catch (e) {
-      console.warn("Cerrando scanner al cambiar tab:", e);
-    }
-    activeScannerInstance = null;
-    isScannerActive = false;
-
-    const scanBtn = document.getElementById("mobile-scan-btn");
-    if (scanBtn) scanBtn.classList.remove("scanning", "processing");
-  }
-
-  const scanBtn = document.getElementById("mobile-scan-btn");
-  if (scanBtn) {
-    if (mode === "relic") {
-      scanBtn.classList.remove("hidden");
-    } else {
-      scanBtn.classList.add("hidden");
-    }
-  }
-
-  switchTab(mode);
-};
+document.addEventListener("vs:tab", (e) => {
+  if (!e.detail.changed) return;
+  cierraEscanerMovil();
+  cierraHojaEscaner();
+  quitaResultados();
+});
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && activeScannerInstance) {
+  if (document.hidden && activeScannerInstance && !activeScannerInstance.aguantaOculto) {
     console.log("📱 App en segundo plano, cerrando scanner...");
-
-    try {
-      activeScannerInstance.close();
-    } catch (e) {
-      console.warn("Error al cerrar scanner por visibilitychange:", e);
-    }
-
-    activeScannerInstance = null;
-    isScannerActive = false;
-
-    const scanBtn = document.getElementById("mobile-scan-btn");
-    if (scanBtn) {
-      scanBtn.classList.remove("scanning", "processing");
-    }
+    cierraEscanerMovil();
   }
 });
-globalThis.switchTab = wrapperSwitchTab;
+globalThis.switchTab = switchTab;
 
 exposeGlobals({
   startMobileScanner,
-  switchTab: wrapperSwitchTab,
+  switchTab,
   changeLanguage,
   handleRivenInput: conRivens("handleRivenInput"),
   openRivenMarket: conRivens("openRivenMarket"),

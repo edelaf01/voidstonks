@@ -43,11 +43,10 @@ import {
 import { precioBaseDeArma, demandaDeArma, tierDeScore } from "../../utils/rivens/riven_tasacion_visual.js";
 import { cicloRivenHtml } from "./ui_riven_cycling.js";
 import { computeDesirabilityMultiplier, statsBuscadosDelArma } from "../../services/rivens/riven_appraisal.service.js";
-import { getLocalizedStatName } from "../../utils/rivens/riven_stat_display.js";
+import { getLocalizedStatName, statUnit } from "../../utils/rivens/riven_stat_display.js";
 import { extractFamilyName, getNakedName } from "../../utils/rivens/riven_family.js";
 import { getWeaponHistory, getRivenIndex } from "../../services/rivens/riven_index.service.js";
 import {
-  calculateRivenGrade,
   getRivenStatRange,
   calculateRealPotential,
   calculateWebPotential,
@@ -58,6 +57,7 @@ import {
   STAT_TIER_MID
 } from "../../utils/rivens/riven_logic.js";
 import { getRivenSlug } from "../../utils/slugs.utils.js";
+import { ClipboardService } from "../../services/clipboard.service.js";
 import { fetchRivenAverage } from "../../services/rivens/rivens.service.js";
 import { getMetaStats, fetchSimilarRivens } from "../../services/rivens/riven_market.service.js?v=1.9";
 import {
@@ -65,6 +65,7 @@ import {
   DEFAULT_WEAPON_SVG,
 } from "../../utils/ui_utils.js";
 import { escapeHTML, showToast } from "../ui_components.js";
+import { errorHtml } from "../ui_error.js";
 import { onTap, isTouchPointer } from "../../utils/tap.js";
 import { normalizeStatName, generateRivenName } from "../../utils/rivens/riven_naming.js";
 import { nivelVolatilidad, etiquetaVolatilidad, textoExtraPorCiclar } from "../../utils/rivens/riven_metrics.js";
@@ -76,6 +77,7 @@ globalThis.DEFAULT_WEAPON_DATA_URL = DEFAULT_WEAPON_DATA_URL;
 
 let rivenDebounceTimer;
 let armaElegida = null;
+let turnoHistorial = 0;
 let gradeDebounceTimer;
 let gradingMeta = { polarity: null, rolls: null, mr: null };
 let gradingAppraisalSeq = 0;
@@ -153,7 +155,7 @@ export function populateRivenSelects(weaponType = "Rifle") {
     filteredStats.forEach((stat) => {
       if (sel.classList.contains("negative") && !canBeNegative(stat.name_en)) return;
       const opt = document.createElement("option");
-      const statName = isSpan ? stat.name_es : stat.name_en;
+      const statName = isSpan ? stat.name_es : stat.label_en || stat.name_en;
       opt.value = stat.name_en;
       opt.textContent = statName;
       fragment.appendChild(opt);
@@ -188,6 +190,11 @@ export function initSearchableSelects() {
       container.appendChild(input);
       container.appendChild(dropdown);
       sel.parentElement.insertBefore(container, sel);
+
+      const textoElegido = () => {
+        const opt = sel.options[sel.selectedIndex];
+        return opt?.value ? opt.textContent : "";
+      };
 
       const filterOptions = () => {
         const query = input.value.toLowerCase().trim();
@@ -226,14 +233,24 @@ export function initSearchableSelects() {
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          (dropdown.querySelector(".dropdown-item[style*='display: block']") || dropdown.querySelector(".dropdown-item"))?.click();
+          const texto = input.value.trim();
+          if (texto === textoElegido()) {
+            dropdown.classList.add("hidden");
+          } else {
+            const items = [...dropdown.querySelectorAll(".dropdown-item")];
+            const item = texto ? items.find((i) => i.dataset.value && i.textContent.toLowerCase().includes(texto.toLowerCase())) : items[0];
+            if (!item) return;
+            item.click();
+          }
           const val = sel.value && sel.closest(".riven-row-wrapper")?.querySelector(".riven-val-input");
           if (val) {
             val.focus();
             val.select();
           }
         } else if (e.key === "Escape") {
+          if (!dropdown.classList.contains("hidden") || input.value !== textoElegido()) e.stopPropagation();
           dropdown.classList.add("hidden");
+          input.value = textoElegido();
           input.blur();
         }
       });
@@ -260,6 +277,7 @@ function rebuildCustomOptions(sel, dropdown, input) {
   const items = options.map((opt) => {
     const item = document.createElement("div");
     item.className = "dropdown-item";
+    item.dataset.value = opt.value;
     item.textContent = opt.textContent;
 
     if (opt.value === sel.value) {
@@ -283,19 +301,6 @@ function rebuildCustomOptions(sel, dropdown, input) {
   dropdown.replaceChildren(...items);
 }
 
-export async function loadWeaponDetails() {
-  if (state.weaponDetailsDB) return;
-  try {
-    const res = await fetch("assets/json/cleaned_weapons.json");
-    if (!res.ok)
-      throw new Error("Failed to load weapon details from UI fallback");
-    const data = await res.json();
-    state.weaponDetailsDB = data;
-  } catch (e) {
-    console.error("Error loading weapon details:", e);
-  }
-}
-
 const CHART_JS = "js/chart/4.5.1/chart.umd.min.js";
 const cargaChart = () => (globalThis.Chart ? Promise.resolve() : cargaScript(CHART_JS));
 
@@ -310,7 +315,40 @@ function ocultaHistorial(container) {
 
 let rivenHistoryChartInstance = null;
 
+function conDiasVacios(datos) {
+  const dias = datos.filter((d) => d?.date).toSorted((a, b) => a.date.localeCompare(b.date));
+  if (!dias.length) return dias;
+  const vistos = new Set(dias.map((d) => d.date.slice(0, 10)));
+  const hoy = new Date().toISOString().slice(0, 10);
+  const cursor = new Date(`${dias[0].date.slice(0, 10)}T00:00:00Z`);
+  for (let dia = dias[0].date.slice(0, 10); dia < hoy; dia = cursor.toISOString().slice(0, 10)) {
+    if (!vistos.has(dia)) dias.push({ date: dia });
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  if (!vistos.has(hoy)) dias.push({ date: hoy });
+  return dias.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function avisaHistorialVacio(container, texto) {
+  let aviso = document.getElementById("riven-history-empty");
+  if (!aviso && texto) {
+    aviso = document.createElement("div");
+    aviso.id = "riven-history-empty";
+    aviso.className = "vs-empty";
+    container.appendChild(aviso);
+  }
+  if (aviso) {
+    aviso.textContent = texto;
+    aviso.style.display = texto ? "" : "none";
+  }
+  const caja = container.querySelector(".rv-chart-box");
+  if (caja) caja.style.display = texto ? "none" : "";
+  const tabla = document.getElementById("riven-history-table-container");
+  if (tabla) tabla.style.display = texto ? "none" : "";
+}
+
 async function fetchAndRenderHistory(weaponName) {
+  const turno = ++turnoHistorial;
   const container = document.getElementById("riven-history-chart-container");
   const canvas = document.getElementById("rivenHistoryChart");
   if (!container || !canvas) return;
@@ -320,60 +358,18 @@ async function fetchAndRenderHistory(weaponName) {
     return;
   }
 
-  const slug = weaponName.toLowerCase().trim().replaceAll(" ", "_");
-
   const [historyData, hayChart] = await Promise.all([
     getWeaponHistory(weaponName),
     cargaChart().then(() => true, () => false),
   ]);
-  if (!hayChart || historyData.length === 0) {
+  if (turno !== turnoHistorial) return;
+  if (!hayChart && historyData.length > 0) {
     ocultaHistorial(container);
     return;
   }
 
-  const details = getWeaponDetails(weaponName);
-  const basic = state.weaponMap ? state.weaponMap[weaponName] : null;
-  const meta = getMetaStats(weaponName, (details && details.t) || (basic && basic.t));
-
   try {
-    const today = new Date();
-    const todayStr = today.toISOString().split("T")[0];
-
-    const wfmPrice = (meta && (meta.wfm_avg_price || meta.wfm_avg)) || null;
-    const officialPrice = (meta && (meta.official_median || (meta.de_unrolled && meta.de_unrolled.median))) || null;
-    const rolledPrice = (meta && ((meta.de_rerolled && meta.de_rerolled.median) || (meta.de_rolled && meta.de_rolled.median))) || null;
-    const volumeVal = (meta && (meta.wfm_market_sample || (meta.de_unrolled && meta.de_unrolled.pop) || 0)) || 0;
-
-    historyData.forEach(d => {
-      if (d.wfm_avg_price === 0 || d.wfm_avg_price === null) d.wfm_avg_price = wfmPrice ? Math.round(wfmPrice) : null;
-      if (d.official_median === 0 || d.official_median === null) d.official_median = officialPrice ? Math.round(officialPrice) : null;
-      if (d.rolled_median === 0 || d.rolled_median === null) d.rolled_median = rolledPrice ? Math.round(rolledPrice) : null;
-    });
-
-    historyData.sort((a, b) => a.date.localeCompare(b.date));
-    const lastDateStr = historyData[historyData.length - 1].date;
-    const lastDate = new Date(lastDateStr);
-
-    let checkDate = new Date(lastDate.getTime() + 24 * 60 * 60 * 1000);
-    while (checkDate.toISOString().split("T")[0] <= todayStr) {
-      const checkDateStr = checkDate.toISOString().split("T")[0];
-      let entry = historyData.find(d => d.date && d.date.startsWith(checkDateStr));
-      if (!entry) {
-        entry = {
-          date: checkDateStr,
-          wfm_avg_price: wfmPrice ? Math.round(wfmPrice) : null,
-          official_median: officialPrice ? Math.round(officialPrice) : null,
-          rolled_median: rolledPrice ? Math.round(rolledPrice) : null,
-          volume: Math.round(volumeVal)
-        };
-        historyData.push(entry);
-      }
-      checkDate = new Date(checkDate.getTime() + 24 * 60 * 60 * 1000);
-    }
-
-    historyData.sort((a, b) => a.date.localeCompare(b.date));
-
-    historial = { historyData, meta, weaponName };
+    historial = { historyData: conDiasVacios(historyData), weaponName };
 
     renderHistoryWithRange();
 
@@ -398,18 +394,33 @@ function syncWfmToggleBtn() {
   btn.classList.toggle("active", wfmOculto);
 }
 
+function hitosSobreWfm(wfmPrices) {
+  return !wfmOculto && wfmPrices.some((p) => p > 0);
+}
+
+function recolocaHitos(chart) {
+  const [wfm, ciclado, sinCiclar, , hitos] = chart.data.datasets;
+  const sobreWfm = hitosSobreWfm(wfm.data);
+  hitos.yAxisID = sobreWfm ? "yLeft" : "yDe";
+  hitos.data = hitos.marcados.map((marcado, i) => {
+    if (!marcado) return null;
+    return sobreWfm ? wfm.data[i] : sinCiclar.data[i] ?? ciclado.data[i];
+  });
+}
+
 function toggleWfmChart() {
   wfmOculto = !wfmOculto;
   const chart = rivenHistoryChartInstance;
   if (chart?.data?.datasets?.[0]) {
     chart.setDatasetVisibility(0, !wfmOculto);
+    recolocaHitos(chart);
     chart.update();
   }
   syncWfmToggleBtn();
 }
 
 export function renderHistoryWithRange() {
-  const { historyData, meta, weaponName } = historial || {};
+  const { historyData, weaponName } = historial || {};
   const canvas = document.getElementById("rivenHistoryChart");
   const container = document.getElementById("riven-history-chart-container");
 
@@ -430,39 +441,12 @@ export function renderHistoryWithRange() {
     filteredData.sort((a, b) => a.date.localeCompare(b.date));
   }
 
-  const details = getWeaponDetails(weaponName);
-  const basic = state.weaponMap ? state.weaponMap[weaponName] : null;
-  const computedMeta = meta || getMetaStats(weaponName, (details && details.t) || (basic && basic.t));
-  const baseMedian = (computedMeta && computedMeta.official_median) || 120;
-  const baseRolled = (computedMeta && computedMeta.de_rolled && computedMeta.de_rolled.median) || (baseMedian * 2.2);
-
+  const positivo = (v) => (v > 0 ? v : null);
   const labels = filteredData.map(d => d.date);
-  const wfmPrices = filteredData.map(d => d.wfm_avg_price || d.wfm_avg || null);
-
-  const validWfm = wfmPrices.filter(p => p !== null && p > 0);
-  const avgWfm = validWfm.length > 0 ? (validWfm.reduce((s, p) => s + p, 0) / validWfm.length) : 180;
-
-  const officialMedians = filteredData.map(d => {
-    if (d.official_median && d.official_median > 0) return d.official_median;
-    const wfmVal = d.wfm_avg_price || d.wfm_avg;
-    if (wfmVal && avgWfm > 0) {
-      const ratio = wfmVal / avgWfm;
-      return Math.round(baseMedian * ratio);
-    }
-    return baseMedian;
-  });
-
-  const rolledMedians = filteredData.map(d => {
-    if (d.rolled_median && d.rolled_median > 0) return d.rolled_median;
-    const wfmVal = d.wfm_avg_price || d.wfm_avg;
-    if (wfmVal && avgWfm > 0) {
-      const ratio = wfmVal / avgWfm;
-      return Math.round(baseRolled * ratio);
-    }
-    return baseRolled;
-  });
-
-  const volumes = filteredData.map(d => d.volume || d.wfm_market_sample || 0);
+  const wfmPrices = filteredData.map(d => positivo(d.wfm_avg_price) ?? positivo(d.wfm_avg));
+  const officialMedians = filteredData.map(d => positivo(d.official_median));
+  const rolledMedians = filteredData.map(d => positivo(d.rolled_median));
+  const volumes = filteredData.map(d => d.volume || d.wfm_market_sample || (d.volume === 0 ? 0 : null));
 
   const tableContainer = document.getElementById("riven-history-table-container");
   if (tableContainer) {
@@ -472,7 +456,7 @@ export function renderHistoryWithRange() {
           <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.15); color: #c59afc; font-weight: bold; text-transform: uppercase;">
             <th style="padding: 4px; text-align: left;">${isEs ? "Fecha" : "Date"}</th>
             <th style="padding: 4px;">${isEs ? "Sin ciclar (DE)" : "Unrolled (DE)"}</th>
-            <th style="padding: 4px;">${isEs ? "Rerolleado (DE)" : "Rerolled (DE)"}</th>
+            <th style="padding: 4px;">${isEs ? "Ciclado (DE)" : "Rerolled (DE)"}</th>
             <th style="padding: 4px;">${isEs ? "WFM Base" : "WFM Base"}</th>
             <th style="padding: 4px;">${isEs ? "Muestras" : "Orders"}</th>
           </tr>
@@ -488,7 +472,7 @@ export function renderHistoryWithRange() {
       const officialVal = officialMedians[idx];
       const rolledVal = rolledMedians[idx];
       const wfmVal = wfmPrices[idx] || 0;
-      const volVal = volumes[idx] || 0;
+      const volVal = volumes[idx];
 
       const globalIdx = historyData.findIndex(item => item.date === d.date);
       const prevWfmVal = globalIdx > 0 ? (historyData[globalIdx - 1].wfm_avg_price || historyData[globalIdx - 1].wfm_avg || 0) : 0;
@@ -509,7 +493,7 @@ export function renderHistoryWithRange() {
           <td style="padding: 4px; font-weight: bold; color: #ffca28;">${officialVal > 0 ? Math.round(officialVal) : "N/A"}</td>
           <td style="padding: 4px; font-weight: bold; color: #9b59b6;">${rolledVal > 0 ? Math.round(rolledVal) : "N/A"}</td>
           <td style="padding: 4px; font-weight: bold; color: #00e5ff;">${wfmVal > 0 ? Math.round(wfmVal) : "N/A"}${trendHtml}</td>
-          <td style="padding: 4px; color: #cbd5e1;">${volVal > 0 ? volVal : 0}</td>
+          <td style="padding: 4px; color: #cbd5e1;">${volVal ?? "N/A"}</td>
         </tr>
       `;
     });
@@ -542,6 +526,20 @@ export function renderHistoryWithRange() {
 
   container.style.display = "block";
 
+  const hayPrecio = (d) => d.wfm_avg_price > 0 || d.wfm_avg > 0 || d.official_median > 0 || d.rolled_median > 0;
+  const hayAlguno = historyData.some(hayPrecio);
+  const selectorRango = container.querySelector(".history-range-selector");
+  if (selectorRango) selectorRango.style.display = hayAlguno ? "" : "none";
+  if (!filteredData.some(hayPrecio)) {
+    avisaHistorialVacio(container, hayAlguno
+      ? (isEs ? "Sin precios en estos días. Prueba un rango más amplio." : "No prices for these days. Try a wider range.")
+      : (isEs ? "Historial de precios no disponible para esta arma." : "Price history not available for this weapon."));
+    return;
+  }
+  avisaHistorialVacio(container, "");
+
+  const maxVolumen = Math.max(0, ...volumes);
+
   rivenHistoryChartInstance = new globalThis.Chart(canvas, {
     data: {
       labels: labels,
@@ -561,7 +559,7 @@ export function renderHistoryWithRange() {
         },
         {
           type: "line",
-          label: isEs ? "Mediana Rerolleado (DE)" : "Rerolled Median (DE)",
+          label: isEs ? "Mediana ciclado (DE)" : "Rerolled Median (DE)",
           data: rolledMedians,
           borderColor: "#9b59b6",
           backgroundColor: "rgba(155, 89, 182, 0.04)",
@@ -569,7 +567,7 @@ export function renderHistoryWithRange() {
           tension: 0.4,
           pointRadius: 2,
           fill: true,
-          yAxisID: "yLeft"
+          yAxisID: "yDe"
         },
         {
           type: "line",
@@ -581,7 +579,7 @@ export function renderHistoryWithRange() {
           stepped: true,
           pointRadius: 2,
           fill: false,
-          yAxisID: "yLeft"
+          yAxisID: "yDe"
         },
         {
           type: "bar",
@@ -593,7 +591,7 @@ export function renderHistoryWithRange() {
           yAxisID: "yVolume",
           barPercentage: 0.4
         },
-        _hitosDataset(weaponName, labels, wfmPrices.map((p, i) => p ?? officialMedians[i]), isEs)
+        _hitosDataset(weaponName, labels, isEs)
       ]
     },
     options: {
@@ -607,6 +605,8 @@ export function renderHistoryWithRange() {
             globalThis.Chart.defaults.plugins.legend.onClick.call(legend, e, item, legend);
             if (item.datasetIndex === 0) {
               wfmOculto = !legend.chart.isDatasetVisible(0);
+              recolocaHitos(legend.chart);
+              legend.chart.update();
               syncWfmToggleBtn();
             }
           },
@@ -640,21 +640,37 @@ export function renderHistoryWithRange() {
         },
         yLeft: {
           type: "linear",
-          display: true,
+          display: "auto",
           position: "left",
+          min: 0,
           grid: { color: "rgba(255, 255, 255, 0.05)" },
           ticks: {
-            color: "#cbd5e1",
+            color: "#00e5ff",
             font: {
               size: 11,
               family: "'Outfit', 'Inter', 'Roboto', sans-serif"
             },
-            callback: function (value) { return value + "p"; }
+            callback: function (value) { return value + " pl"; }
+          }
+        },
+        yDe: {
+          type: "linear",
+          display: "auto",
+          position: "right",
+          min: 0,
+          grid: { drawOnChartArea: false },
+          ticks: {
+            color: "#ffca28",
+            font: {
+              size: 11,
+              family: "'Outfit', 'Inter', 'Roboto', sans-serif"
+            },
+            callback: function (value) { return value + " pl"; }
           }
         },
         yVolume: {
           type: "linear",
-          display: true,
+          display: false,
           position: "right",
           grid: { drawOnChartArea: false },
           ticks: {
@@ -665,12 +681,37 @@ export function renderHistoryWithRange() {
             },
             maxTicksLimit: 5
           },
-          max: Math.max(...volumes) * 4,
+          ...(maxVolumen > 0 ? { max: maxVolumen * 4 } : {}),
           min: 0
         }
       }
     }
   });
+  recolocaHitos(rivenHistoryChartInstance);
+  rivenHistoryChartInstance.update("none");
+}
+
+function limpiaPanelesArma(panel) {
+  delete panel.dataset.lastNaked;
+  const variantes = document.getElementById("riven-variants-carousel-section");
+  if (variantes) variantes.style.display = "none";
+  const carousel = document.getElementById("riven-variants-carousel");
+  if (carousel) {
+    carousel.dataset.baseWeapon = "";
+    carousel.innerHTML = "";
+  }
+  const precios = document.getElementById("riven-avg-box");
+  if (precios) precios.style.display = "none";
+  const meta = document.getElementById("meta-stats-container");
+  if (meta) {
+    meta.innerHTML = "";
+    delete meta.dataset.lastRenderedKey;
+    meta.style.display = "none";
+  }
+  const ciclo = document.getElementById("riven-ciclo-container");
+  if (ciclo) ciclo.innerHTML = "";
+  renderCuriosidadesArma(null);
+  fetchAndRenderHistory(null);
 }
 
 export function renderRivenPreview(weaponName) {
@@ -680,9 +721,7 @@ export function renderRivenPreview(weaponName) {
   if (!weaponName) {
     stopRivenShowcase();
     renderEmptyShowcase(panel);
-    const carousel = document.getElementById("riven-variants-carousel");
-    if (carousel) carousel.dataset.baseWeapon = "";
-    fetchAndRenderHistory(null);
+    limpiaPanelesArma(panel);
     return;
   }
 
@@ -692,7 +731,7 @@ export function renderRivenPreview(weaponName) {
   if (!details && !basic) {
     stopRivenShowcase();
     renderEmptyShowcase(panel);
-    fetchAndRenderHistory(null);
+    limpiaPanelesArma(panel);
     return;
   }
 
@@ -843,16 +882,13 @@ export function stopRivenShowcase() {
 }
 
 
-function _hitosDataset(weaponName, labels, wfmPrices, isEs) {
-  const puntos = new Array(labels.length).fill(null);
-  for (const e of _curioEventosDe(weaponName)) {
-    const i = labels.indexOf(e.fecha);
-    if (i >= 0) puntos[i] = wfmPrices[i];
-  }
+function _hitosDataset(weaponName, labels, isEs) {
+  const fechas = new Set(_curioEventosDe(weaponName).map((e) => e.fecha));
   return {
     type: "line",
     label: isEs ? "Movimientos" : "Movements",
-    data: puntos,
+    data: [],
+    marcados: labels.map((fecha) => fechas.has(fecha)),
     pointStyle: "triangle",
     pointRadius: 7,
     pointHoverRadius: 10,
@@ -885,7 +921,7 @@ function getCombatStats(weaponName) {
 function buildStatsHtml(weaponName) {
   const stats = getCombatStats(weaponName);
   const t = TEXTS[state.currentLang];
-  if (!stats) return `<div class="tooltip-section" style="padding:15px; text-align:center;"><span style="color:#888; font-style:italic;">${t.recipeNotAvailable || "Estadísticas no disponibles"}</span></div>`;
+  if (!stats) return `<div class="tooltip-section" style="padding:15px; text-align:center;"><span style="color:#888; font-style:italic;">${state.currentLang === "es" ? "Estadísticas no disponibles" : "Stats not available"}</span></div>`;
 
   const getDmgIconHtml = (type) => {
     const k = type.toLowerCase().trim();
@@ -1336,14 +1372,15 @@ export function renderRivenCardHTML(container, data) {
     }
     const valId = rowId === "row-statNeg" ? "g-valNeg" : `g-val${rowId.replace("row-stat", "")}`;
     const sign = isNeg ? "-" : "+";
+    const unidad = statUnit(normalizeStatName(s.name, weaponType));
     let valueHtml;
     if (editable) {
       const valIn = document.getElementById(valId);
       const rawVal = valIn && valIn.value !== "" ? valIn.value.replace(/^[+-]/, "") : String(Math.abs(s.value));
       const widthCh = Math.max(rawVal.length, 2) + 0.4;
-      valueHtml = `${sign}<input class="riven-stat-input" type="text" inputmode="decimal" autocomplete="off" data-val-id="${valId}" aria-label="${escapeHTML(cleanName)}" value="${escapeHTML(rawVal)}" style="width:${widthCh}ch">%`;
+      valueHtml = `${sign}<input class="riven-stat-input" type="text" inputmode="decimal" autocomplete="off" data-val-id="${valId}" aria-label="${escapeHTML(cleanName)}" value="${escapeHTML(rawVal)}" style="width:${widthCh}ch">${unidad}`;
     } else {
-      valueHtml = `${sign}${Math.abs(s.value).toFixed(1)}%`;
+      valueHtml = `${sign}${Math.abs(s.value).toFixed(1)}${unidad}`;
     }
     const lineTitle = editable
       ? (isEs ? "Haz clic para editar el valor aquí" : "Click to edit value here")
@@ -1373,20 +1410,10 @@ export function renderRivenCardHTML(container, data) {
     titleHtml = `${weaponHtml}${rollHtml}`;
   }
 
-  const polA11y = editable
-    ? ` tabindex="0" role="button" aria-label="${escapeHTML(isEs ? `Cambiar polaridad (actual: ${polaritySymbol})` : `Cycle polarity (current: ${polaritySymbol})`)}"`
-    : "";
-  const mrA11y = editable
-    ? ` tabindex="0" role="button" aria-label="${escapeHTML(isEs ? `Cambiar Rango de Maestría (actual: ${mr})` : `Cycle Mastery Rank (current: ${mr})`)}"`
-    : "";
-  const rollsA11y = editable
-    ? ` tabindex="0" role="button" aria-label="${escapeHTML(isEs ? `Añadir giros (actual: ${rolls}, Shift +10)` : `Add rolls (current: ${rolls}, Shift +10)`)}"`
-    : "";
-
   container.innerHTML = `
     <div class="riven-card-dynamic">
       <div class="riven-header">
-        <span class="riven-polarity" title="${isEs ? "Haz clic para cambiar la polaridad" : "Click to cycle polarity"}"${polA11y}>${polaritySymbol}</span>
+        <span class="riven-polarity">${polaritySymbol}</span>
         <div class="riven-rank-dots">
           ${dotsHtml}
         </div>
@@ -1406,32 +1433,14 @@ export function renderRivenCardHTML(container, data) {
       </div>
 
       <div class="riven-footer">
-        <span class="riven-card-mr" title="${isEs ? "Haz clic para cambiar el Rango de Maestría" : "Click to cycle Mastery Rank"}"${mrA11y}>MR ${mr}</span>
-        <span class="riven-cycle-icon riven-card-rolls" title="${isEs ? "Haz clic para añadir rolls (+10 con Shift)" : "Click to add rolls (+10 with Shift)"}"${rollsA11y}>${isEs ? "Giros" : "Rolls"} ${rolls}</span>
+        <span class="riven-card-mr">MR ${mr}</span>
+        <span class="riven-cycle-icon riven-card-rolls">${isEs ? "Ciclos" : "Rolls"} ${rolls}</span>
       </div>
     </div>
   `;
 
   const cardElement = container.querySelector(".riven-card-dynamic");
   if (cardElement) {
-    const polarityEl = cardElement.querySelector(".riven-polarity");
-    if (polarityEl) {
-      polarityEl.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const polarities = ["V", "D", "-", "None"];
-        const gPolaritySelect = document.getElementById("g-polarity");
-        if (gPolaritySelect) {
-          const currentPol = gPolaritySelect.value || "V";
-          const nextIndex = (polarities.indexOf(currentPol) + 1) % polarities.length;
-          const nextPol = polarities[nextIndex];
-          gPolaritySelect.value = nextPol;
-          gPolaritySelect.dispatchEvent(new Event("change"));
-          calculateModalGrade();
-        }
-      });
-      if (editable) activarConTeclado(polarityEl);
-    }
-
     const dotEls = cardElement.querySelectorAll(".rank-dot");
     dotEls.forEach(dot => {
       dot.addEventListener("click", (e) => {
@@ -1589,39 +1598,6 @@ export function renderRivenCardHTML(container, data) {
       });
     });
 
-    const mrEl = cardElement.querySelector(".riven-card-mr");
-    if (mrEl) {
-      mrEl.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const gMrInput = document.getElementById("g-mr");
-        if (gMrInput) {
-          let currentMr = parseInt(gMrInput.value || 16);
-          let nextMr = currentMr + 1;
-          if (nextMr > 16) nextMr = 8;
-          gMrInput.value = nextMr.toString();
-          gMrInput.dispatchEvent(new Event("input"));
-          calculateModalGrade();
-        }
-      });
-      if (editable) activarConTeclado(mrEl);
-    }
-
-    const rollsEl = cardElement.querySelector(".riven-card-rolls");
-    if (rollsEl) {
-      rollsEl.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const gRollsInput = document.getElementById("g-rolls");
-        if (gRollsInput) {
-          let currentRolls = parseInt(gRollsInput.value || 0);
-          let increment = e.shiftKey ? 10 : 1;
-          gRollsInput.value = (currentRolls + increment).toString();
-          gRollsInput.dispatchEvent(new Event("input"));
-          calculateModalGrade();
-        }
-      });
-      if (editable) activarConTeclado(rollsEl);
-    }
-
     const variantSelectorEl = cardElement.querySelector(".riven-card-variant-selector");
     if (variantSelectorEl) {
       variantSelectorEl.addEventListener("click", (e) => {
@@ -1753,6 +1729,14 @@ function initCarouselHoverScroll() {
   });
 }
 
+function varianteAccesible(card, name, elegida) {
+  card.setAttribute("role", "button");
+  card.tabIndex = 0;
+  card.setAttribute("aria-label", name);
+  card.setAttribute("aria-pressed", String(elegida));
+  activarConTeclado(card);
+}
+
 export function renderVariants(currentWeaponName) {
   const section = document.getElementById("riven-variants-carousel-section");
   const carousel = document.getElementById("riven-variants-carousel");
@@ -1766,6 +1750,7 @@ export function renderVariants(currentWeaponName) {
   if (siblings.length <= 1) {
     section.style.display = "none";
     carousel.innerHTML = "";
+    carousel.dataset.baseWeapon = "";
     return;
   }
 
@@ -1776,6 +1761,7 @@ export function renderVariants(currentWeaponName) {
     const cards = carousel.querySelectorAll(".variant-card");
     cards.forEach((card) => {
       const isSelected = card.title.toUpperCase() === currentWeaponName.toUpperCase();
+      card.setAttribute("aria-pressed", String(isSelected));
       if (isSelected) {
         card.classList.add("active");
         setTimeout(() => {
@@ -1801,6 +1787,7 @@ export function renderVariants(currentWeaponName) {
       card.className = `variant-card ${isSelected ? "active" : ""}`;
       card.title = name;
       card.onclick = () => selectRivenWeapon(name);
+      varianteAccesible(card, name, isSelected);
       const displayLabel =
         name.toUpperCase().replace(currentNaked.toUpperCase(), "").trim() ||
         "Base";
@@ -1853,6 +1840,7 @@ export function renderModalVariants(currentWeaponName) {
       card.style.fontSize = "0.75rem";
       card.title = name;
       card.onclick = () => selectRivenWeapon(name);
+      varianteAccesible(card, name, isSelected);
 
       const displayLabel =
         name.toUpperCase().replace(currentNaked.toUpperCase(), "").trim() ||
@@ -1873,6 +1861,7 @@ export function syncModalVariantCarousel(name) {
   if (!carousel) return;
   const cards = carousel.querySelectorAll(".variant-card");
   cards.forEach((card) => {
+    card.setAttribute("aria-pressed", String(card.title.toUpperCase() === name.toUpperCase()));
     if (card.title.toUpperCase() === name.toUpperCase()) {
       card.classList.add("active");
     } else {
@@ -1881,9 +1870,33 @@ export function syncModalVariantCarousel(name) {
   });
 }
 
+function engancharCierreListaArmas(input) {
+  const lista = document.getElementById("rivenDropdown");
+  if (!input || !lista || lista.dataset.cierre) return;
+  lista.dataset.cierre = "true";
+  const cerrar = () => {
+    if (input.value.trim()) clearTimeout(rivenDebounceTimer);
+    lista.classList.add("hidden");
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (lista.classList.contains("hidden")) {
+      if (input.value.trim()) clearTimeout(rivenDebounceTimer);
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    cerrar();
+  });
+  document.addEventListener("click", (e) => {
+    if (e.target !== input && !lista.contains(e.target)) cerrar();
+  }, true);
+}
+
 export function handleRivenInput() {
   clearTimeout(rivenDebounceTimer);
   const input = document.getElementById("rivenWeaponInput");
+  engancharCierreListaArmas(input);
   const clearBtn = document.getElementById("btn-clear-riven-search");
   if (input && clearBtn) {
     clearBtn.style.display = input.value.trim() ? "block" : "none";
@@ -2077,36 +2090,6 @@ export function openRivenMarket() {
   globalThis.open(url, "_blank");
 }
 
-export function renderRivenGradingUI(weaponName, statsArray) {
-  const weaponData = state.weaponMap[weaponName];
-  if (!weaponData) return "";
-  const weaponType = weaponData.type || "Rifle";
-  const buffCount = statsArray.filter((s) => s.value > 0).length;
-  const hasCurse = statsArray.some((s) => s.value < 0);
-
-  let html = `<div class="riven-grading-box"><h4>Grading: ${escapeHTML(weaponName)}</h4>`;
-  statsArray.forEach((stat) => {
-    const internalName = normalizeStatName(stat.name, weaponType);
-    const res = calculateRivenGrade(
-      weaponData,
-      internalName,
-      stat.value,
-      stat.value < 0,
-      buffCount,
-      hasCurse,
-    );
-    let color = "grade-f";
-
-    if (res.pct > 90) {
-      color = "grade-s";
-    } else if (res.pct > 50) {
-      color = "grade-b";
-    }
-    html += `<div class="grade-row"><span>${escapeHTML(stat.name)}</span><div class="grade-bar ${color}" style="width:${res.pct}%"></div><span class="grade-badge ${color}">${res.grade}</span></div>`;
-  });
-  return html + `</div>`;
-}
-
 export function syncRivenSliders() {
   const weaponName = document.getElementById("rivenWeaponInput")?.value?.trim();
   if (!weaponName || !state.weaponMap[weaponName]) return;
@@ -2140,6 +2123,9 @@ export function syncRivenSliders() {
     const slider = document.getElementById(`g-slider${r.suffix}`);
     const sliderMin = document.getElementById(`g-slider-min${r.suffix}`);
     const sliderMax = document.getElementById(`g-slider-max${r.suffix}`);
+    const unidad = sel?.value ? statUnit(normalizeStatName(sel.value, weaponData?.t)) : "%";
+    const unidadEl = document.getElementById(`g-unit${r.suffix}`);
+    if (unidadEl) unidadEl.textContent = unidad;
 
     if (sel && valIn && valIn.offsetParent && sel.value) {
       const internalName = normalizeStatName(sel.value, weaponData?.t);
@@ -2156,19 +2142,21 @@ export function syncRivenSliders() {
           fraction = Math.max(0.0, Math.min(1.0, fraction));
         }
 
-        const scaledMin = Number((range.min * rankScale).toFixed(1));
-        const scaledMax = Number((range.max * rankScale).toFixed(1));
-        const scaledMid = Number((range.mid * rankScale).toFixed(1));
+        const minMag = Math.min(Math.abs(range.min), Math.abs(range.max));
+        const maxMag = Math.max(Math.abs(range.min), Math.abs(range.max));
+        const scaledMin = Number((minMag * rankScale).toFixed(1));
+        const scaledMax = Number((maxMag * rankScale).toFixed(1));
+        const scaledMid = Number((Math.abs(range.mid) * rankScale).toFixed(1));
 
         sliderContainer.classList.remove("hidden");
 
         slider.min = scaledMin;
         slider.max = scaledMax;
-        sliderMin.innerText = `${scaledMin}%`;
-        sliderMax.innerText = `${scaledMax}%`;
+        sliderMin.innerText = `${scaledMin}${unidad}`;
+        sliderMax.innerText = `${scaledMax}${unidad}`;
 
         if (!valIn.value && document.activeElement !== valIn) {
-          valIn.value = Math.abs(scaledMid);
+          valIn.value = scaledMid;
           valIn.dataset.slider = valIn.value;
         } else if (valIn.value === valIn.dataset.slider && oldMax > oldMin && oldMin > 0 && (oldMin !== scaledMin || oldMax !== scaledMax)) {
           valIn.value = Number((scaledMin + fraction * (scaledMax - scaledMin)).toFixed(1));
@@ -2223,6 +2211,21 @@ function readGradingMeta() {
   return { polarity, rolls, mr };
 }
 
+function leeStatsFormulario() {
+  const stats = [];
+  const leeFila = (selId, valId, isPositive) => {
+    const sel = document.getElementById(selId);
+    const valIn = document.getElementById(valId);
+    if (!sel || !valIn || !sel.value || valIn.closest?.(".hidden")) return;
+    const num = Math.abs(Number.parseFloat(valIn.value));
+    if (!Number.isFinite(num) || num === 0) return;
+    stats.push({ name: sel.value, value: isPositive ? num : -num, isPositive });
+  };
+  ["1", "2", "3"].forEach((n) => leeFila(`g-stat${n}`, `g-val${n}`, true));
+  leeFila("g-statNeg", "g-valNeg", false);
+  return stats;
+}
+
 function readCurrentModalRoll() {
   const activeRoll = globalThis.activeGradingRolls
     ? (globalThis.activeGradingRolls.activeIndex === 0 ? globalThis.activeGradingRolls.rollL : globalThis.activeGradingRolls.rollR)
@@ -2231,20 +2234,7 @@ function readCurrentModalRoll() {
   if (!weapon) return null;
   const rank = Number.parseInt(document.getElementById("g-rank")?.value ?? "8", 10);
   const { polarity, rolls, mr } = readGradingMeta();
-  const stats = [];
-  const readRow = (selId, valId, isPositive) => {
-    const sel = document.getElementById(selId);
-    const valIn = document.getElementById(valId);
-    if (!sel || !valIn || !sel.value || valIn.closest?.(".hidden")) return;
-    const raw = Number.parseFloat(valIn.value);
-    if (!Number.isFinite(raw)) return;
-    const num = isPositive ? raw : Math.abs(raw);
-    if (num <= 0) return;
-    stats.push({ name: sel.value, value: isPositive ? num : -num, isPositive });
-  };
-  ["1", "2", "3"].forEach((n) => readRow(`g-stat${n}`, `g-val${n}`, true));
-  readRow("g-statNeg", "g-valNeg", false);
-  return { weapon, rank, polarity, rolls, mr, stats };
+  return { weapon, rank, polarity, rolls, mr, stats: leeStatsFormulario() };
 }
 
 function syncGradingShareBtn() {
@@ -2366,24 +2356,7 @@ export function calculateModalGrade() {
     );
     const scaleFactor = 9 / (currentRank + 1);
     const resultsDiv = document.getElementById("grading-modal-results");
-    const stats = [];
-
-    const readRow = (selId, valId, isNeg) => {
-      const sel = document.getElementById(selId);
-      const valIn = document.getElementById(valId);
-      if (valIn?.offsetParent && sel && sel.value && valIn.value) {
-        let val = Math.abs(Number.parseFloat(valIn.value));
-        if (isNeg) val = -Math.abs(val);
-        stats.push({
-          name: sel.value,
-          value: val,
-          projected: val * scaleFactor,
-        });
-      }
-    };
-
-    ["1", "2", "3"].forEach((n) => readRow(`g-stat${n}`, `g-val${n}`, false));
-    readRow("g-statNeg", "g-valNeg", true);
+    const stats = leeStatsFormulario().map(({ name, value }) => ({ name, value, projected: value * scaleFactor }));
 
     const buffCount = stats.filter((s) => s.value > 0).length;
     const hasNeg = stats.some((s) => s.value < 0);
@@ -2510,7 +2483,7 @@ export function calculateModalGrade() {
 
       const headerDiv = document.createElement("div");
       headerDiv.style = "text-align: center; margin-bottom: 12px; font-weight: bold; color: var(--wf-gold-text); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 0 10px rgba(220,179,255,0.3); background: rgba(255,255,255,0.02); padding: 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.05);";
-      headerDiv.innerText = isEs ? "COMPARATIVA DE AGRIETADOS" : "RIVEN COMPARISON";
+      headerDiv.innerText = isEs ? "COMPARATIVA DE RIVENS" : "RIVEN COMPARISON";
       resultsDiv.appendChild(headerDiv);
 
       const sideBySideContainer = document.createElement("div");
@@ -2764,7 +2737,7 @@ export function calculateModalGrade() {
                   case "zoom":
                     return `${sign}${isEs ? "Zoom" : "Zoom"}`;
                   case "punch_through":
-                    return `${sign}${isEs ? "Traspasar" : "Punch"}`;
+                    return `${sign}${isEs ? "Atravesar" : "Punch"}`;
                   case "melee_range":
                     return `${sign}${isEs ? "Alcance" : "Range"}`;
                   case "combo_duration":
@@ -2826,9 +2799,8 @@ export function calculateModalGrade() {
               simContainer.querySelectorAll(".sim-whisper-btn").forEach(btn => {
                 btn.addEventListener("click", () => {
                   const w = _whisperTexts[Number(btn.dataset.idx)] || "";
-                  navigator.clipboard.writeText(w)
-                    .then(() => showToast(btn.dataset.toast || ""))
-                    .catch(() => showToast((TEXTS[state.currentLang] || TEXTS.en).copyFailed, "error"));
+                  ClipboardService.copy(w)
+                    .then((via) => showToast((via === "queued" && TEXTS[state.currentLang]?.clipboard?.queued) || btn.dataset.toast || ""));
                 });
               });
             })
@@ -2887,7 +2859,7 @@ export function createGradingRowDOM(id) {
       <div class="gr-val">
         <input type="number" id="g-val${num}" class="wf-input riven-val-input" placeholder="0"
           oninput="syncRivenInputs('g-val${num}', 'g-slider${num}'); calculateModalGrade();" />
-        <span>%</span>
+        <span id="g-unit${num}">%</span>
       </div>
       ${isNeg || num === "3" ? `<button type="button" class="mini-action-btn gr-del" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).deleteItem)}" onclick="removeGradingRow('${id}')">✕</button>` : ""}
     `;
@@ -2988,23 +2960,7 @@ function switchGradingRoll(index) {
 
   const currentActive = globalThis.activeGradingRolls.activeIndex === 0 ? globalThis.activeGradingRolls.rollL : globalThis.activeGradingRolls.rollR;
   if (currentActive) {
-    const stats = [];
-    const readRow = (selId, valId, isNeg) => {
-      const sel = document.getElementById(selId);
-      const valIn = document.getElementById(valId);
-      if (valIn?.offsetParent && sel && sel.value && valIn.value) {
-        let val = Number.parseFloat(valIn.value);
-        if (isNeg) val = -Math.abs(val);
-        stats.push({
-          name: sel.value,
-          value: val,
-          isPositive: !isNeg
-        });
-      }
-    };
-    ["1", "2", "3"].forEach((n) => readRow(`g-stat${n}`, `g-val${n}`, false));
-    readRow("g-statNeg", "g-valNeg", true);
-    currentActive.stats = stats;
+    currentActive.stats = leeStatsFormulario();
 
     const rollsInput = document.getElementById("g-rolls");
     const mrInput = document.getElementById("g-mr");
@@ -3019,6 +2975,8 @@ function switchGradingRoll(index) {
   if (btnL && btnR) {
     btnL.className = `action-btn riven-roll-tab${index === 0 ? ' active' : ''}`;
     btnR.className = `action-btn riven-roll-tab${index === 1 ? ' active' : ''}`;
+    btnL.ariaPressed = String(index === 0);
+    btnR.ariaPressed = String(index === 1);
   }
 
   const nextActive = index === 0 ? globalThis.activeGradingRolls.rollL : globalThis.activeGradingRolls.rollR;
@@ -3029,12 +2987,16 @@ function switchGradingRoll(index) {
   calculateModalGrade();
 };
 
+function olvidaTiradas() {
+  globalThis.activeGradingRolls = null;
+}
+
 export function openGradingModal() {
   let name = document.getElementById("rivenWeaponInput")?.value.trim();
-  if (globalThis.activeGradingRolls && globalThis.activeGradingRolls.rollL) {
-    name = globalThis.activeGradingRolls.rollL.weaponName;
-    const weaponInput = document.getElementById("rivenWeaponInput");
-    if (weaponInput) weaponInput.value = name;
+  if (globalThis.activeGradingRolls) {
+    const { rollL, rollR, activeIndex } = globalThis.activeGradingRolls;
+    const activa = activeIndex === 0 ? rollL : rollR;
+    name = activa?.weaponName || (rollL || rollR)?.weaponName || name;
   }
 
   if (!name) return showToast(TEXTS[state.currentLang]?.errNoWeapon || "Pick a weapon first.");
@@ -3045,10 +3007,15 @@ export function openGradingModal() {
     if (matchedKey) {
       name = matchedKey;
       data = state.weaponMap[name];
+      const weaponInput = document.getElementById("rivenWeaponInput");
+      if (weaponInput) weaponInput.value = name;
     }
   }
 
-  if (!data) return showToast(TEXTS[state.currentLang]?.errNoWeapon || "Pick a weapon first.");
+  if (!data) {
+    olvidaTiradas();
+    return showToast(TEXTS[state.currentLang]?.errNoWeapon || "Pick a weapon first.");
+  }
 
   const oldTabs = document.getElementById("g-comparison-tabs");
   if (oldTabs) oldTabs.remove();
@@ -3103,21 +3070,20 @@ export function openGradingModal() {
       
       const isEs = state.currentLang === "es";
       const activeIdx = globalThis.activeGradingRolls.activeIndex;
-      tabsDiv.innerHTML = `
-        <button id="btn-tab-rollL" class="action-btn riven-roll-tab${activeIdx === 0 ? ' active' : ''}">
-          ${isEs ? "ACTUAL (IZQ)" : "CURRENT (LEFT)"}
-        </button>
-        <button id="btn-tab-rollR" class="action-btn riven-roll-tab${activeIdx === 1 ? ' active' : ''}">
-          ${isEs ? "NUEVO (DER)" : "NEW (RIGHT)"}
-        </button>
-      `;
-
-      tabsDiv.querySelector("#btn-tab-rollL").onclick = () => {
-        globalThis.switchGradingRoll(0);
-      };
-      tabsDiv.querySelector("#btn-tab-rollR").onclick = () => {
-        globalThis.switchGradingRoll(1);
-      };
+      const pestanas = [
+        { id: "btn-tab-rollL", roll: globalThis.activeGradingRolls.rollL, texto: isEs ? "ACTUAL (IZQ)" : "CURRENT (LEFT)" },
+        { id: "btn-tab-rollR", roll: globalThis.activeGradingRolls.rollR, texto: isEs ? "NUEVO (DER)" : "NEW (RIGHT)" },
+      ];
+      pestanas.forEach(({ id, roll, texto }, i) => {
+        if (!roll) return;
+        const btn = document.createElement("button");
+        btn.id = id;
+        btn.className = `action-btn riven-roll-tab${activeIdx === i ? " active" : ""}`;
+        btn.ariaPressed = String(activeIdx === i);
+        btn.textContent = texto;
+        btn.onclick = () => globalThis.switchGradingRoll(i);
+        tabsDiv.appendChild(btn);
+      });
     }
     if (compareEmpty) compareEmpty.hidden = true;
 
@@ -3140,7 +3106,7 @@ export function openGradingModal() {
 
 export function closeGradingModal() {
   document.getElementById("grading-modal").classList.add("hidden");
-  globalThis.activeGradingRolls = null;
+  olvidaTiradas();
   limpiarHuecoComparables(false);
   document.getElementById("g-comparison-tabs")?.remove();
   const compareEmpty = document.getElementById("gr-compare-empty");
@@ -3219,7 +3185,7 @@ export function updateSortHelpTooltip() {
       en: "Sorts by what sellers ASK on Warframe.Market. Careful: asking is not getting, asks run far above real sales."
     },
     "potential-real": {
-      es: "Armas en las que un buen roll se paga, contando solo ventas reales. Es una puntuación: 1 = rolarla no gana nada.",
+      es: "Armas en las que un buen roll se paga, contando solo ventas reales. Es una puntuación: 1 = ciclarla no gana nada.",
       en: "Weapons where a good roll pays off, counting real sales only. It is a score: 1 = rolling gains nothing."
     },
     "potential-web": {
@@ -3258,7 +3224,7 @@ export function updateIndexTranslations() {
     "potential-real": [getRivenMetricName("potentialReal", isEs), "sort-potential-real", "custom-potential-real"],
     "potential-web": [getRivenMetricName("potentialWeb", isEs), "sort-potential-web", "custom-potential-web"],
     "arbitrage": [isEs ? "Diferencia pedido vs real" : "Asking vs real gap", "sort-arbitrage", "custom-arbitrage"],
-    "kuva": [isEs ? "Rentabilidad al rolar" : "Payoff for rolling", "sort-kuva", "custom-kuva"],
+    "kuva": [isEs ? "Rentabilidad al ciclar" : "Payoff for rolling", "sort-kuva", "custom-kuva"],
   };
   for (const [, [texto, idOpt, idCustom]] of Object.entries(SORT_LABELS)) {
     const a = document.getElementById(`opt-${idOpt}`);
@@ -3568,7 +3534,7 @@ export function filterRivenIndex(resetPagination = true) {
     const cont = document.getElementById("index-results-container");
     if (cont) {
       const ri = TEXTS[state.currentLang]?.rivenIndex || {};
-      cont.innerHTML = `<div class="state-error"><span>⚠ ${escapeHTML(ri.loadError || "No se pudieron cargar las tendencias.")}</span><button type="button" class="state-retry">${escapeHTML(ri.retry || "Reintentar")}</button></div>`;
+      cont.innerHTML = errorHtml(ri.loadError || "No se pudieron cargar las tendencias.", ri.retry || "Reintentar");
       cont.classList.remove("hidden");
       cont.querySelector(".state-retry")?.addEventListener("click", () => {
         state.rivenIndexError = false;
@@ -3808,9 +3774,12 @@ export function renderRivenIndexList(items, countHtml = "") {
       const sibDetails = getWeaponDetails(sib);
       const sibImg = getWeaponImagePath(sib, sibDetails);
       return `<div class="variant-hover-item ${isMain ? "active-variant" : ""}" 
-                   title="${escapeHTML(sib)}" 
+                   role="button" tabindex="0" data-foco="v:${escapeHTML(name)}:${escapeHTML(sib)}"
+                   aria-pressed="${sib.toUpperCase() === activeSelectedInputName.toUpperCase()}"
+                   aria-label="${isEs ? "Elegir" : "Choose"} ${escapeHTML(sib)}"
+                   title="${isEs ? "Elegir" : "Choose"} ${escapeHTML(sib)}"
                    onclick="event.stopPropagation(); selectRivenWeapon('${escapeHTML(sib)}');">
-                <img src="${sibImg}" onerror="this.src=DEFAULT_WEAPON_DATA_URL;" />
+                <img src="${sibImg}" alt="" onerror="this.src=DEFAULT_WEAPON_DATA_URL;" />
               </div>`;
     }).join("");
 
@@ -4151,7 +4120,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                   </span>
                   <span style="color: rgba(255,255,255,0.08); font-size: 10px;">|</span>
                   <span class="index-card-price-span" data-tooltip="${rerolledTooltip}" style="cursor: help; display: inline-flex; align-items: center; gap: 4px;">
-                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Rerolleado:" : "Rerolled:"}</span>
+                    <span class="price-label-small" style="color: #aaa;">${isEs ? "Ciclado:" : "Rerolled:"}</span>
                     <span class="price-value-small" style="${rerolledPriceColor} font-weight: bold;">${rerolledPriceText}</span>
                   </span>
                   <span style="color: rgba(255,255,255,0.08); font-size: 10px;">|</span>
@@ -4190,7 +4159,7 @@ export function renderRivenIndexList(items, countHtml = "") {
           
           <!-- Area Derecha: Expansión limpia y centrada -->
           <div class="index-card-right-area" style="align-self: center;">
-            <span class="index-card-expand-indicator">&gt;</span>
+            <span class="index-card-expand-indicator" role="button" tabindex="0" data-foco="x:${escapeHTML(name)}" aria-expanded="${isExpanded}" aria-label="${isEs ? "Detalles de" : "Details for"} ${escapeHTML(name)}">&gt;</span>
           </div>
           
         </div>
@@ -4215,7 +4184,18 @@ export function renderRivenIndexList(items, countHtml = "") {
     `;
   }
 
+  if (!container.dataset.teclado) {
+    container.dataset.teclado = "true";
+    container.addEventListener("keydown", (e) => {
+      const boton = e.key === "Enter" || e.key === " " ? e.target.closest?.("[data-foco]") : null;
+      if (!boton) return;
+      e.preventDefault();
+      boton.click();
+    });
+  }
+  const foco = document.activeElement?.dataset?.foco;
   container.innerHTML = countHtml + html;
+  if (foco) [...container.querySelectorAll("[data-foco]")].find((el) => el.dataset.foco === foco)?.focus({ preventScroll: true });
   container.classList.remove("hidden");
 }
 
@@ -4224,7 +4204,6 @@ export function toggleRivenIndexDetails(weaponName) {
     expandedWeapons.delete(weaponName);
   } else {
     expandedWeapons.add(weaponName);
-    selectRivenWeapon(weaponName);
   }
   filterRivenIndex();
 }

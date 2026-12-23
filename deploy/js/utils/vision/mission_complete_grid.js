@@ -2,6 +2,7 @@
 
 import { WF_THEMES_VOTABLES } from "./wf_themes.js";
 import { readBadgeDigits } from "./badge_digit_ocr.js";
+import { claveColor15, colorDeClave15 } from "./name_color.js";
 
 const CHECK_SIDE_FRAC = 0.0208;
 const CHECK_SIDE_TOL = 0.30;
@@ -58,10 +59,9 @@ export function estimateAccentColor(img, { todos = false, maxCandidatos = 4 } = 
     }
     if (rs.length < 50) return null;
 
-    const CUBO = (r, g, b) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
     const cuentas = new Map();
     for (let i = 0; i < rs.length; i++) {
-        const k = CUBO(rs[i], gs[i], bs[i]);
+        const k = claveColor15(rs[i], gs[i], bs[i]);
         const g = cuentas.get(k) || { n: 0, xMin: Infinity, xMax: -Infinity };
         g.n++;
         if (xs[i] < g.xMin) g.xMin = xs[i];
@@ -72,16 +72,15 @@ export function estimateAccentColor(img, { todos = false, maxCandidatos = 4 } = 
     for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
             const i = ((y + y0) * width + (x + x0)) * 4;
-            const k = CUBO(data[i], data[i + 1], data[i + 2]);
+            const k = claveColor15(data[i], data[i + 1], data[i + 2]);
             fondo.set(k, (fondo.get(k) || 0) + 1);
         }
     }
     let kFondo = 0, nFondo = -1;
     for (const [k, c] of fondo) if (c > nFondo) { nFondo = c; kFondo = k; }
-    const canal = (k) => [((k >> 10) & 31) << 3, ((k >> 5) & 31) << 3, (k & 31) << 3];
-    const [fR, fG, fB] = canal(kFondo);
+    const [fR, fG, fB] = colorDeClave15(kFondo);
     const esFondo = (k) => {
-        const [r, g, b] = canal(k);
+        const [r, g, b] = colorDeClave15(k);
         return Math.abs(r - fR) + Math.abs(g - fG) + Math.abs(b - fB) < 60;
     };
     const ANCHO_MIN = w * 0.2;
@@ -94,7 +93,7 @@ export function estimateAccentColor(img, { todos = false, maxCandidatos = 4 } = 
     const colores = finalistas.map(([k]) => {
         const dentro = { r: [], g: [], b: [] };
         for (let i = 0; i < rs.length; i++) {
-            if (CUBO(rs[i], gs[i], bs[i]) !== k) continue;
+            if (claveColor15(rs[i], gs[i], bs[i]) !== k) continue;
             dentro.r.push(rs[i]); dentro.g.push(gs[i]); dentro.b.push(bs[i]);
         }
         return [mediana(dentro.r), mediana(dentro.g), mediana(dentro.b)];
@@ -464,10 +463,6 @@ export function readRewardBadge(img, accent, cell, dist) {
         data[i * 4 + 3] = 255;
     }
     return readBadgeDigits({ data, width: w, height: h });
-}
-
-export function readRewardQty(img, accent, cell, dist) {
-    return cantidadDeBadge(readRewardBadge(img, accent, cell, dist));
 }
 
 export function cantidadDeBadge(badge) {

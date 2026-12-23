@@ -8,7 +8,7 @@
   const TRANSLATIONS = {
     en: {
       pageTitle: "Releases - VoidStonks",
-      pageDesc: "Download VoidStonks desktop releases for Windows (.exe) and Linux (.AppImage) and view release notes.",
+      pageDesc: "Download VoidStonks desktop releases for Windows (.exe) and Linux (.AppImage, .deb, .rpm) and view release notes.",
       skipLink: "Skip to content",
       navAria: "Main navigation",
       navApp: "Web app",
@@ -18,12 +18,14 @@
       ctaWeb: "Use in browser",
       heroEyebrow: "Desktop app",
       heroTitle: "Desktop Releases",
-      heroSubtitle: "Download the latest VoidStonks desktop builds for Windows (.exe) and Linux (.AppImage), or review previous versions and release notes.",
+      heroSubtitle: "Download the latest VoidStonks desktop builds for Windows (.exe) and Linux (.AppImage, .deb, .rpm), or review previous versions and release notes.",
       loading: "Loading releases...",
       latestBadge: "Latest",
       prereleaseBadge: "Pre-release",
       downloadWin: "Download Windows (.exe)",
       downloadLinux: "Download Linux (.AppImage)",
+      downloadDeb: "Download Debian / Ubuntu (.deb)",
+      downloadRpm: "Download Fedora / openSUSE (.rpm)",
       assetWinShort: "Windows (.exe)",
       assetLinuxShort: "Linux (.AppImage)",
       viewOnGithub: "View on GitHub",
@@ -49,7 +51,7 @@
     },
     es: {
       pageTitle: "Versiones - VoidStonks",
-      pageDesc: "Descarga las versiones de escritorio de VoidStonks para Windows (.exe) y Linux (.AppImage) y consulta las notas de cada versión.",
+      pageDesc: "Descarga las versiones de escritorio de VoidStonks para Windows (.exe) y Linux (.AppImage, .deb, .rpm) y consulta las notas de cada versión.",
       skipLink: "Saltar al contenido",
       navAria: "Navegación principal",
       navApp: "App web",
@@ -59,12 +61,14 @@
       ctaWeb: "Usar en el navegador",
       heroEyebrow: "App de escritorio",
       heroTitle: "Versiones de escritorio",
-      heroSubtitle: "Descarga las últimas versiones de escritorio de VoidStonks para Windows (.exe) y Linux (.AppImage), o consulta el historial de versiones y cambios.",
+      heroSubtitle: "Descarga las últimas versiones de escritorio de VoidStonks para Windows (.exe) y Linux (.AppImage, .deb, .rpm), o consulta el historial de versiones y cambios.",
       loading: "Cargando versiones...",
       latestBadge: "Última",
       prereleaseBadge: "Prelanzamiento",
       downloadWin: "Descargar Windows (.exe)",
       downloadLinux: "Descargar Linux (.AppImage)",
+      downloadDeb: "Descargar Debian / Ubuntu (.deb)",
+      downloadRpm: "Descargar Fedora / openSUSE (.rpm)",
       assetWinShort: "Windows (.exe)",
       assetLinuxShort: "Linux (.AppImage)",
       viewOnGithub: "Ver en GitHub",
@@ -116,8 +120,9 @@
     let saved = {};
     try {
       const parsed = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) saved = parsed;
-    } catch {}
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return;
+      saved = parsed;
+    } catch { return; }
     saved.lang = lang;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); } catch {}
   }
@@ -299,7 +304,9 @@
     const assets = Array.isArray(release.assets) ? release.assets : [];
     const win = assets.find((a) => /\.exe$/i.test(a?.name || "") && safeHttpUrl(a?.browser_download_url));
     const linux = assets.find((a) => /\.appimage$/i.test(a?.name || "") && safeHttpUrl(a?.browser_download_url));
-    return { win: win || null, linux: linux || null };
+    const deb = assets.find((a) => /\.deb$/i.test(a?.name || "") && safeHttpUrl(a?.browser_download_url));
+    const rpm = assets.find((a) => /\.rpm$/i.test(a?.name || "") && safeHttpUrl(a?.browser_download_url));
+    return { win: win || null, linux: linux || null, deb: deb || null, rpm: rpm || null };
   }
 
   function makeExternalLink(href, className, label, sizeBytes) {
@@ -375,7 +382,7 @@
 
     article.appendChild(head);
 
-    const { win, linux } = findAssets(release);
+    const { win, linux, deb, rpm } = findAssets(release);
     const ghUrl = safeHttpUrl(release.html_url) || RELEASES_WEB;
     const downloads = document.createElement("div");
     downloads.className = isLatest ? "release-downloads" : "release-card-links";
@@ -400,6 +407,17 @@
         ),
       );
     }
+    for (const [asset, largo, corto] of [[deb, t.downloadDeb, "Debian / Ubuntu (.deb)"], [rpm, t.downloadRpm, "Fedora / openSUSE (.rpm)"]]) {
+      if (!asset) continue;
+      downloads.appendChild(
+        makeExternalLink(
+          safeHttpUrl(asset.browser_download_url),
+          isLatest ? "btn btn-primary btn-lg" : "btn btn-sm btn-primary",
+          isLatest ? largo : corto,
+          asset.size,
+        ),
+      );
+    }
     downloads.appendChild(
       makeExternalLink(
         ghUrl,
@@ -410,7 +428,7 @@
     );
     article.appendChild(downloads);
 
-    if (isLatest && !win && !linux) {
+    if (isLatest && !win && !linux && !deb && !rpm) {
       const note = document.createElement("p");
       note.className = "release-muted";
       note.textContent = t.noAssets;

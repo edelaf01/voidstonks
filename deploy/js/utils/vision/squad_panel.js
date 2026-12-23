@@ -27,7 +27,7 @@ export function refinementOf(word) {
   return REFINEMENTS[c] || (conParentesis && PREFIJOS[c.slice(0, 2)]) || null;
 }
 
-const median = (xs) => {
+export const medianaAlta = (xs) => {
   if (!xs.length) return 0;
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)];
@@ -43,7 +43,7 @@ export function groupWordCells(words, { gapFactor = 2 } = {}) {
     }));
   if (!list.length) return [];
 
-  const h = median(list.map((w) => w.y1 - w.y0)) || 1;
+  const h = medianaAlta(list.map((w) => w.y1 - w.y0)) || 1;
   const maxGap = h * gapFactor;
 
   const rows = [];

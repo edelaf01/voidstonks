@@ -106,7 +106,7 @@ test("refinar sube el valor de un raro y baja el de un común", async () => {
 
 test("sin ducados en el dato se deducen de la rareza", async () => {
   const soloDucats = async (chance) => {
-    const r = reliquia("Lith D", [{ name: "Pieza", chance }], { pieza: 0 });
+    const r = reliquia("Lith D", [{ name: "Pieza Prime", chance }], { pieza_prime: 0 });
     return (await calculateRelicValue(r)).ducats;
   };
 

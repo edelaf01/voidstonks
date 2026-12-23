@@ -8,6 +8,7 @@ import {
     rarityFromChance,
     relicOpenEV,
 } from "../../utils/inventory/relic_drop_odds.utils.js";
+import { getSetName } from "../../utils/ui_utils.js";
 import { piezasSinReliquias, TIPOS_DE_PIEZA } from "../../utils/inventory/catalog_parts.js";
 
 
@@ -154,11 +155,6 @@ function processRelicDatabase(rawData, activeDropsSet) {
     state.allRelicNames.sort((a, b) => a.localeCompare(b));
 
     state.setsDatabase = {};
-    const getSetName = (fullName) => {
-        if (state.setDePieza?.[fullName]) return state.setDePieza[fullName];
-        const match = fullName.match(/(.*?) (Prime|Vandal|Wraith)/);
-        return match ? match[0].trim() : "Otros";
-    };
     Object.keys(state.itemsDatabase).forEach((itemName) => {
         const setName = getSetName(itemName);
         if (setName !== "Otros" && !itemName.endsWith(" Set")) {
@@ -215,7 +211,7 @@ export async function calculateRelicValue(relicName) {
   const valued = await Promise.all(drops.map(async (d) => ({
     ...d,
     plat: await getPriceValue(d.name, getSlug(d.name)),
-    duc: /forma/i.test(d.name || "") ? 0 : (d.ducats || DUCATS_BY_RARITY[rarityFromChance(d.chance)] || 15),
+    duc: /forma/i.test(d.name || "") ? 0 : (d.ducats || (/\bprime\b/i.test(d.name || "") ? DUCATS_BY_RARITY[rarityFromChance(d.chance)] || 15 : 0)),
   })));
 
   const { refinement, squadSize } = getPlayerOdds();

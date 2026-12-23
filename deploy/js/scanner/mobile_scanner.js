@@ -12,7 +12,11 @@ import { PaddleRepository } from "../repositories/paddle.repository.js";
 import { getItemIcon } from "../utils/ui_utils.js";
 import { applyBestCameraConstraints } from "../services/scanner/vision.service.js";
 import { scanRewardPhoto, scanRewardBurst } from "../utils/vision/reward_photo_ocr.js";
+import { cargaImagen } from "../utils/vision/carga_imagen.js";
 import { syncRewardFromGame, selectRewardToInventory } from "./reward_sync.js";
+import { quitaResultados } from "./scan_sheet.js";
+import { abreSelectorPieza } from "./part_picker.js";
+import { esPiezaGuardable } from "../utils/inventory/pieza_guardable.js";
 
 const HOWTO_KEY_MOBILE = "vs_scanner_howto_seen";
 
@@ -32,6 +36,16 @@ export class MobileScanner {
   visionCalib = null;
   guide = null;
   _wakeLock = null;
+  _cerrado = false;
+  _lectorFallo = false;
+  _cargandoLector = true;
+  _relojLector = null;
+  _archivo = null;
+  modoImagen = false;
+  eligiendoArchivo = false;
+  alFallarCamara = null;
+
+  get aguantaOculto() { return this.modoImagen || this.eligiendoArchivo; }
 
   toggleScannerDebug() {
     this.debugMode = !this.debugMode;
@@ -66,39 +80,58 @@ export class MobileScanner {
     }
   }
 
-  async start() {
+  async start(archivo = null) {
+    this.modoImagen = Boolean(archivo);
     globalThis.currentScanner = this;
     OCRService.initMatcherData();
     this.createOverlay();
+    this.muestraLector();
+    if (archivo) return this.processUploadedPhoto(archivo);
 
     try {
       const success = await OpenCVEngine.waitReady(30000);
+      if (this._cerrado) return;
       if (!success) this.setVisionStatus("ERROR", "#ff4b2b");
 
-      OCRRepository.warmUp().then(() => {
-        this.setVisionStatus(this.t.camReady, "#2ecc71");
-      });
+      this.cargaLector();
       PaddleRepository.warmUp().catch((e) => console.warn("[Paddle] no disponible:", e));
 
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("HTTPS Required");
-      this.stream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         audio: false, video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }
       });
+      if (this._cerrado) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      this.stream = stream;
       this.video.srcObject = this.stream;
       await this.video.play();
+      if (this._cerrado) return;
       applyBestCameraConstraints(this.stream).catch(() => { });
 
       this.startDiscoveryLoop();
       this.acquireWakeLock();
 
       if (!oneTimeNoticeSeen(HOWTO_KEY_MOBILE)) this.showHowTo();
-    } catch (err) { const sc = TEXTS[state.currentLang]?.scanner || {}; showToast(err.name === "NotAllowedError" ? (sc.toastCamDenied || "No camera permission.") : (sc.toastError || "The scanner could not start. Try again.")); this.close(); }
+    } catch (err) {
+      if (this._cerrado) return;
+      const sc = TEXTS[state.currentLang]?.scanner || {};
+      let aviso = sc.toastError || "The scanner could not start. Try again.";
+      if (!navigator.mediaDevices?.getUserMedia) aviso = this.t.sheetNoCamera;
+      else if (err.name === "NotAllowedError") aviso = sc.toastCamDenied || "No camera permission.";
+      this.close();
+      if (this.alFallarCamara) this.alFallarCamara(aviso);
+      else showToast(aviso);
+    }
   }
 
   async acquireWakeLock() {
     if (!("wakeLock" in navigator)) return;
     try {
-      this._wakeLock = await navigator.wakeLock.request("screen");
+      const lock = await navigator.wakeLock.request("screen");
+      if (this._cerrado) { lock.release().catch(() => {}); return; }
+      this._wakeLock = lock;
       if (!this._onVisibility) {
         this._onVisibility = () => {
           if (document.visibilityState === "visible" && this.video) this.acquireWakeLock();
@@ -129,6 +162,53 @@ export class MobileScanner {
   setVisionStatus(text, color) {
     const el = document.getElementById("scanner-vision-status");
     if (el) { el.innerText = text; el.style.color = color; }
+  }
+
+  muestraLector(color = "#506070") {
+    if (this._cerrado) return;
+    const listo = OCRRepository.workers.length > 0;
+    clearTimeout(this._relojLector);
+    if (listo) this._lectorFallo = false;
+    else if (!this._cargandoLector && !this._lectorFallo) {
+      if (OCRRepository.initPromise) this._relojLector = setTimeout(() => this.muestraLector(), 1000);
+      else this._lectorFallo = true;
+    }
+    if (listo) this.setVisionStatus(this.t.camReady, color);
+    else if (this._lectorFallo) this.setVisionStatus(this.t.camReaderError, "#ff4b2b");
+    else this.setVisionStatus(this.t.camPreparing, "#f1c40f");
+    const retry = document.getElementById("scanner-reader-retry");
+    if (retry) retry.style.display = this._lectorFallo && !this.modoImagen ? "block" : "none";
+  }
+
+  async cargaLector() {
+    this._lectorFallo = false;
+    this._cargandoLector = true;
+    this.muestraLector();
+    const listo = await OCRRepository.warmUp();
+    if (this._cerrado) return;
+    this._cargandoLector = false;
+    this._lectorFallo = !listo;
+    this.muestraLector("#2ecc71");
+    if (!listo) OCRRepository.initPromise?.then(() => this.muestraLector("#2ecc71"));
+  }
+
+  async esperaLector() {
+    this.showScanProgress(this.t.camPreparing, 10);
+    PaddleRepository.warmUp().catch((e) => console.warn("[Paddle] no disponible:", e));
+    const lector = OCRRepository.workers.length ? null : this.cargaLector();
+    await Promise.all([OpenCVEngine.waitReady(8000).catch(() => false), lector]);
+    return !this._cerrado && OCRRepository.workers.length > 0;
+  }
+
+  eligeArchivo() {
+    this.eligiendoArchivo = true;
+    const suelta = () => setTimeout(() => { this.eligiendoArchivo = false; }, 1000);
+    globalThis.addEventListener("focus", suelta, { once: true });
+    this._archivo.click();
+  }
+
+  avisaSinLector() {
+    showToast(this._lectorFallo ? this.t.camReaderError : this.t.toastEngineWait, { type: "warning" });
   }
 
   //TODO all how tos maybe should be in a separate file perchance.
@@ -170,9 +250,10 @@ export class MobileScanner {
   //TODO this is unmantainable, html css js should be correctly separated
   createOverlay() {
     const overlay = document.createElement("div"); overlay.id = "mobile-scan-overlay";
-    overlay.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(8,12,18,0.5); z-index:1000000; overflow:hidden; pointer-events:none;";
+    overlay.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(8,12,18,${this.modoImagen ? 0.94 : 0.5}); z-index:1000000; overflow:hidden; pointer-events:auto;`;
     this.video = document.createElement("video"); this.video.style.cssText = "width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:100001;";
     overlay.appendChild(this.video);
+    overlay.addEventListener("pointerdown", () => { this.eligiendoArchivo = false; });
 
     const backdrop = document.createElement("div"); backdrop.id = "scanner-backdrop";
     backdrop.style.cssText = "position:absolute; top:0; left:0; width:100%; height:100%; z-index:-1; pointer-events:none;";
@@ -195,6 +276,12 @@ export class MobileScanner {
     const status = document.createElement("div"); status.id = "scanner-vision-status";
     status.style.cssText = "position:absolute; top:44px; left:31px; font-family:monospace; font-size:11px; font-weight:900; z-index:100004; letter-spacing:1px; color:#506070;";
     headerBar.appendChild(status);
+
+    const readerRetry = document.createElement("button"); readerRetry.id = "scanner-reader-retry"; readerRetry.type = "button";
+    readerRetry.innerText = t.camRetry;
+    readerRetry.style.cssText = "position:absolute; top:64px; left:31px; min-height:44px; padding:8px 16px; border-radius:12px; background:rgba(0,0,0,0.6); border:1px solid #ff4b2b; color:#fff; font-size:11px; font-weight:900; cursor:pointer; z-index:100006; pointer-events:auto; display:none;";
+    readerRetry.onclick = () => { OCRRepository.terminateAll(); this.cargaLector(); };
+    headerBar.appendChild(readerRetry);
 
     const dbgToggle = document.createElement("button");
     dbgToggle.innerText = "DEBUG"; dbgToggle.id = "btn-debug-hud";
@@ -248,14 +335,25 @@ export class MobileScanner {
 
     const fileInput = document.createElement("input");
     fileInput.type = "file"; fileInput.accept = "image/*"; fileInput.style.display = "none";
-    fileInput.onchange = () => { const f = fileInput.files[0]; fileInput.value = ""; if (f) this.processUploadedPhoto(f); };
+    fileInput.onchange = () => {
+      const f = fileInput.files[0];
+      fileInput.value = "";
+      this.eligiendoArchivo = false;
+      if (!f || this._cerrado) return;
+      document.getElementById("scanner-no-results-panel")?.remove();
+      document.getElementById("scan-results-sheet")?.remove();
+      this.processUploadedPhoto(f);
+    };
+    fileInput.oncancel = () => { this.eligiendoArchivo = false; };
+    this._archivo = fileInput;
     overlay.appendChild(fileInput);
 
     const uploadBtn = document.createElement("button");
-    uploadBtn.innerHTML = "📁"; uploadBtn.title = t.camUpload;
-    uploadBtn.style.cssText = "position:absolute; bottom:48px; left:calc(50% + 75px); width:52px; height:52px; border-radius:50%; border:1px solid #00ff78; background:rgba(0,255,120,0.15); color:#00ff78; font-size:22px; z-index:100020; cursor:pointer; pointer-events:auto;";
-    uploadBtn.onclick = () => fileInput.click();
+    uploadBtn.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 3h10v10H3z"></path></svg>`; uploadBtn.title = t.camUpload;
+    uploadBtn.style.cssText = "position:absolute; bottom:48px; left:calc(50% + 75px); width:52px; height:52px; border-radius:50%; border:1px solid #00ff78; background:rgba(0,255,120,0.15); color:#00ff78; line-height:0; z-index:100020; cursor:pointer; pointer-events:auto;";
+    uploadBtn.onclick = () => this.eligeArchivo();
     overlay.appendChild(uploadBtn);
+    if (this.modoImagen) [this.video, hint, howBtn, shutterBtn, uploadBtn].forEach((el) => { el.style.display = "none"; });
 
     const closeBtn = document.createElement("button"); closeBtn.innerHTML = "✕"; closeBtn.title = t.camClose; closeBtn.style.cssText = "position:absolute; top:20px; right:20px; background:rgba(0,0,0,0.5); color:#fff; width:40px; height:40px; border-radius:50%; border:1px solid #444; z-index:100030; pointer-events:auto;";
     closeBtn.onclick = () => this.close();
@@ -307,6 +405,7 @@ export class MobileScanner {
   }
 
   close() {
+    this._cerrado = true;
     if (this.photoUrl) { URL.revokeObjectURL(this.photoUrl); this.photoUrl = null; }
     this.photoEl = null;
     if (this.stream) {
@@ -314,6 +413,8 @@ export class MobileScanner {
     }
     const overlay = document.getElementById("mobile-scan-overlay");
     if (overlay) overlay.remove();
+    document.getElementById("scanner-no-results-panel")?.remove();
+    if (!document.hidden) quitaResultados();
     this.discoveryActive = false;
     this.releaseWakeLock();
     if (this.discoveryTimer) clearTimeout(this.discoveryTimer);
@@ -468,6 +569,13 @@ export class MobileScanner {
     }
   }
 
+  sueltaCaptura() {
+    if (!this._lastCaptureCvs) return;
+    this._lastCaptureCvs.width = 0;
+    this._lastCaptureCvs.height = 0;
+    this._lastCaptureCvs = null;
+  }
+
   async captureAndProcess() {
     if (this.isProcessing) return;
     this.isProcessing = true;
@@ -478,9 +586,9 @@ export class MobileScanner {
 
     const workers = OCRRepository.workers;
     if (!workers || workers.length === 0) {
-      showToast(this.t.toastEngineWait, { type: "warning" });
+      this.avisaSinLector();
       this.isProcessing = false;
-      this.setVisionStatus(this.t.camReady, "#506070");
+      this.muestraLector();
       this.showHint(true);
       this.showScanProgress(null, null);
       return;
@@ -493,7 +601,7 @@ export class MobileScanner {
       if (vw < 50 || vh < 50) {
         showToast(this.t.toastSourceNotReady, { type: "warning" });
         this.isProcessing = false;
-        this.setVisionStatus(this.t.camReady, "#506070");
+        this.muestraLector();
         this.showHint(true);
         this.showScanProgress(null, null);
         return;
@@ -509,11 +617,12 @@ export class MobileScanner {
       await this.processStrips(grab, { burst: !this.photoEl });
     } catch (err) {
       console.error(err);
-      showToast(this.t.toastCaptureError);
+      if (!this._cerrado) showToast(this.t.toastCaptureError);
       this.showScanProgress(null, null);
     } finally {
+      this.sueltaCaptura();
       this.isProcessing = false;
-      this.setVisionStatus(this.t.camReady, "#506070");
+      this.muestraLector();
       this.showHint(true);
     }
   }
@@ -570,8 +679,9 @@ export class MobileScanner {
   async processStrips(input, opts = {}) {
     // pool starts with 1 worker; photo mode runs parallel preprocessors so the 2nd worker is needed here
     await OCRRepository.ensureSecondWorker().catch(() => {});
+    if (this._cerrado) return;
     if (!OCRRepository.workers || OCRRepository.workers.length === 0) {
-      showToast(this.t.toastEngineWait, { type: "warning" });
+      this.avisaSinLector();
       this.showScanProgress(null, null);
       return;
     }
@@ -592,6 +702,7 @@ export class MobileScanner {
     const { items, roi, ms, trace, skew } = opts.burst
       ? await scanRewardBurst(grabFrame, deps, { onProgress })
       : await scanRewardPhoto(grabFrame(), deps, onProgress);
+    if (this._cerrado) return;
 
     console.log(`[SCAN] ${ms}ms · ${trace.join(" · ")}`);
     if (debugLog && this.debugMode) {
@@ -606,7 +717,7 @@ export class MobileScanner {
       debugLog.appendChild(res);
     }
 
-    this.setVisionStatus(this.t.camReady, "#506070");
+    this.muestraLector();
     this.showHint(true);
     this.showScanProgress(null, null);
 
@@ -616,14 +727,16 @@ export class MobileScanner {
   }
 
 //TODO Inner html and css in here not a fan
-  showNoResultsPanel(mainCvs, roi, trace, skew) {
+  showNoResultsPanel(mainCvs, roi, trace, skew, fallo = null) {
     const old = document.getElementById("scanner-no-results-panel");
     if (old) old.remove();
 
     const t = this.t;
-    const reason = (typeof skew === "number" && Math.abs(skew) >= 4)
+    const consejo = (typeof skew === "number" && Math.abs(skew) >= 4)
       ? t.camTipTilted
       : (roi?.auto ? t.camTipQuality : t.camTipFraming);
+    const reason = fallo ? fallo.detalle : consejo;
+    const pideOtra = this.modoImagen && !fallo?.reintenta;
 
     const panel = document.createElement("div");
     panel.id = "scanner-no-results-panel";
@@ -631,51 +744,58 @@ export class MobileScanner {
     panel.innerHTML = `
       <div style="width:40px; height:4px; background:rgba(255,255,255,0.2); border-radius:2px; margin:0 auto 15px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div style="color:#ff8c00; font-weight:900; font-size:12px; letter-spacing:2px;">⚠ ${escapeHTML(t.camNoResults)}</div>
-        <button type="button" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" onclick="this.closest('#scanner-no-results-panel').remove()" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
+        <div style="color:#ff8c00; font-weight:900; font-size:12px; letter-spacing:2px;">${escapeHTML(fallo?.titulo || t.camNoResults)}</div>
+        <button type="button" data-cierra aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
       </div>
       <div style="color:#ccc; font-size:12px; margin-bottom:12px; line-height:1.4;">${escapeHTML(reason)}</div>
-      <img src="${mainCvs.toDataURL("image/jpeg", 0.7)}" style="width:100%; border-radius:10px; border:1px solid #333; margin-bottom:12px;" />
+      ${mainCvs ? `<img src="${mainCvs.toDataURL("image/jpeg", 0.7)}" alt="" style="width:100%; border-radius:10px; border:1px solid #333; margin-bottom:12px;" />` : ""}
       ${this.debugMode ? `<div style="color:#666; font-size:10px; font-family:monospace; background:rgba(255,255,255,0.05); border-radius:8px; padding:8px; white-space:pre-wrap; word-break:break-word;">${escapeHTML((trace || []).join("\n"))}</div>` : ""}
-      <button type="button" onclick="this.closest('#scanner-no-results-panel').remove()" style="width:100%; margin-top:14px; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.25); color:#00e5ff; font-size:12px; padding:10px; border-radius:10px; font-weight:900; cursor:pointer;">${escapeHTML(t.camRetry)}</button>
+      <button type="button" data-reintenta style="width:100%; min-height:48px; margin-top:14px; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.25); color:#00e5ff; font-size:12px; padding:10px; border-radius:10px; font-weight:900; cursor:pointer;">${escapeHTML(pideOtra ? t.camUploadOther : t.camRetry)}</button>
     `;
+    panel.querySelector("[data-cierra]").onclick = () => { panel.remove(); if (this.modoImagen) this.close(); };
+    panel.querySelector("[data-reintenta]").onclick = () => {
+      if (pideOtra) { this.eligeArchivo(); return; }
+      panel.remove();
+      fallo?.reintenta?.();
+    };
     document.body.appendChild(panel);
+  }
+
+  avisaFalloFoto(titulo, detalle, reintenta) {
+    if (this._cerrado) return;
+    this.showNoResultsPanel(null, null, null, null, { titulo, detalle, reintenta });
   }
 
   async processUploadedPhoto(file) {
     if (!file) return;
     if (this.isProcessing) { showToast(this.t.toastProcessing); return; }
     this.isProcessing = true;
-    this.setVisionStatus(this.t.camReading, "#f1c40f");
     this.showHint(false);
-    let url = null;
     try {
-      url = URL.createObjectURL(file);
-      const img = new Image();
-      img.src = url;
-      await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("img")); });
-      const w = img.naturalWidth, h = img.naturalHeight;
-      if (w < 10 || h < 10) { showToast(this.t.toastInvalidImage); return; }
-
-      // passed at full resolution: downscaling early would lose resolution on the name strip
-      const mainCvs = document.createElement("canvas");
-      mainCvs.width = w; mainCvs.height = h;
-      mainCvs.getContext("2d").drawImage(img, 0, 0);
-
-      if (this.livePreview) {
-        this.livePreview.width = mainCvs.width; this.livePreview.height = mainCvs.height;
-        this.livePreview.getContext("2d").drawImage(mainCvs, 0, 0);
+      if (!await this.esperaLector()) {
+        this.avisaFalloFoto(this.t.camReaderError, this.t.sheetReaderHelp, () => {
+          OCRRepository.terminateAll();
+          this.processUploadedPhoto(file);
+        });
+        return;
       }
-
+      this.setVisionStatus(this.t.camReading, "#f1c40f");
+      this.showScanProgress(this.t.camReading, 15);
+      const mainCvs = await cargaImagen(file);
+      if (this._cerrado) return;
+      this._lastCaptureCvs = mainCvs;
       await this.processStrips(mainCvs, { burst: false });
     } catch (e) {
       console.error("[Scanner] processUploadedPhoto:", e);
-      showToast(this.t.toastPhotoError);
+      this.avisaFalloFoto(e.message === "pequena" ? this.t.toastInvalidImage : this.t.toastPhotoError, this.t.sheetPhotoHelp);
     } finally {
-      if (url) URL.revokeObjectURL(url);
+      this.sueltaCaptura();
       this.isProcessing = false;
-      this.setVisionStatus(this.t.camReady, "#506070");
-      this.showHint(true);
+      if (!this._cerrado) {
+        this.showScanProgress(null, null);
+        this.muestraLector();
+        this.showHint(true);
+      }
     }
   }
 
@@ -684,7 +804,7 @@ export class MobileScanner {
     if (this.photoUrl) { URL.revokeObjectURL(this.photoUrl); this.photoUrl = null; }
     const cb = document.getElementById("scanner-clear-photo");
     if (cb) cb.style.display = "none";
-    this.setVisionStatus(this.t.camReady, "#506070");
+    this.muestraLector();
     this.showHint(true);
   }
 
@@ -749,17 +869,21 @@ export class MobileScanner {
       <div style="width: 40px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; margin: 0 auto 15px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div style="color:#00e5ff; font-weight:900; font-size:12px; letter-spacing:2px;">${t.title || "RECOMPENSAS"}</div>
-        <button type="button" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" onclick="this.closest('#scan-results-sheet').remove()" style="background:none; border:none; color:#fff; font-size:20px;">✕</button>
+        <button type="button" data-cierra aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" style="background:none; border:none; color:#fff; font-size:20px;">✕</button>
       </div>
     `;
+    rc.querySelector("[data-cierra]").onclick = () => { rc.remove(); if (this.modoImagen) this.close(); };
 
+    const hechas = new Set();
+    let mejorPrecio = 0;
     const syncable = items.filter((it) => (it.owned || 0) > 0);
     if (syncable.length) {
       const syncAll = document.createElement("button");
       syncAll.innerText = `⟳ ${t.syncAllBtn}`;
       syncAll.style.cssText = "width:100%; margin-bottom:10px; background:rgba(0,255,120,0.12); border:1px solid rgba(0,255,120,0.3); color:#00ff78; font-size:11px; font-weight:900; padding:10px; border-radius:10px; cursor:pointer;";
       syncAll.onclick = () => {
-        const n = syncable.filter((it) => syncRewardFromGame(it.name, it.owned)).length;
+        const n = syncable.filter((it) => syncRewardFromGame(it.name, it.owned) && hechas.add(items.indexOf(it))).length;
+        renderCards(mejorPrecio);
         showToast(n
           ? (t.syncAllDone || "{n}").replace("{n}", n)
           : (t.syncAllNone || ""));
@@ -775,6 +899,7 @@ export class MobileScanner {
 
     const prices = new Array(items.length).fill(null);
     const renderCards = (maxPl) => {
+      mejorPrecio = maxPl;
       grid.innerHTML = "";
       items.forEach((it, idx) => {
         const price = prices[idx];
@@ -787,9 +912,17 @@ export class MobileScanner {
                       : `<span style="color:#555;">${escapeHTML(t.lblNoBadge)}</span>`);
 
         const icon = getItemIcon(it.name);
+        const hecha = hechas.has(idx);
+        const etiqueta = (it.owned > 0
+          ? (hecha ? t.cardSetDone : t.cardSet)
+          : (hecha ? t.cardAdded : t.cardAdd)).replace("{n}", it.owned);
+        const estiloHecha = hecha
+          ? ' disabled style="background:rgba(0,255,120,0.15); border-color:rgba(0,255,120,0.4); color:#00ff78;"'
+          : "";
 
         const card = document.createElement("div");
         card.className = `premium-mobile-card ${isBest ? "best" : ""}`;
+        if (hecha) card.style.opacity = "0.65";
         card.innerHTML = `
           <div class="mobile-card-top">
             ${icon ? `<img class="mobile-card-icon" src="${icon}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
@@ -797,7 +930,7 @@ export class MobileScanner {
           </div>
           <div class="mobile-currency-row">
             <div class="mobile-price">${typeof price === 'number' ? price : "-"}<img src="assets/relic_contents/platinum.webp" alt="PL" title="Platinum" style="width:16px; height:16px; vertical-align:-2px; margin-left:3px;"></div>
-            ${it.ducats ? `<div class="mobile-ducats">${it.ducats} D</div>` : ""}
+            ${it.ducats ? `<div class="mobile-ducats">${it.ducats} duc</div>` : ""}
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <div style="font-size:8px; color:#888;">${escapeHTML(t.lblGameOwned)}</div>
@@ -808,8 +941,8 @@ export class MobileScanner {
             <div class="mobile-inv-badge">${owned}</div>
           </div>
           <div class="mobile-card-actions">
-            <button class="mobile-action-btn" data-add="${escapeHTML(it.name)}" data-owned="${it.owned || 0}">${escapeHTML(t.cardAdd)}</button>
-            <button class="mobile-action-btn" style="flex:0 0 35px;" onclick="globalThis.currentScanner.showPartPicker('${it.name.replaceAll("'", "\\'")}', ${idx})">✎</button>
+            <button class="mobile-action-btn" data-add="${escapeHTML(it.name)}" data-owned="${it.owned || 0}" data-idx="${idx}"${estiloHecha}>${hecha ? "✓ " : ""}${escapeHTML(etiqueta)}</button>
+            <button type="button" class="mobile-action-btn" style="flex:0 0 35px;" data-pick="${idx}" aria-label="${escapeHTML(t.pickerTitle)}">✎</button>
           </div>
         `;
         grid.appendChild(card);
@@ -817,6 +950,13 @@ export class MobileScanner {
     };
 
     grid.addEventListener("click", (ev) => {
+      const lapiz = ev.target.closest("button[data-pick]");
+      if (lapiz) {
+        abreSelectorPieza(items[Number(lapiz.dataset.pick)].name, this.t, () => {
+          if (this.modoImagen) this.close();
+        });
+        return;
+      }
       const btn = ev.target.closest("button[data-add]");
       if (!btn || btn.disabled) return;
       const name = btn.getAttribute("data-add");
@@ -828,12 +968,9 @@ export class MobileScanner {
       } else {
         selectRewardToInventory(name);
       }
-      btn.disabled = true;
-      btn.innerText = `✓ ${t.cardAdded}`;
-      btn.style.background = "rgba(0,255,120,0.15)";
-      btn.style.borderColor = "rgba(0,255,120,0.4)";
-      btn.style.color = "#00ff78";
-      btn.closest(".premium-mobile-card")?.style.setProperty("opacity", "0.65");
+      if (!esPiezaGuardable(name)) return;
+      hechas.add(Number(btn.dataset.idx));
+      renderCards(mejorPrecio);
       try { navigator.vibrate?.(25); } catch {}
     });
 
@@ -847,49 +984,14 @@ export class MobileScanner {
       .catch(() => {});
 
     rc.appendChild(grid);
+    if (this.modoImagen) {
+      const otra = document.createElement("button");
+      otra.type = "button";
+      otra.className = "scan-sheet-option scan-sheet-other";
+      otra.innerText = t.camUploadOther;
+      otra.onclick = () => this.eligeArchivo();
+      rc.appendChild(otra);
+    }
     document.body.appendChild(rc);
-  }
-
-  showPartPicker(itemName, resultIdx) {
-    let picker = document.getElementById("mobile-part-picker");
-    if (picker) picker.remove();
-
-    picker = document.createElement("div");
-    picker.id = "mobile-part-picker";
-    picker.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); backdrop-filter:blur(10px); z-index:1000000; display:flex; flex-direction:column; padding:20px;";
-    picker.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-           <span style="color:#00e5ff; font-weight:900;">${escapeHTML(this.t.pickerTitle)}</span>
-           <button type="button" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" onclick="this.closest('#mobile-part-picker').remove()" style="background:none; border:none; color:#fff; font-size:24px;">✕</button>
-        </div>
-        <input type="text" id="picker-search" placeholder="${escapeHTML(this.t.pickerSearch)}" style="width:100%; background:rgba(255,255,255,0.1); border:1px solid #333; border-radius:10px; padding:12px; color:#fff; font-size:16px;">
-        <div id="picker-results" style="flex:1; overflow-y:auto; margin-top:15px; display:flex; flex-direction:column; gap:10px;"></div>
-    `;
-    document.body.appendChild(picker);
-
-    const input = document.getElementById("picker-search");
-    const resultsDiv = document.getElementById("picker-results");
-    const dbItems = Object.keys(state.itemsDatabase || {});
-
-    const updateResults = (q) => {
-      resultsDiv.innerHTML = "";
-      if (!q || q.length < 2) return;
-      const query = q.toUpperCase();
-      dbItems.filter(n => n.toUpperCase().includes(query)).slice(0, 20).forEach(name => {
-        const btn = document.createElement("div");
-        btn.style.cssText = "background:rgba(255,255,255,0.05); padding:12px; border-radius:8px; color:#ccc;";
-        btn.innerText = name;
-        btn.onclick = () => {
-          selectRewardToInventory(name);
-          picker.remove();
-          const sheet = document.getElementById("scan-results-sheet");
-          if (sheet) sheet.remove();
-        };
-        resultsDiv.appendChild(btn);
-      });
-    };
-    input.oninput = (e) => updateResults(e.target.value);
-    input.focus();
-    updateResults(itemName.split(" ")[0]);
   }
 }

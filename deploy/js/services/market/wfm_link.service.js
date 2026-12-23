@@ -3,13 +3,12 @@ import { state, saveAppState } from "../../state.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { calculateTotalFullSets, getRequiredCount } from "../../utils/ui_utils.js";
 import { getToken, getPlatform } from "./wfm_auth.service.js";
-import { fetchMyOrders, conCatalogoLocal } from "./wfm_orders.service.js";
+import { fetchMyOrders, conCatalogoLocal, ordenesPublicadas, pideEnLotes } from "./wfm_orders.service.js";
 import { MEMORY_CACHE } from "../../repositories/storage.repository.js";
 
 const SOURCES = {
     primeSets: {
-        label: { es: "Sets prime", en: "Prime sets" },
-             owns: (slug) => slug.endsWith("_set"),
+             owns: (slug) => knownSetNames().some((s) => getSlug(`${s} Set`) === slug),
         enumerate() {
             const out = [];
              for (const setName of knownSetNames()) {
@@ -43,10 +42,6 @@ export function collectSellable() {
     return out;
 }
 
-export function sourceLabel(key) {
-    return SOURCES[key]?.label || null;
-}
-
 let listedSlugs = new Set();
 
 export function isListed(slug) {
@@ -72,20 +67,7 @@ export async function resolveIds(slugs) {
     const list = [...new Set(slugs.filter(Boolean))].slice(0, 100);
     if (!list.length) return {};
 
-    return conCatalogoLocal("slug", list, async (faltan) => {
-        const chunks = [];
-        for (let i = 0; i < faltan.length; i += 25) chunks.push(faltan.slice(i, i + 25));
-
-        const out = {};
-        await Promise.all(chunks.map(async (chunk) => {
-            try {
-                const res = await pideWfm("wfm_ids", `&slugs=${chunk.join(",")}`);
-                if (!res.ok) return;
-                Object.assign(out, (await res.json()) || {});
-            } catch {}
-        }));
-        return out;
-    });
+    return conCatalogoLocal("slug", list, (faltan) => pideEnLotes("wfm_ids", "slugs", faltan));
 }
 
 export async function syncInventory(orders = null) {
@@ -146,6 +128,15 @@ export function registraSets(slug, n) {
     saveAppState();
     listedSlugs.add(slug);
     return { ok: true };
+}
+
+export async function yaPublicado({ itemId, slug }) {
+    const res = await ordenesPublicadas();
+    if (!res.ok) return res;
+    const publicado = res.orders.some(o => (o.type || "").toLowerCase() === "sell"
+        && ((itemId && o.itemId === itemId) || (o.itemSlug || o.item?.slug) === slug));
+    if (publicado) listedSlugs.add(slug);
+    return { ok: true, publicado };
 }
 
 export async function createSellOrder(spec) {

@@ -17,13 +17,17 @@ export function getFreshnessInfo() {
   const pricesAge = getSnapshotAge();
   const arcaneAge = getArcanePricesAge();
   const tendenciasAge = getTendenciasAge();
-  const ages = [pricesAge, arcaneAge, tendenciasAge].filter((a) => a !== null);
-  if (!ages.length) return null;
-  const oldest = Math.max(...ages);
+  const fuentes = [
+    { nombre: "prices", edad: pricesAge, tope: PRICES_WARN_MS },
+    { nombre: "arcanes", edad: arcaneAge, tope: ARCANE_WARN_MS },
+    { nombre: "trends", edad: tendenciasAge, tope: TENDENCIAS_WARN_MS },
+  ].filter((f) => f.edad !== null);
+  if (!fuentes.length) return null;
+  const pasadas = fuentes.filter((f) => f.edad > f.tope);
+  const peor = (pasadas.length ? pasadas : fuentes).reduce((a, b) => (b.edad > a.edad ? b : a));
   const t = TEXTS[state.currentLang] || TEXTS.es;
-  const text = (t.dataFresh || "Datos: hace {n}").replace("{n}", formatDataAge(oldest, t));
-  const warn = (pricesAge !== null && pricesAge > PRICES_WARN_MS) || (arcaneAge !== null && arcaneAge > ARCANE_WARN_MS) || (tendenciasAge !== null && tendenciasAge > TENDENCIAS_WARN_MS);
-  return { text, warn };
+  const rotulo = (f) => t.dataFresh.replace("{f}", t.dataFreshSource[f.nombre]).replace("{n}", formatDataAge(f.edad, t));
+  return { text: rotulo(peor), detail: fuentes.map(rotulo).join(" · "), warn: pasadas.length > 0 };
 }
 
 export function renderDataFreshness() {
@@ -34,9 +38,11 @@ export function renderDataFreshness() {
     chip.classList.add("hidden");
     chip.classList.remove("data-fresh-chip--warn");
     chip.textContent = "";
+    chip.removeAttribute("title");
     return;
   }
   chip.textContent = info.text;
+  chip.title = info.detail;
   chip.classList.toggle("data-fresh-chip--warn", info.warn);
   chip.classList.remove("hidden");
 }

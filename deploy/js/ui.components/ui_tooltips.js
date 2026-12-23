@@ -136,8 +136,9 @@ export function getRelicDropTooltip(tierName) {
     const srcTitle = (tKeys.farmingSources || "Farming Sources ({n})").replace("{n}", sources.length);
     html += `<div style='margin:12px 0 6px 0; font-weight:800; color:#aaa; font-size:0.95em; text-transform:uppercase;'>${escapeHTML(srcTitle)}</div>`;
     html += buildGroupedSourcesHtml(sources);
-  } else {
-    const status = getRelicStatus(tierName);
+  }
+  const status = getRelicStatus(tierName);
+  if (sources.length === 0 || status.title) {
     html += `<div style="color:#888; font-style:italic; font-size:0.85em; margin-top:8px;">${escapeHTML(status.title ? `${status.text} (${status.title})` : status.text)}</div>`;
   }
 

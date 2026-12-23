@@ -551,13 +551,13 @@ test("aplicar con 429 incluye aviso de freno en el toast", async () => {
   }));
   rutas.set("wfm_order_edit", () => respuesta(429));
 
-  let alTerminarLlamado = false;
+  let frenadoRecibido = null;
   const ordenes = [
     { id: "o1", type: "sell", itemSlug: "s1", itemName: "Serration", platinum: 150 }
   ];
 
-  const btn = botonRevisarPrecios(ordenes, () => {
-    alTerminarLlamado = true;
+  const btn = botonRevisarPrecios(ordenes, (frenado) => {
+    frenadoRecibido = frenado;
   });
   doc.body.appendChild(btn);
 
@@ -571,6 +571,6 @@ test("aplicar con 429 incluye aviso de freno en el toast", async () => {
   await btnAplicar.click();
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 
-  assert.equal(alTerminarLlamado, false);
+  assert.equal(frenadoRecibido, true);
   assert.ok(toasts.some((t) => t.includes("limitó las consultas")));
 });

@@ -1,7 +1,6 @@
 import { loadVosforData, requestAllPacks, requestPackStats, bestBalancedPackRate, arcaneVerdict, onArcaneStats } from "../services/vosfor.service.js";
 import { filaArcano, esContextoArcanos } from "../utils/inventory/arcanos_disolucion.js";
 import { DEBUG_ACTIVO } from "../utils/debug_log.js";
-import { conDepuracion } from "../services/desktop.service.js";
 import { state, saveAppState } from "../state.js";
 import { applyRewardCommit, undoRewardCommit, aplicaTradeo } from "../utils/inventory/reward_commit.js";
 import { pendingManualAdds, ultimaEleccion } from "./reward_sync.js";
@@ -13,7 +12,7 @@ import { VisionService } from "../services/scanner/vision.service.js";
 import { OCRService } from "../services/scanner/ocr.service.js";
 import { ScannerModal } from "../ui.components/ui_scanner_modal.js";
 import "../ui.components/ui_squad_run.js";
-import { ScannerHUD, renderOcrEngine } from "../ui.components/ui_scanner_hud.js";
+import { ScannerHUD, renderOcrEngine, pintaMotorAlTerminar } from "../ui.components/ui_scanner_hud.js";
 import { restauraMotor } from "../services/scanner/ocr_engine.service.js";
 import { showHowToPanel } from "../ui.components/ui_howto_panel.js";
 import { oneTimeNoticeSeen, markOneTimeNoticeSeen } from "../repositories/storage.repository.js";
@@ -28,9 +27,6 @@ import { BusquedaInventarioService } from "../services/scanner/busqueda_inventar
 import { applyDucatSale, vuelcaSesion } from "../utils/inventory/ducat_kiosk.js";
 import { aplicaConstruccion } from "../utils/inventory/fundicion.js";
 import { exposeGlobals } from "../utils/global_registry.js";
-import { DebugRecorder } from "../services/scanner/debug_recorder.service.js";
-import { motorElegido } from "../services/scanner/ocr_engine.service.js";
-import { APP_VERSION } from "../config.js";
 import { piezasParaBaro, copiasQueSobran } from "../utils/inventory/baro_picks.js";
 import { ducadosDePieza } from "../utils/inventory/catalog_parts.js";
 import { ducatsBeatSale } from "../utils/inventory/reward_value.js";
@@ -49,6 +45,7 @@ import { planDesdePrefs } from "../services/farms/plan_reliquias.service.js";
 import { getRelicPicksPrefs } from "../services/inventory/farm_routes.service.js";
 import { avisa, escucha, pistasDelLog } from "../utils/ganchos.js";
 import { esEscritorio } from "../utils/shell.js";
+import { enciendeGrabadora } from "./scanner_debug.js";
 
 const HOWTO_KEY = "vs_live_howto_seen";
 
@@ -57,103 +54,57 @@ globalThis._ScannerModal = ScannerModal;
 globalThis._OCRRepository = OCRRepository;
 globalThis._WF_THEMES = WF_THEMES_VOTABLES;
 
-let DEBUG_MODE = false;
-
-globalThis.toggleScannerDebug = () => {
-  if (!conDepuracion()) return;
-  DEBUG_MODE = !DEBUG_MODE;
-  globalThis._scannerDebug = DEBUG_MODE;
-  const btn = document.getElementById("btn-debug-toggle");
-  if (btn) btn.classList.toggle("active", DEBUG_MODE);
-  const dbgPanel = document.getElementById("live-debug-snapshot");
-  if (dbgPanel) dbgPanel.style.display = DEBUG_MODE ? "block" : "none";
-
-  showToast(DEBUG_MODE ? (sh().toastDebugOn || "Debug mode ON") : (sh().toastDebugOff || "Debug mode OFF"));
-};
-
-const sh = () => TEXTS[state.currentLang]?.scannerHUD || {};
-
-function pintaGrabadora() {
-  for (const id of ["btn-debug-record", "btn-rec-drawer"]) {
-    const rec = document.getElementById(id);
-    if (rec) { rec.textContent = DebugRecorder.enabled ? sh().btnRecordOn : sh().btnRecord; rec.classList.toggle("is-recording", DebugRecorder.enabled); }
-  }
-  const exp = document.getElementById("btn-debug-export");
-  const cuenta = DebugRecorder.size + (DebugRecorder.size ? ` · ${Math.round(DebugRecorder.mb)} MB${DebugRecorder.llena ? " · " + sh().recFull : ""}` : "");
-  if (exp) exp.textContent = (sh().btnExport || "ZIP ({n})").replace("{n}", cuenta);
-}
-
-function enciendeGrabadora(on) {
-  DebugRecorder.enabled = on;
-  DebugRecorder.onChange = pintaGrabadora;
-  if (on) {
-    const v = document.getElementById("live-video");
-    DebugRecorder.sesion = { version: APP_VERSION, motor: motorElegido(), frame: v?.videoWidth ? `${v.videoWidth}x${v.videoHeight}` : null, get workers() { return OCRRepository.workers.length; }, navegador: navigator.userAgent };
-  }
-  pintaGrabadora();
-}
-
-function toggleDebugRecorder() {
-  enciendeGrabadora(!DebugRecorder.enabled);
-  showToast(DebugRecorder.enabled ? sh().toastRecordOn : sh().toastRecordOff);
-}
-
-async function exportDebugRecorder() {
-  if (!DebugRecorder.size) { showToast(sh().toastRecordEmpty); return; }
-  const zip = await DebugRecorder.export();
-  const url = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `voidstonks-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.zip`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-  showToast((sh().toastRecordExported || "{n}").replace("{n}", DebugRecorder.size));
-}
-
-globalThis.copyScannerDebugLog = async () => {
-  try {
-    let logLines = ["=== VOIDSTONKS SCANNER DEBUG LOG ===", `Timestamp: ${new Date().toISOString()}`];
-
-    const inv = globalThis.ScannerService?.sessionInventory;
-    if (inv && inv.size > 0) {
-      logLines.push(`\n[Inventory Scan Cache]`);
-      for (const [name, qty] of inv) {
-        logLines.push(`${name}: x${qty}`);
-      }
-    } else {
-      logLines.push("\n[Inventory Scan Cache]: EMPTY");
-    }
-
-    const hist = ScannerService.debugHistory;
-    const selected = hist && hist[ScannerHUD.debugSelectedIndex];
-    if (selected) {
-      logLines.push(`\n[Scan ${selected.time}] ${selected.summary}`, "[RAW OCR Per Cell]", [...selected.log].sort().join("\n"));
-    } else {
-      const rawOcr = globalThis.ScannerService?.lastRawOcrLog;
-      if (rawOcr && rawOcr.length > 0) {
-        logLines.push("\n[RAW OCR Per Cell]", rawOcr.sort().join("\n"));
-      }
-    }
-
-    const logText = logLines.join("\n");
-    await navigator.clipboard.writeText(logText);
-  } catch (e) {
-    showToast(st().toastLogCopyError);
-    console.error(e);
-  }
-};
-
 const st = () => TEXTS[state.currentLang]?.scanner || {};
 
 let liveStream = null;
 let isStartingSession = false;
+let intento = 0;
+
+let avisoLector = null;
+
+async function enciendeLector(stream) {
+  const label = document.querySelector("#scanner-toggle .label");
+  if (label) label.innerText = st().starting;
+  const haySesion = ScannerService.sessionInventory.size + ScannerService.sessionRelics.size > 0;
+  const recuperaSesion = fotoSesion();
+  const arranque = ScannerService.start().catch((e) => {
+    console.error("Scanner reader failed:", e);
+    if (liveStream === stream) ScannerService.stop();
+    return false;
+  });
+  ScannerHUD.updateDetectedItems(ScannerService.sessionInventory, ScannerService.sessionRelics);
+  if (haySesion) {
+    const sh = TEXTS[state.currentLang].scannerHUD;
+    avisaConDeshacer(sh.cleared, "sesion-escaner", recuperaSesion, sh.clearUndone);
+  }
+  const listo = await arranque;
+  if (liveStream !== stream) return;
+  if (!listo) {
+    if (label) label.innerText = st().readerError;
+    showToast(st().toastReaderError, {
+      type: "error",
+      tag: "scanner-reader",
+      duration: 0,
+      action: {
+        label: TEXTS[state.currentLang].btnRetry,
+        onClick: () => (liveStream === stream ? enciendeLector(stream) : startLiveSession()),
+      },
+    });
+    avisoLector = document.getElementById("toast-container")?.lastElementChild;
+    return;
+  }
+  showToast(st().toastActive, { tag: "scanner-reader" });
+  if (label) label.innerText = st().active;
+}
 
 export async function startLiveSession() {
   if (isStartingSession || liveStream?.active) return;
   isStartingSession = true;
+  const turno = ++intento;
 
   restauraMotor();
   renderOcrEngine();
+  pintaMotorAlTerminar();
 
   const toggleBtn = document.getElementById("scanner-toggle");
   const t = TEXTS[state.currentLang].scanner;
@@ -167,14 +118,20 @@ export async function startLiveSession() {
   try {
 
     const nativa = (() => { try { return localStorage.getItem("vs_capture_native") === "1"; } catch { return false; } })();
-    liveStream = await navigator.mediaDevices.getDisplayMedia({
+    const stream = await navigator.mediaDevices.getDisplayMedia({
       video: { cursor: "never", displaySurface: "window", frameRate: { ideal: 5, max: 5 }, ...(nativa ? {} : { height: { ideal: 1080 } }) },
       audio: false,
     });
+    if (turno !== intento) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    liveStream = stream;
 
     const video = document.getElementById("live-video");
     video.srcObject = liveStream;
     await video.play();
+    if (turno !== intento) return;
 
     const drawer = document.getElementById("scanner-drawer");
     if (drawer) {
@@ -199,14 +156,10 @@ export async function startLiveSession() {
     enciendeGrabadora(DEBUG_ACTIVO);
 
     pendingManualAdds.length = 0;
-    await ScannerService.start();
-    showToast(t.toastActive);
-
-    if (toggleBtn) toggleBtn.querySelector(".label").innerText = t.active;
-
     const pista = liveStream.getVideoTracks()[0];
     if (pista) pista.onended = () => stopLiveSession();
   } catch (e) {
+    if (turno !== intento) return;
     console.error("Scanner startup failed:", e);
 
     if (esEscritorio() && !liveStream) {
@@ -218,12 +171,17 @@ export async function startLiveSession() {
     }
     stopLiveSession();
   } finally {
-    isStartingSession = false;
+    if (turno === intento) isStartingSession = false;
   }
+  if (liveStream) await enciendeLector(liveStream);
 }
 
 export function stopLiveSession() {
+  intento++;
+  isStartingSession = false;
   avisa("escaner-parado");
+  avisoLector?.remove();
+  avisoLector = null;
   reiniciaMision();
   if (liveStream) {
     liveStream.getTracks().forEach((track) => track.stop());
@@ -490,6 +448,8 @@ DucatKioskService.onSale = (venta) => {
   const t = TEXTS[state.currentLang].scanner;
   const { inventario, restadas, ausentes } = applyDucatSale(state.primeInventory, venta);
   console.log(`[KIOSKO] venta descontada: ${restadas.map((r) => `${r.qty}× ${r.name} (quedan ${r.quedan})`).join(", ") || "nada"}${ausentes.length ? ` · sin stock registrado: ${ausentes.join(", ")}` : ""}`);
+  const previo = valoresPrevios(state.primeInventory, restadas.map((r) => r.name));
+  const recuperaSesion = fotoSesion();
   state.primeInventory = inventario;
   for (const { name } of venta) {
     ScannerService.sessionInventory.delete(name);
@@ -501,7 +461,12 @@ DucatKioskService.onSale = (venta) => {
   recomiendaParaBaro().catch(console.warn);
   const lista = restadas.map((r) => `${r.qty}× ${r.name}`).join(", ") || "-";
   const faltan = ausentes.length ? (t.ducatSoldMissing || "").replace("{missing}", ausentes.join(", ")) : "";
-  showToast((t.ducatSold || "Sold: {items}").replace("{items}", lista) + faltan, { duration: 8000 });
+  const texto = (t.ducatSold || "Sold: {items}").replace("{items}", lista) + faltan;
+  if (!restadas.length) { showToast(texto, { duration: 8000 }); return; }
+  avisaConDeshacer(texto, "venta-ducados", () => {
+    state.primeInventory = undoRewardCommit(state.primeInventory, previo);
+    recuperaSesion();
+  }, t.ducatUndone);
 };
 
 BusquedaInventarioService.onCero = (tipo, nombres, consulta) => {
@@ -607,6 +572,7 @@ function commitMissionCompleteRewards(items, gastada = null) {
   ultimaEleccion.guarda(null);
   avisa("recompensas-confirmadas", { items, gastada });
   if (!state.autoAddMissionRewards) { pendingManualAdds.length = 0; return; }
+  if (gastada && !pistasDelLog.escaneoGasta(gastada)) gastada = null;
   const reliquias = (items || []).filter((i) => i.reliquia);
   const piezas = (items || []).filter((i) => !i.reliquia);
   if (!piezas.length && !reliquias.length && !gastada) return;
@@ -639,7 +605,7 @@ function gastaReliquiaAbierta(nombre, delLog = false) {
   const era = normalizaEra(tierOfRelic(nombre));
   if (era) eraMision = era;
   trasRonda = true;
-  if (!state.autoAddMissionRewards || (!delLog && pistasDelLog.reliquiaPorGastar())) return;
+  if (!state.autoAddMissionRewards || (!delLog && !pistasDelLog.escaneoGasta(nombre))) return;
   const previo = (state.inventory || []).map((i) => (typeof i === "string" ? i : { ...i }));
   const nuevo = restaReliquia(state.inventory, nombre);
   if (unidades(nuevo) === unidades(previo)) return;
@@ -651,7 +617,24 @@ function gastaReliquiaAbierta(nombre, delLog = false) {
   avisaConDeshacer(`${t.relicSpent}: ${nombre}`, "reliquia-gastada", () => { state.inventory = previo; });
 }
 
-function avisaConDeshacer(texto, tag, deshacer) {
+function valoresPrevios(inventario, nombres) {
+  return new Map(nombres.map((n) => [n, Object.hasOwn(inventario || {}, n) ? inventario[n] : undefined]));
+}
+
+function fotoSesion() {
+  const mapas = ["sessionInventory", "sessionRelics", "qtyVotes", "relicQtyVotes"].map((k) => [k, new Map(ScannerService[k])]);
+  const escaneado = ScannerService.inventoryHasScanned;
+  return () => {
+    const nuevas = new Set([...ScannerService.sessionInventory.keys(), ...ScannerService.sessionRelics.keys()]);
+    for (const [k, copia] of mapas) {
+      for (const [nombre, valor] of copia) if (!nuevas.has(nombre)) ScannerService[k].set(nombre, valor);
+    }
+    ScannerService.inventoryHasScanned ||= escaneado;
+    ScannerHUD.updateDetectedItems(ScannerService.sessionInventory, ScannerService.sessionRelics);
+  };
+}
+
+function avisaConDeshacer(texto, tag, deshacer, hecho = TEXTS[state.currentLang].scanner.mcUndone) {
   const t = TEXTS[state.currentLang].scanner;
   showToast(texto, {
     type: "success",
@@ -662,16 +645,21 @@ function avisaConDeshacer(texto, tag, deshacer) {
         deshacer();
         saveAppState();
         globalThis.inventarioCambiado?.();
-        showToast(t.mcUndone, { tag });
+        showToast(hecho, { tag });
       },
     },
   });
 }
 
-exposeGlobals({ commitMissionCompleteRewards, gastaReliquiaAbierta, toggleDebugRecorder, exportDebugRecorder, refreshDebugRecorderLabels: pintaGrabadora }, "scanner/live_scanner.js");
+exposeGlobals({ commitMissionCompleteRewards, gastaReliquiaAbierta }, "scanner/live_scanner.js");
 
 globalThis.saveLiveInventory = () => {
   const sh = TEXTS[state.currentLang].scannerHUD;
+  const haySesion = ScannerService.sessionInventory.size + ScannerService.sessionRelics.size > 0;
+  const recuperaSesion = fotoSesion();
+  const previo = valoresPrevios(state.primeInventory, [...ScannerService.sessionInventory.keys()]);
+  const cuentas = new Map(mergeRelicCounts(state.inventory, []).map((e) => [relicKey(e.name), e.count]));
+  const reliquias = new Map([...ScannerService.sessionRelics.keys()].map((n) => [n, cuentas.get(relicKey(n)) || 0]));
   state.primeInventory = vuelcaSesion(state.primeInventory, ScannerService.sessionInventory);
   ScannerService.sessionInventory.clear();
 
@@ -679,7 +667,13 @@ globalThis.saveLiveInventory = () => {
   ScannerService.sessionRelics.clear();
   ScannerService.relicQtyVotes.clear();
 
-  showToast(sh.saved);
+  if (haySesion) {
+    avisaConDeshacer(sh.saved, "sesion-escaner", () => {
+      state.primeInventory = undoRewardCommit(state.primeInventory, previo);
+      state.inventory = mergeRelicCounts(state.inventory, reliquias);
+      recuperaSesion();
+    }, sh.saveUndone);
+  } else showToast(sh.saved);
   saveAppState();
 
   if (typeof warmupPrices === "function") {
@@ -691,6 +685,8 @@ globalThis.saveLiveInventory = () => {
 
 globalThis.clearLiveSessionInventory = () => {
   const sh = TEXTS[state.currentLang].scannerHUD;
+  const haySesion = ScannerService.sessionInventory.size + ScannerService.sessionRelics.size > 0;
+  const recuperaSesion = fotoSesion();
   ScannerService.sessionInventory.clear();
   ScannerService.sessionRelics.clear();
   ScannerService.qtyVotes.clear();
@@ -698,7 +694,8 @@ globalThis.clearLiveSessionInventory = () => {
   ScannerService.inventoryHasScanned = false;
 
   ScannerHUD.updateDetectedItems(ScannerService.sessionInventory, ScannerService.sessionRelics);
-  showToast(sh.cleared ?? "Sesión limpiada");
+  if (haySesion) avisaConDeshacer(sh.cleared, "sesion-escaner", recuperaSesion, sh.clearUndone);
+  else showToast(sh.cleared);
 };
 
 //TODO not in use, remove?
@@ -716,21 +713,10 @@ globalThis.resetGrid = () => {
   showToast(st().toastGridReset);
 };
 
-globalThis.dumpScanFrame = () => {
-  const video = document.getElementById("live-video");
-  if (!video || !video.videoWidth) { showToast(st().toastNotActive); return; }
-  const c = document.createElement("canvas");
-  c.width = video.videoWidth; c.height = video.videoHeight;
-  c.getContext("2d").drawImage(video, 0, 0);
-  const a = document.createElement("a");
-  a.href = c.toDataURL("image/png");
-  a.download = `scan-frame-${video.videoWidth}x${video.videoHeight}-${Date.now()}.png`;
-  a.click();
-  console.log(`[DEBUG] Frame volcado: ${video.videoWidth}x${video.videoHeight}`);
-};
-
 globalThis.manualPrecisionScan = async () => {
   if (!liveStream?.active) return showToast(st().toastStartFirst);
+  avisa("escaneo-manual");
+  ScannerHUD._ultimaVenta = null;
   state.isPrecisionScanActive = true;
   const sh = TEXTS[state.currentLang].scannerHUD;
   showToast(sh.autoScanScanning);

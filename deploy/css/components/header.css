@@ -35,6 +35,10 @@
     border-bottom-color: var(--active-theme-color) !important;
 }
 
+.site-header .header-guide-extra {
+    display: none;
+}
+
 .header-title {
     font-size: 1.5rem;
     margin: 0;
@@ -296,12 +300,6 @@
     #footer-relic .footer-actions {
         gap: 8px 10px;
     }
-
-    #footer-relic .copy-btn {
-        padding: 10px 12px;
-        font-size: 0.95em;
-        letter-spacing: 0.5px;
-    }
 }
 
 .message-display {
@@ -342,7 +340,6 @@
 }
 
 .footer-link,
-.contact-link,
 .footer-link-btn {
     color: var(--label-color);
     text-decoration: none;
@@ -359,8 +356,7 @@
 }
 
 .footer-link-btn:hover,
-.footer-link:hover,
-.contact-link:hover {
+.footer-link:hover {
     color: var(--active-theme-color, var(--wf-blue));
     text-shadow: 0 0 8px color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 40%, transparent);
     background: color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 5%, transparent);
@@ -533,7 +529,7 @@
 .tab-fan {
     display: none;
     position: fixed;
-    z-index: 6000;
+    z-index: var(--z-tab-fan);
     min-width: 190px;
     padding: 6px;
     background: #1a1d22;
@@ -548,7 +544,6 @@
 
 .tab-fan-item {
     display: flex;
-    align-items: center;
     gap: 9px;
     width: 100%;
     padding: 9px 11px;
@@ -760,24 +755,8 @@ option {
 
 .copy-btn {
     background: 0 0;
-    border: 2px solid var(--active-theme-color, var(--wf-blue));
     color: var(--active-theme-color, var(--wf-blue));
-    font-size: 1.1em;
-    font-weight: 700;
-    padding: 12px 30px;
-    border-radius: var(--radius-ctl);
-    cursor: pointer;
-    letter-spacing: 1px;
-    transition: all 0.2s ease;
-    text-transform: uppercase;
-    box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
-}
-
-.copy-btn:hover:not(:disabled) {
-    background: var(--active-theme-color, var(--wf-blue));
-    color: #050505;
-    box-shadow: 0 0 8px var(--active-theme-color, var(--wf-blue));
-    transform: translateY(-1px);
+    border-color: var(--active-theme-color, var(--wf-blue));
 }
 
 .mini-action-btn {
@@ -796,7 +775,7 @@ option {
     line-height: 1;
 }
 
-.mini-action-btn:hover {
+.mini-action-btn:not(.vs-btn):hover {
     color: #000;
     background: var(--wf-blue);
 }
@@ -826,7 +805,7 @@ option {
     right: 4px;
     margin-left: 0;
     padding: 2px 5px;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: 0.5px;
@@ -923,14 +902,12 @@ option {
 .lang-trigger:focus-visible,
 .lang-option-item:focus-visible,
 .footer-link:focus-visible,
-.contact-link:focus-visible,
 .footer-link-btn:focus-visible,
 .tab-btn:focus-visible,
 .tab-fan-item:focus-visible,
 .wf-input:focus-visible,
 .dropdown-item:focus-visible,
 .action-btn.confirm:focus-visible,
-.copy-btn:focus-visible,
 .mini-action-btn:focus-visible,
 .dashed-btn:focus-visible,
 .alarm-add-btn:focus-visible {

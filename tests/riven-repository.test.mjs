@@ -17,27 +17,8 @@ test("cada consulta va al worker que le toca", async () => {
   await R.fetchCurrentRivens();
   assert.ok(ultima().startsWith(R.RIVEN_API_BASE), ultima());
 
-  await R.fetchArbitrage();
-  assert.ok(ultima().startsWith(R.ARB_API_BASE), ultima());
-
-  await R.fetchLiveOrders("braton_prime");
-  assert.ok(ultima().startsWith(R.ARB_API_BASE), ultima());
-
   await R.fetchWeaponHistory("Braton Prime");
   assert.ok(ultima().startsWith(R.RIVEN_API_BASE), ultima());
-});
-
-test("los dos workers no son el mismo", () => {
-  assert.notEqual(R.RIVEN_API_BASE, R.ARB_API_BASE);
-});
-
-test("el slug de una orden viaja codificado", async () => {
-  reset();
-  responder = async () => ({ ok: true, status: 200, json: async () => ({}) });
-  await R.fetchLiveOrders("con espacio&raro");
-  assert.ok(!ultima().includes(" "), ultima());
-  assert.ok(ultima().includes("%20") || ultima().includes("+"), ultima());
-  assert.ok(!ultima().includes("&raro"), "el & no puede abrir otro parámetro");
 });
 
 test("el historial pide el arma por su slug de riven, no por su nombre", async () => {
@@ -62,8 +43,6 @@ test("el historial devuelve un array venga en el formato que venga", async () =>
 test("un error del worker se propaga con su código", async () => {
   responder = async () => ({ ok: false, status: 503, json: async () => ({}) });
   await assert.rejects(() => R.fetchCurrentRivens(), /503/);
-  await assert.rejects(() => R.fetchArbitrage(), /503/);
-  await assert.rejects(() => R.fetchLiveOrders("x"), /503/);
 });
 
 test("el error del historial dice de qué arma era", async () => {

@@ -8,6 +8,7 @@ import { seEstaMirando } from "../../utils/shell.js";
 let _curioCache = null;
 
 let _curioIdx = 0;
+let _curioTurno = 0;
 let _curioTimer = null;
 
 const CURIO_TIPOS = {
@@ -68,17 +69,17 @@ export function _curioFrase(e, isEs) {
         : `In DE's latest weekly data the median sale of unrolled rivens rose for <b>${e.suben}</b> weapons and fell for <b>${e.bajan}</b>.`;
     case "global_prima":
       return isEs
-        ? `Según las ventas de DE, un riven rerolleado se paga de mediana <b>${e.valor}×</b> lo que uno sin ciclar de la misma arma (${e.armas} armas).`
+        ? `Según las ventas de DE, un riven ciclado se paga de mediana <b>${e.valor}×</b> lo que uno sin ciclar de la misma arma (${e.armas} armas).`
         : `In DE's sales data a rerolled riven sells for a median <b>${e.valor}×</b> an unrolled one of the same weapon (${e.armas} weapons).`;
     case "global_cara":
       return isEs
-        ? `${arma} tiene la mediana de venta sin ciclar más alta de la tabla semanal de DE: <b>${e.valor}p</b>.`
-        : `${arma} has the highest unrolled median sale in DE's weekly data: <b>${e.valor}p</b>.`;
+        ? `${arma} tiene la mediana de venta sin ciclar más alta de la tabla semanal de DE: <b>${e.valor} pl</b>.`
+        : `${arma} has the highest unrolled median sale in DE's weekly data: <b>${e.valor} pl</b>.`;
     case "subida_venta":
     case "bajada_venta":
       return isEs
-        ? `En la tabla semanal de DE, la mediana de venta de un riven de ${arma} sin ciclar pasó de ${e.de}p a ${e.a}p (${pinta(e.pct)}).`
-        : `In DE's weekly data, the median sale of an unrolled ${arma} riven went from ${e.de}p to ${e.a}p (${pinta(e.pct)}).`;
+        ? `En la tabla semanal de DE, la mediana de venta de un riven de ${arma} sin ciclar pasó de ${e.de} pl a ${e.a} pl (${pinta(e.pct)}).`
+        : `In DE's weekly data, the median sale of an unrolled ${arma} riven went from ${e.de} pl to ${e.a} pl (${pinta(e.pct)}).`;
     case "volatil":
       return isEs
         ? `En la tabla semanal de DE, las ventas de ${arma} sin ciclar se dispersaron: la desviación subió a <b>${e.a}×</b> la mediana (antes ${e.de}×). Hubo ventas muy lejos del precio habitual.`
@@ -118,8 +119,8 @@ function _curioTramo(e, isEs) {
 
 function _curioPop(e, isEs) {
   if (!Number.isFinite(e.pop_de) || e.pop_de < 4) return "";
-  const txt = isEs ? "Muy rerolleada en DE (arma meta)" : "Heavily rerolled in DE (meta weapon)";
-  const tip = isEs ? "Popularidad de rerolls en DE" : "Reroll popularity in DE";
+  const txt = isEs ? "Muy ciclada en DE (arma meta)" : "Heavily rerolled in DE (meta weapon)";
+  const tip = isEs ? "Popularidad de los rivens ciclados en DE" : "Reroll popularity in DE";
   return `<span class="curio-chip curio-t-pincha" title="${tip}">${txt}</span>`;
 }
 
@@ -189,11 +190,8 @@ function _pintaCurio(cont, lista, idx) {
   if (e.arma) {
     txt.title = isEs ? `Ver ${_curioNombre(e.arma)}` : `View ${_curioNombre(e.arma)}`;
     txt.onclick = () => {
-      const input = document.getElementById("rivenWeaponInput");
-      if (!input) return;
-      input.value = _curioNombre(e.arma);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.scrollIntoView({ behavior: "smooth", block: "center" });
+      globalThis.selectRivenWeapon?.(_curioNombre(e.arma));
+      document.getElementById("rivenWeaponInput")?.scrollIntoView({ behavior: "smooth", block: "center" });
     };
     txt.style.cursor = "pointer";
   } else {
@@ -255,9 +253,11 @@ export function stopCuriosidades() {
 export async function renderCuriosidadesArma(weaponName) {
   const cont = document.getElementById("rivenCuriosidadesArma");
   if (!cont) return;
+  const turno = ++_curioTurno;
   cont.classList.add("hidden");
+  if (!weaponName) return;
   const d = await _cargaCurios();
-  if (!d) return;
+  if (!d || turno !== _curioTurno) return;
   const suyos = _curioEventosDe(weaponName);
   if (!suyos.length) return;
   cont.classList.remove("hidden");

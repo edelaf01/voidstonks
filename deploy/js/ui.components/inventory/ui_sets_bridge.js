@@ -103,7 +103,6 @@ export function renderSetsBridge(container) {
     const prefs = getSetsBridgePrefs();
     const todas = rutasCercanas(prefs.sort);
     if (todas.length === 0) return;
-    const rutas = aplicarFiltros(todas, prefs);
 
     const t = texts();
     const wrap = document.createElement("div");
@@ -123,9 +122,6 @@ export function renderSetsBridge(container) {
 
     const count = document.createElement("span");
     count.className = "sets-bridge-count";
-    count.textContent = rutas.length === todas.length
-        ? t.count.replace("{n}", String(todas.length))
-        : t.countFiltered.replace("{n}", String(rutas.length)).replace("{total}", String(todas.length));
     headline.appendChild(count);
 
     if (todas.length > 1) {
@@ -172,7 +168,8 @@ export function renderSetsBridge(container) {
             clearTimeout(debounce);
             debounce = setTimeout(() => {
                 saveSetsBridgePrefs({ query: filtro.value });
-                globalThis.searchSet?.();
+                if (wrap.isConnected) pintaRutas();
+                else globalThis.searchSet?.();
             }, 150);
         });
 
@@ -202,37 +199,44 @@ export function renderSetsBridge(container) {
     }
 
     wrap.appendChild(head);
-
-    if (rutas.length === 0) {
-        const vacio = document.createElement("div");
-        vacio.className = "sets-bridge-empty";
-        vacio.textContent = t.emptyFiltered;
-        wrap.appendChild(vacio);
-        container.appendChild(wrap);
-        return;
-    }
-
-    const row = document.createElement("div");
-    row.className = "sets-bridge-row";
-    const visibles = prefs.expanded ? rutas : rutas.slice(0, COLLAPSED_CHIPS);
-    for (const r of visibles) row.appendChild(chipHtml(r, t));
-    wrap.appendChild(row);
-
-    if (rutas.length > COLLAPSED_CHIPS) {
-        const more = document.createElement("button");
-        more.type = "button";
-        more.className = "sets-bridge-more";
-        more.textContent = prefs.expanded
-            ? t.showLess
-            : t.showAll.replace("{n}", String(rutas.length));
-        more.addEventListener("click", () => {
-            saveSetsBridgePrefs({ expanded: !prefs.expanded });
-            globalThis.searchSet?.();
-        });
-        wrap.appendChild(more);
-    }
-
+    pintaRutas();
     container.appendChild(wrap);
+
+    function pintaRutas() {
+        const rutas = aplicarFiltros(todas, getSetsBridgePrefs());
+        count.textContent = rutas.length === todas.length
+            ? t.count.replace("{n}", String(todas.length))
+            : t.countFiltered.replace("{n}", String(rutas.length)).replace("{total}", String(todas.length));
+        while (head.nextSibling) head.nextSibling.remove();
+
+        if (rutas.length === 0) {
+            const vacio = document.createElement("div");
+            vacio.className = "sets-bridge-empty";
+            vacio.textContent = t.emptyFiltered;
+            wrap.appendChild(vacio);
+            return;
+        }
+
+        const row = document.createElement("div");
+        row.className = "sets-bridge-row";
+        const visibles = prefs.expanded ? rutas : rutas.slice(0, COLLAPSED_CHIPS);
+        for (const r of visibles) row.appendChild(chipHtml(r, t));
+        wrap.appendChild(row);
+
+        if (rutas.length > COLLAPSED_CHIPS) {
+            const more = document.createElement("button");
+            more.type = "button";
+            more.className = "sets-bridge-more";
+            more.textContent = prefs.expanded
+                ? t.showLess
+                : t.showAll.replace("{n}", String(rutas.length));
+            more.addEventListener("click", () => {
+                saveSetsBridgePrefs({ expanded: !prefs.expanded });
+                globalThis.searchSet?.();
+            });
+            wrap.appendChild(more);
+        }
+    }
 }
 
 export function bridgeTargetFrom(target) {

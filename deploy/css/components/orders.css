@@ -140,29 +140,9 @@
 }
 
 .orders-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 12px 16px;
-    font-size: 0.93rem;
-    font-family: inherit;
-    font-weight: 700;
-    letter-spacing: 0.5px;
     color: #05161c;
     background: var(--active-theme-color, var(--wf-blue));
-    border: none;
-    border-radius: var(--radius-ctl);
-    cursor: pointer;
-    transition: filter 0.18s ease, transform 0.12s ease;
-}
-
-.orders-btn:hover:not(:disabled) {
-    filter: brightness(1.14);
-}
-
-.orders-btn:active:not(:disabled) {
-    transform: translateY(1px);
+    border-color: var(--active-theme-color, var(--wf-blue));
 }
 
 .orders-btn-ghost {
@@ -356,7 +336,7 @@
 }
 
 .os-label {
-    font-size: 0.63rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.6px;
     text-transform: uppercase;
@@ -372,10 +352,6 @@
 
 .orders-section-title {
     color: var(--label-color);
-    font-size: var(--label-size);
-    font-weight: var(--label-weight);
-    letter-spacing: var(--label-spacing);
-    text-transform: uppercase;
 }
 
 .orders-count {
@@ -479,7 +455,7 @@
 .order-thumb:hover {
     transform: scale(2.4);
     filter: drop-shadow(0 0 8px var(--active-theme-color, var(--wf-blue)));
-    z-index: 9999;
+    z-index: var(--z-lift);
 }
 
 .order-body {
@@ -541,7 +517,7 @@ a.order-name:hover {
 }
 
 .om-label {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.3px;
     text-transform: uppercase;
     color: #949ba6;
@@ -574,7 +550,7 @@ a.order-name:hover {
 .om-delta {
     display: inline-flex;
     align-items: center;
-    font-size: 0.68rem;
+    font-size: 0.6875rem;
     font-weight: 700;
     white-space: nowrap;
 }
@@ -735,26 +711,9 @@ a.order-name:hover {
 }
 
 .orders-chip {
-    padding: 6px 12px;
-    font-size: 0.78rem;
-    font-family: inherit;
-    font-weight: 600;
     color: #e0e0e0;
     background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: var(--radius-ctl);
-    cursor: pointer;
-    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-
-.orders-chip:hover {
-    background: rgba(255, 255, 255, 0.1);
-}
-
-.orders-chip.active {
-    color: #05161c;
-    background: var(--active-theme-color, var(--wf-blue));
-    border-color: transparent;
+    border-color: rgba(255, 255, 255, 0.12);
 }
 
 .orders-search {
@@ -764,44 +723,16 @@ a.order-name:hover {
     font-size: 0.85rem;
 }
 
-.orders-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-modal-backdrop, 9999);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    background: rgba(0, 0, 0, 0.72);
-    backdrop-filter: blur(2px);
-    animation: orders-fade 0.15s ease;
-}
-
-@keyframes orders-fade {
-    from {
-        opacity: 0;
-    }
-}
-
 .orders-modal {
-    display: flex;
-    flex-direction: column;
     gap: 14px;
-    width: 100%;
     max-width: 420px;
-    max-height: 88vh;
-    overflow-y: auto;
-    padding: 20px;
     background: var(--wf-card);
     border: 1px solid var(--wf-border-box);
-    border-radius: 12px;
-    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6);
 }
 
 .orders-modal-head {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
+    background: var(--wf-card);
+    border-bottom: 1px solid var(--wf-border-box);
 }
 
 .orders-modal-title {
@@ -811,25 +742,6 @@ a.order-name:hover {
     font-weight: 700;
     color: var(--active-theme-color, var(--wf-blue));
     line-height: 1.3;
-}
-
-.orders-modal-x {
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    font-size: 1.3rem;
-    line-height: 1;
-    color: #e0e0e0;
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-ctl);
-    cursor: pointer;
-    opacity: 0.6;
-}
-
-.orders-modal-x:hover {
-    opacity: 1;
-    background: rgba(255, 255, 255, 0.08);
 }
 
 .orders-modal-form {
@@ -874,7 +786,7 @@ a.order-name:hover {
 }
 
 .market-stat-label {
-    font-size: 0.66rem;
+    font-size: 0.6875rem;
     letter-spacing: 0.5px;
     text-transform: uppercase;
     opacity: 0.55;
@@ -1152,11 +1064,7 @@ a.order-name:hover {
 
 .orders-inv-stale-head {
     margin: 4px 0 2px;
-    font-size: 0.8rem;
-    font-weight: 700;
     color: var(--wf-gold-text);
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
 }
 
 /* scoped to #orders-content: .inv-row exists in styles.css and orders.css loads later */
@@ -1174,8 +1082,8 @@ a.order-name:hover {
 }
 
 #orders-content .inv-row.is-stale {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
+    grid-template-columns: minmax(0, 1fr) 7.5rem 7.5rem;
+    max-width: 56rem;
     border-color: rgba(197, 168, 86, 0.3);
     background: rgba(197, 168, 86, 0.06);
 }
@@ -1189,6 +1097,33 @@ a.order-name:hover {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+#orders-content .is-stale .inv-name {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+}
+
+#orders-content .is-stale .order-act:last-child {
+    grid-column-end: -1;
+}
+
+@container (max-width: 32rem) {
+    #orders-content .inv-row.is-stale {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #orders-content .is-stale .inv-info,
+    #orders-content .is-stale .inv-info + .order-act:last-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    #orders-content .is-stale .order-act {
+        min-height: 32px;
+    }
 }
 
 #orders-content .inv-meta {
@@ -1257,7 +1192,6 @@ a.order-name:hover {
     padding: 11px 14px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid var(--wf-border-box);
-    border-left: 2px solid var(--active-theme-color, var(--wf-blue));
     border-radius: 8px;
 }
 
@@ -1363,11 +1297,6 @@ a.order-name:hover {
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4);
 }
 
-.orders-wip-icon {
-    font-size: 2.6rem;
-    line-height: 1;
-}
-
 .orders-wip-title {
     margin: 0;
     font-size: 1.15rem;
@@ -1393,12 +1322,9 @@ a.order-name:hover {
 
 .orders-remember input:focus-visible,
 .orders-input:focus-visible,
-.orders-btn:focus-visible,
 .orders-btn-ghost:focus-visible,
 .order-act:focus-visible,
-.orders-chip:focus-visible,
 .orders-search:focus-visible,
-.orders-modal-x:focus-visible,
 .orders-reprice:focus-visible,
 .reprice-price:focus-visible,
 .inv-price:focus-visible,

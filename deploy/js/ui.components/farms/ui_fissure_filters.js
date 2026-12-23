@@ -95,7 +95,7 @@ export function renderFissureFiltersPanel(prefs) {
             <div class="fissure-filters-grid">${rjTypeCheckboxes}</div>
         </div>
         <div class="fissure-filters-section fissure-alarm-section">
-            <span class="fissure-filters-title">🔔 ${escapeHTML(t.fissureAlarms.title)}</span>
+            <span class="fissure-filters-title">${escapeHTML(t.fissureAlarms.title)}</span>
             <div class="alarm-toggles" id="fissure-alarm-toggles">${renderFissureAlarmToggles(t)}</div>
             <div class="alarm-builder">
                 <select id="fissure-alarm-tier" class="alarm-select" aria-label="${escapeHTML(t.fissureAlarms.tier)}">
@@ -124,7 +124,7 @@ export function renderFissureFiltersPanel(prefs) {
                 </select>
                 <button type="button" class="dashed-btn alarm-add-btn" id="fissure-alarm-add">+ ${escapeHTML(t.fissureAlarms.addRule)}</button>
             </div>
-            <span class="fissure-filters-title">🔔 ${escapeHTML(t.arbyAlarms.title)}</span>
+            <span class="fissure-filters-title">${escapeHTML(t.arbyAlarms.title)}</span>
             <div class="alarm-builder">
                 <select id="arby-alarm-tier" class="alarm-select" aria-label="${escapeHTML(t.arbyAlarms.minTier)}">
                     <option value="any">${escapeHTML(t.arbyAlarms.anyTier)}</option>

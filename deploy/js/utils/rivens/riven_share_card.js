@@ -4,6 +4,7 @@ import { tipoDeArma } from "./riven_cycling.js";
 import { normalizeStatName } from "./riven_naming.js";
 import { posicionEnBanda, textoConfianzaTasacion } from "./riven_tasacion_visual.js";
 import { rotuloBanda } from "./riven_tooltips.js";
+import { fmtFecha, fmtNumero } from "../formato.js";
 
 export const CARD_WIDTH = 760;
 const PLAT_ASSET = "assets/relic_contents/platinum.webp";
@@ -50,15 +51,7 @@ function formatIsoDate(date) {
 }
 
 function formatDisplayDate(date, isEs) {
-  try {
-    return date.toLocaleDateString(isEs ? "es-ES" : "en-US", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return formatIsoDate(date);
-  }
+  return fmtFecha(date, { day: "numeric", month: "short", year: "numeric" }, isEs ? "es" : "en");
 }
 
 export function safeShareFileName(weapon, date) {
@@ -79,11 +72,7 @@ function parsePrice(value) {
 }
 
 function formatPlat(value, isEs) {
-  try {
-    return value.toLocaleString(isEs ? "es-ES" : "en-US");
-  } catch {
-    return String(value);
-  }
+  return fmtNumero(value, undefined, isEs ? "es" : "en");
 }
 
 function localizedStatLabel(rawName, internalName, weaponType, isEs) {
@@ -97,7 +86,7 @@ function localizedStatLabel(rawName, internalName, weaponType, isEs) {
     if (enLower.includes(" / ") && enLower.split(" / ").includes(normLower)) return true;
     return false;
   });
-  if (def) return isEs ? def.name_es : def.name_en;
+  if (def) return isEs ? def.name_es : def.label_en || def.name_en;
   return String(internalName || rawName || "").trim();
 }
 
@@ -163,9 +152,9 @@ export function buildShareCardData(input, lang = "es") {
         lowLabel: t.cardMin,
         fairLabel: t.cardFair,
         highLabel: t.cardHigh,
-        lowText: `${formatPlat(low, isEs)} p`,
-        fairText: `${formatPlat(fair, isEs)} p`,
-        highText: `${formatPlat(high, isEs)} p`,
+        lowText: `${formatPlat(low, isEs)} pl`,
+        fairText: `${formatPlat(fair, isEs)} pl`,
+        highText: `${formatPlat(high, isEs)} pl`,
         position: posicionEnBanda({ low, fair, high }),
         noEstimateText: null,
       }

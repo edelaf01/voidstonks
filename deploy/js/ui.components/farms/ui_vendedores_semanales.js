@@ -1,6 +1,7 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
+import { fmtNumero, fmtFecha } from "../../utils/formato.js";
 import { iconoItem, iconoMoneda } from "../../utils/iconos_items.js";
 import { inicioSemana, finSemana, indiceCiclo } from "../../utils/semana_wf.js";
 import { showLoadingIn } from "../ui_loader.js";
@@ -12,6 +13,7 @@ import {
   marcaVisitado,
 } from "../../services/farms/vendedores_semanales.service.js";
 import { cartaModHtml } from "../shared/ui_carta_mod.js";
+import { errorHtml } from "../ui_error.js";
 
 const MS_SEMANA = 7 * 86400000;
 
@@ -43,17 +45,11 @@ function textoLocal(obj, lang) {
 }
 
 function formatNumero(n, lang) {
-  return Number(n).toLocaleString(lang === "es" ? "es-ES" : "en-US", {
-    useGrouping: "always",
-  });
+  return fmtNumero(n, { useGrouping: "always" }, lang);
 }
 
 function formatFechaCorta(ms, lang) {
-  return new Intl.DateTimeFormat(lang === "es" ? "es-ES" : "en-US", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(ms));
+  return fmtFecha(ms, { day: "numeric", month: "short", timeZone: "UTC" }, lang);
 }
 
 function tieneNumero(val) {
@@ -315,7 +311,7 @@ function resumenColapsado(vendedor, stock, lang, t) {
     const main = stock.posible[0];
     const elige = Number(vendedor?.sorteo?.elige);
     const text = elige > 0 ? t.randomPickTitle.replace("{n}", String(elige)) : t.possibleStock;
-    return { icon: iconoItem(main), text, extra: String(stock.posible.length) };
+    return { icon: iconoItem(main), text, extra: stock.posible.length > 1 ? t.possibleCount.replace("{n}", String(stock.posible.length)) : "" };
   }
   return { icon: "", text: vendedor?.ciclo ? t.cycleUnconfirmed : "", extra: "" };
 }
@@ -544,7 +540,7 @@ function bindEvents(container) {
     const target = e.target;
     if (!(target instanceof Element)) return;
 
-    if (target.closest(".wv-retry")) {
+    if (target.closest(".state-retry")) {
       renderVendedoresSemanales();
       return;
     }
@@ -599,10 +595,7 @@ export async function renderVendedoresSemanales() {
   if (!data || !Array.isArray(data.vendedores)) {
     lastData = null;
     clearTicker();
-    container.innerHTML = `<div class="wv-error">
-      <div>${escapeHTML(t.error)}</div>
-      <button type="button" class="wv-retry">${escapeHTML(t.retry)}</button>
-    </div>`;
+    container.innerHTML = errorHtml(t.error, t.retry);
     return;
   }
 

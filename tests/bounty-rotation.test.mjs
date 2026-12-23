@@ -69,7 +69,7 @@ test("fetchActiveBounties acepta force y lo aplica a la lectura de caché", () =
 
 test("el expiryTime guardado nunca nace en el pasado", () => {
   assert.ok(
-    /Math\.max\(\s*rawExpiry\s*,\s*now\s*\+\s*60000\s*\)/.test(svcSrc),
+    /Math\.max\(\s*Math\.min\(rawExpiry, cap\)\s*,\s*now\s*\+\s*60000\s*\)/.test(svcSrc),
     "sin suelo, un oracle.expiry ya pasado deja la entrada caducada y cada render repite el fetch",
   );
 });

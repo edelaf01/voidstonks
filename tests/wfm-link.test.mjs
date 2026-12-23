@@ -120,7 +120,7 @@ test("los ids se resuelven en tandas, no todos de golpe", () => {
     assert.match(ordersSvc, /RESOLVE_CHUNK/, "debe existir un tamaño de tanda");
     const chunk = Number(ordersSvc.match(/RESOLVE_CHUNK = (\d+)/)?.[1]);
     assert.ok(chunk > 0 && chunk <= 30, `tanda de ${chunk}: debe dejar margen de subrequests`);
-    assert.match(linkSrc, /i \+= 25/, "resolveIds también debe trocear");
+    assert.match(linkSrc, /pideEnLotes\(/, "resolveIds también debe trocear");
 });
 
 test("el worker acota cuántas entradas cachea por petición", () => {

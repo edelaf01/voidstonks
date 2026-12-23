@@ -371,6 +371,16 @@ test("en pesta√±a bounties el swipe recorre subvistas antes de cambiar de pesta√
   triggerTouchStart(target, 100, 100);
   fakeNow = 1100;
   triggerTouchEnd(20, 100);
+  assert.deepEqual(switchedSubviews, ["weekly"]);
+  assert.equal(switchedTabs.length, 0);
+
+  resetEnv();
+  state.activeTab = "bounties";
+  storage.set("vs_farms_subview_v1", "weekly");
+  fakeNow = 1000;
+  triggerTouchStart(target, 100, 100);
+  fakeNow = 1100;
+  triggerTouchEnd(20, 100);
   assert.deepEqual(switchedTabs, ["set"]);
 });
 

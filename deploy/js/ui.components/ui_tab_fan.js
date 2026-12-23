@@ -361,7 +361,9 @@ export function initTabFan() {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isOpen) closeFan();
+    if (e.key !== "Escape" || !isOpen) return;
+    e.preventDefault();
+    closeFan();
   });
 
   document.addEventListener("click", (e) => {

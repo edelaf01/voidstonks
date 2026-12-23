@@ -4,7 +4,8 @@ import { AVAILABLE_MISSION_TYPES } from "../../assets/fissure_catalogs.js";
 import { filterRelicPicks } from "../../utils/inventory/relic_picks.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
 import { getPlayerOdds } from "../../utils/inventory/relic_drop_odds.utils.js";
-import { normalizeTier } from "../../utils/inventory/relic_route.js";
+import { normalizeTier, refLabel } from "../../utils/inventory/relic_route.js";
+import { fmtRestante } from "../../utils/formato.js";
 import { getPartShortName } from "../inventory/ui_set_tracker.js";
 import { getRelicPicksPrefs, saveRelicPicksPrefs } from "../../services/inventory/farm_routes.service.js";
 import { RAILJACK_MISSION_TYPES, getObservedMissionTypes } from "../../services/farms/fissures.service.js";
@@ -14,12 +15,8 @@ import { escapeHTML } from "../ui_components.js";
 
 const ERAS = ["Lith", "Meso", "Neo", "Axi", "Requiem"];
 
-function modeName(raw) {
+export function modeName(raw) {
     return TEXTS[state.currentLang]?.modes?.[String(raw || "").toLowerCase()] || raw || "";
-}
-
-function refLabel(refino, t) {
-    return { Intact: t.refIntact, Exceptional: t.refExceptional, Flawless: t.refFlawless, Rad: t.refRadiant }[refino] || refino;
 }
 
 function missionTypesList() {
@@ -47,8 +44,7 @@ function formatExpiry(expiry, nowMs) {
                 ? Date.parse(expiry)
                 : NaN;
     if (!Number.isFinite(expMs)) return "";
-    const diffMins = Math.max(0, Math.round((expMs - nowMs) / 60000));
-    return diffMins >= 60 ? `${Math.floor(diffMins / 60)}h ${diffMins % 60}m` : `${diffMins}m`;
+    return fmtRestante(expMs - nowMs, { dias: false, segundos: false });
 }
 
 function optionsHtml(pairs, selected) {
@@ -60,12 +56,6 @@ function optionsHtml(pairs, selected) {
 function filtersHtml(prefs, t) {
     const sorts = [["best", t.picksSortBest], ["useful", t.picksSortUseful], ["odds", t.picksSortOdds],
         ["value", t.picksSortValue], ["minutes", t.picksSortMinutes]];
-    const selectedTypes = new Set(prefs.tipos || []);
-    const typeBoxes = missionTypesList().map((type) => `<label class="lfg-checkbox-wrapper" data-tooltip="${escapeHTML(t.routeFilterTypeHelp)}">
-        <input type="checkbox" data-rp="tipo" value="${escapeHTML(type)}" ${selectedTypes.has(type) ? "checked" : ""}>
-        <span class="lfg-label">${escapeHTML(modeName(type))}</span>
-      </label>`).join("");
-
     return `<div class="set-rec-filters">
       <div class="set-rec-filter-row">
         <input type="text" data-rp="query" class="wf-input set-rec-filter-input" autocomplete="off"
@@ -88,6 +78,23 @@ function filtersHtml(prefs, t) {
           <input type="checkbox" data-rp="ready" ${prefs.readyOnly ? "checked" : ""}>
           <span class="lfg-label">${escapeHTML(t.picksReadyOnly)}</span>
         </label>
+      </div>
+    </div>`;
+}
+
+function routeFiltersHtml(prefs, t) {
+    const selectedTypes = new Set(prefs.tipos || []);
+    const typeBoxes = missionTypesList().map((type) => `<label class="lfg-checkbox-wrapper" data-tooltip="${escapeHTML(t.routeFilterTypeHelp)}">
+        <input type="checkbox" data-rp="tipo" value="${escapeHTML(type)}" ${selectedTypes.has(type) ? "checked" : ""}>
+        <span class="lfg-label">${escapeHTML(modeName(type))}</span>
+      </label>`).join("");
+
+    return `<div class="set-rec-filters">
+      <div class="set-rec-filter-row">
+        <select data-rp="era-ruta" class="alarm-select" aria-label="${escapeHTML(t.era)}"
+                data-tooltip="${escapeHTML(t.picksEraHelp)}">
+          ${optionsHtml([["", t.anyEra], ...ERAS.map((e) => [e, e])], prefs.eraRuta)}
+        </select>
         <label class="lfg-checkbox-wrapper" data-tooltip="${escapeHTML(t.routeFilterSPHelp)}">
           <input type="checkbox" data-rp="sp" ${prefs.sp ? "checked" : ""}>
           <span class="lfg-label">${escapeHTML(t.routeFilterSP)}</span>
@@ -336,7 +343,7 @@ export function pickHtml(p, t) {
         escapeHTML((t.picksMins || "").replace("{n}", String(p.minutes)))}</span>` : ""}
         ${p.ready ? "" : `<span class="fr-waiting" data-tooltip="${escapeHTML(t.legendWait)}">${escapeHTML(t.waiting)}</span>`}
       </div>
-      ${p.fissure ? `<div class="fr-pick-where"><span class="fr-where">${escapeHTML(TEXTS[state.currentLang]?.modes?.[String(p.fissure.type || "").toLowerCase()] || p.fissure.type)} · ${
+      ${p.fissure ? `<div class="fr-pick-where"><span class="fr-where">${escapeHTML(modeName(p.fissure.type))} · ${
         escapeHTML(p.fissure.node)}${p.fissure.eta ? ` · ${escapeHTML(p.fissure.eta)}` : ""}</span></div>` : ""}
       <div class="fr-pick-parts">${p.parts.map((part) => partHtml(part, t)).join("")}</div>
     </div>`;
@@ -384,14 +391,15 @@ export function renderRelicPicks(raiz, todas, t, fisuras = []) {
     const prefs = getRelicPicksPrefs();
     _routeState.set(cuerpo, { fisuras, t });
 
-    cuerpo.innerHTML = filtersHtml(prefs, t)
-        + `<div class="fr-set" data-rp="route-section">`
+    cuerpo.innerHTML = `<div class="fr-set" data-rp="route-section">`
         + `<div class="fr-set-head"><span class="fr-title">${escapeHTML(t.routeTitle)}</span></div>`
+        + routeFiltersHtml(prefs, t)
         + routeControlsHtml(prefs, t)
         + `<div data-rp="route"></div>`
         + `</div>`
         + `<div class="fr-set" data-rp="others-section">`
         + `<div class="fr-set-head"><span class="fr-title">${escapeHTML(t.routeOtherOptions)}</span></div>`
+        + filtersHtml(prefs, t)
         + `<div data-rp="cards"></div>`
         + `</div>`;
 
@@ -400,6 +408,7 @@ export function renderRelicPicks(raiz, todas, t, fisuras = []) {
 
     const query = cuerpo.querySelector('[data-rp="query"]');
     const era = cuerpo.querySelector('[data-rp="era"]');
+    const eraRuta = cuerpo.querySelector('[data-rp="era-ruta"]');
     const sort = cuerpo.querySelector('[data-rp="sort"]');
     const ready = cuerpo.querySelector('[data-rp="ready"]');
     const sp = cuerpo.querySelector('[data-rp="sp"]');
@@ -425,10 +434,8 @@ export function renderRelicPicks(raiz, todas, t, fisuras = []) {
         pintarRuta(cuerpo, fisuras, t);
     };
 
-    era?.addEventListener("change", () => {
-        aplicarLista();
-        pintarRuta(cuerpo, fisuras, t);
-    });
+    era?.addEventListener("change", aplicarLista);
+    eraRuta?.addEventListener("change", () => aplicarRuta({ eraRuta: eraRuta.value }));
     sort?.addEventListener("change", aplicarLista);
     ready?.addEventListener("change", aplicarLista);
     sp?.addEventListener("change", () => aplicarRuta({ sp: !!sp.checked }));

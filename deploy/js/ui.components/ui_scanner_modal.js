@@ -1,5 +1,6 @@
 import { state, saveAppState } from "../state.js";
 import { pickBestForSets } from "../utils/inventory/reward_set_pick.js";
+import { esPiezaGuardable } from "../utils/inventory/pieza_guardable.js";
 import { mejoresPorMoneda, pickBestReward, rankRewards } from "../utils/inventory/reward_value.js";
 import { getSetName, getRequiredCount, getItemIcon, isPartVaulted } from "../utils/ui_utils.js";
 import { TEXTS } from "../config.js";
@@ -13,6 +14,7 @@ import { ClipboardService } from "../services/clipboard.service.js";
 import { SquadService } from "../services/scanner/squad.service.js";
 import { conDepuracion } from "../services/desktop.service.js";
 import { chatLine } from "../utils/chat_link.js";
+import { fmtFecha } from "../utils/formato.js";
 
 ClipboardService.onPendingCopied = () => {
   const t = TEXTS[state.currentLang]?.rewardScanner;
@@ -62,21 +64,21 @@ export const ScannerModal = {
         imgEl.src = imageUrl;
         modal.classList.remove("hidden");
 
-        this.autoCloseTimer = setTimeout(() => this.close(), this.AUTO_CLOSE_DELAY_MS);
+        this.autoCloseTimer = setTimeout(() => (this.selectedItem ? globalThis.closeScanModal() : this.close()), this.AUTO_CLOSE_DELAY_MS);
 
         const itemsWithDetails = await this.enrichItemDetails(items, width, height, scale);
-        this.currentResults = itemsWithDetails;
-        this.selectedItem = null;
+        const vigente = this.currentResults === items;
+        if (vigente) this.currentResults = itemsWithDetails;
 
         if (!state.scanHistory) state.scanHistory = [];
         const isDuplicate = state.scanHistory.length > 0 &&
             state.scanHistory[0].items.length === itemsWithDetails.length &&
             state.scanHistory[0].items.every((it, idx) => it.name === itemsWithDetails[idx].name);
         
-        if (!isDuplicate) {
+        if (!isDuplicate && !isHistoric) {
             state.scanHistory.unshift({
                 id: Date.now(),
-                timestamp: new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                timestamp: fmtFecha(Date.now(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
                 items: itemsWithDetails,
                 imageUrl: imageUrl,
                 width,
@@ -89,11 +91,14 @@ export const ScannerModal = {
             }
         }
 
-        this.handleAutoActions(itemsWithDetails);
+        if (!vigente) return;
+        if (!isHistoric) this.handleAutoActions(itemsWithDetails);
 
-        this.setPrices = await this.fetchSetPrices(itemsWithDetails, 1500, () => {
+        const precios = await this.fetchSetPrices(itemsWithDetails, 1500, () => {
             if (this.currentResults === itemsWithDetails && !modal.classList.contains("hidden")) this.pintaValoracion(itemsWithDetails, imgEl, width, height, scale);
         });
+        if (this.currentResults !== itemsWithDetails) return;
+        this.setPrices = precios;
         this.pintaValoracion(itemsWithDetails, imgEl, width, height, scale);
     },
 
@@ -366,7 +371,7 @@ export const ScannerModal = {
                     ? (t.tagBestSetTitleDone || "")
                     : (t.tagBestSetTitle || "").replace("{left}", String(bestSet.left)))
                     .replace("{set}", bestSet.set))}">${
-                escapeHTML(bestSet.left === 0 ? (t.tagBestSet || "") : (t.tagBestSetNear || ""))}${setPrice > 0 ? ` · ${setPrice}p` : ""}</span>`);
+                escapeHTML(bestSet.left === 0 ? (t.tagBestSet || "") : (t.tagBestSetNear || ""))}${setPrice > 0 ? ` · ${setPrice} pl` : ""}</span>`);
         }
         if (isBestPl) why.push(`<span class="best-badge pl">${escapeHTML(t.tagBestPl)}</span>`);
         if (isBestEff) why.push(`<span class="best-badge duc">${escapeHTML(t.tagBestDuc)}</span>`);
@@ -411,7 +416,7 @@ export const ScannerModal = {
 globalThis.closeScanModal = () => {
     if (state.autoSyncRewards && ScannerModal.currentResults && !ScannerModal.isHistoric) {
         ScannerModal.currentResults.forEach(item => {
-            if (!item.name) return;
+            if (!esPiezaGuardable(item.name)) return;
             const currentAppQty = state.primeInventory[item.name] || 0;
             const isSelected = (ScannerModal.selectedItem === item.name);
             // the game hides the Owned count when Crafted, so it is not overwritten
@@ -584,7 +589,7 @@ function renderScanHistory() {
             const statsSpan = document.createElement("span");
             statsSpan.className = "scan-card-item-stats";
             statsSpan.innerHTML = `
-                <span><img src="assets/relic_contents/platinum.webp" class="scan-card-plat-icon" alt=""> ${item.price || 0}p</span>
+                <span><img src="assets/relic_contents/platinum.webp" class="scan-card-plat-icon" alt=""> ${item.price || 0} pl</span>
                 <span style="color: var(--wf-gold-text);"><img src="assets/Ducats.webp" class="scan-card-ducat-icon" alt=""> ${item.ducats || 0}</span>
             `;
             
@@ -606,6 +611,7 @@ function renderScanHistory() {
                 e.stopPropagation();
                 if (typeof globalThis.selectRewardToInventory === "function") {
                     globalThis.selectRewardToInventory(item.name);
+                    if (!esPiezaGuardable(item.name)) return;
                     selectBtn.innerHTML = `
                         <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                           <polyline points="20 6 9 17 4 12"></polyline>

@@ -4,6 +4,8 @@ import { escapeHTML, showToast } from "../ui_components.js";
 import { showLoadingIn } from "../ui_loader.js";
 import { damageMeta, damageIconHtml } from "../../utils/damage_types.js";
 import { farmLinkHtml } from "../../utils/farm_links.js";
+import { rutaIconoContenido } from "../../utils/iconos_items.js";
+import { fmtRestante } from "../../utils/formato.js";
 import { fetchLichWeapons } from "../../services/farms/lich_weapons.service.js";
 import { serverNow, isClockSynced } from "../../services/server_clock.service.js";
 import {
@@ -20,9 +22,11 @@ import {
   VALENCE_MIN,
   VALENCE_MAX,
 } from "../../services/farms/alerts.service.js";
+import { errorHtml } from "../ui_error.js";
 
 let rotationInterval = null;
 let rotationReloadAt = 0;
+let renderGen = 0;
 let alarmPanelOpen = false;
 
 const VALENCE_ELEMENTS = ["Impact", "Heat", "Cold", "Electricity", "Toxin", "Magnetic", "Radiation"];
@@ -35,11 +39,6 @@ const VENDOR_STYLE = {
 // game rolls valence bonus between 25% and 60%: the bar measures inside that range
 const BONUS_MIN = 25;
 const BONUS_MAX = 60;
-
-function weaponIconPath(name) {
-  const slug = String(name).toLowerCase().trim().replaceAll(/\s+/g, "_").replaceAll(/[^a-z0-9_]/g, "");
-  return `assets/relic_contents/${slug}.webp`;
-}
 
 function pct(value) {
   return `${Math.round(Number(value) * 10) / 10}`;
@@ -109,7 +108,7 @@ function weaponCardHtml(w, t) {
   return `
       <article class="lw-card">
           <div class="lw-card-head">
-              <img class="lw-card-img" src="${escapeHTML(weaponIconPath(w.name))}" alt="" loading="lazy"
+              <img class="lw-card-img" src="${escapeHTML(rutaIconoContenido(w.name))}" alt="" loading="lazy"
                    onerror="this.style.visibility='hidden';">
               <div class="lw-card-id">
                   <span class="lw-card-name">${farmLinkHtml(w.name, "weapon")}</span>
@@ -380,6 +379,7 @@ function bindAlarmPanel(container, vendors, t) {
   container.querySelector("#lw-alarms-btn")?.addEventListener("click", () => {
     alarmPanelOpen = !alarmPanelOpen;
     panel.classList.toggle("collapsed", !alarmPanelOpen);
+    container.querySelector("#lw-alarms-btn").setAttribute("aria-expanded", String(alarmPanelOpen));
   });
 }
 
@@ -387,7 +387,8 @@ export async function renderLichWeaponsTab(force = false) {
   const container = document.getElementById("lich-weapons-container");
   if (!container) return;
 
-  if (rotationInterval) clearInterval(rotationInterval);
+  stopRotationTimers();
+  const gen = renderGen;
 
   const t = TEXTS[state.currentLang];
   const L = t.lichWeapons;
@@ -395,17 +396,11 @@ export async function renderLichWeaponsTab(force = false) {
   showLoadingIn(container, { label: L.loading });
 
   const vendors = await fetchLichWeapons(force);
+  if (gen !== renderGen) return;
 
   if (vendors.length === 0) {
     if (vendors.failed) {
-      container.innerHTML = `
-        <div class="no-fissures-msg state-error">
-          <span class="warning-icon">⚠</span>
-          <div>
-            <strong>${escapeHTML(L.errorTitle)}</strong>
-          </div>
-          <button type="button" class="state-retry">${escapeHTML(L.retry)}</button>
-        </div>`;
+      container.innerHTML = errorHtml(L.errorTitle, L.retry);
       container.querySelector(".state-retry")?.addEventListener("click", () => renderLichWeaponsTab(true));
       return;
     }
@@ -476,14 +471,9 @@ function startRotationTimers(vendors, t) {
         el.classList.add("expired");
         return;
       }
-      const safe = Math.max(0, diff);
-      const d = Math.floor(safe / 86400000);
-      const h = Math.floor((safe % 86400000) / 3600000);
-      const m = Math.floor((safe % 3600000) / 60000);
-      const s = Math.floor((safe % 60000) / 1000);
       el.classList.remove("expired");
       el.classList.toggle("urgent", diff < 3600000);
-      el.textContent = d > 0 ? `${d}d ${h}h ${m}m` : `${h}h ${m}m ${s}s`;
+      el.textContent = fmtRestante(diff, { desde: "h" });
     });
 
     if (!anyExpired) return;
@@ -514,6 +504,13 @@ export function setFarmsSubview(view) {
 }
 
 export function stopRotationTimers() {
+  renderGen++;
   if (rotationInterval) clearInterval(rotationInterval);
   rotationInterval = null;
 }
+
+setTimeout(() => {
+  if (getAlarmPrefs().rules.some((r) => r.kind === "weapon")) {
+    startAlarmWatcher(alarmSource, handleAlarmHits, "weapon");
+  }
+}, 8000);

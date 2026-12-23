@@ -2,7 +2,7 @@ import { state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { escapeHTML } from "../utils/escape_html.js";
 import { exposeGlobals } from "../utils/global_registry.js";
-import { aplicaMotor, estadoMotor, MOTOR_PRECISO } from "../services/scanner/ocr_engine.service.js";
+import { aplicaMotor, esperaMotor, estadoMotor, motorCargando, motorElegido, rejillaConClasico, MOTOR_PRECISO } from "../services/scanner/ocr_engine.service.js";
 import { avisaContexto } from "./ui_scanner_coach.js";
 import { avisa, escucha } from "../utils/ganchos.js";
 import { esContextoArcanos } from "../utils/inventory/arcanos_disolucion.js";
@@ -314,6 +314,7 @@ export const ScannerHUD = {
         this._muestraBloques();
 
         if (totalCount === 0) {
+            this._ultimaLista = null;
             listContainer.innerHTML = `<div class="vs-empty hud-empty">${escapeHTML(sh?.lblEmpty || "PRESS SCAN TO START")}</div>`;
             return;
         }
@@ -368,20 +369,34 @@ export function renderOcrEngine() {
         red.dataset.active = decidido && preciso ? "1" : "0";
     }
     const hint = document.getElementById("lbl-ocr-engine-hint");
+    const sinListo = rejillaConClasico() && !motorCargando() ? sh.hintNeuralFailed : sh.hintNeuralLoading;
     if (hint) {
         hint.innerText = decidido
-            ? (preciso ? (listo ? sh.hintNeural : sh.hintNeuralLoading) : sh.hintClassic)
+            ? (preciso ? (listo ? sh.hintNeural : sinListo) : sh.hintClassic)
             : sh.hintAsk;
     }
+}
+
+export function pintaMotorAlTerminar() {
+    if (motorElegido() === MOTOR_PRECISO) esperaMotor().then(renderOcrEngine);
 }
 
 function setOcrEngine(motor) {
     aplicaMotor(motor);
     renderOcrEngine();
-    if (motor === MOTOR_PRECISO) setTimeout(renderOcrEngine, 2500);
+    pintaMotorAlTerminar();
 }
 
 exposeGlobals({ toggleScannerHud, setOcrEngine }, "ui.components/ui_scanner_hud.js");
+
+if (!globalThis.toggleScanHistoryDropdown) {
+    exposeGlobals({
+        toggleScanHistoryDropdown: (event) => {
+            event?.stopPropagation();
+            import("./ui_scanner_modal.js").then(() => globalThis.toggleScanHistoryDropdown()).catch(console.error);
+        },
+    }, "ui.components/ui_scanner_hud.js");
+}
 
 escucha("escaner-parado", () => { ScannerHUD._ultimoInventario = null; });
 escucha("arcanos", (datos) => ScannerHUD.updateArcanos(datos?.filas || []));

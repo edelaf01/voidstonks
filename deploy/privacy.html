@@ -103,7 +103,7 @@
 
     <section data-lang="en">
       <h1>Privacy Policy</h1>
-      <p class="muted">Last updated: October 2026</p>
+      <p class="muted">Last updated: December 2026</p>
 
       <p>
         VoidStonks is an unofficial Warframe tool. This policy explains what data is handled when you
@@ -114,19 +114,21 @@
       <p>
         VoidStonks <strong>requires no sign-up or account</strong> and does not collect personally
         identifiable data on our servers. Your settings, inventory and progress are stored
-        <strong>locally in your browser</strong> (localStorage) and are never sent to us.
+        <strong>locally in your browser</strong> (localStorage). To look up prices, our servers receive
+        the names of the items, including the ones in your inventory, but not how many you have.
       </p>
       <p>
         The optional Warframe.market connection described in section 2, which you have to start
-        yourself, does not go through us either: the desktop app talks directly to warframe.market and
+        yourself, does not go through us: the desktop app talks directly to warframe.market and
         keeps a local copy of its public item catalog on your computer.
       </p>
 
       <h2>2. Connecting your Warframe.market account (optional)</h2>
       <p>
-        The "My orders" tab lets you sign in to <a href="https://warframe.market/" target="_blank" rel="noopener">warframe.market</a>
-        to view and manage your own orders. It only exists in the VoidStonks desktop app, and it is
-        <strong>entirely optional</strong>: every other feature works without it.
+        The "Orders" tab lets you sign in to <a href="https://warframe.market/" target="_blank" rel="noopener">warframe.market</a>
+        to view and manage your own orders. Sign-in only works in the VoidStonks desktop app; on
+        the website the tab is shown as under construction. It is <strong>entirely optional</strong>:
+        every other feature works without it.
       </p>
       <ul>
         <li>
@@ -161,11 +163,18 @@
       </p>
 
       <h2>4. Third-party services</h2>
-      <p>To function, your browser connects to the following external services:</p>
+      <p>
+        To function, your browser or the desktop app connects to the services below. Like any website
+        you visit, each one can see your IP address and basic browser details. This is what each one is for:
+      </p>
       <ul>
-        <li><a href="https://warframe.market/" target="_blank" rel="noopener">Warframe.market</a>: market price data.</li>
-        <li>VoidStonks' own backend (api.voidstonks.com), which relays public Warframe game data such as relics, missions and fissures.</li>
-        <li>Content delivery networks: esm.sh, which serves the PaddleOCR text-recognition library used by the scanner, and jsDelivr, which serves public weapon data from the WFCD project.</li>
+        <li><a href="https://warframe.market/" target="_blank" rel="noopener">Warframe.market</a>: new market orders as they are posted (ws.warframe.market) and one backup icon. On the website, nothing from your inventory is sent to it. The desktop app also uses api.warframe.market for the item catalog and prices, and sends it the names of the items it looks up, including ones you own. If you sign in, it also receives your sign-in details, your session token and the orders you post or change, with their item, price and quantity.</li>
+        <li>VoidStonks' own servers: api.voidstonks.com (game data such as relics, missions and fissures, and prices) and rivens.voidstonks.com (riven data). They receive the names of the items and weapons you look up or have in your inventory. api.voidstonks.com also uses your IP address to limit how many requests are made.</li>
+        <li>GitHub: raw.githubusercontent.com, to check whether the game's drop tables have changed and as a backup for one icon, and api.github.com, to list the app versions and tell the desktop app when there is a new one.</li>
+        <li>jsDelivr (cdn.jsdelivr.net): public weapon data from the WFCD project.</li>
+        <li>esm.sh: the PaddleOCR text-recognition library used by the scanner. Your images are not sent to it.</li>
+        <li>flagcdn.com: the flags in the language selector.</li>
+        <li>wiki.warframe.com: some icons.</li>
       </ul>
 
       <h2>5. Advertising &amp; cookies</h2>
@@ -199,7 +208,7 @@
 
       <h2>7. Contact</h2>
       <p>
-        There is currently no public contact channel for privacy questions.
+        For privacy questions, write to <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>.
       </p>
 
       <p class="muted">
@@ -210,7 +219,7 @@
 
     <section data-lang="es">
       <h1>Política de Privacidad</h1>
-      <p class="muted">Última actualización: octubre de 2026</p>
+      <p class="muted">Última actualización: diciembre de 2026</p>
 
       <p>
         VoidStonks es una herramienta no oficial para Warframe. Esta política explica qué datos
@@ -222,19 +231,21 @@
       <p>
         VoidStonks <strong>no requiere registro ni cuenta</strong> y no recopila datos personales
         identificables en nuestros servidores. Tu configuración, inventario y progreso se guardan
-        <strong>localmente en tu navegador</strong> (localStorage) y nunca se envían a nosotros.
+        <strong>localmente en tu navegador</strong> (localStorage). Para consultar precios, nuestros
+        servidores reciben los nombres de los objetos, incluidos los de tu inventario, pero no cuántos tienes.
       </p>
       <p>
         La conexión opcional con Warframe.market que se describe en el apartado 2, y que tienes que
-        iniciar tú, tampoco pasa por nosotros: la app de escritorio habla directamente con
+        iniciar tú, no pasa por nosotros: la app de escritorio habla directamente con
         warframe.market y guarda en tu ordenador una copia local de su catálogo público de ítems.
       </p>
 
       <h2>2. Conectar tu cuenta de Warframe.market (opcional)</h2>
       <p>
-        La pestaña "Mis órdenes" permite iniciar sesión en <a href="https://warframe.market/" target="_blank" rel="noopener">warframe.market</a>
-        para ver y gestionar tus propias órdenes. Solo existe en la app de escritorio de VoidStonks y es
-        <strong>totalmente opcional</strong>: el resto de funciones anda sin ello.
+        La pestaña "Órdenes" permite iniciar sesión en <a href="https://warframe.market/" target="_blank" rel="noopener">warframe.market</a>
+        para ver y gestionar tus propias órdenes. El inicio de sesión solo funciona en la app de escritorio
+        de VoidStonks; en la web la pestaña aparece en construcción. Es <strong>totalmente opcional</strong>:
+        el resto de funciones anda sin ello.
       </p>
       <ul>
         <li>
@@ -251,8 +262,8 @@
         </li>
         <li>
           Aparte de eso, solo se conserva el token de sesión resultante, guardado localmente en tu ordenador.
-          <strong>Caduca en la app a las 3 horas</strong>, y al pulsar "Salir" se invalida en
-          warframe.market. Si no pulsas "Salir", warframe.market lo mantiene válido hasta que caduque
+          <strong>Caduca en la app a las 3 horas</strong>, y al pulsar "Cerrar sesión" se invalida en
+          warframe.market. Si no pulsas "Cerrar sesión", warframe.market lo mantiene válido hasta que caduque
           por su lado.
         </li>
         <li>
@@ -269,11 +280,19 @@
       </p>
 
       <h2>4. Servicios de terceros</h2>
-      <p>Para funcionar, tu navegador se conecta a los siguientes servicios externos:</p>
+      <p>
+        Para funcionar, tu navegador o la app de escritorio se conecta a los servicios de abajo. Como
+        cualquier web que visitas, cada uno puede ver tu dirección IP y datos básicos del navegador.
+        Para esto sirve cada uno:
+      </p>
       <ul>
-        <li><a href="https://warframe.market/" target="_blank" rel="noopener">Warframe.market</a>: datos de precios de mercado.</li>
-        <li>El propio backend de VoidStonks (api.voidstonks.com), que retransmite datos públicos del juego como reliquias, misiones y fisuras.</li>
-        <li>Redes de distribución de contenido: esm.sh, que sirve la librería de reconocimiento de texto PaddleOCR que usa el escáner, y jsDelivr, que sirve datos públicos de armas del proyecto WFCD.</li>
+        <li><a href="https://warframe.market/" target="_blank" rel="noopener">Warframe.market</a>: las órdenes nuevas del mercado según se publican (ws.warframe.market) y un icono de reserva. En la web no recibe nada de tu inventario. La app de escritorio usa además api.warframe.market para el catálogo de objetos y los precios, y le envía los nombres de los objetos que consulta, incluidos algunos que tienes. Si inicias sesión, también recibe tus datos de acceso, tu token de sesión y las órdenes que publicas o cambias, con su objeto, precio y cantidad.</li>
+        <li>Los servidores propios de VoidStonks: api.voidstonks.com (datos del juego como reliquias, misiones y fisuras, y precios) y rivens.voidstonks.com (datos de rivens). Reciben los nombres de los objetos y armas que consultas o tienes en tu inventario. api.voidstonks.com usa además tu dirección IP para limitar cuántas peticiones se hacen.</li>
+        <li>GitHub: raw.githubusercontent.com, para saber si han cambiado las tablas de drops del juego y como reserva para un icono, y api.github.com, para listar las versiones de la app y avisar a la de escritorio cuando hay una nueva.</li>
+        <li>jsDelivr (cdn.jsdelivr.net): datos públicos de armas del proyecto WFCD.</li>
+        <li>esm.sh: la librería de reconocimiento de texto PaddleOCR que usa el escáner. No recibe tus imágenes.</li>
+        <li>flagcdn.com: las banderas del selector de idioma.</li>
+        <li>wiki.warframe.com: algunos iconos.</li>
       </ul>
 
       <h2>5. Publicidad y cookies</h2>
@@ -309,7 +328,7 @@
 
       <h2>7. Contacto</h2>
       <p>
-        Ahora mismo no hay ningún canal de contacto público para dudas sobre privacidad.
+        Para dudas sobre privacidad, escribe a <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>.
       </p>
 
       <p class="muted">

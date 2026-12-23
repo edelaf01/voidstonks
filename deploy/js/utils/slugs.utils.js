@@ -1,5 +1,9 @@
 import { state } from "../state.js";
 
+export function slugDeNombre(nombre) {
+    return nombre.toLowerCase().replaceAll("&", "and").replaceAll(/[^a-z0-9]+/g, "_").replaceAll(/^_+|_+$/g, "");
+}
+
 export function getSlug(itemName) {
     if (!itemName) return "";
     let cleanName = itemName.trim().replaceAll("&", "and");

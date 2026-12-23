@@ -2,7 +2,7 @@ import { esEscritorio, carcasaActiva } from "../utils/shell.js";
 import {
   enLanzador, capacidadesNativas, copiarNativo, activaOverlay, mostrarPaneles, quitarPaneles,
   quitarTodosAlSalir, estrenaAutoCopia, duracionRecompensas, leePanelesOcultos, guardaPanelesOcultos, conDepuracion,
-  buscarActualizacionNativa, abrirReleasesNativo, configuraAtajoEscaneo,
+  buscarActualizacionNativa, abrirReleasesNativo, configuraAtajoEscaneo, permisosPorPreguntar,
 } from "../services/desktop.service.js";
 import { ClipboardService } from "../services/clipboard.service.js";
 import { EELogLive } from "../services/scanner/eelog_live.service.js";
@@ -73,8 +73,15 @@ function montarHerramientas(barra) {
   return grupo;
 }
 
+let resultadosEnsenados = null;
+let escaneoRecompensas = 0;
+
 function ensenaRecompensas(paneles) {
-  if (paneles.length) mostrarPaneles("recompensas", paneles, { mismoAncho: true, duracionMs: duracionRecompensas(EELogLive.juego.recompensas?.desde) });
+  if (ScannerModal.currentResults !== resultadosEnsenados) {
+    resultadosEnsenados = ScannerModal.currentResults;
+    escaneoRecompensas++;
+  }
+  if (paneles.length) mostrarPaneles("recompensas", paneles, { mismoAncho: true, duracionMs: duracionRecompensas(EELogLive.juego.recompensas?.desde), clave: String(escaneoRecompensas) });
 }
 
 let enCicloRiven = false;
@@ -154,7 +161,7 @@ async function montarNativas(grupo) {
   enlace.addEventListener("click", permisos);
   document.querySelector("#ds-status .ds-updates")?.after(enlace);
 
-  if (caps.pendientes?.length) permisos();
+  if (permisosPorPreguntar(caps.pendientes).length) permisos();
 
   buscarActualizacionNativa().then((info) => {
     if (!info?.version) return;

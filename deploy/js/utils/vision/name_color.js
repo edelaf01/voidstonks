@@ -30,8 +30,8 @@ export function snapToThemeTextColor(r, g, b) {
 const BG_TOL_SQ = 45 * 45;
 const TX_TOL_SQ = 66 * 66;
 
-const QKEY = (r, g, b) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
-const UNQ = (k) => [((k >> 10) & 31) << 3, ((k >> 5) & 31) << 3, (k & 31) << 3];
+export const claveColor15 = (r, g, b) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+export const colorDeClave15 = (k) => [((k >> 10) & 31) << 3, ((k >> 5) & 31) << 3, (k & 31) << 3];
 
 export function rampCoreColor(bins, bg) {
     if (!bins?.length) return null;
@@ -70,12 +70,12 @@ export function bandInkHistogram(imgData, max = 10) {
     const bgHist = new Map();
     let bgKey = 0, bgCount = -1;
     for (let i = 0; i < px.length; i += 4) {
-        const key = QKEY(px[i], px[i + 1], px[i + 2]);
+        const key = claveColor15(px[i], px[i + 1], px[i + 2]);
         const c = (bgHist.get(key) || 0) + 1;
         bgHist.set(key, c);
         if (c > bgCount) { bgCount = c; bgKey = key; }
     }
-    const [bgR, bgG, bgB] = UNQ(bgKey);
+    const [bgR, bgG, bgB] = colorDeClave15(bgKey);
     const bgLum = bgR * 0.299 + bgG * 0.587 + bgB * 0.114;
 
     const bandY0 = Math.floor(ch * 0.45);
@@ -86,14 +86,14 @@ export function bandInkHistogram(imgData, max = 10) {
             const dr = px[i] - bgR, dg = px[i + 1] - bgG, db = px[i + 2] - bgB;
             if (dr * dr + dg * dg + db * db <= BG_TOL_SQ) continue;
             if (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114 < bgLum + 12) continue;
-            const key = QKEY(px[i], px[i + 1], px[i + 2]);
+            const key = claveColor15(px[i], px[i + 1], px[i + 2]);
             txHist.set(key, (txHist.get(key) || 0) + 1);
         }
     }
     return [...txHist.entries()]
         .sort((a, b) => b[1] - a[1])
         .slice(0, max)
-        .map(([key, count]) => ({ col: UNQ(key), count }));
+        .map(([key, count]) => ({ col: colorDeClave15(key), count }));
 }
 
 export function rankPageNameColors(histograms, max = 4) {

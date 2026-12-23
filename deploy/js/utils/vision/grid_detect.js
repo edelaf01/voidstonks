@@ -2,6 +2,7 @@
 
 import { filasConNombre } from "./grid_alignment.js";
 import { buscaChecks, ventanasDeFilas, faseDesdeChecks, CHECK_OFFSET } from "./check_anchor.js";
+import { claveColor15, colorDeClave15 } from "./name_color.js";
 
 export const luma = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 
@@ -260,22 +261,20 @@ export function estimatePitch(diffs, tol = 0.12) {
 export function colorInkCandidates(img, opts = {}) {
     const o = { ...DEFAULTS, ...opts };
     const { data, width, height } = img;
-    const key = (r, g, b) => ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
-    const unq = k => [((k >> 10) & 31) << 3, ((k >> 5) & 31) << 3, (k & 31) << 3];
     const hist = new Map();
     for (let y = 0; y < height; y += o.strideX) {
         const rowOff = y * width * 4;
         for (let x = 0; x < width; x += o.strideX) {
             const i = rowOff + x * 4;
-            const kk = key(data[i], data[i + 1], data[i + 2]);
+            const kk = claveColor15(data[i], data[i + 1], data[i + 2]);
             hist.set(kk, (hist.get(kk) || 0) + 1);
         }
     }
     let bgKey = 0, bgC = -1;
     for (const [k, c] of hist) if (c > bgC) { bgC = c; bgKey = k; }
-    const bg = unq(bgKey);
+    const bg = colorDeClave15(bgKey);
     const entries = [...hist.entries()]
-        .map(([k, c]) => ({ c, col: unq(k) }))
+        .map(([k, c]) => ({ c, col: colorDeClave15(k) }))
         .filter(e => {
             const dr = e.col[0] - bg[0], dg = e.col[1] - bg[1], db = e.col[2] - bg[2];
             return dr * dr + dg * dg + db * db > o.bgDistSq;

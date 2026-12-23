@@ -1,3 +1,8 @@
+export function rutaIconoContenido(name) {
+  const slug = String(name).toLowerCase().trim().replaceAll(/\s+/g, "_").replaceAll(/[^a-z0-9_]/g, "");
+  return `assets/relic_contents/${slug}.webp`;
+}
+
 export const ICONOS_ITEMS = {
   "/Lotus/Types/Items/MiscItems/SteelEssence": "assets/items/steel_essence.webp",
   "/Lotus/Types/Recipes/Components/UmbraFormaBlueprint": "assets/relic_contents/umbra_forma.webp",
@@ -41,8 +46,7 @@ export const ICONOS_ITEMS = {
 };
 
 const ICONOS_POR_NOMBRE = {
-  "Archgun Exilus Adapter": "assets/items/archgun_exilus_adapter.svg",
-  "Adaptador Exilus de archcañón": "assets/items/archgun_exilus_adapter.svg",
+  "Archgun Arcane Adapter": "assets/items/archgun_arcane_adapter.svg",
 };
 
 export function iconoItem(item) {
@@ -54,7 +58,7 @@ export function iconoItem(item) {
   if (item.riven) return "assets/mods/veiled_riven.webp";
   if (typeof item.nombre === "string") return ICONOS_POR_NOMBRE[item.nombre] || "";
   if (item.nombre && typeof item.nombre === "object") {
-    return ICONOS_POR_NOMBRE[item.nombre.en] || ICONOS_POR_NOMBRE[item.nombre.es] || "";
+    return ICONOS_POR_NOMBRE[item.nombre.en] || "";
   }
   return "";
 }

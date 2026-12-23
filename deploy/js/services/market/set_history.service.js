@@ -1,14 +1,7 @@
+import { cargaJson } from "../../repositories/json.repository.js";
+
 const CLAVE = "voidstonks_historial_sets_v3";
 const DIA_MS = 86400000;
-let carga = null;
-let eventosCarga = null;
-
-export function eventosPrime() {
-    eventosCarga ??= fetch("assets/json/eventos_prime.json")
-        .then((r) => (r.ok ? r.json() : {}))
-        .catch(() => { eventosCarga = null; return {}; });
-    return eventosCarga;
-}
 
 function deCache() {
     try {
@@ -20,13 +13,12 @@ function deCache() {
 export function historialSets() {
     const c = deCache();
     if (c) return Promise.resolve(c);
-    carga ??= Promise.all([
-        fetch("assets/json/historial_sets.json").then((r) => (r.ok ? r.json() : null)),
-        eventosPrime(),
+    return Promise.all([
+        cargaJson("assets/json/historial_sets.json"),
+        cargaJson("assets/json/eventos_prime.json").catch(() => ({})),
     ]).then(([h, e]) => {
         const d = { h, e: e || {} };
         if (h && Object.keys(d.e).length) try { localStorage.setItem(CLAVE, JSON.stringify({ ts: Date.now(), datos: d })); } catch {}
         return d;
-    }).finally(() => { carga = null; });
-    return carga;
+    });
 }

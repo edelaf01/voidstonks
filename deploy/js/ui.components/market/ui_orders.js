@@ -6,14 +6,18 @@ import { mercadoAlVerse } from "./ui_mercado_visible.js";
 import { montaRecordar } from "./ui_orders_recordar.js";
 import { precioSugerido } from "../../utils/market/precio_reciente.js";
 import { applyIcon } from "../../utils/wfm_assets.js";
+import { fmtNumero } from "../../utils/formato.js";
+import { escucha } from "../../utils/ganchos.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { showLoadingIn } from "../ui_loader.js";
+import { creaNodo as el, creaVentana } from "../ui_ventana.js";
 import {
     login,
     clearToken,
     isLoggedIn,
     getIngameName,
     getScope,
+    getUserSlug,
     getPlatform, wfmPrivado,
     logout as logoutSession
 } from "../../services/market/wfm_auth.service.js";
@@ -34,6 +38,10 @@ const VIEW = {
 
 const txt = () => T[state.currentLang === "es" ? "es" : "en"];
 
+escucha("wfm:lotes-fallidos", () => {
+    globalThis.showToast?.(txt().lotesFallidos, { type: "error", tag: "wfm-lotes" });
+});
+
 const ERROR_KEYS = {
     missing_fields: "errMissing",
     invalid_credentials: "errInvalid",
@@ -52,6 +60,8 @@ const view = { current: VIEW.LOGIN, data: null };
 
 let listCtx = null;
 
+let huboSesion = !!getUserSlug();
+
 const FILTER_TESTS = {
     all: () => true,
     sell: (o) => (o.type || "").toLowerCase() === "sell",
@@ -61,23 +71,22 @@ const FILTER_TESTS = {
 
 const filters = { type: getOrdersFilterType(Object.keys(FILTER_TESTS)), query: "" };
 
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
-
 function plat(value, className) {
     const wrap = el("span", className);
     wrap.append(el("span", "plat-num", String(value)), el("span", "plat-icon-inline"));
     return wrap;
 }
 
+function entero(valor) {
+    const n = Number(valor);
+    return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 function field(labelText, input) {
     const wrap = el("div", "orders-field");
     const label = el("label", "orders-label", labelText);
     label.htmlFor = input.id;
+    if (!input.id) input.setAttribute("aria-label", labelText);
     wrap.append(label, input);
     return wrap;
 }
@@ -109,9 +118,50 @@ function trasLogin(res) {
         setView(VIEW.LOGIN, { error: res.error, hint });
         return;
     }
+    huboSesion = true;
+    renuevaSocket();
     setView(VIEW.LOADING);
     globalThis.renderPrimeInventory?.();
     loadOrders();
+}
+
+const esCaducada = (res) => res?.error === "unauthorized" || res?.error === "no_token";
+
+const renuevaSocket = () => import("../../services/market/wfm_socket.service.js").then((m) => m.renuevaSesion()).catch(() => {});
+
+function sesionCaducada() {
+    clearToken();
+    setView(VIEW.LOGIN, { error: "unauthorized" });
+    globalThis.renderPrimeInventory?.();
+}
+
+const enVuelo = new Set();
+
+async function publicaVenta(item, platinum, quantity) {
+    if (enVuelo.has(item.itemId)) return { ok: false, error: "en_curso" };
+    enVuelo.add(item.itemId);
+    try {
+        const link = await import("../../services/market/wfm_link.service.js");
+        const previas = await link.yaPublicado(item);
+        if (!previas.ok) return { ok: false, error: esCaducada(previas) ? "unauthorized" : "sin_ordenes" };
+        if (previas.publicado) return { ok: false, error: "ya_publicado" };
+        const res = await link.createSellOrder({
+            itemId: item.itemId,
+            slug: item.slug,
+            platinum,
+            quantity
+        });
+        return res.error === "unauthorized" ? { ok: false, error: "rechazada" } : res;
+    } finally {
+        enVuelo.delete(item.itemId);
+    }
+}
+
+function avisoPublicar(name, error) {
+    const t = txt();
+    if (error === "en_curso") return `${name} · ${t.invPublishing}`;
+    if (error === "ya_publicado") return `${name} · ${t.invAlready}`;
+    return error === "sin_ordenes" ? t.errCheckOrders : t.errPublish;
 }
 
 function renderLogin(root, errorInfo) {
@@ -213,12 +263,15 @@ function renderOrders(root, orders) {
     const t = txt();
     root.appendChild(sessionBar());
     root.appendChild(tabHeader());
+    root.appendChild(el("p", "orders-msg note orders-vivo"));
+    pintaVivo();
 
     if (getScope() === "public") {
         const note = message("note", t.publicNote);
         const relog = el("button", "order-act", t.relogin);
         relog.type = "button";
         relog.addEventListener("click", () => {
+            huboSesion = false;
             clearToken();
             setView(VIEW.LOGIN);
         });
@@ -234,9 +287,13 @@ function renderOrders(root, orders) {
         const b = el("button", `orders-chip${pane === layout.dataset.pane ? " active" : ""}`, label);
         b.type = "button";
         b.dataset.pane = pane;
+        b.setAttribute("aria-pressed", String(pane === layout.dataset.pane));
         b.addEventListener("click", () => {
             layout.dataset.pane = paneActual = pane;
-            for (const o of panes.children) o.classList.toggle("active", o === b);
+            for (const o of panes.children) {
+                o.classList.toggle("active", o === b);
+                o.setAttribute("aria-pressed", String(o === b));
+            }
         });
         panes.appendChild(b);
     }
@@ -246,6 +303,7 @@ function renderOrders(root, orders) {
     if (!orders.length) {
         const hint = getScope() === "full" ? t.noOrdersHintFull : t.noOrdersHint;
         main.appendChild(stateBlock("○", `${t.noOrders} ${hint}`));
+        vigilancia?.stopWatching();
         return;
     }
 
@@ -254,7 +312,7 @@ function renderOrders(root, orders) {
 
     const head = el("div", "orders-section-head");
     const count = el("span", "orders-count");
-    head.append(el("span", "orders-section-title", t.sectionOrders), count, botonRevisarPrecios(orders, loadOrders));
+    head.append(el("span", "orders-section-title", t.sectionOrders), count, botonRevisarPrecios(orders, recargaTrasPrecios));
     main.appendChild(head);
 
     let bar = filterBar(orders, () => paint());
@@ -264,11 +322,16 @@ function renderOrders(root, orders) {
     main.appendChild(list);
     const vigia = mercadoAlVerse((slugs) => loadMarketForList(slugs, list, orders));
 
-    function paint() {
-        const shown = applyFilters(orders);
+    function pintaCuenta(shown = applyFilters(orders)) {
         count.textContent = shown.length === orders.length
             ? String(orders.length)
             : `${shown.length} / ${orders.length}`;
+        panes.firstChild.textContent = `${t.paneOrders} (${orders.length})`;
+    }
+
+    function paint() {
+        const shown = applyFilters(orders);
+        pintaCuenta(shown);
 
         if (!shown.length) {
             list.replaceChildren(stateBlock("○", t.noMatches, t.clearFilters, () => {
@@ -290,6 +353,7 @@ function renderOrders(root, orders) {
         orders,
         list,
         repaint: paint,
+        pintaCuenta,
         refreshAggregates() {
             const nextSummary = summaryBar(orders);
             summary.replaceWith(nextSummary);
@@ -313,10 +377,11 @@ function inventorySection(orders) {
     }
 
     const head = el("div", "orders-section-head");
-    head.append(el("span", "orders-section-title", t.sectionInv), botonRevisarPrecios(orders, loadOrders));
+    head.append(el("span", "orders-section-title", t.sectionInv), botonRevisarPrecios(orders, recargaTrasPrecios));
     box.appendChild(head);
     box.appendChild(el("p", "orders-inv-hint", t.invHint));
     const buscar = Object.assign(el("input", "orders-input orders-search"), { type: "search", placeholder: t.searchPh });
+    buscar.setAttribute("aria-label", t.searchPh);
     box.appendChild(buscar);
 
     const body = el("div", "orders-inv-body");
@@ -333,6 +398,9 @@ function inventorySection(orders) {
 
 async function fillInventorySection(body, orders) {
     const t = txt();
+
+    const fresco = invFresco;
+    invFresco = false;
 
     let link;
     try {
@@ -357,7 +425,7 @@ async function fillInventorySection(body, orders) {
         frag.appendChild(el("p", "orders-inv-hint", t.invStaleHint));
         for (const s of res.stale) frag.appendChild(syncRow(s.name || s.slug, null, [registra(s.slug, s.order.quantity || 1),
             [t.remove, "danger", () => new Promise((resolve) => {
-                globalThis.showCustomConfirm(t.confirmDelete, () => resolve(editOrder(s.order.id, "delete")));
+                globalThis.showCustomConfirm(t.confirmDelete, () => resolve(editaDesdeInventario(s.order.id, "delete")));
                 document.getElementById("orokin-btn-cancel")?.addEventListener("click", () => resolve(null), { once: true });
                 document.querySelector("#orokin-confirm-modal .modal-backdrop")?.addEventListener("click", () => resolve(null), { once: true });
             })]]));
@@ -365,7 +433,7 @@ async function fillInventorySection(body, orders) {
     if (res.mismatched?.length) frag.appendChild(el("p", "orders-inv-stale-head", t.invQtyOff));
     for (const m of res.mismatched || []) frag.appendChild(syncRow(m.name, `${t.invOwned} ×${m.qty} · ${t.invListed} ×${m.order.quantity}`, [
         ...(m.order.quantity > m.qty ? [registra(m.slug, m.order.quantity)] : []),
-        [`${t.invFixQty} ×${m.qty}`, "ok", () => editOrder(m.order.id, "update", { quantity: m.qty })]]));
+        [`${t.invFixQty} ×${m.qty}`, "ok", () => editaDesdeInventario(m.order.id, "update", { quantity: m.qty })]]));
     if (res.sinRegistrar) globalThis.showToast?.(`${t.invUnregistered}: ${res.sinRegistrar}`);
     const avisos = (res.stale?.length || 0) + (res.mismatched?.length || 0);
     const pestana = body.closest(".orders-layout")?.querySelector('[data-pane="inv"]');
@@ -379,7 +447,7 @@ async function fillInventorySection(body, orders) {
     const slugs = res.unlisted.map(i => i.slug);
     const [ids, market] = await Promise.all([
         link.resolveIds(slugs),
-        fetchMarketBatch(slugs)
+        fetchMarketBatch(slugs, { fresco })
     ]);
 
     for (const item of res.unlisted) {
@@ -423,37 +491,50 @@ function sellableRow(item, meta, market) {
     // WFM needs the itemId, not the slug
     if (!meta?.id) btn.disabled = true;
 
-    btn.addEventListener("click", async () => {
-        const asking = parseInt(price.value, 10);
-        if (!(asking > 0)) {
-            price.focus();
-            return;
-        }
+    const publica = async (asking) => {
         btn.disabled = true;
         btn.textContent = t.invPublishing;
 
-        const { createSellOrder } = await import("../../services/market/wfm_link.service.js");
-        const res = await createSellOrder({
-            itemId: meta.id,
-            slug: item.slug,
-            platinum: asking,
-            quantity: item.qty
-        });
+        const res = await publicaVenta({ itemId: meta.id, slug: item.slug }, asking, item.qty);
 
         if (!res.ok) {
             btn.disabled = false;
             btn.textContent = t.invSell;
-            globalThis.showToast?.(res.error === "unauthorized" ? t.invNeedFull : t.errPublish);
+            if (esCaducada(res)) sesionCaducada();
+            else globalThis.showToast?.(avisoPublicar(item.name, res.error));
             return;
         }
 
         row.classList.add("is-done");
         row.replaceChildren(el("span", "inv-done", `${item.name} · ${t.invPublished}`));
         globalThis.showToast?.(`${item.name} · ${t.invPublished}`);
+    };
+
+    btn.addEventListener("click", () => {
+        const asking = entero(price.value);
+        if (!asking) {
+            price.focus();
+            return;
+        }
+        globalThis.showCustomConfirm(t.confirmPublish
+            .replace("{qty}", item.qty)
+            .replace("{price}", asking)
+            .replace("{name}", () => item.name), () => publica(asking));
     });
     row.appendChild(btn);
 
     return row;
+}
+
+async function editaDesdeInventario(orderId, action, payload) {
+    const res = await editOrder(orderId, action, payload);
+    if (!res.ok || !listCtx) return res;
+    const card = listCtx.list.querySelector(`[data-order="${CSS.escape(orderId)}"]`);
+    if (!patchOrder(card, orderId, localPatchFor(action, payload, orderId))) {
+        setView(VIEW.LOADING);
+        loadOrders();
+    }
+    return res;
 }
 
 function syncRow(name, detail, acciones) {
@@ -470,8 +551,14 @@ function syncRow(name, detail, acciones) {
         btn.addEventListener("click", async () => {
             btn.disabled = true;
             const res = await fix();
+            if (esCaducada(res)) {
+                sesionCaducada();
+                return;
+            }
             if (!res?.ok) {
                 btn.disabled = false;
+                const activo = document.activeElement;
+                if (activo === document.body || !activo?.getClientRects().length) btn.focus();
                 if (res) globalThis.showToast?.(txt().errEdit);
                 return;
             }
@@ -486,14 +573,31 @@ function syncRow(name, detail, acciones) {
 let linkApi = null;
 
 const marketCache = new Map();
+const REFRESCO_MIN_MS = 60 * 1000;
+let refrescados = null;
+let invFresco = false;
+let ultimoRefresco = 0;
+
+function refrescaMercado() {
+    if (Date.now() - ultimoRefresco < REFRESCO_MIN_MS) return;
+    ultimoRefresco = Date.now();
+    refrescados = new Set();
+    invFresco = true;
+    vigilancia?.olvidaPrecios();
+}
 
 async function loadMarketForList(slugs, listEl, orders) {
-    const faltan = slugs.filter((s) => !marketCache.has(s));
+    const tanda = refrescados;
+    const faltan = slugs.filter((s) => !(tanda || marketCache).has(s));
     const vuelca = (data) => {
-        for (const [slug, info] of Object.entries(data)) marketCache.set(slug, info);
+        if (tanda !== refrescados) return;
+        for (const [slug, info] of Object.entries(data)) {
+            marketCache.set(slug, info);
+            tanda?.add(slug);
+        }
         if (listEl.isConnected) for (const card of listEl.querySelectorAll(".order-card")) applyMarketToCard(card);
     };
-    if (faltan.length) await mercadoDeTodos(faltan, { onProgreso: ({ mercados }) => vuelca(mercados) });
+    if (faltan.length) await mercadoDeTodos(faltan, { fresco: !!tanda, onProgreso: ({ mercados }) => vuelca(mercados) });
     if (!listEl.isConnected) return;
 
     startLiveWatch(orders);
@@ -503,32 +607,51 @@ function applyMarketToCard(card) {
     const slug = card.dataset.slug;
     const info = slug && marketCache.get(slug);
     if (!info) return;
+    const vivo = card.querySelector(".om-live");
     card.querySelector(".order-market")
         ?.replaceWith(marketSummary(info, card.dataset.type, card.dataset.plat,
-            card.dataset.ranked === "1"));
+            card.dataset.rank ?? null));
+    if (vivo) card.querySelector(".order-market")?.appendChild(vivo);
+}
+
+let vigilancia = null;
+let enVivo = null;
+
+function pintaVivo() {
+    const t = txt();
+    const texto = { reintentando: t.liveRetrying, parado: t.liveStopped }[enVivo?.estadoEnVivo()] || "";
+    for (const p of document.querySelectorAll(".orders-vivo")) {
+        p.textContent = texto;
+        p.hidden = !texto;
+    }
 }
 
 async function startLiveWatch(orders) {
-    const { setWatchlist, startWatching, onUndercut, onDeal, onPrice } =
-        await import("../../services/market/wfm_watch.service.js");
+    vigilancia = await import("../../services/market/wfm_watch.service.js");
+    enVivo = await import("../../services/market/wfm_socket.service.js");
+    if (view.current !== VIEW.ORDERS) return;
+    const { setWatchlist, startWatching, onUndercut, onDeal, onPrice } = vigilancia;
 
     setWatchlist(toWatchlist(orders));
 
     if (!liveHooked) {
         liveHooked = true;
-        const t = txt();
+        enVivo.onEstadoEnVivo(pintaVivo);
+        pintaVivo();
 
-        onUndercut(({ name, theirs, mine, user }) => {
-            globalThis.showToast?.(`${t.undercutAlert}: ${name}, ${theirs}p (${t.yours} ${mine}p) · ${user}`);
-            markCardStale(name);
+        onUndercut(({ itemId, name, theirs, mine, type, rank, user }) => {
+            const t = txt();
+            globalThis.showToast?.(`${t.undercutAlert}: ${name}, ${theirs} pl (${t.yours} ${mine} pl) · ${user}`);
+            markCardStale(itemId, type, rank, mine);
         });
 
         onDeal(({ name, platinum, discount, user }) => {
-            globalThis.showToast?.(`${t.dealAlert}: ${name}, ${platinum}p (-${discount}%) · ${user}`);
+            const t = txt();
+            globalThis.showToast?.(`${t.dealAlert}: ${name}, ${platinum} pl (-${discount}%) · ${user}`);
         });
 
-        onPrice(({ itemId, sell }) => {
-            if (sell != null) updateLivePriceBadge(itemId, sell);
+        onPrice(({ itemId, sell, rank }) => {
+            if (sell != null) updateLivePriceBadge(itemId, sell, rank);
         });
     }
 
@@ -541,13 +664,14 @@ function toWatchlist(orders) {
     return orders.map(o => {
         const slug = o.itemSlug || o.item?.slug;
         const mkt = slug && marketCache.get(slug);
+        const rank = Number(o.itemMaxRank) > 0 ? (Number(o.rank) || 0) : null;
         return {
             itemId: o.itemId,
-            median: mkt?.median ?? null,
+            median: (rank === null ? mkt?.median : mkt?.reciente?.[rank]?.mediana) ?? null,
             myPrice: o.platinum,
             type: (o.type || "sell").toLowerCase(),
             name: o.itemName || slug || "",
-            rank: Number(o.itemMaxRank) > 0 ? (Number(o.rank) || 0) : null
+            rank
         };
     });
 }
@@ -559,45 +683,51 @@ async function refreshWatchlist(orders) {
     } catch {}
 }
 
-function markCardStale(name) {
-    for (const card of document.querySelectorAll(".order-card")) {
-        if (card.querySelector(".order-name")?.textContent === name) {
-            card.classList.add("is-undercut");
+function tarjetasDe(itemId, rank) {
+    return [...document.querySelectorAll(`.order-card[data-item="${CSS.escape(itemId)}"]`)]
+        .filter((card) => (card.dataset.rank ?? "") === String(rank ?? ""));
+}
+
+function markCardStale(itemId, type, rank, mine) {
+    for (const card of tarjetasDe(itemId, rank)) {
+        if (card.dataset.type === type && card.dataset.plat === String(mine)) card.classList.add("is-undercut");
+    }
+}
+
+function updateLivePriceBadge(itemId, sell, rank) {
+    for (const card of tarjetasDe(itemId, rank)) {
+        let badge = card.querySelector(".om-live");
+        if (!badge) {
+            badge = el("span", "om-live");
+            card.querySelector(".order-market")?.appendChild(badge);
         }
+        badge.textContent = `${txt().live} ${sell} pl`;
+        badge.title = txt().liveTitle;
     }
 }
 
-function updateLivePriceBadge(itemId, sell) {
-    const card = document.querySelector(`.order-card[data-item="${CSS.escape(itemId)}"]`);
-    if (!card) return;
-
-    let badge = card.querySelector(".om-live");
-    if (!badge) {
-        badge = el("span", "om-live");
-        card.querySelector(".order-market")?.appendChild(badge);
-    }
-    badge.textContent = `${txt().live} ${sell}p`;
-    badge.title = txt().liveTitle;
-}
-
-function marketSummary(info, type, myPlat, ranked = false) {
+function marketSummary(info, type, myPlat, rank = null) {
     const t = txt();
     const box = el("div", "order-market");
 
     const isBuy = type === "buy";
-    const rows = (isBuy ? info.buy : info.sell) || [];
+    const ranked = rank !== null;
+    const rows = (!ranked && (isBuy ? info.buy : info.sell)) || [];
     const mine = parseInt(myPlat, 10);
+    const delRango = info.reciente?.[rank];
+    const median = ranked ? delRango?.mediana : info.median;
+    const volume = ranked ? delRango?.volumen : info.volume;
 
-    if (info.median != null) {
+    if (median != null) {
         const m = el("span", "om-stat");
-        m.title = t.medianTitle;
-        m.append(el("span", "om-label", t.median), plat(Math.round(info.median), "om-val"));
+        m.title = ranked ? t.rankMedianTitle : t.medianTitle;
+        m.append(el("span", "om-label", t.median), plat(Math.round(median), "om-val"));
         box.appendChild(m);
     }
-    if (info.volume != null) {
+    if (volume != null) {
         const v = el("span", "om-stat om-vol");
-        v.title = t.volumeTitle;
-        v.append(el("span", "om-label", t.volume), el("span", "om-val", String(info.volume)));
+        v.title = ranked ? t.rankVolumeTitle : t.volumeTitle;
+        v.append(el("span", "om-label", t.volume), el("span", "om-val", String(volume)));
         box.appendChild(v);
     }
 
@@ -620,7 +750,7 @@ function marketSummary(info, type, myPlat, ranked = false) {
         }
         box.appendChild(depth);
 
-        if (Number.isFinite(mine) && !ranked) {
+        if (Number.isFinite(mine)) {
             const good = isBuy ? mine >= best : mine <= best;
             const tag = el("span", `om-tag ${good ? "ok" : "warn"}`,
                 good ? t.competitive : t.offMarket);
@@ -638,7 +768,7 @@ function marketSummary(info, type, myPlat, ranked = false) {
         }
     }
 
-    if (!box.childElementCount) box.appendChild(el("span", "om-sample", t.noListings));
+    if (!box.childElementCount) box.appendChild(el("span", "om-sample", ranked ? t.noRankSales : t.noListings));
     return box;
 }
 
@@ -658,7 +788,7 @@ function summaryBar(orders) {
     const bar = el("div", "orders-summary");
     const stat = (kind, label, value) => {
         const box = el("div", `os-stat os-${kind}`);
-        box.append(plat(value.toLocaleString(), "os-val"), el("span", "os-label", label));
+        box.append(plat(fmtNumero(value), "os-val"), el("span", "os-label", label));
         return box;
     };
 
@@ -706,10 +836,13 @@ function filterBar(orders, onChange) {
         const chip = el("button", "orders-chip", `${label} (${counts[key]})`);
         chip.type = "button";
         if (filters.type === key) chip.classList.add("active");
+        chip.setAttribute("aria-pressed", String(filters.type === key));
         chip.addEventListener("click", () => {
             saveOrdersFilterType(filters.type = key);
-            for (const c of chips.children) c.classList.remove("active");
-            chip.classList.add("active");
+            for (const c of chips.children) {
+                c.classList.toggle("active", c === chip);
+                c.setAttribute("aria-pressed", String(c === chip));
+            }
             onChange();
         });
         chips.appendChild(chip);
@@ -719,6 +852,7 @@ function filterBar(orders, onChange) {
     const search = el("input", "orders-input orders-search");
     search.type = "search";
     search.placeholder = t.searchPh;
+    search.setAttribute("aria-label", t.searchPh);
     search.value = filters.query;
     // input, not keyup: on mobile keyup only fires on Enter
     search.addEventListener("input", () => {
@@ -749,6 +883,8 @@ function sessionBar() {
     const refresh = el("button", "orders-btn-ghost", t.refresh);
     refresh.type = "button";
     refresh.addEventListener("click", () => {
+        refrescaMercado();
+        enVivo?.reintentaEnVivo();
         setView(VIEW.LOADING);
         loadOrders();
     });
@@ -758,6 +894,7 @@ function sessionBar() {
     logout.addEventListener("click", async () => {
         logout.disabled = true;
         await logoutSession();
+        huboSesion = false;
         setView(VIEW.LOGIN);
         globalThis.renderPrimeInventory?.();
     });
@@ -779,6 +916,7 @@ function orderCard(order) {
     card.dataset.type = type;
     card.dataset.plat = String(order.platinum ?? "");
     if (order.itemId) card.dataset.item = order.itemId;
+    if (order.id) card.dataset.order = order.id;
 
     const name = order.itemName
         || order.item?.i18n?.[state.currentLang]?.name
@@ -813,8 +951,8 @@ function orderCard(order) {
 
     const maxRank = Number(order.itemMaxRank) || 0;
     if (maxRank > 0) {
-        card.dataset.ranked = "1";
         const r = Number(order.rank) || 0;
+        card.dataset.rank = String(r);
         const badge = el("span", "order-rank", `${t.rank} ${r}/${maxRank}`);
         badge.title = t.rankTitle;
         if (r >= maxRank) badge.classList.add("is-max");
@@ -825,7 +963,7 @@ function orderCard(order) {
     body.appendChild(meta);
 
     const mkt = slug && marketCache.get(slug);
-    body.appendChild(mkt ? marketSummary(mkt, type, card.dataset.plat, maxRank > 0) : el("div", "order-market om-loading"));
+    body.appendChild(mkt ? marketSummary(mkt, type, card.dataset.plat, card.dataset.rank ?? null) : el("div", "order-market om-loading"));
 
     card.append(body, plat(order.platinum ?? "?", "order-price"));
 
@@ -856,13 +994,15 @@ function orderActions(card, order) {
             isVisible ? t.hiddenToast : t.shownToast);
     }));
 
-    actions.appendChild(mk(t.sell1, "ok", () => {
-        globalThis.showCustomConfirm(t.confirmSell1, () => applyChange(card, order.id, "close", { quantity: 1 }));
+    const esCompra = (order.type || "").toLowerCase() === "buy";
+
+    actions.appendChild(mk(esCompra ? t.bought1 : t.sell1, "ok", () => {
+        globalThis.showCustomConfirm(esCompra ? t.confirmBought1 : t.confirmSell1, () => applyChange(card, order.id, "close", { quantity: 1 }));
     }));
 
     if (total > 1) {
-        actions.appendChild(mk(t.sellAll, "ok", () => {
-            globalThis.showCustomConfirm(t.confirmSellAll.replace("{n}", total),
+        actions.appendChild(mk(esCompra ? t.boughtAll : t.sellAll, "ok", () => {
+            globalThis.showCustomConfirm((esCompra ? t.confirmBoughtAll : t.confirmSellAll).replace("{n}", total),
                 () => applyChange(card, order.id, "close", { quantity: total }));
         }));
     }
@@ -877,27 +1017,7 @@ function orderActions(card, order) {
 function openEditor(card, order) {
     const t = txt();
 
-    const backdrop = el("div", "orders-modal-backdrop");
-    const modal = el("div", "orders-modal");
-    modal.setAttribute("role", "dialog");
-    modal.setAttribute("aria-modal", "true");
-
-    const close = () => {
-        backdrop.remove();
-        document.removeEventListener("keydown", onKey);
-    };
-    const onKey = (e) => { if (e.key === "Escape") close(); };
-    document.addEventListener("keydown", onKey);
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(); });
-
-    const head = el("div", "orders-modal-head");
-    head.appendChild(el("h3", "orders-modal-title", order.itemName || order.itemSlug || "-"));
-    const closeBtn = el("button", "orders-modal-x", "×");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", t.close);
-    closeBtn.addEventListener("click", close);
-    head.appendChild(closeBtn);
-    modal.appendChild(head);
+    const { caja: modal, cerrar: close, mostrar } = creaVentana(order.itemName || order.itemSlug || "-", t.close);
 
     const form = el("div", "orders-modal-form");
 
@@ -946,10 +1066,15 @@ function openEditor(card, order) {
 
     save.addEventListener("click", async () => {
         const patch = {};
-        const p = parseInt(platInput.value, 10);
-        const q = parseInt(qty.value, 10);
-        if (p > 0 && p !== order.platinum) patch.platinum = p;
-        if (q > 0 && q !== order.quantity) patch.quantity = q;
+        const p = entero(platInput.value);
+        const q = entero(qty.value);
+        if (!p || !q) {
+            (p ? qty : platInput).focus();
+            globalThis.showToast?.(t.invalidNumber);
+            return;
+        }
+        if (p !== order.platinum) patch.platinum = p;
+        if (q !== order.quantity) patch.quantity = q;
 
         if (rankSelect) {
             const r = parseInt(rankSelect.value, 10);
@@ -962,9 +1087,7 @@ function openEditor(card, order) {
         await applyChange(card, order.id, "update", patch);
     });
 
-    backdrop.appendChild(modal);
-    document.body.appendChild(backdrop);
-    platInput.focus();
+    mostrar(platInput);
     platInput.select();
 
     const marketRank = () => (rankSelect ? parseInt(rankSelect.value, 10) : null);
@@ -1064,25 +1187,29 @@ async function loadMarket(box, order, priceInput, rank = null) {
 }
 
 function patchOrder(card, orderId, patch) {
-    if (!listCtx || !card.isConnected) return false;
+    if (!listCtx || patch === undefined || (card && !card.isConnected)) return false;
 
     const i = listCtx.orders.findIndex(o => o.id === orderId);
     if (i === -1) return false;
 
+    let repinta = false;
     if (patch === null) {
         listCtx.orders.splice(i, 1);
         if (!listCtx.orders.length) return false;
-        card.remove();
+        card?.remove();
     } else {
         const next = { ...listCtx.orders[i], ...patch };
         listCtx.orders[i] = next;
 
-        card.replaceWith(orderCard(next));
+        card?.replaceWith(orderCard(next));
 
-        if (!FILTER_TESTS[filters.type]?.(next)) listCtx.repaint();
+        repinta = !FILTER_TESTS[filters.type]?.(next);
     }
 
+    const tipo = filters.type;
     listCtx.refreshAggregates();
+    if (repinta || filters.type !== tipo || !listCtx.list.childElementCount) listCtx.repaint();
+    else listCtx.pintaCuenta();
     refreshWatchlist(listCtx.orders);
     return true;
 }
@@ -1095,9 +1222,8 @@ async function applyChange(card, orderId, action, payload, okToast) {
     card.classList.remove("is-busy");
 
     if (!res.ok) {
-        if (res.error === "unauthorized") {
-            clearToken();
-            setView(VIEW.LOGIN, { error: "unauthorized" });
+        if (esCaducada(res)) {
+            sesionCaducada();
             return;
         }
         const err = el("p", "orders-msg error", t.errEdit);
@@ -1137,6 +1263,11 @@ const RENDERERS = {
 function setView(next, data = null) {
     view.current = next;
     view.data = data;
+    if (next === VIEW.LOGIN) {
+        turnoSesion++;
+        vigilancia?.stopWatching();
+        if (enVivo) renuevaSocket();
+    }
 
     const root = document.getElementById("orders-content");
     if (!root) return;
@@ -1147,22 +1278,56 @@ function setView(next, data = null) {
     (RENDERERS[next] || renderLogin)(root, data);
 }
 
-async function loadOrders() {
+const ESPERA_FRENO_MS = 130 * 1000;
+let turnoSesion = 0;
+
+function recargaTrasPrecios(frenado) {
+    if (view.current === VIEW.LOGIN) return;
+    loadOrders(frenado ? 2 : 0);
+}
+
+async function loadOrders(intentosTrasFreno = 0) {
+    const previos = view.data;
+    const turno = turnoSesion;
     const res = await fetchMyOrders();
+    if (turno !== turnoSesion) return;
 
     if (!res.ok) {
         if (res.error === "unauthorized" || res.error === "no_token") {
             clearToken();
-            setView(VIEW.LOGIN, res.error === "unauthorized" ? { error: "unauthorized" } : null);
+            setView(VIEW.LOGIN, res.error === "unauthorized" || huboSesion ? { error: "unauthorized" } : null);
+            return;
+        }
+        if (intentosTrasFreno > 0 && view.current === VIEW.ORDERS) {
+            if (intentosTrasFreno > 1) setTimeout(() => {
+                if (view.current === VIEW.ORDERS && view.data === previos) loadOrders(intentosTrasFreno - 1);
+            }, ESPERA_FRENO_MS);
             return;
         }
         setView(VIEW.ERROR, { error: res.error });
         return;
     }
+    huboSesion = true;
     setView(VIEW.ORDERS, res.orders);
 }
 
 let paneActual = "orders";
+
+state.subscribe?.("currentLang", () => {
+    const root = document.getElementById("orders-content");
+    if (!root?.childElementCount) return;
+    if (!wfmPrivado()) {
+        renderOrdersUnderConstruction(root);
+        return;
+    }
+    const campos = () => ["wfm-email", "wfm-pass", "wfm-platform"].map((id) => document.getElementById(id));
+    const antes = view.current === VIEW.LOGIN ? campos() : [];
+    if (antes[0]?.disabled) return;
+    setView(view.current, view.data);
+    if (antes.length) campos().forEach((c, i) => {
+        if (c && antes[i]) c.value = antes[i].value;
+    });
+});
 
 export function initOrdersTab() {
     const root = document.getElementById("orders-content");
@@ -1183,7 +1348,7 @@ export async function sellSetFromInventory(setName) {
     if (!setName) return;
 
     if (!isLoggedIn()) {
-        openSessionWarning(t.sellNoSession, t.sellNoSessionHint);
+        openSessionWarning(huboSesion ? t.errExpired : t.sellNoSession, t.sellNoSessionHint);
         return;
     }
     if (getScope() !== "full") {
@@ -1197,8 +1362,14 @@ export async function sellSetFromInventory(setName) {
     const link = await import("../../services/market/wfm_link.service.js");
     linkApi = link;
 
-    if (link.isListed(slug)) {
-        globalThis.showToast?.(`${setName} · ${t.invPublished}`);
+    const previas = await link.yaPublicado({ slug });
+    if (esCaducada(previas)) {
+        sesionCaducada();
+        openSessionWarning(t.errExpired, t.sellNoSessionHint);
+        return;
+    }
+    if (!previas.ok || previas.publicado) {
+        globalThis.showToast?.(avisoPublicar(setName, previas.ok ? "ya_publicado" : "sin_ordenes"));
         return;
     }
 
@@ -1225,27 +1396,7 @@ export async function sellSetFromInventory(setName) {
 function openSessionWarning(text, hint) {
     const t = txt();
 
-    const backdrop = el("div", "orders-modal-backdrop");
-    const modal = el("div", "orders-modal");
-    modal.setAttribute("role", "dialog");
-    modal.setAttribute("aria-modal", "true");
-
-    const close = () => {
-        backdrop.remove();
-        document.removeEventListener("keydown", onKey);
-    };
-    const onKey = (e) => { if (e.key === "Escape") close(); };
-    document.addEventListener("keydown", onKey);
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(); });
-
-    const head = el("div", "orders-modal-head");
-    head.appendChild(el("h3", "orders-modal-title", t.sellConfirmTitle));
-    const closeBtn = el("button", "orders-modal-x", "×");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", t.close);
-    closeBtn.addEventListener("click", close);
-    head.appendChild(closeBtn);
-    modal.appendChild(head);
+    const { caja: modal, cerrar: close, mostrar } = creaVentana(t.sellConfirmTitle, t.close);
 
     modal.appendChild(message("note", text, hint));
 
@@ -1254,7 +1405,7 @@ function openSessionWarning(text, hint) {
     cancel.type = "button";
     cancel.addEventListener("click", close);
 
-    const go = el("button", "orders-btn", t.goToOrders);
+    const go = el("button", "orders-btn", text === t.errExpired ? t.enter : t.goToOrders);
     go.type = "button";
     go.addEventListener("click", () => {
         close();
@@ -1264,35 +1415,13 @@ function openSessionWarning(text, hint) {
     foot.append(cancel, go);
     modal.appendChild(foot);
 
-    backdrop.appendChild(modal);
-    document.body.appendChild(backdrop);
-    go.focus();
+    mostrar(go);
 }
 
 function openSellModal(item) {
     const t = txt();
 
-    const backdrop = el("div", "orders-modal-backdrop");
-    const modal = el("div", "orders-modal");
-    modal.setAttribute("role", "dialog");
-    modal.setAttribute("aria-modal", "true");
-
-    const close = () => {
-        backdrop.remove();
-        document.removeEventListener("keydown", onKey);
-    };
-    const onKey = (e) => { if (e.key === "Escape") close(); };
-    document.addEventListener("keydown", onKey);
-    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(); });
-
-    const head = el("div", "orders-modal-head");
-    head.appendChild(el("h3", "orders-modal-title", `${t.sellConfirmTitle}: ${item.name}`));
-    const closeBtn = el("button", "orders-modal-x", "×");
-    closeBtn.type = "button";
-    closeBtn.setAttribute("aria-label", t.close);
-    closeBtn.addEventListener("click", close);
-    head.appendChild(closeBtn);
-    modal.appendChild(head);
+    const { caja: modal, cerrar: close, mostrar } = creaVentana(`${t.sellConfirmTitle}: ${item.name}`, t.close);
 
     modal.appendChild(message("note", t.sellConfirmWarn));
 
@@ -1327,25 +1456,31 @@ function openSellModal(item) {
     publish.type = "button";
 
     publish.addEventListener("click", async () => {
-        const asking = parseInt(price.value, 10);
-        if (!(asking > 0)) {
+        const asking = entero(price.value);
+        if (!asking) {
             price.focus();
+            return;
+        }
+        const amount = entero(qty.value);
+        if (!amount) {
+            qty.focus();
             return;
         }
         publish.disabled = true;
         publish.textContent = t.invPublishing;
 
-        const res = await linkApi.createSellOrder({
-            itemId: item.itemId,
-            slug: item.slug,
-            platinum: asking,
-            quantity: parseInt(qty.value, 10) || 1
-        });
+        const res = await publicaVenta(item, asking, amount);
 
         if (!res.ok) {
             publish.disabled = false;
             publish.textContent = t.sellConfirmBtn;
-            globalThis.showToast?.(res.error === "unauthorized" ? t.invNeedFull : t.errPublish);
+            if (esCaducada(res)) {
+                close();
+                sesionCaducada();
+                openSessionWarning(t.errExpired, t.sellNoSessionHint);
+                return;
+            }
+            globalThis.showToast?.(avisoPublicar(item.name, res.error));
             return;
         }
 
@@ -1357,9 +1492,7 @@ function openSellModal(item) {
     foot.append(cancel, publish);
     modal.appendChild(foot);
 
-    backdrop.appendChild(modal);
-    document.body.appendChild(backdrop);
-    price.focus();
+    mostrar(price);
     price.select();
 }
 

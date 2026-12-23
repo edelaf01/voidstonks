@@ -1,5 +1,5 @@
 import { state } from "../../state.js";
-import { canBeNegative, resolveBaseStatKey } from "../../config.js";
+import { canBeNegative, resolveBaseStatKey, RIVEN_STATS } from "../../config.js";
 
 const LOCALIZED_STAT_NAMES_MAP = {
   "Critical Damage": "Daño Crítico",
@@ -12,6 +12,8 @@ const LOCALIZED_STAT_NAMES_MAP = {
   "Puncture Damage": "Daño de Perforación",
   "Slash Damage": "Daño de Cortante",
   "Fire Rate / Attack Speed": "Cadencia / Vel. Ataque",
+  "Fire Rate": "Cadencia",
+  "Attack Speed": "Vel. Ataque",
   "Reload Speed": "Vel. Recarga",
   "Ammo Maximum": "Munición Máxima",
   "Status Duration": "Duración de Estado",
@@ -93,5 +95,8 @@ export function valorDelStat(stat, typeIdx) {
 }
 
 export function textoDelStat(stat, typeIdx) {
-  return `${valorDelStat(stat, typeIdx)} ${resolveBaseStatKey(stat.name, typeIdx)}`;
+  const nombre = resolveBaseStatKey(stat.name, typeIdx);
+  const def = RIVEN_STATS.find((s) => s.name_en === nombre);
+  const rotulo = state.currentLang === "es" ? def?.name_es || getLocalizedStatName(nombre) : def?.label_en || nombre;
+  return `${valorDelStat(stat, typeIdx)} ${rotulo}`;
 }

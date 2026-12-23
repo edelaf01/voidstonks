@@ -1,5 +1,6 @@
 import { state } from "../../state.js";
 import { ORDERS_TEXTS as T } from "../../assets/orders_texts.js";
+import { creaNodo as el } from "../ui_ventana.js";
 import {
     credencialesRecordadas,
     loginRecordado,
@@ -7,13 +8,6 @@ import {
 } from "../../services/market/wfm_auth.service.js";
 
 const txt = () => T[state.currentLang === "es" ? "es" : "en"];
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 export function montaRecordar(form, antesDe, alEntrar) {
     const t = txt();

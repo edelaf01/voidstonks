@@ -1,10 +1,12 @@
 import { getActiveFissures, getArbitration, getActiveInvasions } from "../../repositories/api.repository.js";
 import { serverNow, syncServerClock } from "../server_clock.service.js";
+import { fmtRestante } from "../../utils/formato.js";
 
 // date header from edge cache is stale: clock syncs with one uncacheable call per session
 let _clockSynced = false;
 
 const FISSURE_TTL = 120 * 1000;
+const MARGEN_RELOJ_MS = 5 * 60 * 1000;
 let _fissureCache = { data: null, ts: 0 };
 let _inflight = null;
 let _fissuresUnavailable = false;
@@ -114,7 +116,7 @@ async function loadFissures(force) {
             const earliestExpiry = Math.min(...expiryTimes);
             const latestActivation = Math.max(...activationTimes);
 
-            if (Date.now() > earliestExpiry) {
+            if (Date.now() - earliestExpiry > MARGEN_RELOJ_MS) {
                 globalThis._serverTimeOffset = Date.now() - (latestActivation + earliestExpiry) / 2;
                 console.warn(`[FISSURES] Desfase de reloj detectado: ${Math.round(globalThis._serverTimeOffset / 60000)}min. Corrigiendo.`);
             }
@@ -126,17 +128,11 @@ async function loadFissures(force) {
             const expiryDate = new Date(f.expiry);
             if (expiryDate <= now) return acc;
 
-            const diffMs = expiryDate - now;
-            const diffMins = Math.round(diffMs / 60000);
-            const timeText = diffMins >= 60
-                ? `${Math.floor(diffMins / 60)}h ${diffMins % 60}m`
-                : `${diffMins}m`;
-
             acc.push({
                 node: f.node,
                 type: f.missionType,
                 tier: f.tier,
-                eta: timeText,
+                eta: fmtRestante(expiryDate - now, { dias: false, segundos: false }),
                 expiry: f.expiry,
                 isSP: f.isHard === true,
                 isOmnia: f.tier === "Omnia",
@@ -150,7 +146,7 @@ async function loadFissures(force) {
     } catch (e) {
         console.error("Error en Worldstate:", e);
         allFissures = _fissureCache.data || [];
-        _fissuresUnavailable = allFissures.length === 0;
+        _fissuresUnavailable = !allFissures.some((f) => new Date(f.expiry).getTime() > serverNow());
     }
 
     return allFissures;
@@ -162,7 +158,7 @@ export async function fetchBestFissures(force = false) {
     return allFissures.filter((f) => passesPrefs(f, prefs));
 }
 
-export async function countHiddenFissures(nowMs = Date.now()) {
+export async function countHiddenFissures(nowMs = serverNow()) {
     const vivas = (f) => !f.expiry || (new Date(f.expiry) - nowMs) > 0;
     const todas = (await fetchAllFissures()).filter(vivas);
     const prefs = getFissurePrefs();

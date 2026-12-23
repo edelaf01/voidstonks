@@ -6,13 +6,15 @@ import { serverNow } from "../services/server_clock.service.js";
 import { getFreshnessInfo } from "./ui_data_freshness.js";
 import { setIntervalVisible } from "../utils/intervalo_visible.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
+import { saveFarmRoutesPrefs } from "../services/inventory/farm_routes.service.js";
 import { exposeGlobals } from "../utils/global_registry.js";
+import { escucha } from "../utils/ganchos.js";
 import { getItemIcon, progresoSets, etiquetaProgresoSet } from "../utils/ui_utils.js";
 import { getRelicCounts, relicKey } from "../utils/inventory/relic_counts.js";
 import { MEMORY_CACHE } from "../services/market/prices.service.js";
 import { getSlug } from "../utils/slugs.utils.js";
 import { DISMISS_PREFIX, recorta, limpiaDescartesAntiguos } from "../utils/hoy_lineas.js";
-import { missionMinutes, normalizeTier } from "../utils/inventory/relic_route.js";
+import { missionMinutes, normalizeTier, refLabel } from "../utils/inventory/relic_route.js";
 
 const STORAGE_KEY = "voidstonks_hoy_collapsed";
 const REFRESH_MS = 60 * 1000;
@@ -23,6 +25,7 @@ const TIER_ICONS = new Set(["lith", "meso", "neo", "axi", "requiem"]);
 let initialized = false;
 let loadGen = 0;
 let planDirty = true;
+let refrescoEnCola = false;
 let lastData = {
   sets: [],
   urgentes: [],
@@ -77,6 +80,10 @@ function restaurarDescarte(id) {
   const set = descartados();
   if (!set.delete(id)) return;
   guardaPref(claveDescartes(), JSON.stringify([...set]));
+}
+
+function caducado(iso) {
+  return Date.parse(iso) <= serverNow();
 }
 
 function formatRestante(iso) {
@@ -146,7 +153,6 @@ async function cargaFarm(inv) {
     } catch {
       plan = null;
     }
-    planDirty = false;
   }
   const prefs = alertas.getAlarmPrefs();
   const tieneReglas = prefs.rules.some((r) => (r.kind || "bounty") === "fissure");
@@ -179,10 +185,6 @@ function setsCercanos() {
   return out.sort((a, b) => a.faltan - b.faltan || b.precio - a.precio);
 }
 
-function refLabel(refino, t) {
-  return { Intact: t.refIntact, Exceptional: t.refExceptional, Flawless: t.refFlawless, Rad: t.refRadiant }[refino] || refino;
-}
-
 function modoLabel(type) {
   const modes = TEXTS[state.currentLang]?.modes || TEXTS.es.modes || {};
   return modes[String(type || "").toLowerCase()] || type || "";
@@ -204,7 +206,7 @@ function lineasMercado(data, t, ocultos, inv) {
         id: `sell:${f.slug || f.nombre}`,
         tipo: "sell",
         titulo: t.sellVerb.replace("{n}", f.nombre),
-        dato: [`${f.precio}p`, variacion(f.precio, f.p7)].filter(Boolean).join(" "),
+        dato: [`${f.precio} pl`, variacion(f.precio, f.p7)].filter(Boolean).join(" "),
         plazo: "",
         prioridad: 80 + (CONF_BONUS[f.confianza] || 0),
         accion: { tab: "set", ctx: f.nombre },
@@ -225,7 +227,7 @@ function lineasMercado(data, t, ocultos, inv) {
         id: `${bajando ? "drop" : "sell"}:${u.name}`,
         tipo: bajando ? "drop" : "sell",
         titulo: (bajando ? t.dropNow : t.sellVerb).replace("{n}", base),
-        dato: [`${u.precio}p`, variacion(u.precio, u.p7)].filter(Boolean).join(" "),
+        dato: [`${u.precio} pl`, variacion(u.precio, u.p7)].filter(Boolean).join(" "),
         plazo: "",
         prioridad: bajando ? 30 : 70,
         accion: { tab: "set", ctx: base },
@@ -241,7 +243,7 @@ function lineasMercado(data, t, ocultos, inv) {
       id: `buy:${f.slug || f.nombre}`,
       tipo: "buy",
       titulo: t.buyVerb.replace("{n}", f.nombre),
-      dato: [`${f.precio}p`, pct ? `▼${pct} %` : ""].filter(Boolean).join(" "),
+      dato: [`${f.precio} pl`, pct ? `▼${pct} %` : ""].filter(Boolean).join(" "),
       plazo: "",
       prioridad: 50 + pct,
       accion: { tab: "set", ctx: f.nombre },
@@ -259,7 +261,7 @@ function iconoFisura(tier) {
 
 function lineasFarm(data, t, inv) {
   const out = [];
-  const paso = data.plan?.pasos?.[0];
+  const paso = data.plan?.pasos?.find((p) => !caducado(p.fisura?.expiry));
   const r = paso?.reliquias?.[0];
   if (paso && r) {
     const piezas = [...(r.porQue?.piezas || [])].sort((a, b) => (b.aporte || 0) - (a.aporte || 0));
@@ -279,7 +281,7 @@ function lineasFarm(data, t, inv) {
   }
   if (inv) {
     for (const c of data.cercanos || []) {
-      const nota = [etiquetaProgresoSet(c.p), c.precio ? `${c.precio}p` : ""]
+      const nota = [etiquetaProgresoSet(c.p), c.precio ? `${c.precio} pl` : ""]
         .filter(Boolean)
         .join(" · ");
       out.push({
@@ -346,7 +348,7 @@ function lineasLimitado(data, t, inv) {
   const vistos = new Set();
   for (const { item } of data.alarmas || []) {
     const clave = `${item.node}|${item.tier}`;
-    if (vistos.has(clave)) continue;
+    if (vistos.has(clave) || caducado(item.expiry)) continue;
     vistos.add(clave);
     out.push({
       id: `alarm:${clave}|${item.expiry}`,
@@ -361,7 +363,7 @@ function lineasLimitado(data, t, inv) {
     });
   }
   const baro = data.traders?.baro;
-  if (baro?.activo && baro.fin) {
+  if (baro?.activo && baro.fin && !caducado(baro.fin)) {
     out.push({
       id: `baro:${baro.fin}`,
       tipo: "trader",
@@ -375,7 +377,7 @@ function lineasLimitado(data, t, inv) {
     });
   }
   const varzia = data.traders?.varzia;
-  if (varzia?.activo && varzia.fin) {
+  if (varzia?.activo && varzia.fin && !caducado(varzia.fin)) {
     out.push({
       id: `varzia:${varzia.fin}`,
       tipo: "trader",
@@ -400,7 +402,7 @@ function lineasLimitado(data, t, inv) {
       tipo: "vault",
       titulo: base,
       nota: proxima ? (inv ? t.sellBeforeBack : t.nextResurgence) : actual ? t.inResurgence : t.vaultRecent.replace("{n}", dias),
-      dato: proxima ? "" : v.precio ? `${v.precio}p` : "",
+      dato: proxima ? "" : v.precio ? `${v.precio} pl` : "",
       plazo: proxima ? (v.d ? formatRestante(v.d) : "") : finValido ? formatRestante(v.h) : "",
       prioridad: inv ? (proxima ? 80 : actual ? 70 : 55) : (proxima ? 65 : actual ? 60 : 55),
       accion: { tab: "set", ctx: base },
@@ -520,6 +522,7 @@ async function refreshHoy() {
     cargaFarm(inv).catch(() => null),
   ]);
   if (gen !== loadGen) return;
+  if (farm) planDirty = false;
   let cercanos = [];
   try {
     cercanos = setsCercanos();
@@ -549,10 +552,12 @@ function irA(tab, ctx = "") {
 }
 
 function abreRutas() {
+  saveFarmRoutesPrefs({ collapsed: false, view: "picks" });
   irA("relic");
-  requestAnimationFrame(() => {
-    document.querySelector('.farm-routes[data-fr-host="relic"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+  Promise.resolve(globalThis.renderFarmRoutes?.()).catch(console.error);
+  const host = document.querySelector('.farm-routes[data-fr-host="relic"]');
+  host?.classList.remove("collapsed");
+  requestAnimationFrame(() => host?.scrollIntoView({ behavior: "smooth", block: "start" }));
 }
 
 function abreFisuras() {
@@ -575,7 +580,13 @@ function ejecutaAccion(act) {
 
 function marcaPlanSucio() {
   planDirty = true;
-  queueMicrotask(refreshHoy);
+  loadGen++;
+  if (refrescoEnCola || state.activeTab !== "relic") return;
+  refrescoEnCola = true;
+  queueMicrotask(() => {
+    refrescoEnCola = false;
+    refreshHoy();
+  });
 }
 
 export function initHoy() {
@@ -630,6 +641,10 @@ export function initHoy() {
   state.subscribe("setsDatabase", marcaPlanSucio);
   state.subscribe("primeInventory", marcaPlanSucio);
   state.subscribe("inventory", marcaPlanSucio);
+  escucha("inventario-cambiado", marcaPlanSucio);
+  state.subscribe("activeTab", (tab) => {
+    if (tab === "relic" && planDirty) refreshHoy();
+  });
   refreshHoy();
   setIntervalVisible(refreshHoy, REFRESH_MS);
 }

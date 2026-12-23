@@ -4,6 +4,7 @@ import { getRivenSlug } from "../../utils/slugs.utils.js";
 import { getCanonicalStatKey } from "../../utils/rivens/riven_naming.js";
 import { state } from "../../state.js";
 import { dbHelper } from "../../repositories/storage.repository.js";
+import { cargaJson } from "../../repositories/json.repository.js";
 
 const ENABLE_DEBUG_LOGS = false;
 
@@ -517,16 +518,13 @@ export async function loadDynamicMetaStats() {
     };
 
     try {
-        const staticRes = await fetch("metastats.json");
-        if (staticRes.ok) {
-            let staticMeta = await staticRes.json();
-            if (staticMeta?.data && typeof staticMeta.data === "object" && !Array.isArray(staticMeta.data)) {
-                staticMeta = staticMeta.data;
-            }
-            staticMeta = cleanMetadataKeys(staticMeta);
-            for (const [key, val] of Object.entries(staticMeta)) {
-                if (!loadedData[key]) loadedData[key] = val;
-            }
+        let staticMeta = await cargaJson("metastats.json");
+        if (staticMeta?.data && typeof staticMeta.data === "object" && !Array.isArray(staticMeta.data)) {
+            staticMeta = staticMeta.data;
+        }
+        staticMeta = cleanMetadataKeys({ ...staticMeta });
+        for (const [key, val] of Object.entries(staticMeta)) {
+            if (!loadedData[key]) loadedData[key] = val;
         }
     } catch (staticErr) {
         console.warn("Could not merge static metastats.json into baseline:", staticErr);
@@ -703,6 +701,13 @@ export function getBaseWeaponName(weaponName) {
 
     return baseCandidate;
 }
+function entradaSinMayusculas(tabla, clave) {
+    if (!clave) return null;
+    if (tabla[clave]) return tabla[clave];
+    const hallada = Object.keys(tabla).find((k) => k.toLowerCase() === clave.toLowerCase());
+    return hallada ? tabla[hallada] : null;
+}
+
 export function getMetaStats(weaponName, weaponType) {
     if (!weaponName) return null;
 
@@ -742,16 +747,8 @@ export function getMetaStats(weaponName, weaponType) {
     if (!rawMeta && dynamicMetaStats) {
         const statsObj = dynamicMetaStats.data ? dynamicMetaStats.data : dynamicMetaStats;
 
-        const lookupKey = (key) => {
-            if (!key) return null;
-            if (statsObj[key]) return statsObj[key];
-            const matchedKey = Object.keys(statsObj).find(
-                k => k.toLowerCase() === key.toLowerCase()
-            );
-            return matchedKey ? statsObj[matchedKey] : null;
-        };
-        const baseMetaFallback = lookupKey(baseName);
-        const variantMeta = lookupKey(weaponName);
+        const baseMetaFallback = entradaSinMayusculas(statsObj, baseName);
+        const variantMeta = entradaSinMayusculas(statsObj, weaponName);
 
         if (variantMeta) {
             rawMeta = { ...variantMeta };
@@ -828,16 +825,7 @@ export function getMetaStats(weaponName, weaponType) {
     if (rawMeta && !hasValidRecommendations(rawMeta)) {
         const activeBaseline = baselineMetaStats || globalThis.baselineMetaStats;
         if (activeBaseline) {
-            const lookupBaseline = (key) => {
-                if (!key) return null;
-                if (activeBaseline[key]) return activeBaseline[key];
-                const matchedKey = Object.keys(activeBaseline).find(
-                    k => k.toLowerCase() === key.toLowerCase()
-                );
-                return matchedKey ? activeBaseline[matchedKey] : null;
-            };
-
-            const baselineMeta = lookupBaseline(baseName) || lookupBaseline(weaponName);
+            const baselineMeta = entradaSinMayusculas(activeBaseline, baseName) || entradaSinMayusculas(activeBaseline, weaponName);
             if (baselineMeta && hasValidRecommendations(baselineMeta)) {
                 rawMeta.pos = baselineMeta.pos;
                 rawMeta.neg = baselineMeta.neg;
@@ -852,16 +840,7 @@ export function getMetaStats(weaponName, weaponType) {
     if (rawMeta) {
         const activeBaseline = baselineMetaStats || globalThis.baselineMetaStats;
         if (activeBaseline) {
-            const lookupBaseline = (key) => {
-                if (!key) return null;
-                if (activeBaseline[key]) return activeBaseline[key];
-                const matchedKey = Object.keys(activeBaseline).find(
-                    k => k.toLowerCase() === key.toLowerCase()
-                );
-                return matchedKey ? activeBaseline[matchedKey] : null;
-            };
-
-            const baselineMeta = lookupBaseline(baseName) || lookupBaseline(weaponName);
+            const baselineMeta = entradaSinMayusculas(activeBaseline, baseName) || entradaSinMayusculas(activeBaseline, weaponName);
             if (baselineMeta) {
                 const fallbackMetrics = [
                     "popularity_pct",

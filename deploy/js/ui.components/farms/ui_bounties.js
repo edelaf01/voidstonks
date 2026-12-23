@@ -3,12 +3,11 @@ import { TEXTS, VANIA_NAMES, CHALLENGE_MAP } from "../../config.js";
 import { fetchActiveBounties } from "../../services/farms/bounties.service.js";
 import { escapeHTML, showToast } from "../ui_components.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
-import { farmLinkHtml } from "../../utils/farm_links.js";
+import { fmtRestante } from "../../utils/formato.js";
 import {
   getViewPrefs,
   saveViewPrefs,
   getOptimalOverrides,
-  optimalKey,
   isEffectiveOptimal,
   toggleOptimalOverride,
 } from "../../services/farms/farms_prefs.service.js";
@@ -27,215 +26,22 @@ import {
   ruleChallenges,
   SPECIAL_TIER_VALUE,
 } from "../../services/farms/alerts.service.js";
+import { errorHtml } from "../ui_error.js";
+import {
+  FACTION_CONFIG,
+  factionName,
+  challengeLabel,
+  translateMode,
+  formatBountyTitle,
+  getBountyMissionHtml,
+  getTauGroupHtml,
+} from "./ui_bounty_cards.js";
 
 let bountyInterval = null;
 let alarmPanelOpen = false;
 // module level on purpose: as a local it reset on every render and the retry looped every ~5 s
 let rotationReloadAt = 0;
 let renderToken = 0;
-
-const TIER_COLORS = {
-  NARMER: "#ffaa00",
-  CODA: "#ff4d4d",
-  6: "#ff4d4d",
-  5: "#ffcc00",
-};
-
-const FACTION_CONFIG = {
-  "The Holdfasts": { name: "Zariman (Ten Zero)", color: "#d4af37" },
-  Cavia: { name: "Sanctum Anatomica (Cavia)", color: "#a545e0" },
-  "The Hex": { name: "Höllvania (1999)", color: "#42f56c" },
-  Ostrons: { name: "Cetus (Aya Farm)", color: "#d6b07c" },
-  "Solaris United": { name: "Fortuna (Solaris)", color: "#00e5ff" },
-  Entrati: { name: "Necralisk (Entrati)", color: "#ffaa00" },
-  Tau: { name: "Tau (Fornax)", color: "#9fb4ff" },
-};
-
-function factionName(key, t) {
-  return t?.bountyFactions?.[key] || FACTION_CONFIG[key]?.name || key;
-}
-
-function challengeLabel(label, t) {
-  return t?.bountyChallenges?.[label] || label;
-}
-
-function translateMode(raw, t) {
-  return t?.vaniaModes?.[raw] || t?.modes?.[String(raw || "").toLowerCase()] || raw;
-}
-
-function formatTechType(m, t) {
-  const raw = m.factionKey === "The Hex"
-    ? (VANIA_NAMES[m.technicalType] || m.technicalType)
-    : m.technicalType;
-  return translateMode(raw, t);
-}
-
-function formatBountyTitle(m, t) {
-  const raw = String(m.type || "");
-  const bl = t?.bountyLabels || {};
-  if (/^coda bounty\s*\/\s*antivirus$/i.test(raw)) return bl.codaAntivirus || raw;
-  if (/^capture antivirus$/i.test(raw)) return bl.captureAntivirus || raw;
-  const allyMatch = /^(.+?)'s Bounty \((.+)\)$/.exec(raw);
-  if (allyMatch) {
-    const tpl = bl.allyBounty || "{ally}'s Bounty ({type})";
-    return tpl.replace("{ally}", allyMatch[1]).replace("{type}", translateMode(allyMatch[2], t));
-  }
-  const tierMatch = /^Bounty Tier (.+)$/.exec(raw);
-  if (tierMatch) {
-    const tpl = bl.bountyTier || "Bounty Tier {tier}";
-    return tpl.replace("{tier}", tierMatch[1]);
-  }
-  const nodeMatch = /^(.+?) \((.+)\)$/.exec(raw);
-  if (nodeMatch) {
-    const translated = translateMode(nodeMatch[1], t);
-    if (translated !== nodeMatch[1]) return `${translated} (${nodeMatch[2]})`;
-  }
-  return translateMode(raw, t);
-}
-
-function getTierColor(tier) {
-  return TIER_COLORS[tier] ?? (tier >= 3 ? "#00ccff" : "#888");
-}
-
-function getLevelDisplay(m, t) {
-  const bl = t?.bountyLabels || {};
-  const lvl = bl.lvl || "Lvl";
-  if (m.isDual) {
-    return `
-      <div class="bounty-levels">
-        <span class="bounty-lvl">${escapeHTML(lvl)} ${m.level}<b class="bounty-standing">+${m.standing}</b></span>
-        <span class="bounty-lvl-sep">|</span>
-        <span class="bounty-lvl is-sp">SP ${m.levelSP}<b class="bounty-standing">+${m.standingSP}</b></span>
-      </div>`;
-  }
-  const tag = m.isSP ? (bl.steelPath || "STEEL PATH") : (bl.normalPath || "NORMAL PATH");
-  return `
-      <div class="bounty-levels">
-        <span class="bounty-lvl ${m.isSP ? "is-sp" : ""}">${escapeHTML(tag)} · ${escapeHTML(lvl)} ${m.level}<b class="bounty-standing">+${m.standing}</b></span>
-      </div>`;
-}
-
-function getRewardsContent(m, t) {
-  if (!m.detailedRewards) {
-    const rewardListHtml = m.rewards.map((r) => `<li class="drop-item">${farmLinkHtml(r)}</li>`).join("");
-    return `<ul class="drop-list">${rewardListHtml}</ul>`;
-  }
-  const stageLbl = t?.bountyLabels?.stage || "STAGE";
-  return m.detailedRewards.map((stage) => {
-    const rows = stage.drops.map((d) => {
-      const ayaClass = d.name.includes("Aya") ? "drop-aya" : "";
-      return `<div class="drop-row"><span class="drop-name ${ayaClass}">${farmLinkHtml(d.name)}</span><span class="drop-chance">${d.chance.toFixed(2)}%</span></div>`;
-    }).join("");
-    return `<div class="stage-container"><div class="stage-header">${escapeHTML(stageLbl)} ${stage.stage}</div><div class="stage-content">${rows}</div></div>`;
-  }).join("");
-}
-
-function getTierBadgeHtml(m, tierColor, t) {
-  if (m.hideTier) return "";
-  const tierLabel = m.tier;
-  const special = m.tier === 6 || m.tier === "NARMER";
-  const tierLbl = t?.bountyLabels?.tier || "TIER";
-  const label = typeof tierLabel === "string" ? tierLabel : `${tierLbl} ${tierLabel}`;
-  return `<span class="tier-badge ${special ? "relic-special" : ""}" style="--tier-color:${tierColor};">${escapeHTML(label)}</span>`;
-}
-
-function getBountyMissionHtml(m, index, key, color, isOpt, t) {
-  const uniqueId = `drops-${key}-${index}`.replaceAll(/\s+/g, "");
-  const tierColor = getTierColor(m.tier);
-  const levelDisplay = getLevelDisplay(m, t);
-  const rewardsContent = getRewardsContent(m, t);
-  const tierBadgeHtml = getTierBadgeHtml(m, tierColor, t);
-  const spClass = m.isSP || m.isDual ? "is-sp" : "";
-  const optimalClass = isOpt ? "optimal-farm" : "";
-  const starTip = isOpt ? t.optimalPicker.unmarkTip : t.optimalPicker.markTip;
-  const starHtml = `
-      <button type="button" class="optimal-star ${isOpt ? "on" : ""}"
-        data-optkey="${escapeHTML(optimalKey(m))}" data-opt="${isOpt ? "1" : "0"}"
-        title="${escapeHTML(starTip)}" aria-label="${escapeHTML(starTip)}">${isOpt ? "★" : "☆"}</button>`;
-  const conditionHtml = m.condition
-    ? `<div class="bounty-condition"><span class="bounty-condition-tag">${escapeHTML(t.lblChallenge || "CHALLENGE")}</span>${escapeHTML(challengeLabel(m.condition, t))}</div>`
-    : "";
-  const techType = formatTechType(m, t);
-  const bountyTitle = formatBountyTitle(m, t);
-
-  return `
-    <div class="bounty-wrapper ${spClass} ${optimalClass}">
-        <div class="bounty-header-row">
-            <div class="bounty-info">
-               <div class="bounty-type">
-                  <span class="bounty-tech">${escapeHTML(techType)}</span>
-                  ${tierBadgeHtml}
-                  <span class="bounty-name">${escapeHTML(bountyTitle)}</span>
-                </div>
-                ${levelDisplay}
-                ${conditionHtml}
-            </div>
-            <div class="bounty-side-actions">
-                ${starHtml}
-                <button type="button" class="bounty-rewards-btn" style="--reward-color:${color};" aria-expanded="false" onclick="globalThis.toggleBountyDrawer(this, '${uniqueId}')">
-                    ${escapeHTML(t.lblViewRewards || "REWARDS")}
-                </button>
-            </div>
-        </div>
-        <div id="${uniqueId}" class="bounty-drops-drawer">${rewardsContent}</div>
-    </div>`;
-}
-
-const TAU_ZONES = ["casino", "docks", "junkyard"];
-
-function tauChallengeText(raw, t) {
-  let key = String(raw || "").replace(/^Tau/, "");
-  for (const cut of ["Easy", "VeryHard", "Hard", "Challenge"]) {
-    const i = key.indexOf(cut);
-    if (i > 0) {
-      key = key.slice(0, i);
-      break;
-    }
-  }
-  return t?.tauChallenges?.[key] || key.replaceAll(/([a-z])([A-Z])/g, "$1 $2");
-}
-
-function getTauRowHtml(b, t) {
-  const unconfirmed = b.tier == null;
-  const tierHtml = unconfirmed ? "" : getTierBadgeHtml({ tier: b.tier }, getTierColor(b.tier), t);
-  const detailHtml = unconfirmed
-    ? `<div class="alarm-future-note">${escapeHTML(t.tauChallengeUnconfirmed || "")}</div>`
-    : `<div class="bounty-condition"><span class="bounty-condition-tag">${escapeHTML(t.lblChallenge || "CHALLENGE")}</span>${escapeHTML(tauChallengeText(b.challenge, t))}</div>`;
-  return `
-    <div class="bounty-wrapper">
-        <div class="bounty-header-row">
-            <div class="bounty-info">
-                <div class="bounty-type">
-                  <span class="bounty-tech">${escapeHTML(translateMode(b.missionType, t))}</span>
-                  ${tierHtml}
-                </div>
-                ${detailHtml}
-            </div>
-        </div>
-    </div>`;
-}
-
-function getTauGroupHtml(fornax, isCollapsed, t) {
-  const cfg = FACTION_CONFIG.Tau;
-  const zonesHtml = TAU_ZONES.map((zone) => {
-    const rows = fornax.filter((b) => b.zone === zone);
-    if (rows.length === 0) return "";
-    return `<div class="stage-header">${escapeHTML(t.tauZones?.[zone] || zone)}</div>${rows.map((b) => getTauRowHtml(b, t)).join("")}`;
-  }).join("");
-  return `
-        <div class="faction-group ${isCollapsed ? "collapsed" : ""}" data-faction="Tau">
-            <div class="faction-header faction-header-btn" style="border-left-color: ${cfg.color};" role="button" tabindex="0">
-                <span class="faction-name" style="color: ${cfg.color};">${escapeHTML(factionName("Tau", t))}
-                  <span class="faction-count">${fornax.length}</span>
-                </span>
-                <span class="faction-header-right">
-                  <span id="timer-Tau" class="faction-timer">--:--:--</span>
-                  <span class="arrow-icon">▼</span>
-                </span>
-            </div>
-            <div class="faction-body">${zonesHtml}</div>
-        </div>`;
-}
 
 export function toggleBountyDrawer(btn, drawerId) {
   const drawer = document.getElementById(drawerId);
@@ -257,16 +63,18 @@ const ALARM_MISSION_TYPES = [
   "Void Flood",
   "Alchemy",
   "Mirror Defense",
+  "Rescue",
 ];
 
 const FACTION_ALARM_OPTIONS = {
   any: { types: ALARM_MISSION_TYPES, special: null },
-  Ostrons: { types: ["Exterminate", "Capture", "Defense", "Mobile Defense"], special: "NARMER" },
+  Ostrons: { types: ["Exterminate", "Capture", "Defense", "Mobile Defense", "Rescue"], special: "NARMER" },
   "Solaris United": { types: ["Exterminate", "Capture", "Defense", "Mobile Defense"], special: "NARMER" },
   Entrati: { types: ["Exterminate", "Capture", "Defense", "Mobile Defense"], special: false },
   "The Holdfasts": { types: ["Void Cascade", "Void Armageddon", "Void Flood", "Exterminate", "Mobile Defense"], special: false },
   Cavia: { types: ["Exterminate", "Survival", "Assassination", "Alchemy", "Mirror Defense"], special: false },
   "The Hex": { types: ["Exterminate", "Capture", "Defense", "Survival", "Assassination", "Alchemy", "Mobile Defense"], special: "CODA" },
+  Tau: { types: ["Assassination", "Void Cascade", "Mayhem", "Racket", "Spy", "Survival"], special: false },
 };
 
 function buildTierOptionsHtml(factionKey, t, selected) {
@@ -549,7 +357,7 @@ function buildHeaderHtml(t) {
       <div class="farms-header">
           <div class="farms-title">
             <span id="lbl-fast-farms-title">${escapeHTML(t.lblFastFarms || "Active Farms")}</span>
-            <span class="info-icon" id="bounties-guide-icon" tabindex="0" data-tooltip="${escapeHTML(t.fastFarmGuide || "")}">ℹ️</span>
+            <span class="info-icon" id="bounties-guide-icon" tabindex="0" role="button" aria-label="${escapeHTML(t.controls.ayuda)}" data-key-click data-tooltip="${escapeHTML(t.fastFarmGuide || "")}">ℹ️</span>
           </div>
           <div class="farms-actions">
               <div class="farm-segment" role="group">
@@ -580,11 +388,39 @@ function buildChipbarHtml(groups, viewPrefs, t) {
     const cfg = FACTION_CONFIG[key] || { name: key, color: "#fff" };
     const hidden = viewPrefs.hiddenFactions.includes(key);
     return `
-        <button type="button" class="farm-chip ${hidden ? "off" : ""}" data-faction="${escapeHTML(key)}" style="--chip-color:${cfg.color};">
+        <button type="button" class="farm-chip ${hidden ? "off" : ""}" aria-pressed="${!hidden}" data-faction="${escapeHTML(key)}" style="--chip-color:${cfg.color};">
             ${escapeHTML(factionName(key, t))} <span class="chip-count">${groups[key].length}</span>
         </button>`;
   }).join("");
   return chips ? `<div class="farm-chipbar">${chips}</div>` : "";
+}
+
+const STALE_GRACE_MS = 2 * 60 * 1000;
+
+function staleSince(bounties, expiry) {
+  const margin = isClockSynced() ? 0 : 5 * 60 * 1000;
+  const late = serverNow() - expiry - margin;
+  if (!(late >= 0)) return 0;
+  if (bounties.fromCache) return bounties.ts || expiry;
+  return late > STALE_GRACE_MS ? expiry : 0;
+}
+
+function staleText(since, t) {
+  const elapsed = Math.max(0, serverNow() - since);
+  return elapsed < 3600000
+    ? t.lichWeapons.staleMinutes.replace("{n}", String(Math.max(1, Math.floor(elapsed / 60000))))
+    : t.lichWeapons.staleHours.replace("{n}", String(Math.floor(elapsed / 3600000)));
+}
+
+function staleNoticeHtml(bounties, t) {
+  const since = staleSince(bounties, new Date(bounties[0]?.expiry).getTime());
+  if (!since) return "";
+  return `
+      <div class="state-error">
+        <span class="warning-icon">⚠</span>
+        <div><strong>${escapeHTML(staleText(since, t))}</strong></div>
+        <button type="button" class="state-retry" id="farm-stale-retry">${escapeHTML(t.btnRetry)}</button>
+      </div>`;
 }
 
 export function stopBountyTimers() {
@@ -615,14 +451,7 @@ export async function renderBountiesTab(force = false) {
     allBounties = await fetchActiveBounties(force);
   } catch (err) {
     if (myTurn !== renderToken) return;
-    container.innerHTML = `${headerHTML}
-      <div class="no-fissures-msg state-error">
-        <span class="warning-icon">⚠</span>
-        <div>
-          <strong>${escapeHTML(t.msgBountiesError)}</strong>
-        </div>
-        <button type="button" class="state-retry">${escapeHTML(t.btnRetry)}</button>
-      </div>`;
+    container.innerHTML = `${headerHTML}${errorHtml(t.msgBountiesError, t.btnRetry)}`;
     bindAlarmPanel(container, t);
     bindHeaderButtons(container);
     container.querySelector(".state-retry")?.addEventListener("click", () => renderBountiesTab(true));
@@ -633,6 +462,7 @@ export async function renderBountiesTab(force = false) {
   handleAlarmHits(evaluateAlarms("bounty", allBounties));
   if (getAlarmPrefs().enabled) startAlarmWatcher(fetchActiveBounties, handleAlarmHits);
 
+  const staleHtml = staleNoticeHtml(allBounties, t);
   const optOverrides = getOptimalOverrides();
   const tauFornax = allBounties.find((b) => b.fornax);
   const visibleBounties = state.showAllFarms
@@ -656,7 +486,7 @@ export async function renderBountiesTab(force = false) {
             </div>
           </div>`;
 
-    container.innerHTML = `${headerHTML}${emptyPickerHtml}`;
+    container.innerHTML = `${headerHTML}${staleHtml}${emptyPickerHtml}`;
     bindAlarmPanel(container, t);
     bindHeaderButtons(container);
     container.querySelector("#farm-goto-all")?.addEventListener("click", () => {
@@ -676,7 +506,7 @@ export async function renderBountiesTab(force = false) {
   });
 
   const expiryTimes = [];
-  let html = headerHTML + buildChipbarHtml(groups, viewPrefs, t);
+  let html = headerHTML + staleHtml + buildChipbarHtml(groups, viewPrefs, t);
 
   for (const [key, missions] of Object.entries(groups)) {
     if (viewPrefs.hiddenFactions.includes(key)) continue;
@@ -794,17 +624,14 @@ export async function renderBountiesTab(force = false) {
       const diff = item.at - now;
       if (diff <= -margin) {
         anyExpired = true;
-        el.textContent = t.lblRotating || "ROTATING...";
+        const since = staleSince(allBounties, item.at);
+        el.textContent = since ? staleText(since, t) : (t.lblRotating || "ROTATING...");
         el.classList.add("expired");
         return;
       }
-      const safe = Math.max(0, diff);
-      const h = Math.floor(safe / (1000 * 60 * 60));
-      const m = Math.floor((safe % (1000 * 60 * 60)) / (1000 * 60));
-      const s = Math.floor((safe % (1000 * 60)) / 1000);
       el.classList.remove("expired");
       el.classList.toggle("urgent", diff < 3600000);
-      el.textContent = `${t.lblEndsIn || "Ends:"} ${h}h ${m}m ${s}s`;
+      el.textContent = `${t.lblEndsIn || "Ends:"} ${fmtRestante(diff, { dias: false, desde: "h" })}`;
     });
 
     if (!anyExpired) return;
@@ -822,6 +649,7 @@ export async function renderBountiesTab(force = false) {
 }
 
 function bindHeaderButtons(container) {
+  container.querySelector("#farm-stale-retry")?.addEventListener("click", () => renderBountiesTab(true));
   container.querySelectorAll(".farm-seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const next = btn.dataset.showall === "1";

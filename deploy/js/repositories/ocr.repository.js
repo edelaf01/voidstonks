@@ -26,6 +26,7 @@ export const OCRRepository = {
 
     workers: [],
     initPromise: null,
+    _arranque: 0,
 
     loadTesseractScript() {
         if (globalThis.Tesseract) return Promise.resolve();
@@ -41,14 +42,21 @@ export const OCRRepository = {
             const script = document.createElement("script");
             script.src = url;
             script.onload = () => resolve();
-            script.onerror = () => reject(new Error("Tesseract Script Load Fail"));
+            script.onerror = () => { script.remove(); reject(new Error("Tesseract Script Load Fail")); };
             document.head.appendChild(script);
         });
     },
 
-    async warmUp(timeout = 60000) {
-        if (this.initPromise) return this.initPromise;
+    esperaArranque(promesa, timeout) {
+        let reloj;
+        const limite = new Promise((r) => { reloj = setTimeout(() => r(false), timeout); });
+        return Promise.race([promesa, limite]).finally(() => clearTimeout(reloj));
+    },
 
+    async warmUp(timeout = 60000) {
+        if (this.initPromise) return this.esperaArranque(this.initPromise, timeout);
+
+        const arranque = this._arranque;
         this.initPromise = (async () => {
             try {
                 await this.loadTesseractScript();
@@ -71,19 +79,21 @@ export const OCRRepository = {
                 };
 
                 console.log(`[OCR Repo] Tesseract ${TESSERACT_VERSION}, worker y core servidos en local.`);
+                if (arranque !== this._arranque) return false;
                 this._createStandardWorker = createStandardWorker;
-                this.workers = [await createStandardWorker()];
+                const primero = await createStandardWorker();
+                if (arranque !== this._arranque) { primero.terminate(); return false; }
+                this.workers = [primero];
 
                 return true;
             } catch (e) {
                 console.error("[OCR Repo] Warmup Fail:", e);
-                this.initPromise = null;
+                if (arranque === this._arranque) this.initPromise = null;
                 return false;
             }
         })();
 
-        const timeoutPromise = new Promise(r => setTimeout(() => r(false), timeout));
-        return Promise.race([this.initPromise, timeoutPromise]);
+        return this.esperaArranque(this.initPromise, timeout);
     },
 
     MAX_WORKERS: 2,
@@ -94,22 +104,29 @@ export const OCRRepository = {
 
     async ensureWorkers(n = 2) {
         if (!this._createStandardWorker) return;
+        if (!this.workers.length && this.initPromise) return;
         this._usoExtra = Date.now();
         const nucleos = globalThis.navigator?.hardwareConcurrency || 4;
         const tope = Math.max(1, Math.min(this.MAX_WORKERS, nucleos - 1));
         const objetivo = Math.min(n, tope);
         const pendientes = [];
+        const arranque = this._arranque;
         for (let i = this.workers.length; i < objetivo; i++) pendientes.push(i);
         for (const i of pendientes) {
             this._workerPromises ||= [];
             this._workerPromises[i] ||= this._createStandardWorker()
-                .then((w) => { this.workers[i] = w; })
+                .then((w) => {
+                    if (arranque === this._arranque) this.workers[i] = w;
+                    else w.terminate();
+                })
                 .catch((e) => {
+                    if (arranque !== this._arranque) return;
                     console.warn(`[OCR Repo] worker ${i} no arrancó:`, e);
                     this.workers[i] = null;
                 });
         }
         await Promise.all(pendientes.map((i) => this._workerPromises[i]));
+        if (arranque !== this._arranque) return;
         this.workers = this.workers.filter(Boolean);
     },
 
@@ -134,6 +151,7 @@ export const OCRRepository = {
     },
 
     terminateAll() {
+        this._arranque++;
         this.workers.forEach(w => {
             if (w) {
                 w.terminate();
@@ -142,6 +160,7 @@ export const OCRRepository = {
         this.workers = [];
         this.initPromise = null;
         this._workerPromises = null;
+        this._createStandardWorker = null;
     },
 
     // relic grid needs both: psm 6 catches names and psm 11 catches loose counters
@@ -231,13 +250,15 @@ export const OCRRepository = {
         const i = this.workers.indexOf(worker);
         if (i < 0 || !this._createStandardWorker) return;
         this.workers.splice(i, 1);
+        const arranque = this._arranque;
         Promise.resolve().then(() => worker.terminate()).catch(() => { });
         try {
             const nuevo = await this._createStandardWorker();
-            if (!this.initPromise) { nuevo.terminate(); return; }
+            if (!this.initPromise || arranque !== this._arranque) { nuevo.terminate(); return; }
             this.workers.splice(Math.min(i, this.workers.length), 0, nuevo);
         } catch (e) {
             console.error("[OCR Repo] no se pudo recrear el worker:", e);
+            if (arranque === this._arranque && this.workers.length === 0) this.initPromise = null;
         }
     },
 };

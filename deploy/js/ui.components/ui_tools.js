@@ -5,7 +5,9 @@ import { leeConfigMeleeDuplicate, guardaConfigMeleeDuplicate, cargaArmasMeleeDup
 import { creaSelectorArma } from "./weapons/ui_weapon_picker.js";
 import { getWeaponImagePath, getWeaponDetails, DEFAULT_WEAPON_DATA_URL } from "../utils/rivens/weapon_image.js";
 import { escapeHTML } from "../utils/escape_html.js";
+import { fmtNumero } from "../utils/formato.js";
 import { mkEl, fmtAltLabel, fmtAltVal, buildModRow, buildAltRow, withRankLock, withoutRankLock, restoreRankFocus } from "./ui_tools_ranks.js";
+import { errorHtml } from "./ui_error.js";
 
 const EPS = 1e-9;
 const CHECK_ITEMS = MD_BONOS.filter((b) => !b.opciones && b.tipo !== "combo");
@@ -26,7 +28,6 @@ let liveTimer = null;
 let lastLiveText = "";
 
 const txt = () => (TEXTS[state.currentLang] || TEXTS.es).tools;
-const locale = () => (state.currentLang === "en" ? "en-US" : "es-ES");
 const byId = (id) => rootEl?.querySelector(`#${id}`) || null;
 const currentWeapon = () => (config.ccManual === null && config.arma ? armasMap.get(config.arma) || null : null);
 const currentCC = () => (config.ccManual !== null ? config.ccManual : currentWeapon()?.cc ?? null);
@@ -46,7 +47,7 @@ function parseClamped(raw, min, max) {
 function fmtNum(val, digits = 1) {
   const rounded = Number(val.toFixed(digits));
   const clean = Math.abs(rounded) < EPS ? 0 : rounded;
-  return clean.toLocaleString(locale(), { maximumFractionDigits: digits });
+  return fmtNumero(clean, { maximumFractionDigits: digits });
 }
 
 const fmtPct = (val, t, digits = 1) => t.fmtPct.replace("{v}", fmtNum(val, digits));
@@ -368,7 +369,7 @@ function syncWeaponStatus() {
   status.innerHTML = busy
     ? `<div class="vs-loading-block md-loading" role="status" aria-live="polite"><span class="vs-spinner vs-spinner-sm" aria-hidden="true"></span><span class="vs-loading-label">${escapeHTML(t.loading)}</span></div>`
     : failed
-      ? `<div class="md-error-banner" role="alert"><span>${escapeHTML(t.loadError)}</span><button type="button" class="tr-retry md-retry-btn" data-md-retry="1">${escapeHTML(t.retry)}</button></div>`
+      ? errorHtml(t.loadError, t.retry, { atributos: 'data-md-retry="1"' })
       : "";
 }
 

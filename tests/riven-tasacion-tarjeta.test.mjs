@@ -18,6 +18,10 @@ const {
   calculateAdvancedPredictivePrice,
 } = await import("../deploy/js/utils/rivens/riven_logic.js");
 
+const { posicionEnBanda } = await import("../deploy/js/utils/rivens/riven_tasacion_visual.js");
+
+const nivelDe = (row) => row.innerHTML.match(/<span class="tas-nivel">([^<]*)<\/span>/)[1];
+
 test("buildStatsTable genera filas por stat y leyenda final como ultimo hijo", () => {
   const weaponData = { name: "Torid", t: "Rifle", disposition: 1.0 };
   const stats = [
@@ -29,7 +33,7 @@ test("buildStatsTable genera filas por stat y leyenda final como ultimo hijo", (
   assert.equal(table.children[2].className, "tas-leyenda");
 });
 
-test("buildStatsTable formatea stat positivo en valor maximo como tirada alta y cien por cien en ES y EN", () => {
+test("buildStatsTable formatea stat positivo en valor maximo como nivel alto sin porcentaje en ES y EN", () => {
   const prevLang = state.currentLang;
   try {
     const weaponData = { name: "Torid", t: "Rifle", disposition: 1.0 };
@@ -44,7 +48,7 @@ test("buildStatsTable formatea stat positivo en valor maximo como tirada alta y 
     const rowEs = tableEs.children[0];
     assert.equal(rowEs.classList.contains("tas-pos"), true);
     assert.equal(rowEs.classList.contains("tas-nivel-alta"), true);
-    assert.equal(rowEs.textContent.includes("TIRADA ALTA · 100%"), true);
+    assert.equal(nivelDe(rowEs), "alto");
 
     state.currentLang = "en";
     const tableEn = buildStatsTable(
@@ -54,13 +58,13 @@ test("buildStatsTable formatea stat positivo en valor maximo como tirada alta y 
     const rowEn = tableEn.children[0];
     assert.equal(rowEn.classList.contains("tas-pos"), true);
     assert.equal(rowEn.classList.contains("tas-nivel-alta"), true);
-    assert.equal(rowEn.textContent.includes("HIGH ROLL · 100%"), true);
+    assert.equal(nivelDe(rowEn), "high");
   } finally {
     state.currentLang = prevLang;
   }
 });
 
-test("buildStatsTable formatea stat positivo en valor minimo como tirada baja y cero por ciento", () => {
+test("buildStatsTable formatea stat positivo en valor minimo como nivel bajo", () => {
   const weaponData = { name: "Torid", t: "Rifle", disposition: 1.0 };
   const rango = getRivenStatRange(weaponData, "Critical Chance", false, 2, true);
   const minVal = Math.min(Math.abs(rango.min), Math.abs(rango.max));
@@ -70,10 +74,10 @@ test("buildStatsTable formatea stat positivo en valor minimo como tirada baja y 
   );
   const row = table.children[0];
   assert.equal(row.classList.contains("tas-nivel-baja"), true);
-  assert.equal(row.textContent.includes("TIRADA BAJA · 0%"), true);
+  assert.equal(nivelDe(row), "bajo");
 });
 
-test("buildStatsTable formatea negativo con magnitud minima como leve y maxima como fuerte sin porcentaje", () => {
+test("buildStatsTable formatea negativo con magnitud minima como nivel alto y maxima como bajo", () => {
   const weaponData = { name: "Torid", t: "Rifle", disposition: 1.0 };
   const rango = getRivenStatRange(weaponData, "Zoom", true, 2, true);
   const minVal = Math.min(Math.abs(rango.min), Math.abs(rango.max));
@@ -86,9 +90,7 @@ test("buildStatsTable formatea negativo con magnitud minima como leve y maxima c
   const rowLeve = tableLeve.children[0];
   assert.equal(rowLeve.classList.contains("tas-neg"), true);
   assert.equal(rowLeve.classList.contains("tas-nivel-alta"), true);
-  const matchLeve = rowLeve.innerHTML.match(/<span class="tas-nivel">([^<]*)<\/span>/);
-  assert.equal(matchLeve[1], "PENALIZACIÓN LEVE");
-  assert.equal(matchLeve[1].includes("%"), false);
+  assert.equal(nivelDe(rowLeve), "alto");
 
   const tableFuerte = buildStatsTable(
     [{ name: "Zoom", value: -maxVal, projected: -maxVal }],
@@ -97,12 +99,10 @@ test("buildStatsTable formatea negativo con magnitud minima como leve y maxima c
   const rowFuerte = tableFuerte.children[0];
   assert.equal(rowFuerte.classList.contains("tas-neg"), true);
   assert.equal(rowFuerte.classList.contains("tas-nivel-baja"), true);
-  const matchFuerte = rowFuerte.innerHTML.match(/<span class="tas-nivel">([^<]*)<\/span>/);
-  assert.equal(matchFuerte[1], "PENALIZACIÓN FUERTE");
-  assert.equal(matchFuerte[1].includes("%"), false);
+  assert.equal(nivelDe(rowFuerte), "bajo");
 });
 
-test("buildStatsTable aplica atenuado y texto especifico cuando el negativo es inofensivo", () => {
+test("buildStatsTable aplica atenuado sin nota extra cuando el negativo es inofensivo", () => {
   const weaponData = { name: "Torid", t: "Rifle", disposition: 1.0 };
   const rango = getRivenStatRange(weaponData, "Zoom", true, 2, true);
   const minVal = Math.min(Math.abs(rango.min), Math.abs(rango.max));
@@ -114,10 +114,10 @@ test("buildStatsTable aplica atenuado y texto especifico cuando el negativo es i
   const row = table.children[0];
   assert.equal(row.classList.contains("tas-atenuado"), true);
   assert.equal(row.classList.contains("tas-cal-inofensiva"), true);
-  assert.equal(row.textContent.includes("La tirada apenas importa"), true);
+  assert.equal(row.innerHTML.includes("tas-nota"), false);
 });
 
-test("buildStatsTable no atenua negativos dañinos o sin datos y expresa el nivel como penalizacion", () => {
+test("buildStatsTable no atenua negativos dañinos o sin datos y solo avisa de penalizacion en los dañinos", () => {
   const weaponData = { name: "Torid", t: "Rifle", disposition: 1.0 };
   const rango = getRivenStatRange(weaponData, "Critical Chance", true, 2, true);
   const maxVal = Math.max(Math.abs(rango.min), Math.abs(rango.max));
@@ -127,7 +127,7 @@ test("buildStatsTable no atenua negativos dañinos o sin datos y expresa el nive
   );
   const rowSinDatos = tableSinDatos.children[0];
   assert.equal(rowSinDatos.classList.contains("tas-atenuado"), false);
-  assert.equal(rowSinDatos.textContent.includes("PENALIZACIÓN"), true);
+  assert.equal(rowSinDatos.textContent.includes("PENALIZACIÓN"), false);
 
   const metaRuinoso = { pos: ["Critical Chance"], neg: ["Zoom"] };
   const tableRuinoso = buildStatsTable(
@@ -358,10 +358,10 @@ test("buildStatsTable traduce estados de tirada y leyendas informativas en ingle
   const valMedio = Number(((rango.min + rango.max) / 2).toFixed(1));
 
   const tableMedEs = buildStatsTable([{ name: "Critical Chance", value: valMedio, projected: valMedio }], weaponData, 2, false, true, { weaponName: "Torid" });
-  assert.equal(tableMedEs.children[0].textContent.includes("TIRADA MEDIA"), true);
+  assert.equal(nivelDe(tableMedEs.children[0]), "medio");
 
   const tableMedEn = buildStatsTable([{ name: "Critical Chance", value: valMedio, projected: valMedio }], weaponData, 2, false, false, { weaponName: "Torid" });
-  assert.equal(tableMedEn.children[0].textContent.includes("MID ROLL"), true);
+  assert.equal(nivelDe(tableMedEn.children[0]), "medium");
   const leyendaMedEn = tableMedEn.children[tableMedEn.children.length - 1];
   assert.equal(leyendaMedEn.innerHTML.includes("Bar: right = better for you"), true);
 
@@ -371,16 +371,16 @@ test("buildStatsTable traduce estados de tirada y leyendas informativas en ingle
   const medMag = Number(((minMag + maxMag) / 2).toFixed(1));
 
   const tableNegMedEs = buildStatsTable([{ name: "Zoom", value: -medMag, projected: -medMag }], weaponData, 2, true, true, { meta: null, weaponName: "Torid" });
-  assert.equal(tableNegMedEs.children[0].textContent.includes("PENALIZACIÓN MEDIA"), true);
+  assert.equal(nivelDe(tableNegMedEs.children[0]), "medio");
 
   const tableNegMedEn = buildStatsTable([{ name: "Zoom", value: -medMag, projected: -medMag }], weaponData, 2, true, false, { meta: null, weaponName: "Torid" });
-  assert.equal(tableNegMedEn.children[0].textContent.includes("MODERATE PENALTY"), true);
+  assert.equal(nivelDe(tableNegMedEn.children[0]), "medium");
 
   const tableLeveEn = buildStatsTable([{ name: "Zoom", value: -minMag, projected: -minMag }], weaponData, 2, true, false, { meta: null, weaponName: "Torid" });
-  assert.equal(tableLeveEn.children[0].textContent.includes("MILD PENALTY"), true);
+  assert.equal(nivelDe(tableLeveEn.children[0]), "high");
 
   const tableFuerteEn = buildStatsTable([{ name: "Zoom", value: -maxMag, projected: -maxMag }], weaponData, 2, true, false, { meta: null, weaponName: "Torid" });
-  assert.equal(tableFuerteEn.children[0].textContent.includes("HEAVY PENALTY"), true);
+  assert.equal(nivelDe(tableFuerteEn.children[0]), "low");
 
   const tableNulaEn = buildStatsTable([{ name: "Range", value: 50, projected: 50 }], weaponData, 2, false, false, { weaponName: "Torid" });
   assert.equal(tableNulaEn.children[0].textContent.includes("No known range"), true);
@@ -389,7 +389,7 @@ test("buildStatsTable traduce estados de tirada y leyendas informativas en ingle
   assert.equal(tableFueraEn.children[0].textContent.includes("Out of range"), true);
 
   const tableAtenuadoEn = buildStatsTable([{ name: "Zoom", value: -minMag, projected: -minMag }], weaponData, 2, true, false, { meta: { neg: ["Zoom"] }, weaponName: "Torid" });
-  assert.equal(tableAtenuadoEn.children[0].textContent.includes("Roll barely matters"), true);
+  assert.equal(tableAtenuadoEn.children[0].textContent.includes("HARMLESS"), true);
 
   const tableSplicedEn = buildStatsTable([{ name: "Gas", value: 30, projected: 30 }], weaponData, 2, false, false, { weaponName: "Torid" });
   const leyendaSpliced = tableSplicedEn.children[tableSplicedEn.children.length - 1];
@@ -412,7 +412,7 @@ test("buildStatsTable escapa nombres de stat con caracteres HTML", () => {
   assert.equal(row.innerHTML.includes("<span class=\"tas-nombre\"><b>x</b></span>"), false);
 });
 
-test("buildAppraisalCardHTML renderiza cifras ganchos de datos y estado de calculo de confianza", () => {
+test("buildAppraisalCardHTML deja el precio pendiente con sus ganchos de datos y estado de calculo de confianza", () => {
   const prevLang = state.currentLang;
   try {
     state.currentLang = "es";
@@ -430,8 +430,8 @@ test("buildAppraisalCardHTML renderiza cifras ganchos de datos y estado de calcu
       withSimilarButton: false,
       histLoading: false,
     });
-    assert.equal(htmlEs.includes("~500"), true);
-    assert.equal(htmlEs.includes("tas-banda-cifras"), true);
+    assert.equal(htmlEs.includes("<span data-fair-price data-sin-cifra>…</span>"), true);
+    assert.equal(htmlEs.includes("tas-banda-cifras"), false);
     assert.equal(htmlEs.includes("data-fair-price"), true);
     assert.equal(htmlEs.includes("data-fair-range"), true);
     assert.equal(htmlEs.includes("data-ml-line"), true);
@@ -491,7 +491,7 @@ test("buildAppraisalCardHTML renderiza estado vacio con indicador sin cifra icon
   assert.equal(html.includes("data-comp-line"), true);
 });
 
-test("buildAppraisalCardHTML formatea demanda en valor numerico o cadena sin datos", () => {
+test("buildAppraisalCardHTML formatea demanda como baja media o alta o cadena sin datos", () => {
   const htmlNull = buildAppraisalCardHTML({
     tier: "B", tierColor: "grade-b", priceCalculated: 100, minPrice: 50, maxPrice: 150,
     finalScore: 50, demanda: null, precioTipico: 100, warningHtml: "", isEs: true,
@@ -499,12 +499,10 @@ test("buildAppraisalCardHTML formatea demanda en valor numerico o cadena sin dat
   });
   assert.equal(htmlNull.includes("sin datos"), true);
 
-  const htmlNum = buildAppraisalCardHTML({
-    tier: "B", tierColor: "grade-b", priceCalculated: 100, minPrice: 50, maxPrice: 150,
-    finalScore: 50, demanda: 64, precioTipico: 100, warningHtml: "", isEs: true,
-    withSimilarButton: false, histLoading: false,
-  });
-  assert.equal(htmlNum.includes("64/100"), true);
+  for (const [demanda, texto] of [[7, "baja"], [8, "media"], [25, "alta"]]) {
+    const html = buildAppraisalCardHTML({ demanda, precioTipico: 100, warningHtml: "", isEs: true });
+    assert.equal(html.includes(`Demanda: <b>${texto}</b>`), true);
+  }
 });
 
 test("buildAppraisalCardHTML condiciona mensaje de carga y boton de similares a los flags correspondientes", () => {
@@ -536,17 +534,13 @@ test("buildAppraisalCardHTML usa icono de platino y no emite letra p suelta tras
   assert.equal(html.includes("plat-icon-inline"), true);
 });
 
-test("buildAppraisalCardHTML tolera rango invertido mostrando cifras sin pista de barra", () => {
-  const html = buildAppraisalCardHTML({
-    tier: "A", tierColor: "grade-a", priceCalculated: 300, minPrice: 500, maxPrice: 200,
-    finalScore: 70, demanda: 50, precioTipico: 200, warningHtml: "", isEs: true,
-    withSimilarButton: false, histLoading: false,
-  });
-  assert.equal(html.includes("tas-banda-cifras"), true);
+test("buildAppraisalCardHTML no pinta banda ni pista antes de tener el precio del modelo", () => {
+  const html = buildAppraisalCardHTML({ demanda: 50, precioTipico: 200, warningHtml: "", isEs: true });
+  assert.equal(html.includes("tas-banda-cifras"), false);
   assert.equal(html.includes("tas-banda-pista"), false);
 });
 
-test("buildAppraisalWarningsHtml genera avisos segun combo deseabilidad y umbral de platino ilicito", () => {
+test("buildAppraisalWarningsHtml genera avisos segun combo y deseabilidad", () => {
   const prevLang = state.currentLang;
   try {
     state.currentLang = "es";
@@ -580,16 +574,6 @@ test("buildAppraisalWarningsHtml genera avisos segun combo deseabilidad y umbral
       appraisal: {}, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 200, isEs: true,
     });
     assert.equal(avisoNeutro, "");
-
-    const avisoRiesgo = buildAppraisalWarningsHtml({
-      appraisal: {}, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 8000, isEs: true,
-    });
-    assert.equal(avisoRiesgo.includes("Riesgo de platino ilícito o fraudulento"), true);
-
-    const sinRiesgo = buildAppraisalWarningsHtml({
-      appraisal: {}, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 7999, isEs: true,
-    });
-    assert.equal(sinRiesgo.includes("Riesgo de platino ilícito o fraudulento"), false);
   } finally {
     state.currentLang = prevLang;
   }
@@ -617,23 +601,6 @@ test("computeFairHigh calcula techo segun escalones de calidad del stat y respet
   const suelo = computeFairHigh({ suggestedMax: 50 }, { p50: 50, p80: 80, p90: 90, p95: 100 }, 250);
   assert.equal(suelo >= 250, true);
   assert.equal(suelo, 250);
-});
-
-test("htmlBanda fija style con --tas-pos cuando la posicion existe y omite style cuando devuelve null", () => {
-  const htmlConPos = buildAppraisalCardHTML({
-    tier: "A", tierColor: "grade-a", priceCalculated: 1000, minPrice: 100, maxPrice: 10000,
-    finalScore: 70, demanda: 50, precioTipico: 1000, warningHtml: "", isEs: true,
-    withSimilarButton: false, histLoading: false,
-  });
-  assert.equal(htmlConPos.includes('class="tas-banda-cifras" style="--tas-pos:50.0%"'), true);
-
-  const htmlSinPos = buildAppraisalCardHTML({
-    tier: "A", tierColor: "grade-a", priceCalculated: 1000, minPrice: 0, maxPrice: 10000,
-    finalScore: 70, demanda: 50, precioTipico: 1000, warningHtml: "", isEs: true,
-    withSimilarButton: false, histLoading: false,
-  });
-  assert.equal(htmlSinPos.includes('class="tas-banda-cifras"'), true);
-  assert.equal(htmlSinPos.includes('class="tas-banda-cifras" style='), false);
 });
 
 test("buildStatsTable no incluye virgulilla en calidad sindato pero si en otros niveles estimados", () => {
@@ -763,10 +730,11 @@ test("parchearTasacion rellena los ganchos de la tarjeta real de buildAppraisalC
 
   assert.equal(estCard.querySelector("[data-fair-price]").textContent.startsWith("~"), true);
   assert.equal(estCard.querySelector("[data-fair-price]").getAttribute("data-sin-cifra"), null);
-  assert.notEqual(estCard.querySelector("[data-fair-range]").innerHTML, "");
+  const pos = posicionEnBanda({ low: appraisal.fairLow, fair: appraisal.fairPrice, high: appraisal.fairHigh });
+  assert.equal(estCard.querySelector("[data-fair-range]").innerHTML.includes(`class="tas-banda-cifras" style="--tas-pos:${(pos * 100).toFixed(1)}%"`), true);
   assert.equal(estCard.querySelector("[data-ml-line]").innerHTML.includes("tas-pips"), true);
   assert.equal(estCard.querySelector("[data-ml-line]").innerHTML.includes("Calculando confianza"), false);
   assert.equal(estCard.querySelector("[data-ml-line]").innerHTML.includes("Confianza no disponible"), false);
-  assert.equal(/\d+%/.test(estCard.querySelector("[data-stat-score] b").innerHTML), true);
-  assert.equal(/\d+%/.test(estCard.querySelector("[data-roll-score] b").innerHTML), true);
+  assert.match(estCard.querySelector("[data-stat-score] b").innerHTML, /^(altos|medios|bajos)$/);
+  assert.match(estCard.querySelector("[data-roll-score] b").innerHTML, /^(alto|medio|bajo)$/);
 });

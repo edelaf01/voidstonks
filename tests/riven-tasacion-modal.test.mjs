@@ -494,7 +494,7 @@ test("calculateModalGrade arma sin meta en pagina nueva tasa con ML y deja preci
     assert.ok(rs);
     assert.notEqual(rs.textContent, "…");
     assert.notEqual(rs.textContent, "—");
-    assert.match(rs.textContent, /\d+%/);
+    assert.match(rs.textContent, /^(alto|medio|bajo)$/);
   } finally {
     console.log = origLog;
   }

@@ -84,6 +84,8 @@ export function renderSquadRun(run = state.squadRun) {
 
 SquadService.onUpdate = renderSquadRun;
 
+state.subscribe("currentLang", () => renderSquadRun());
+
 SquadService.onDebugFrame = (canvas) => {
     if (ScannerHUD.isDebugOpen()) ScannerHUD.updateDebugSnapshot(canvas.toDataURL("image/webp"));
 };

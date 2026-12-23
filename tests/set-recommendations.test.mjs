@@ -329,7 +329,7 @@ test("el filtro pinta sin esperar a los precios", () => {
   const esperaPrecios = fn.indexOf("await attachSetPrices(page, piezas)");
   assert.ok(pintaAntes !== -1, "falta el pintado inmediato");
   assert.ok(pintaAntes < esperaPrecios, "el pintado tiene que ir antes de esperar precios");
-  assert.match(fn, /prefs\.buyOnly \? filterSetRecommendations\(page, prefs, piezas\) : page/);
+  assert.match(fn, /filterSetRecommendations\(bloque, prefs, piezas\)/);
 });
 
 const conEras = [

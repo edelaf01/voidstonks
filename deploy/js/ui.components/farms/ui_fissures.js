@@ -17,6 +17,7 @@ globalThis._serverTimeOffset = globalThis._serverTimeOffset || 0;
 import {
   fetchBestFissures,
   countHiddenFissures,
+  fissuresUnavailable,
   fetchArbitration,
   getFissurePrefs,
   saveFissurePrefs,
@@ -34,7 +35,10 @@ import {
 import { escapeHTML, showToast } from "../ui_components.js";
 import { showLoadingIn } from "../ui_loader.js";
 import { setIntervalVisible } from "../../utils/intervalo_visible.js";
+import { fmtRestante } from "../../utils/formato.js";
+import { errorHtml } from "../ui_error.js";
 
+const HASTA_ARBITRAJE = { dias: false, segundos: false, relleno: true };
 const TAU_PLANETS = ["Fornax", "Perita"];
 const isTauMission = (m) => TAU_PLANETS.some((p) => (m.node || "").includes(`(${p})`));
 const formatMissionType = (type, t) => {
@@ -177,7 +181,7 @@ function buildFissurePanelShell(missionDiv) {
          <span id="fissure-toggle-label" class="toggle-label">${t.lblFissuresShort || "Fisuras"}</span>
       </button>
 
-      <div class="panel-main-header" id="fissure-panel-header" style="cursor:pointer;">
+      <div class="panel-main-header" id="fissure-panel-header" style="cursor:pointer;" role="button" tabindex="0" data-key-click aria-label="${escapeHTML(t.controls.refrescarFisuras)}" data-aria="refrescarFisuras">
           <svg class="gauss-icon" id="gauss-runner" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path d="M18.5,5.5 C18.5,5.5 14,8 12,10 C10,12 5,11 2,12 C5,13 9,14 11,16 C13,18 16,19 18.5,19 C16,17 14,14 14,12 C14,10 16,7 18.5,5.5 Z M22,2 L20,4 C20,4 17,7 17,12 C17,17 20,20 20,20 L22,22" fill="currentColor"/>
           </svg>
@@ -185,7 +189,7 @@ function buildFissurePanelShell(missionDiv) {
       </div>
 
       <div class="fissure-filters-bar">
-          <button type="button" class="fissure-filters-toggle" id="fissure-filters-toggle" aria-expanded="false">
+          <button type="button" class="fissure-filters-toggle vs-chip" id="fissure-filters-toggle" aria-expanded="false">
             <span class="fissure-filters-icon">⚙</span>
             <span class="fissure-filters-text">${escapeHTML(t.fissurePrefs.toggle)}</span>
           </button>
@@ -415,26 +419,13 @@ function buildFissurePanelShell(missionDiv) {
           const row = el.closest(".mission-item");
           if (row) setTimeout(() => row.style.display = "none", 1000);
         } else {
-          const totalSecs = Math.floor(diffMs / 1000), hrs = Math.floor(totalSecs / 3600), mins = Math.floor((totalSecs % 3600) / 60), secs = totalSecs % 60;
-
           el.classList.toggle("urgent", diffMs < 300000);
-
-          if (hrs > 0) {
-            el.textContent = `${hrs}h ${mins}m ${secs}s`;
-          } else if (mins > 0) {
-            el.textContent = `${mins}m ${secs}s`;
-          } else {
-            el.textContent = `${secs}s`;
-          }
+          el.textContent = fmtRestante(diffMs, { dias: false, desde: "s" });
         }
       });
       const startsIn = TEXTS[state.currentLang]?.arbitration?.startsIn || "en";
       document.querySelectorAll(".arby-next-time[data-starts]").forEach((el) => {
-        const diffMins = Math.max(0, Math.round((new Date(el.getAttribute("data-starts")) - syncedNow) / 60000));
-        const rel = diffMins >= 60
-          ? `${Math.floor(diffMins / 60)}h ${String(diffMins % 60).padStart(2, "0")}m`
-          : `${diffMins}m`;
-        el.textContent = `${startsIn} ${rel}`;
+        el.textContent = `${startsIn} ${fmtRestante(new Date(el.getAttribute("data-starts")) - syncedNow, HASTA_ARBITRAJE)}`;
       });
 
       if (expiredFound) {
@@ -504,20 +495,16 @@ async function renderArbitrationBar(force = true) {
       ? `<span class="arby-tier${big ? " big" : ""}${m.tier === "Special" ? " special" : ""}" ${m.tier === "Special" ? `title="${escapeHTML(t.arbitration.tierSpecialHint)}" style="font-weight:900;font-size:1.3em;"` : `data-tooltip="${escapeHTML(t.arbitration.tierTooltip)}"`}>${escapeHTML(m.tier === "Special" ? t.arbitration.tierSpecial : m.tier)}</span>`
       : "";
 
-    const relTo = (activation) => {
-      const diffMins = Math.max(0, Math.round((new Date(activation) - (Date.now() - (globalThis._serverTimeOffset || 0))) / 60000));
-      return diffMins >= 60
-        ? `${Math.floor(diffMins / 60)}h ${String(diffMins % 60).padStart(2, "0")}m`
-        : `${diffMins}m`;
-    };
+    const relTo = (activation) =>
+      fmtRestante(new Date(activation) - (Date.now() - (globalThis._serverTimeOffset || 0)), HASTA_ARBITRAJE);
 
     let nextSLine;
     if ((cur.tier || "").toUpperCase() === "S") {
-      nextSLine = `<div class="arby-next-s">⭐ ${escapeHTML(t.arbitration.sActiveNow)}</div>`;
+      nextSLine = `<div class="arby-next-s">${escapeHTML(t.arbitration.sActiveNow)}</div>`;
     } else {
       const nextS = upcoming.find((m) => (m.tier || "").toUpperCase() === "S" && new Date(m.activation) > syncedNow);
       nextSLine = nextS
-        ? `<div class="arby-next-s">⭐ ${escapeHTML(t.arbitration.nextS)}: ${escapeHTML(typeOf(nextS))} · ${escapeHTML(nextS.node)} · <span class="arby-next-time" data-starts="${nextS.activation}">${escapeHTML(t.arbitration.startsIn)} ${relTo(nextS.activation)}</span></div>`
+        ? `<div class="arby-next-s">${escapeHTML(t.arbitration.nextS)}: ${escapeHTML(typeOf(nextS))} · ${escapeHTML(nextS.node)} · <span class="arby-next-time" data-starts="${nextS.activation}">${escapeHTML(t.arbitration.startsIn)} ${relTo(nextS.activation)}</span></div>`
         : `<div class="arby-next-s arby-next-s-none">${escapeHTML(t.arbitration.noNextS)}</div>`;
     }
 
@@ -592,6 +579,17 @@ async function renderMissionList(forceRefetch = false) {
   }
 
   allMissions = validMissions;
+
+  if (allMissions.length === 0 && fissuresUnavailable()) {
+    listArea.innerHTML = errorHtml(t.msgFissuresError, t.btnRetry);
+    const retryBtn = listArea.querySelector(".state-retry");
+    retryBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      retryBtn.disabled = true;
+      renderMissionList(true);
+    });
+    return;
+  }
 
   const ocultas = await countHiddenFissures(syncedNow);
   const fBtn = document.getElementById("fissure-filters-toggle");

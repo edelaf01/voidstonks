@@ -102,6 +102,7 @@ test("los showToast con markup declaran html:true", async () => {
   const files = [
     "deploy/js/ui.components/farms/ui_fissures.js",
     "deploy/js/ui.components/farms/ui_bounties.js",
+    "deploy/js/ui.components/farms/ui_bounty_cards.js",
   ];
   for (const f of files) {
     const src = readFileSync(f, "utf8");

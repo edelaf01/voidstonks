@@ -97,14 +97,6 @@ for (const name of LIVE) {
   });
 }
 
-test("el perfil se revalida: quien lo consulta dos veces espera ver el cambio", () => {
-  const fn = bodyOf(apiSrc, "export async function getProfileData");
-  assert.ok(
-    /cache:\s*["']no-cache["']/.test(fn),
-    "el worker le pone ttl 300 justo porque cambia al jugar; 5h de caché lo congelan",
-  );
-});
-
 test("las respuestas vivas del worker declaran no-store", () => {
   const fn = bodyOf(workerSrc, "    live(data, status = 200)");
   assert.ok(fn, "falta ResponseHelper.live");

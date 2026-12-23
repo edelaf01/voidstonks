@@ -1,4 +1,3 @@
-import { calculateRivenGrade } from "./utils/rivens/riven_logic.js";
 import { ORDERS_TEXTS } from "./assets/orders_texts.js";
 import { TEXTS } from "./config.js";
 import {
@@ -21,13 +20,12 @@ import {
   renderLFGPresets,
   renderTradePresets,
 } from "./ui.components/ui_lfg.js";
-import { applyArbTexts } from "./ui.components/rivens/ui_arbitrage.js";
 import { initVosforTab, renderVosforTab } from "./ui.components/ui_vosfor.js?v=3.0";
 import { initFissurePanel, updateRecommendedMissions } from "./ui.components/farms/ui_fissures.js?v=1.1";
 import { exposeGlobals } from "./utils/global_registry.js";
 import { readTabHash, writeTabHash, onTabHashChange } from "./utils/tab_hash.js";
 import { updateGuideLink } from "./ui.components/ui_hints.js";
-import { state, saveAppState, updateInventoryCount, TABS } from "./state.js";
+import { state, saveAppState, TABS } from "./state.js";
 import { aplicarCtx, refreshDeeplinkTexts } from "./utils/deeplinks.js";
 import { getRelicStatus } from "./utils/ui_utils.js";
 import { renderFarmsTab, stopFarmsTimers } from "./ui.components/farms/ui_farms.js";
@@ -66,7 +64,6 @@ function initTabContent(mode) {
   if (mode === "tools") import("./ui.components/ui_tools.js").then((m) => m.renderToolsTab()).catch(console.error);
   if (mode === "riven") {
     cargaRivens().then((m) => m.initRivenMarketIndex()).catch(console.error);
-    applyArbTexts();
   } else if (mode === "relic") {
     renderFarmRoutes().catch((e) => console.warn("[rutas] al abrir Reliquia:", e));
   } else if (mode === "set") {
@@ -126,10 +123,11 @@ export function initTabRouting() {
 export function switchTab(mode) {
   if (state.activeTab === "riven" && mode !== "riven") rivensUI?.then((m) => { m.stopRivenShowcase(); m.stopCuriosidades(); });
   if (state.activeTab === "bounties" && mode !== "bounties") stopFarmsTimers();
+  const changed = state.activeTab !== mode;
   state.activeTab = mode;
   saveAppState();
   if (!navegandoPorHistorial) writeTabHash(mode);
-  document.dispatchEvent(new CustomEvent("vs:tab", { detail: { mode, fromHistory: navegandoPorHistorial } }));
+  document.dispatchEvent(new CustomEvent("vs:tab", { detail: { mode, changed, fromHistory: navegandoPorHistorial } }));
   updateGuideLink(mode, state.currentLang);
   document
     .querySelectorAll(".tab-btn")
@@ -506,15 +504,15 @@ export function updateUILabels() {
   updateSelectDropdowns(t);
   updateRivenSelects(t);
   updateScannerLabels(t);
+  document.getElementById("btn-header-more")?.setAttribute("aria-label", t.headerMore);
   renderOcrEngine();
   rivensUI?.then((m) => {
-    m.populateRivenSelects();
+    m.populateRivenSelects(state.weaponMap?.[document.getElementById("rivenWeaponInput")?.value.trim()]?.t);
     updateRivenSelects(t);
     m.updateIndexTranslations();
     if (state.rivenIndexData) m.filterRivenIndex();
     globalThis.refreshCurrentRivenMetaStats?.();
   }).catch(console.error);
-  applyArbTexts();
   renderLFGPresets();
   renderTradePresets();
   if (state.activeTab === "vosfor") renderVosforTab().catch(console.error);
@@ -560,6 +558,11 @@ function updateLangButtonVisuals(lang) {
   }
 }
 
+function abreMasOpciones(abre) {
+  document.getElementById("header-extra")?.classList.toggle("extra-open", abre);
+  document.getElementById("btn-header-more")?.setAttribute("aria-expanded", String(abre));
+}
+
 export function bindInputsToState() {
   const listen = (id, prop) => {
     const el = document.getElementById(id);
@@ -574,7 +577,6 @@ export function bindInputsToState() {
     });
   };
 
-  listen("relicInput", "selectedRelic");
   listen("refinement", "refinement");
   listen("usernameInput", "username");
   listen("mrInput", "mr");
@@ -587,13 +589,20 @@ export function setupGlobalClickListeners() {
   setupPriceBadgeCopy();
 
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    const fondos = [...document.querySelectorAll(".modal-backdrop[onclick]")]
-      .filter((f) => f.getClientRects().length > 0);
-    fondos.at(-1)?.click();
+    if (e.key !== "Escape" || !document.getElementById("header-extra")?.classList.contains("extra-open")) return;
+    abreMasOpciones(false);
+    document.getElementById("btn-header-more")?.focus();
   });
+
   document.addEventListener("click", (e) => {
     const target = e.target;
+
+    const extra = document.getElementById("header-extra");
+    if (document.getElementById("btn-header-more")?.contains(target)) {
+      abreMasOpciones(!extra?.classList.contains("extra-open"));
+    } else if (extra && (!extra.contains(target) || target.closest("#btn-palette-trigger, #btn-tutorial-trigger, .lang-option-item"))) {
+      abreMasOpciones(false);
+    }
 
     const langWrapper = document.getElementById("langSelectorWrapper");
     const langList = document.getElementById("langOptionsList");
@@ -678,61 +687,6 @@ export function setupGlobalClickListeners() {
     }
   });
 }
-document.addEventListener("DOMContentLoaded", () => {
-  const contentArea = document.querySelector(".content-area");
-  const footerRelic = document.getElementById("footer-relic");
-
-  if (!contentArea || !footerRelic) return;
-
-  function checkFooterVisibility() {
-    if (contentArea.scrollHeight <= contentArea.clientHeight) {
-      footerRelic.classList.add("footer-visible");
-      return;
-    }
-
-    const scrollBottom = contentArea.scrollTop + contentArea.clientHeight;
-    const distanceToBottom = contentArea.scrollHeight - scrollBottom;
-
-    if (distanceToBottom < 80) {
-      footerRelic.classList.add("footer-visible");
-    } else {
-      footerRelic.classList.remove("footer-visible");
-    }
-  }
-
-  const root = document.documentElement;
-  const header = document.querySelector(".site-header");
-  let pending = false;
-
-  function refresh() {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(() => {
-      pending = false;
-      const h = footerRelic.offsetHeight;
-      if (h > 0) root.style.setProperty("--footer-relic-h", h + "px");
-      if (header && header.offsetHeight > 0) {
-        root.style.setProperty("--mobile-header-h", header.offsetHeight + "px");
-      }
-      checkFooterVisibility();
-    });
-  }
-
-  contentArea.addEventListener("scroll", checkFooterVisibility, { passive: true });
-  window.addEventListener("resize", refresh);
-
-  if (typeof ResizeObserver === "function") {
-    const ro = new ResizeObserver(refresh);
-    ro.observe(contentArea);
-    ro.observe(footerRelic);
-    if (header) ro.observe(header);
-  }
-
-  new MutationObserver(refresh).observe(contentArea, { childList: true, subtree: true });
-  new MutationObserver(refresh).observe(footerRelic, { attributes: true, attributeFilter: ["style"] });
-
-  refresh();
-});
 
 export function updatePriceUI(element, price) {
   if (!element) return;

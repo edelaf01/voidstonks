@@ -1,7 +1,7 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
-import { eventosPrime, historialSets } from "../../services/market/set_history.service.js";
+import { historialSets } from "../../services/market/set_history.service.js";
 
 const DIA_MS = 86400000;
 const W = 600, H = 170, M = { l: 40, r: 12, t: 22, b: 22 };
@@ -55,7 +55,7 @@ function grafica(title, d, t) {
     const puntos = crudos.filter(([, p]) => p != null);
     if (puntos.length < 2) return { html: `<div class="set-history-empty">${escapeHTML(t.historyEmpty)}</div>` };
     const id = `sh${++instancias}`;
-    const u = t.priceUnit || "p";
+    const u = t.priceUnit || "pl";
     const ev = d.e[title] || {};
     const pa = Date.parse(ev.pa);
     const x0 = pa >= Date.parse(d.h.d[0]) && pa < puntos[0][0] ? pa : puntos[0][0], xd = puntos.at(-1)[0];
@@ -199,14 +199,4 @@ export function setHistoryBlock(title) {
         }
     });
     return caja;
-}
-
-export async function marcarVarzia(title, raiz) {
-    const v = (await eventosPrime())?._varzia;
-    if (!v?.n?.includes(title) || !(Date.parse(v.fin) > Date.now())) return;
-    const ayaTxt = TEXTS[state.currentLang]?.aya || "AYA (Varzia)";
-    raiz.querySelectorAll(".status-badge.vaulted").forEach((b) => {
-        b.classList.replace("vaulted", "status-aya");
-        b.textContent = ayaTxt;
-    });
 }

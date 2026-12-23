@@ -2,9 +2,9 @@ import { state } from "../../state.js";
 import { FARM_ROUTES_TEXTS } from "../../assets/farm_routes_texts.js";
 import { buildFarmRoutes } from "../../utils/inventory/relic_route.js";
 import { eligeReliquias } from "../../utils/inventory/relic_objetivos.js";
-import { renderRelicPicks } from "./ui_relic_picks.js";
+import { modeName, renderRelicPicks } from "./ui_relic_picks.js";
 import { refinementValue } from "../../utils/inventory/refinement_value.js";
-import { getRequiredCount, getSetName } from "../../utils/ui_utils.js";
+import { getRequiredCount, getSetName, catulastInfo } from "../../utils/ui_utils.js";
 import {
     calculatePartExpectedRuns, getPlayerOdds, runsForDrop, REFINEMENT_KEYS,
 } from "../../utils/inventory/relic_drop_odds.utils.js";
@@ -20,12 +20,12 @@ import { TEXTS, DROP_CHANCES } from "../../config.js";
 import { escapeHTML } from "../ui_components.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { farmLinkHtml } from "../../utils/farm_links.js";
+import { fmtFecha } from "../../utils/formato.js";
 import { initSesionesFarmeo, leeSesiones, minutosDeReliquia } from "../../services/farms/sesiones_farmeo.service.js";
 import { resumenMisiones } from "../../utils/inventory/rendimiento_mision.js";
 import { resumenSuerte } from "../../utils/inventory/suerte_reliquias.js";
 
 const texts = () => FARM_ROUTES_TEXTS[state.currentLang === "es" ? "es" : "en"];
-const modeName = (raw) => TEXTS[state.currentLang]?.modes?.[String(raw || "").toLowerCase()] || raw;
 
 function formatOrdinal(n) {
     if (state.currentLang === "es") return `${n}º`;
@@ -83,10 +83,13 @@ function partLineHtml(m, t) {
             + (m.someReady ? `<span class="fr-where fr-dim">${t.noFissure}</span>` : "");
     } else {
         const src = best.sources[0];
+        const catulast = catulastInfo(best.relic);
         action = relicPickerHtml(best.relic, best.relic, st.cls) + runs
             + (src
                 ? `<span class="fr-where">${t.farmIn} ${escapeHTML(src.location)}${src.rotation ? ` · ${t.rot} ${escapeHTML(src.rotation)}` : ""}</span>`
-                : `<span class="fr-where fr-dim">${t.need}</span>`);
+                : catulast
+                    ? `<span class="fr-where" data-tooltip="${escapeHTML(catulast.title)}">${escapeHTML(catulast.text)}</span>`
+                    : `<span class="fr-where fr-dim">${t.need}</span>`);
     }
 
     const compra = m.betterToBuy
@@ -169,7 +172,7 @@ function guideHtml(prefs, t) {
     const numbers = [
         ["3/4", t.readProg],
         [`${t.approx}5.0 ${t.runsShort}`, t.readRuns],
-        [`${t.gain} 45p`, t.readGain],
+        [`${t.gain} 45 pl`, t.readGain],
         [`120 ${t.perHour}`, t.readPerHour],
         [`${t.approx}22 ${t.mins}`, t.readMins],
     ].map(([ejemplo, desc]) =>
@@ -335,10 +338,22 @@ async function applyFiltersAndRender(raiz, t) {
 
     if (!prefs.buyOnly) pintar(page);
 
-    await attachSetPrices(page, piezas);
-    if (token !== _renderTokens.get(raiz)) return;
+    if (!prefs.buyOnly) {
+        await attachSetPrices(page, piezas);
+        if (token !== _renderTokens.get(raiz)) return;
+        pintar(page);
+        return;
+    }
 
-    pintar(prefs.buyOnly ? filterSetRecommendations(page, prefs, piezas) : page);
+    const rentables = [];
+    for (let i = 0; i < matched.length && rentables.length < MAX_ROUTES; i += MAX_ROUTES) {
+        const bloque = matched.slice(i, i + MAX_ROUTES);
+        await attachSetPrices(bloque, piezas);
+        if (token !== _renderTokens.get(raiz)) return;
+        rentables.push(...filterSetRecommendations(bloque, prefs, piezas));
+        if (rentables.length > 0) pintar(rentables.slice(0, MAX_ROUTES));
+    }
+    if (rentables.length === 0) pintar(rentables);
 }
 
 function sesionesHtml(t) {
@@ -356,7 +371,7 @@ function sesionesHtml(t) {
                 const recHtml = m.recomendada !== null
                     ? `<span class="fr-value" title="${hint}">${escapeHTML(`${t.sessionsBestRounds}: ${m.recomendada}`)}</span>`
                     : `<span class="fr-dim">${escapeHTML(t.sessionsNoData)}</span>`;
-                return `<div class="fr-part"><span>${escapeHTML(modeName(m.mision))}</span>`
+                return `<div class="fr-part fr-ses-mision"><span>${escapeHTML(modeName(m.mision))}</span>`
                     + ` <span class="fr-value">${m.platH} ${t.perHour}</span>`
                     + ` <span class="fr-dim">${m.n} ${escapeHTML(t.sessionsRuns)}</span>`
                     + ` ${recHtml}</div>`;
@@ -376,7 +391,7 @@ function sesionesHtml(t) {
             + `</div></div>`
         : "";
     const filas = recientes.map((s) => {
-        const hora = Number.isFinite(s.inicio) ? new Date(s.inicio).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+        const hora = Number.isFinite(s.inicio) ? fmtFecha(s.inicio, { hour: "2-digit", minute: "2-digit" }) : "";
         const partes = [];
         if (s.reliquia) partes.push(farmLinkHtml(s.reliquia, "relic"));
         if (s.mision) partes.push(escapeHTML(modeName(s.mision)));
@@ -384,9 +399,10 @@ function sesionesHtml(t) {
         return `<div class="fr-part"><span class="fr-dim">${escapeHTML(hora)}</span> ${nombreHtml}`
             + ` <span class="fr-value">${Math.round(s.plat || 0)}<span class="plat-icon-inline"></span> · ${s.minutos} ${t.mins}</span></div>`;
     }).join("");
+    const resumenHtml = misionesHtml || suerteHtml ? `<div>${misionesHtml}${suerteHtml}</div>` : "";
     return `<div class="fr-set"><div class="fr-set-head"><span class="fr-set-name">${escapeHTML(t.sessionsTitle)}</span>`
         + (media !== null ? ` <span class="fr-value">${escapeHTML(t.sessionsAvg)} ${media} ${t.perHour}</span>` : "")
-        + `</div>${misionesHtml}${suerteHtml}<div class="fr-parts">${filas || `<span class="fr-dim">${escapeHTML(t.sessionsEmpty)}</span>`}</div></div>`;
+        + `</div><div class="fr-ses-cols">${resumenHtml}<div class="fr-parts">${filas || `<span class="fr-dim">${escapeHTML(t.sessionsEmpty)}</span>`}</div></div></div>`;
 }
 
 export async function renderFarmRoutes() {

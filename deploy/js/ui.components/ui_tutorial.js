@@ -1,11 +1,10 @@
 import { state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
+import { abreVentana, cierraVentana, rotulaBoton } from "./ui_ventana.js";
 
 const STORAGE_KEY = "vs:tutorial:nav:v1";
 const AUTO_DELAY_MS = 2500;
-const FOCUSABLE =
-  'button:not([disabled]):not([hidden]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const BLOCKING_MODAL = [
   ".palette-veil:not(.hidden)",
   "#scan-success-modal:not(.hidden)",
@@ -32,7 +31,6 @@ let closeBtn = null;
 let nextBtn = null;
 let trigger = null;
 let stepIndex = 0;
-let lastFocus = null;
 let autoTimer = null;
 let initialized = false;
 
@@ -78,51 +76,12 @@ function fillText(el, str) {
   }
 }
 
-function getFocusables() {
-  return [...dialog.querySelectorAll(FOCUSABLE)].filter(
-    (el) => !el.closest(".hidden, [hidden]") && getComputedStyle(el).display !== "none",
-  );
-}
-
-function onKeydown(e) {
-  if (!veil || veil.classList.contains("hidden")) return;
-  if (e.key === "Escape") {
-    e.preventDefault();
-    e.stopPropagation();
-    closeTutorial();
-    return;
-  }
-  if (e.key !== "Tab") return;
-  const items = getFocusables();
-  if (!items.length) {
-    e.preventDefault();
-    dialog.focus();
-    return;
-  }
-  const first = items[0];
-  const last = items[items.length - 1];
-  if (e.shiftKey) {
-    if (document.activeElement === first || !dialog.contains(document.activeElement)) {
-      e.preventDefault();
-      last.focus();
-    }
-  } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
-    e.preventDefault();
-    first.focus();
-  }
-}
-
 function build() {
   veil = document.createElement("div");
   veil.className = "tutorial-veil hidden";
 
   dialog = document.createElement("div");
   dialog.className = "tutorial-dialog";
-  dialog.setAttribute("role", "dialog");
-  dialog.setAttribute("aria-modal", "true");
-  dialog.setAttribute("aria-labelledby", "tutorial-title");
-  dialog.setAttribute("aria-describedby", "tutorial-body");
-  dialog.tabIndex = -1;
 
   const header = document.createElement("div");
   header.className = "tutorial-header";
@@ -133,8 +92,8 @@ function build() {
 
   closeXBtn = document.createElement("button");
   closeXBtn.type = "button";
-  closeXBtn.className = "tutorial-close-x vs-plain";
-  closeXBtn.textContent = "×";
+  closeXBtn.className = "close-modal-btn";
+  closeXBtn.textContent = "✕";
   closeXBtn.addEventListener("click", () => closeTutorial());
 
   header.append(titleEl, closeXBtn);
@@ -251,13 +210,6 @@ function goStep(nextIndex) {
   }
 }
 
-function applyTriggerTexts() {
-  if (!trigger) return;
-  const label = t().triggerLabel || t().title;
-  trigger.setAttribute("aria-label", label);
-  trigger.title = label;
-}
-
 export function openTutorial() {
   if (autoTimer) {
     clearTimeout(autoTimer);
@@ -266,13 +218,17 @@ export function openTutorial() {
   if (!veil) build();
   if (!veil.classList.contains("hidden")) return;
   markSeen();
-  lastFocus = document.activeElement;
   stepIndex = 0;
   render();
   veil.classList.remove("hidden");
   document.body.classList.add("tutorial-open");
-  document.addEventListener("keydown", onKeydown, true);
-  (nextBtn.hidden ? closeBtn : nextBtn).focus();
+  abreVentana(veil, {
+    caja: dialog,
+    cerrar: closeTutorial,
+    foco: nextBtn.hidden ? closeBtn : nextBtn,
+    titulo: titleEl,
+    descripcion: "tutorial-body",
+  });
 }
 
 export function closeTutorial() {
@@ -280,21 +236,19 @@ export function closeTutorial() {
   markSeen();
   veil.classList.add("hidden");
   document.body.classList.remove("tutorial-open");
-  document.removeEventListener("keydown", onKeydown, true);
-  if (lastFocus?.isConnected) lastFocus.focus?.();
-  lastFocus = null;
+  cierraVentana(veil);
 }
 
 export function initTutorial() {
   trigger = document.getElementById("btn-tutorial-trigger");
   if (trigger) {
-    applyTriggerTexts();
+    rotulaBoton(trigger, t());
     if (!initialized) trigger.addEventListener("click", () => openTutorial());
   }
   if (initialized) return;
   initialized = true;
   state.subscribe("currentLang", () => {
-    applyTriggerTexts();
+    rotulaBoton(trigger, t());
     if (veil && !veil.classList.contains("hidden")) render();
   });
   if (!hasSeen()) {

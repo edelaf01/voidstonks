@@ -147,10 +147,3 @@ test("el resultado rellena las claves que falten en vez de dejarlas sin definir"
   assert.deepEqual(datos.zarimanRewards, []);
   assert.deepEqual(datos.deimosRewards, []);
 });
-
-test("los slugs se codifican al ir en la querystring", async () => {
-  reset();
-  await api.getProfileData("Tenno Con Espacio", "pc");
-  assert.ok(!ultima().url.includes("Tenno Con Espacio"), ultima().url);
-  assert.match(ultima().url, /Tenno(%20|\+)Con/);
-});

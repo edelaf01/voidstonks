@@ -86,7 +86,10 @@ test("las órdenes de compra no cuentan como publicado", async () => {
 // stale feeds order removal, so untracked categories (mods, arcanes) must never be marked stale
 test("solo se marca obsoleto lo que alguna fuente reconoce como suyo", async () => {
   conSesion();
-  inventario({ "Mag Prime": { lista: ["Mag Prime Blueprint"], cantidad: 1 } });
+  inventario({
+    "Mag Prime": { lista: ["Mag Prime Blueprint"], cantidad: 1 },
+    "Ash Prime": { lista: ["Ash Prime Blueprint"], cantidad: 0 },
+  });
 
   const r = await link.syncInventory([
     orden("mag_prime_set"),
@@ -121,6 +124,7 @@ test("lo publicado que el inventario no cubre se cuenta para avisar", async () =
   inventario({
     "Mag Prime": { lista: ["Mag Prime Blueprint"], cantidad: 1 },
     "Nova Prime": { lista: ["Nova Prime Blueprint"], cantidad: 3 },
+    "Ash Prime": { lista: ["Ash Prime Blueprint"], cantidad: 0 },
   });
 
   const r = await link.syncInventory([

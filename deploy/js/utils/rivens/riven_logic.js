@@ -750,33 +750,33 @@ export function classifyWeaponMarket(meta, band = null) {
   // around the catalog's p75: the whole riven market asks far above what sells
   const RATIO_BURBUJA = 24;
 
-  let flag, label, emoji, advice;
+  let flag, label, advice;
   if (refFiable && ratio >= RATIO_BURBUJA) {
-    flag = "bubble"; emoji = "🫧";
+    flag = "bubble";
     label = isEs ? "Sobreprecio · mucha oferta" : "Overpriced · heavy supply";
     advice = isEs
       ? `Aquí se pide ${ratio}× lo que se paga de verdad, y eso es más que en 3 de cada 4 armas. Hay cola de vendedores esperando: si quieres venderlo esta semana, ponte por debajo de los que ves listados.`
       : `Sellers here ask ${ratio}x what actually gets paid, more than in 3 out of 4 weapons. There is a queue of sellers waiting: to sell this week, price below the listings you can see.`;
   } else if (vol > 0 && vol < 12) {
-    flag = "illiquid"; emoji = "🧊";
+    flag = "illiquid";
     label = isEs ? "Mercado dormido" : "Quiet market";
     advice = isEs
       ? "Casi nadie mueve rivens de esta arma. El precio que veas es poco fiable por falta de muestra, y colocarlo puede llevar semanas: cuenta con rebajar si tienes prisa."
       : "Hardly anyone trades rivens for this weapon. Any price you see is unreliable for lack of sample, and selling can take weeks: expect to discount if you are in a hurry.";
   } else if (!refFiable) {
-    flag = "nodata"; emoji = "?";
+    flag = "nodata";
     label = isEs ? "Sin ventas suficientes" : "Not enough sales";
     advice = isEs
       ? "Digital Extremes apenas registra ventas de rivens de esta arma, así que no hay precio de referencia fiable. Fíjate en la calidad del roll y en lo que piden otros, y no te sorprenda si las cifras bailan mucho."
       : "Digital Extremes barely records any riven sales for this weapon, so there is no reliable reference price. Go by the quality of the roll and what others are asking, and do not be surprised if numbers swing a lot.";
   } else if (vol >= 35 && ratio < 4) {
-    flag = "meta"; emoji = "🔥";
+    flag = "meta";
     label = isEs ? "Arma meta · se vende" : "Meta weapon · sells";
     advice = isEs
       ? "Mucho movimiento y lo que piden se acerca a lo que se paga. Puedes pedir el precio estimado sin miedo: hay compradores buscando."
       : "Plenty of movement and asking prices are close to what gets paid. You can ask the estimated price with confidence: buyers are looking.";
   } else {
-    flag = "mid"; emoji = "·";
+    flag = "mid";
     label = isEs ? "Mercado normal" : "Normal market";
     advice = isEs
       ? "Ni chollo ni trampa. El precio estimado es una buena referencia; si quieres el máximo, tendrás que esperar al comprador adecuado."
@@ -787,5 +787,5 @@ export function classifyWeaponMarket(meta, band = null) {
   } else if (trend <= -25) {
     advice += isEs ? ` ▼ Enfriándose (${Math.round(trend)}% 7d).` : ` ▼ Cooling down (${Math.round(trend)}% 7d).`;
   }
-  return { flag, label, emoji, ratio, vol, trend, advice, refFiable };
+  return { flag, label, ratio, vol, trend, advice, refFiable };
 }

@@ -214,14 +214,28 @@ const MATCHERS = {
   },
 };
 
+function separaTau(items) {
+  return items.flatMap((m) => (Array.isArray(m?.fornax)
+    ? m.fornax.map((b) => ({
+      factionKey: m.factionKey,
+      tier: b.tier ?? 0,
+      type: b.missionType,
+      technicalType: b.missionType,
+      uName: `${b.zone}|${b.tier}|${b.challenge}`,
+      expiry: m.expiry,
+    }))
+    : [m]));
+}
+
 export function alarmasQueCumplen(kind, items, now = Date.now()) {
   const prefs = getAlarmPrefs();
   const matcher = MATCHERS[kind];
   if (!prefs.enabled || !matcher || !Array.isArray(items)) return [];
   const hits = [];
+  const candidatos = separaTau(items);
   for (const rule of prefs.rules) {
     if ((rule.kind || "bounty") !== kind) continue;
-    for (const item of items) {
+    for (const item of candidatos) {
       if ((Number(new Date(item.expiry)) || now + 1) <= now) continue;
       if (matcher(rule, item)) hits.push({ rule, item });
     }
@@ -238,10 +252,11 @@ export function evaluateAlarms(kind, items) {
   const fired = loadFired();
   const now = Date.now();
   const hits = [];
+  const candidatos = separaTau(items);
 
   for (const rule of prefs.rules) {
     if ((rule.kind || "bounty") !== kind) continue;
-    for (const item of items) {
+    for (const item of candidatos) {
       const expiry = Number(new Date(item.expiry)) || now + 3600000;
       if (expiry <= now) continue;
       if (!matcher(rule, item)) continue;
@@ -266,7 +281,8 @@ export function sendBrowserNotification(title, body) {
     const n = new Notification(title, {
       body,
       icon: "assets/farm.webp",
-      tag: "vs-farm-alarm",
+      tag: `vs-farm-alarm|${title}|${body}`,
+      renotify: true,
     });
     n.onclick = () => {
       globalThis.focus();
@@ -304,10 +320,11 @@ let watcherInterval = null;
 const watcherSources = {};
 const WATCHER_MIN_INTERVAL = { weapon: 30 * 60 * 1000 };
 
-async function watcherTick(force = false) {
+async function watcherTick(force = false, soloKind = null) {
   const prefs = getAlarmPrefs();
   if (!prefs.enabled || prefs.rules.length === 0) return;
   for (const [kind, src] of Object.entries(watcherSources)) {
+    if (soloKind && kind !== soloKind) continue;
     if (!prefs.rules.some((r) => (r.kind || "bounty") === kind)) continue;
     const minGap = WATCHER_MIN_INTERVAL[kind] || 0;
     if (!force && minGap && Date.now() - (src.lastRun || 0) < minGap) continue;
@@ -327,5 +344,5 @@ export function startAlarmWatcher(fetchFn, onFire, kind = "bounty") {
   if (!watcherInterval) {
     watcherInterval = setInterval(() => watcherTick(), 60 * 1000);
   }
-  watcherTick(true);
+  watcherTick(true, kind);
 }

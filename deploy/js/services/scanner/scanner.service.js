@@ -20,6 +20,7 @@ import { ScannerHUD } from "../../ui.components/ui_scanner_hud.js";
 import { ScannerModal } from "../../ui.components/ui_scanner_modal.js";
 import { initializeOCRDatabase } from "../../repositories/api.repository.js";
 import { escapeHTML } from "../../utils/escape_html.js";
+import { fmtFecha } from "../../utils/formato.js";
 import { electPageNameColor, cellNameMask, hasInk, readCellWithOwnColor, readCellCuttingArt } from "./name_color.service.js";
 import { createCellOverlay, pintaRejilla } from "../../utils/vision/scan_overlay.js";
 import { revisaRejillaCacheada } from "../../utils/vision/grid_cache.js";
@@ -98,9 +99,9 @@ export const ScannerService = {
     _votoRolls: creaVotoRolls(),
 
     async start() {
-        if (this.isScanning) return;
+        if (this.isScanning) return true;
         this.isScanning = true;
-        this._sesion++;
+        const sesion = ++this._sesion;
         this.latchedContext = "UNKNOWN";
         this.ctxLatch = INITIAL_LATCH;
         this._cabeceraConContexto = null;
@@ -126,6 +127,8 @@ export const ScannerService = {
         this.rivenConsensusBuffer = [];
         this._votoRolls = creaVotoRolls();
         this.qtyVotes = new Map();
+        this.sessionInventory = new Map();
+        this.inventoryHasScanned = false;
         this.sessionRelics = new Map();
         this.relicQtyVotes = new Map();
         globalThis.ScannerService = this;
@@ -136,9 +139,15 @@ export const ScannerService = {
         initializeOCRDatabase().catch(err => console.warn("Error fetching OCR reference database from backend:", err));
         import("../rivens/rivens.service.js").then(m => m.fetchRivenWeapons()).catch(err => console.warn("Error fetching Riven weapons:", err));
 
-        await OCRRepository.warmUp();
+        const listo = await OCRRepository.warmUp();
+        if (sesion !== this._sesion) return false;
+        if (!listo) {
+            this.stop();
+            return false;
+        }
         OCRService.initMatcherData();
         this.loop();
+        return true;
     },
 
     stop() {
@@ -1514,7 +1523,7 @@ export const ScannerService = {
                 }
 
                 this.debugHistory.unshift({
-                    time: new Date().toLocaleTimeString([], { hour12: false }),
+                    time: horaDeRegistro(),
                     img: ScannerHUD.isDebugOpen() ? debugCanvas.toDataURL("image/jpeg", 0.6) : null,
                     log: [...this.lastRawOcrLog],
                     summary,
@@ -1547,6 +1556,11 @@ export const ScannerService = {
     },
 
 };
+
+function horaDeRegistro() {
+    return fmtFecha(Date.now(), { hour: "numeric", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+}
+
 function clearRewardDebugLogs() {
     const container = document.getElementById("rewards-raw-ocr-content");
     if (container) container.innerHTML = "";
@@ -1560,11 +1574,8 @@ function addRewardDebugLog(tag, msg, type = "info") {
     const entry = document.createElement("div");
     const colors = { info: "#ff9800", match: "#00ff78", warn: "#f1c40f" };
 
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour12: false });
-
     entry.innerHTML = `
-        <span style="color:#555;">[${timeStr}]</span>
+        <span style="color:#555;">[${horaDeRegistro()}]</span>
         <span style="color:${colors[type]}; font-weight:bold;">${escapeHTML(tag).toUpperCase()}</span>
         <span style="color:#eee;">${escapeHTML(msg)}</span>
     `;

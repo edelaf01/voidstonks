@@ -399,18 +399,21 @@ describe("prepareRewardNamesCanvas: barrido fuente × fondo × luminancia", () =
 test("un glifo mal se corrige dentro de una tarjeta, pero no fuera", () => {
   const W = 1690;
   const palabra = (t, x) => ({ text: t, confidence: 85, bbox: { x0: x, y0: 10, x1: x + 90, y1: 30 } });
-  const words = [palabra("Lovos", 500), palabra("Prime", 600), palabra("Ehassis", 700), palabra("Blueprint", 500)];
+  const rotulo = [palabra("Lovos", 500), palabra("Prime", 600), palabra("Ehassis", 700), palabra("Blueprint", 500)];
+  const words = [...rotulo, palabra("Crafted", 600)];
   const columnas = [{ x0: 0.02, x1: 0.28 }, { x0: 0.27, x1: 0.53 }, { x0: 0.52, x1: 0.78 }];
 
   const sinCols = OCRService.parseRewards({ words, imageW: W });
   assert.deepEqual(sinCols.map((r) => r.name), ["Lavos Prime Chassis Blueprint"]);
 
+  assert.deepEqual(OCRService.parseRewards({ words: rotulo, imageW: W }), [], "sin columnas ni Owned o Crafted no se da por tarjeta");
+
   const soloHud = OCRService.parseRewards({
-    words: [palabra("Front", 500), palabra("Ehassis", 700), palabra("Blueprint", 500)], imageW: W,
+    words: [palabra("Front", 500), ...words.slice(2)], imageW: W,
   });
   assert.deepEqual(soloHud.map((r) => r.name), [], "sin PRIME cerca no es un rótulo, es HUD");
 
-  const conCols = OCRService.parseRewards({ words, imageW: W, columnas });
+  const conCols = OCRService.parseRewards({ words: rotulo, imageW: W, columnas });
   assert.deepEqual(conCols.map((r) => r.name), ["Lavos Prime Chassis Blueprint"]);
 
   const fuera = OCRService.parseRewards({

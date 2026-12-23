@@ -263,7 +263,7 @@ export function buildAppraisalCardHTML({ demanda, precioTipico, warningHtml, isE
     <div class="gsc-section-label">${txt.rivenSiTeLoQuedas}</div>
     <div class="gsc-chips">
       <span class="gsc-chip" data-stat-score data-tooltip="${isEs ? "¿Son estos los stats que los compradores buscan en esta arma? Solo mira QUÉ stats son, no sus números." : "Are these the stats buyers want on this weapon? Only looks at WHICH stats, not their numbers."}" style="cursor: help;">${isEs ? "Stats buscados" : "Wanted stats"}: ${pendiente} <span class="gsc-info">i</span></span>
-      <span class="gsc-chip" data-roll-score data-tooltip="${isEs ? "¿Cómo de altos salieron los números dentro de lo posible para cada stat? No mira si los stats son buenos, solo cuánto rolaron." : "How high did the numbers land within what's possible for each stat? Ignores whether the stats are good, only how well they rolled."}" style="cursor: help;">${isEs ? "Nivel del roll" : "Roll strength"}: ${pendiente} <span class="gsc-info">i</span></span>
+      <span class="gsc-chip" data-roll-score data-tooltip="${isEs ? "¿Cómo de altos salieron los números dentro de lo posible para cada stat? No mira si los stats son buenos, solo lo altos que han salido." : "How high did the numbers land within what's possible for each stat? Ignores whether the stats are good, only how well they rolled."}" style="cursor: help;">${isEs ? "Nivel del roll" : "Roll strength"}: ${pendiente} <span class="gsc-info">i</span></span>
       <span class="gsc-chip" data-ciclar-line style="display:none;"></span>
     </div>
 
@@ -275,7 +275,7 @@ export function buildAppraisalCardHTML({ demanda, precioTipico, warningHtml, isE
 export function nombreStatVisible(name, tipo, isEs = state.currentLang === "es") {
   const internalName = normalizeStatName(name, tipo);
   const def = RIVEN_STATS.find((s) => s.name_en === name || normalizeStatName(s.name_en, tipo) === internalName || normalizeStatName(s.name_en) === internalName);
-  return def ? (isEs ? def.name_es : def.name_en) : getLocalizedStatName(internalName);
+  return def ? (isEs ? def.name_es : def.label_en || def.name_en) : getLocalizedStatName(internalName);
 }
 
 export function buildStatsTable(stats, weaponData, buffCount, hasNeg, isEs, { meta = null, weaponName = "", escala = 1 } = {}) {
@@ -576,11 +576,11 @@ export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, m
 
 export function generateRollResultsDOM(roll, weaponData, weaponName, currentRank, scaleFactor, onResult = null) {
   const isEs = state.currentLang === "es";
-  const stats = roll.stats.map(s => ({
-    name: s.name,
-    value: s.value,
-    projected: s.value * scaleFactor
-  }));
+  const stats = roll.stats.map(s => {
+    const mag = Math.abs(s.value);
+    const value = s.isPositive == null ? s.value : s.isPositive ? mag : -mag;
+    return { name: s.name, value, projected: value * scaleFactor };
+  });
   const buffCount = stats.filter((s) => s.value > 0).length;
   const hasNeg = stats.some((s) => s.value < 0);
 

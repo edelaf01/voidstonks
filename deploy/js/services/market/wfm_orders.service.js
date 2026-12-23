@@ -1,5 +1,15 @@
 import { pideWfm } from "./wfm_transporte.js";
-import { getToken, getUserSlug, cacheScope } from "./wfm_auth.service.js";
+import { wfmEnLanzador } from "../../repositories/launcher.repository.js";
+import { avisa } from "../../utils/ganchos.js";
+import { getToken, getUserSlug, getScope, cacheScope } from "./wfm_auth.service.js";
+
+export async function ordenesPublicadas() {
+    const token = getToken();
+    if (!token) return { ok: false, error: "no_token" };
+    const res = await fetchMyOrders(token);
+    if (res.ok && getScope() !== "full") return { ok: false, error: "server" };
+    return res;
+}
 
 export async function fetchMyOrders(token = getToken()) {
     const slug = getUserSlug();
@@ -28,11 +38,14 @@ export async function fetchMyOrders(token = getToken()) {
     if (body?.error) return { ok: false, error: "unauthorized" };
 
     const data = body?.data;
+    if (data === undefined) return { ok: false, error: "server" };
     const orders = Array.isArray(data)
         ? data
         : [...(data?.sell || []), ...(data?.buy || [])];
 
-    cacheScope(res.headers.get("X-WFM-Scope"));
+    const scope = res.headers.get("X-WFM-Scope");
+    if (token && scope === "public" && getScope() === "full" && wfmEnLanzador()) return { ok: false, error: "unauthorized" };
+    cacheScope(scope);
 
     await attachItemInfo(orders);
     return { ok: true, orders };
@@ -172,23 +185,32 @@ const THUMB_BASE = "https://warframe.market/static/assets/";
 // bigger batches went over the Cloudflare subrequest limit and failed with 500
 const RESOLVE_CHUNK = 25;
 
+export async function pideEnLotes(tipo, parametro, claves) {
+    const lotes = [];
+    for (let i = 0; i < claves.length; i += RESOLVE_CHUNK) lotes.push(claves.slice(i, i + RESOLVE_CHUNK));
+    const out = {};
+    let fallidos = 0;
+    await Promise.all(lotes.map(async (lote) => {
+        try {
+            const res = await pideWfm(tipo, `&${parametro}=${lote.join(",")}`);
+            if (res.ok) Object.assign(out, (await res.json()) || {});
+            else fallidos++;
+        } catch {
+            fallidos++;
+        }
+    }));
+    if (fallidos) {
+        console.warn(`[wfm] ${tipo}: ${fallidos} de ${lotes.length} lotes sin leer`);
+        avisa("wfm:lotes-fallidos", { tipo, fallidos, total: lotes.length });
+    }
+    return out;
+}
+
 async function attachItemInfo(orders) {
     const ids = [...new Set(orders.map(o => o.itemId).filter(Boolean))];
     if (!ids.length) return;
 
-    const info = await conCatalogoLocal("id", ids, async (faltan) => {
-        const chunks = [];
-        for (let i = 0; i < faltan.length; i += RESOLVE_CHUNK) chunks.push(faltan.slice(i, i + RESOLVE_CHUNK));
-        const nuevos = {};
-        await Promise.all(chunks.map(async (chunk) => {
-            try {
-                const res = await pideWfm("wfm_resolve", `&ids=${chunk.join(",")}`);
-                if (!res.ok) return;
-                Object.assign(nuevos, (await res.json()) || {});
-            } catch {}
-        }));
-        return nuevos;
-    });
+    const info = await conCatalogoLocal("id", ids, (faltan) => pideEnLotes("wfm_resolve", "ids", faltan));
 
     for (const o of orders) {
         const meta = info[o.itemId];

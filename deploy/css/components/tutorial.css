@@ -99,31 +99,6 @@ html[data-shell="desktop"] .tutorial-trigger {
   color: var(--active-theme-color, var(--wf-blue));
 }
 
-.tutorial-close-x {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
-  border-radius: var(--radius-ctl);
-  color: var(--label-color);
-  font-size: 1.35rem;
-  line-height: 1;
-  transition: color 0.15s, background 0.15s;
-}
-
-.tutorial-close-x:focus-visible {
-  outline: 2px solid var(--active-theme-color, var(--wf-blue));
-  outline-offset: 2px;
-}
-
-@media (hover: hover) {
-  .tutorial-close-x:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-  }
-}
-
 .tutorial-meta {
   display: flex;
   align-items: center;
@@ -284,7 +259,6 @@ body.tutorial-open {
   }
 
   .tutorial-trigger,
-  .tutorial-close-x,
   .tutorial-dot,
   .tutorial-btn {
     transition: none;
@@ -312,11 +286,6 @@ body.tutorial-open {
     max-width: none;
   }
 
-  .tutorial-close-x {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
   .tutorial-actions {
     flex-wrap: wrap;
     padding: 12px;
@@ -335,11 +304,6 @@ body.tutorial-open {
     min-width: 40px;
     min-height: 40px;
     height: 40px;
-  }
-
-  .tutorial-close-x {
-    min-width: 44px;
-    min-height: 44px;
   }
 
   .tutorial-btn {

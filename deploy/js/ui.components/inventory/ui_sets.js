@@ -34,7 +34,7 @@ import { createTip } from "../ui_hints.js";
 import { renderEmptySetsShowcase } from "./ui_sets_showcase.js";
 import { renderSetsBridge, bridgeTargetFrom } from "./ui_sets_bridge.js";
 import { renderSetTracker, updateMacroTracker } from "./ui_set_tracker.js";
-import { setHistoryBlock, marcarVarzia } from "./ui_set_history.js";
+import { setHistoryBlock } from "./ui_set_history.js";
 import { syncCtxHash } from "../../utils/deeplinks.js";
 let debounceTimer;
 globalThis.DEFAULT_WEAPON_SVG = DEFAULT_WEAPON_SVG;
@@ -224,7 +224,6 @@ function insertRelicTip(container, t) {
 
   const tip = createTip({
     text: t.setTab?.relicTip || "Pulsa la reliquia que quieras abrir.",
-    icon: "👆",
     storageKey: "vs_tip_set_relics",
   });
   if (tip) firstGrid.parentNode.insertBefore(tip, firstGrid);
@@ -324,7 +323,6 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
   header.appendChild(rightWrapper);
   setContainer.appendChild(header);
   if (!isSingle) setContainer.appendChild(setHistoryBlock(title));
-  marcarVarzia(title, setContainer);
 
   const owned = getRelicCounts();
 
@@ -364,7 +362,7 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
         <a href="https://warframe.market/items/${getSlug(itemName)}" target="_blank" class="market-btn-mini" title="Warframe Market">
           ${escapeHTML(TEXTS[state.currentLang]?.inventory?.marketPriceBtn || "MARKET PRICE")}
         </a>
-        <button class="mini-action-btn" data-action="modify-prime-part" data-part="${escapeHTML(itemName)}" data-amount="1">
+        <button class="mini-action-btn" data-action="modify-prime-part" data-part="${escapeHTML(itemName)}" data-amount="1" aria-label="${escapeHTML((TEXTS[state.currentLang].inventory.btnIncPart).replace("{part}", itemName))}">
           +1
         </button>
       </div>

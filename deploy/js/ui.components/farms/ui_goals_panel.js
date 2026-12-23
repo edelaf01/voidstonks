@@ -5,12 +5,14 @@ import { fetchAllFissures } from "../../services/farms/fissures.service.js";
 import { buildGoalsPlans } from "../../utils/inventory/goal_plan.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
 import { getRequiredCount } from "../../utils/ui_utils.js";
+import { onTap } from "../../utils/tap.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { shortPartName, itemIconHtml, goalProgressHtml, wirePrimeSetPicker } from "./ui_goals.js";
 
 const PANEL_ID = "goals-panel-container";
 const FISSURE_PANEL_ID = "best-missions-container";
+const MOVIL = "(max-width: 768px), (hover: none) and (max-height: 500px)";
 
 let renderToken = 0;
 let refreshTimer = null;
@@ -136,6 +138,8 @@ export function toggleGoalsPanel() {
   renderGoalsPanel().catch((e) => console.warn("[goals-panel] open:", e));
 }
 
+const esMovil = () => globalThis.matchMedia?.(MOVIL).matches ?? false;
+
 function openFullView() {
   setPanelOpen(document.getElementById(PANEL_ID), false);
   globalThis.switchTab?.("bounties");
@@ -148,9 +152,14 @@ function wire() {
   if (!panel) return;
   wired = true;
   document.getElementById("goals-panel-viewall")?.addEventListener("click", openFullView);
+  onTap(document, (e) => {
+    if (!panel.classList.contains("open") || !esMovil()) return;
+    if (!e.composedPath().includes(panel)) setPanelOpen(panel, false);
+  });
   const list = document.getElementById("goals-panel-list");
   if (list) {
     list.addEventListener("click", (e) => {
+      if (e.target?.closest?.(".gp-relic") && esMovil()) setPanelOpen(panel, false);
       const btn = e.target?.closest?.("[data-gp-remove]");
       if (!btn) return;
       e.stopPropagation();

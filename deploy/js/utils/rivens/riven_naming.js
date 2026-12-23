@@ -76,7 +76,7 @@ export function generateRivenName(weaponName, positiveStats, weaponData, buffCou
         if (!range) return null;
 
         const rankScale = (currentRank + 1) / 9;
-        const scaledMid = range.mid * rankScale;
+        const scaledMid = Math.abs(range.mid) * rankScale;
         const strength = Math.abs(s.value) / (scaledMid || 1.0);
 
         const statDef = RIVEN_STATS.find(

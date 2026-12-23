@@ -1,6 +1,7 @@
 // explanations for the numbers on a weapon card, read by the metastats card and the index
 
 import { WFM_RIVENS_HASTA } from "../../config.js";
+import { fmtFecha } from "../formato.js";
 
 export const RIVEN_TOOLTIPS = {
   trend: {
@@ -8,11 +9,11 @@ export const RIVEN_TOOLTIPS = {
     en: "Popularity of this weapon in the market, 0 to 100. High = widely traded; low = forgotten weapon, may be hard to sell."
   },
   unrolled: {
-    es: "Lo que se paga por un riven de esta arma SIN CICLAR (0 ciclos), según ventas reales registradas por Digital Extremes. Es el precio de entrada: lo que costaría comprarlo para rerollearlo tú.",
+    es: "Lo que se paga por un riven de esta arma SIN CICLAR (0 ciclos), según ventas reales registradas por Digital Extremes. Es el precio de entrada: lo que costaría comprarlo para ciclarlo tú.",
     en: "What an UNROLLED riven for this weapon sells for (0 rerolls), from real sales recorded by Digital Extremes. This is the entry price: what it would cost you to buy one and reroll it yourself."
   },
   rerolled: {
-    es: "Precio mediano de ventas REALES de rivens ya rerolleados de esta arma. Ojo: la mediana mezcla basura y godrolls, así que un roll bueno vale bastante más que este número y uno malo bastante menos.",
+    es: "Precio mediano de ventas REALES de rivens ya ciclados de esta arma. Ojo: la mediana mezcla basura y godrolls, así que un roll bueno vale bastante más que este número y uno malo bastante menos.",
     en: "Median price of REAL completed sales for rerolled rivens of this weapon. Note: the median mixes trash and godrolls, so a good roll is worth well above this number and a bad one well below."
   },
   max: {
@@ -24,7 +25,7 @@ export const RIVEN_TOOLTIPS = {
     en: "Average of what sellers ASK on Warframe.Market. It is not what gets paid: asking prices run an order of magnitude above the real sales Digital Extremes publishes. Use it to size up the competition, never to set your price."
   },
   potentialReal: {
-    es: "Puntuación para comparar armas, no un precio. La escala parte de 1 y combina el margen que se paga de más por un riven ya rerolleado, lo que varían las ventas, el techo pagado por un godroll y la popularidad del arma. Solo usa ventas reales de Digital Extremes.",
+    es: "Puntuación para comparar armas, no un precio. La escala parte de 1 y combina el margen que se paga de más por un riven ya ciclado, lo que varían las ventas, el techo pagado por un godroll y la popularidad del arma. Solo usa ventas reales de Digital Extremes.",
     en: "A score to compare weapons, not a price. The scale starts at 1 and combines the extra paid for a rerolled riven, how much sales vary, the top price paid for a godroll and the weapon's popularity. Uses real Digital Extremes sales only."
   },
   potentialWeb: {
@@ -40,7 +41,7 @@ export const RIVEN_TOOLTIPS = {
     en: "From 0 to 100: rough estimate of how easy it is to sell (indicative)."
   },
   reroll: {
-    es: "Cuánto más se paga por un riven ya rerolleado que por uno sin ciclar. Si es alto, merece la pena rerollear antes de vender; si es bajo, véndelo tal cual.",
+    es: "Cuánto más se paga por un riven ya ciclado que por uno sin ciclar. Si es alto, merece la pena ciclarlo antes de vender; si es bajo, véndelo tal cual.",
     en: "How much more a rerolled riven fetches versus an unrolled one. If it is high, rerolling before selling pays off; if it is low, sell it as is."
   },
   variation: {
@@ -55,8 +56,7 @@ export function fechaWfmRivens(isEs, fecha) {
   const raw = fecha && typeof fecha === "object" ? fecha.wfm_fecha : fecha;
   const iso = (typeof raw === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw)) ? raw : WFM_RIVENS_HASTA;
   if (!iso) return "";
-  return new Date(`${iso}T12:00:00Z`)
-    .toLocaleDateString(isEs ? "es-ES" : "en-US", { day: "numeric", month: "short", timeZone: "UTC" });
+  return fmtFecha(`${iso}T12:00:00Z`, { day: "numeric", month: "short", timeZone: "UTC" }, isEs ? "es" : "en");
 }
 
 export function ultimaFechaWfm(...fuentes) {
@@ -113,7 +113,7 @@ export function getRivenTooltip(key, isEs, fecha) {
 const RIVEN_METRIC_NAMES = {
   trend: ["Popularidad", "Popularity"],
   liquidity: ["Rapidez de venta", "Sale speed"],
-  reroll: ["Extra por rerollear", "Reroll markup"],
+  reroll: ["Extra por ciclar", "Reroll markup"],
   risk: ["Riesgo", "Risk"],
   potentialReal: ["Potencial real", "Real potential"],
   potentialWeb: ["Potencial en WFM", "WFM potential"],
