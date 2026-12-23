@@ -14,7 +14,7 @@ import { getRelicCounts, relicKey } from "../utils/inventory/relic_counts.js";
 import { MEMORY_CACHE } from "../services/market/prices.service.js";
 import { getSlug } from "../utils/slugs.utils.js";
 import { DISMISS_PREFIX, recorta, limpiaDescartesAntiguos } from "../utils/hoy_lineas.js";
-import { missionMinutes, normalizeTier } from "../utils/inventory/relic_route.js";
+import { missionMinutes, normalizeTier, refLabel } from "../utils/inventory/relic_route.js";
 
 const STORAGE_KEY = "voidstonks_hoy_collapsed";
 const REFRESH_MS = 60 * 1000;
@@ -183,10 +183,6 @@ function setsCercanos() {
     out.push({ set, p, faltan, precio: precioVivo(`${set} Set`), reliquia });
   }
   return out.sort((a, b) => a.faltan - b.faltan || b.precio - a.precio);
-}
-
-function refLabel(refino, t) {
-  return { Intact: t.refIntact, Exceptional: t.refExceptional, Flawless: t.refFlawless, Rad: t.refRadiant }[refino] || refino;
 }
 
 function modoLabel(type) {

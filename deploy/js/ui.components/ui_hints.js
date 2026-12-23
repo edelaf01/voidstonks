@@ -1,4 +1,4 @@
-export function createTip({ text, icon = "👆", storageKey = "", variant = "" } = {}) {
+export function createTip({ text, storageKey = "", variant = "" } = {}) {
   if (!text) return null;
   if (storageKey && localStorage.getItem(storageKey) === "1") return null;
 
@@ -6,16 +6,10 @@ export function createTip({ text, icon = "👆", storageKey = "", variant = "" }
   tip.className = `vs-tip${variant ? ` vs-tip-${variant}` : ""}`;
   tip.setAttribute("role", "note");
 
-  const ico = document.createElement("span");
-  ico.className = "vs-tip-icon";
-  ico.textContent = icon;
-  ico.setAttribute("aria-hidden", "true");
-
   const txt = document.createElement("span");
   txt.className = "vs-tip-text";
   txt.textContent = text;
 
-  tip.appendChild(ico);
   tip.appendChild(txt);
 
   if (storageKey) {

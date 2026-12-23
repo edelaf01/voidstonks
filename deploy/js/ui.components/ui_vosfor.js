@@ -1907,8 +1907,8 @@ function vosSubPanel(tab, bestRate) {
     const labels = {
         sell: t.subSell,
         target: t.toolTargetTitle,
-        ranking: "🏆 " + t.subRanking,
-        pix: "🪙 " + t.toolPixTitle,
+        ranking: t.subRanking,
+        pix: t.toolPixTitle,
         sindicatos: t.toolSyndTitle,
     };
     const descs = {

@@ -4,7 +4,6 @@
   padding: 10px 14px;
   background: var(--wf-card);
   border: 1px solid var(--wf-border-box);
-  border-left: 3px solid var(--hoy-accent);
   border-radius: var(--radius-box);
 }
 

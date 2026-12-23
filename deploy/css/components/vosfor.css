@@ -362,8 +362,7 @@ button.vos-chip {
     overflow: hidden;
     min-height: 72px;
     padding: 10px 14px;
-    background: linear-gradient(135deg, rgba(22, 10, 16, 0.95) 0%, rgba(8, 20, 14, 0.97) 100%) !important;
-    border-left: 4px solid var(--vos-best) !important;
+    background: var(--vos-surface-deep) !important;
     box-shadow: inset 0 0 18px color-mix(in srgb, var(--vos-best) 12%, transparent), 0 0 14px color-mix(in srgb, var(--vos-jade) 18%, transparent);
     transition: background 0.15s ease, box-shadow 0.15s ease;
 }
@@ -417,7 +416,7 @@ button.vos-chip {
 }
 
 .vosfor-target-widget {
-    background: linear-gradient(135deg, rgba(20, 30, 45, 0.9) 0%, rgba(12, 18, 30, 0.95) 100%);
+    background: rgba(16, 24, 38, 0.93);
     border: 1px solid color-mix(in srgb, var(--active-theme-color) 40%, transparent);
     border-radius: var(--radius-box);
     padding: 16px;
@@ -572,7 +571,7 @@ select.vosfor-select {
 }
 
 .vosfor-ranking-section {
-    background: linear-gradient(135deg, rgba(25, 20, 40, 0.9) 0%, rgba(15, 12, 25, 0.95) 100%);
+    background: rgba(20, 16, 33, 0.93);
     border: 1px solid color-mix(in srgb, var(--active-theme-color) 40%, transparent);
     border-radius: var(--radius-box);
     padding: 14px 16px;

@@ -1,3 +1,8 @@
+export function rutaIconoContenido(name) {
+  const slug = String(name).toLowerCase().trim().replaceAll(/\s+/g, "_").replaceAll(/[^a-z0-9_]/g, "");
+  return `assets/relic_contents/${slug}.webp`;
+}
+
 export const ICONOS_ITEMS = {
   "/Lotus/Types/Items/MiscItems/SteelEssence": "assets/items/steel_essence.webp",
   "/Lotus/Types/Recipes/Components/UmbraFormaBlueprint": "assets/relic_contents/umbra_forma.webp",

@@ -1,18 +1,11 @@
 import { state } from "../../state.js";
 import { ORDERS_TEXTS as T } from "../../assets/orders_texts.js";
-import { creaVentana } from "../ui_ventana.js";
+import { creaNodo as el, creaVentana } from "../ui_ventana.js";
 import { getScope } from "../../services/market/wfm_auth.service.js";
 import { estado, suscribe, enEspera, revisa, aplica, marcaVistas } from "../../services/market/reprice_lento.service.js";
 
 const txt = () => T[state.currentLang === "es" ? "es" : "en"];
 const esVenta = (o) => (o.type || "").toLowerCase() === "sell";
-
-function el(tag, className, text) {
-    const n = document.createElement(tag);
-    if (className) n.className = className;
-    if (text != null) n.textContent = text;
-    return n;
-}
 
 const datosBoton = new WeakMap();
 let suscrito = false;

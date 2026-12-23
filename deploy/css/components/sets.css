@@ -154,9 +154,7 @@
 }
 
 .component-row {
-    background: linear-gradient(90deg,
-            rgba(20, 22, 26, 0.9) 0,
-            rgba(30, 33, 40, 0.6) 100%);
+    background: color-mix(in srgb, var(--wf-card) 80%, transparent);
     border: 1px solid var(--wf-border-box);
     border-left-width: 4px;
     border-radius: var(--radius-box);
@@ -169,12 +167,10 @@
     overflow: visible !important;
     position: relative;
     z-index: 1;
-    transform: none !important;
 }
 
 .component-row:hover {
-    background: linear-gradient(90deg, #252830 0, #2a2d35 100%);
-    transform: translateX(3px);
+    background: color-mix(in srgb, var(--wf-card) 94%, #fff);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
     z-index: var(--z-lift);
 }
@@ -413,15 +409,14 @@
 
 .market-link:hover {
     color: var(--wf-blue);
-    text-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
 }
 
 #set-tracker {
-    background: linear-gradient(135deg, rgba(20, 16, 25, 0.94) 0%, rgba(10, 10, 18, 0.97) 100%) !important;
+    background: rgba(15, 13, 22, 0.96) !important;
     border-radius: 10px !important;
     padding: 14px 16px !important;
     border: 1px solid rgba(221, 169, 56, 0.35) !important;
-    box-shadow: inset 0 0 15px rgba(221, 169, 56, 0.08), 0 6px 25px rgba(0, 0, 0, 0.6) !important;
+    box-shadow: 0 6px 25px rgba(0, 0, 0, 0.6) !important;
     transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 

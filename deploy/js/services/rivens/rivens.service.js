@@ -1,7 +1,7 @@
 import { WORKER_URL, TEXTS } from "../../config.js";
 import { state } from "../../state.js";
 import { dbHelper } from "../../repositories/storage.repository.js";
-import { getRivenSlug } from "../../utils/slugs.utils.js";
+import { getRivenSlug, slugDeNombre } from "../../utils/slugs.utils.js";
 import { fechaWfmRivens, notaWfmRivens, ultimaFechaWfm } from "../../utils/rivens/riven_tooltips.js";
 
 const EXCLUDED_COMPONENTS = new Set([
@@ -79,11 +79,10 @@ export async function fetchRivenWeapons() {
             if (metaRes.ok) {
                 const metaData = await metaRes.json();
                 const statsObj = metaData.data ? metaData.data : metaData;
-                const slugOf = (n) => n.toLowerCase().replaceAll("&", "and").replaceAll(/[^a-z0-9]+/g, "_").replaceAll(/^_+|_+$/g, "");
                 const canonicalBySlug = {};
-                Object.keys(state.weaponMap).forEach((n) => { canonicalBySlug[slugOf(n)] = n; });
+                Object.keys(state.weaponMap).forEach((n) => { canonicalBySlug[slugDeNombre(n)] = n; });
                 Object.keys(statsObj).forEach((rawName) => {
-                    const wName = canonicalBySlug[slugOf(rawName)] || rawName.replace(/ And /g, " & ");
+                    const wName = canonicalBySlug[slugDeNombre(rawName)] || rawName.replace(/ And /g, " & ");
                     if (EXCLUDED_COMPONENTS.has(wName.toUpperCase())) return;
                     if (!state.weaponMap[wName]) {
                         const metaItem = statsObj[wName];

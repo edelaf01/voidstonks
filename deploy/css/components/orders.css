@@ -1192,7 +1192,6 @@ a.order-name:hover {
     padding: 11px 14px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid var(--wf-border-box);
-    border-left: 2px solid var(--active-theme-color, var(--wf-blue));
     border-radius: 8px;
 }
 
@@ -1296,11 +1295,6 @@ a.order-name:hover {
     border: 1px solid rgba(255, 193, 7, 0.25);
     border-radius: 14px;
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4);
-}
-
-.orders-wip-icon {
-    font-size: 2.6rem;
-    line-height: 1;
 }
 
 .orders-wip-title {

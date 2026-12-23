@@ -4,7 +4,7 @@ import { AVAILABLE_MISSION_TYPES } from "../../assets/fissure_catalogs.js";
 import { filterRelicPicks } from "../../utils/inventory/relic_picks.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
 import { getPlayerOdds } from "../../utils/inventory/relic_drop_odds.utils.js";
-import { normalizeTier } from "../../utils/inventory/relic_route.js";
+import { normalizeTier, refLabel } from "../../utils/inventory/relic_route.js";
 import { getPartShortName } from "../inventory/ui_set_tracker.js";
 import { getRelicPicksPrefs, saveRelicPicksPrefs } from "../../services/inventory/farm_routes.service.js";
 import { RAILJACK_MISSION_TYPES, getObservedMissionTypes } from "../../services/farms/fissures.service.js";
@@ -14,12 +14,8 @@ import { escapeHTML } from "../ui_components.js";
 
 const ERAS = ["Lith", "Meso", "Neo", "Axi", "Requiem"];
 
-function modeName(raw) {
+export function modeName(raw) {
     return TEXTS[state.currentLang]?.modes?.[String(raw || "").toLowerCase()] || raw || "";
-}
-
-function refLabel(refino, t) {
-    return { Intact: t.refIntact, Exceptional: t.refExceptional, Flawless: t.refFlawless, Rad: t.refRadiant }[refino] || refino;
 }
 
 function missionTypesList() {
@@ -347,7 +343,7 @@ export function pickHtml(p, t) {
         escapeHTML((t.picksMins || "").replace("{n}", String(p.minutes)))}</span>` : ""}
         ${p.ready ? "" : `<span class="fr-waiting" data-tooltip="${escapeHTML(t.legendWait)}">${escapeHTML(t.waiting)}</span>`}
       </div>
-      ${p.fissure ? `<div class="fr-pick-where"><span class="fr-where">${escapeHTML(TEXTS[state.currentLang]?.modes?.[String(p.fissure.type || "").toLowerCase()] || p.fissure.type)} · ${
+      ${p.fissure ? `<div class="fr-pick-where"><span class="fr-where">${escapeHTML(modeName(p.fissure.type))} · ${
         escapeHTML(p.fissure.node)}${p.fissure.eta ? ` · ${escapeHTML(p.fissure.eta)}` : ""}</span></div>` : ""}
       <div class="fr-pick-parts">${p.parts.map((part) => partHtml(part, t)).join("")}</div>
     </div>`;

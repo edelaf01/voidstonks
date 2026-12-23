@@ -164,11 +164,6 @@
   color: #d2d7de;
 }
 
-.vs-tip-icon {
-  font-size: 1rem;
-  flex-shrink: 0;
-}
-
 .vs-tip-text {
   flex: 1;
   min-width: 0;

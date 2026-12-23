@@ -418,10 +418,10 @@
         },
         relics: {
           heading: "Cálculo de reliquias e historial de sets prime",
-          desc: "Mira el platino medio de cualquier reliquia según el refinamiento y el tamaño del escuadrón. También puedes ver qué piezas te faltan para cerrar sets y revisar gráficas de precio antes de vender sobras.",
+          desc: "Mira el platino medio de cualquier reliquia según el refinamiento y el tamaño de la escuadra. También puedes ver qué piezas te faltan para cerrar sets y revisar gráficas de precio antes de vender sobras.",
           bullets: [
-            "Platino medio por partida en Intacta, Excepcional, Impecable y Radiante.",
-            "Estimación de cuántas partidas te va a llevar completar un set con lo que te falta.",
+            "Platino medio por run en Intacta, Excepcional, Impecable y Radiante.",
+            "Estimación de cuántas runs te va a llevar completar un set con lo que te falta.",
             "Gráficas de historial por set y una lista de Vender ahora para tus piezas repetidas.",
           ],
           slides: [
@@ -432,15 +432,15 @@
         },
         inventory: {
           heading: "Inventario prime y qué reliquias abrir",
-          desc: "Lleva la cuenta de tus piezas prime y reliquias con precios al día. Puedes ordenar tus reliquias por platino por partida o por el set que tengas más cerca de terminar.",
+          desc: "Lleva la cuenta de tus piezas prime y reliquias con precios al día. Puedes ordenar tus reliquias por platino por run o por el set que tengas más cerca de terminar.",
           bullets: [
             "Te suma cuánto valen tus piezas prime y marca si cada set está subiendo o bajando.",
-            "Ordena tus reliquias por platino medio o por las partidas que te quedan para cerrar un set.",
+            "Ordena tus reliquias por platino medio o por las runs que te quedan para cerrar un set.",
             "El inventario se actualiza al acabar la misión escaneando las recompensas, o de forma automática con EE.log en escritorio.",
           ],
           slides: [
             { label: "Piezas prime", alt: "Lista de piezas prime con precios y tendencias", caption: "Tus piezas prime con precio actual y tendencia de cada set." },
-            { label: "Prioridad de reliquias", alt: "Reliquias ordenadas por partidas para cerrar un set", caption: "Reliquias ordenadas por platino por partida o por los sets que casi tienes completos." },
+            { label: "Prioridad de reliquias", alt: "Reliquias ordenadas por runs para cerrar un set", caption: "Reliquias ordenadas por platino por run o por los sets que casi tienes completos." },
           ],
         },
         farms: {
@@ -1647,18 +1647,33 @@
     box.appendChild(actions);
   }
 
+  function listaDeDemo(input, listbox, resaltado) {
+    return {
+      closeList() {
+        listbox.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+        input.removeAttribute("aria-activedescendant");
+        appState[resaltado] = -1;
+      },
+      updateHighlight() {
+        listbox.querySelectorAll(".listbox-item").forEach((li, idx) => {
+          const activo = idx === appState[resaltado];
+          li.setAttribute("aria-selected", String(activo));
+          if (!activo) return;
+          input.setAttribute("aria-activedescendant", li.id);
+          li.scrollIntoView({ block: "nearest" });
+        });
+      },
+    };
+  }
+
   function initPrimeDemo() {
     const input = document.getElementById("prime-search-input");
     const listbox = document.getElementById("prime-listbox");
     const clearBtn = document.getElementById("prime-clear-btn");
     if (!input || !listbox) return;
 
-    function closeList() {
-      listbox.hidden = true;
-      input.setAttribute("aria-expanded", "false");
-      input.removeAttribute("aria-activedescendant");
-      appState.primeHighlight = -1;
-    }
+    const { closeList, updateHighlight } = listaDeDemo(input, listbox, "primeHighlight");
 
     function renderMatches(query) {
       const q = String(query || "").trim().toLowerCase();
@@ -1698,16 +1713,6 @@
       listbox.hidden = false;
       input.setAttribute("aria-expanded", "true");
       if (appState.primeHighlight >= 0) input.setAttribute("aria-activedescendant", `prime-opt-${appState.primeHighlight}`);
-    }
-
-    function updateHighlight() {
-      listbox.querySelectorAll(".listbox-item").forEach((li, idx) => {
-        li.setAttribute("aria-selected", String(idx === appState.primeHighlight));
-        if (idx === appState.primeHighlight) {
-          input.setAttribute("aria-activedescendant", li.id);
-          li.scrollIntoView({ block: "nearest" });
-        }
-      });
     }
 
     input.addEventListener("input", () => {
@@ -1967,12 +1972,7 @@
     const clearBtn = document.getElementById("riven-clear-btn");
     if (!input || !listbox) return;
 
-    function closeList() {
-      listbox.hidden = true;
-      input.setAttribute("aria-expanded", "false");
-      input.removeAttribute("aria-activedescendant");
-      appState.rivenHighlight = -1;
-    }
+    const { closeList, updateHighlight } = listaDeDemo(input, listbox, "rivenHighlight");
 
     async function renderMatches(query) {
       await ensureRivenDatasets();
@@ -2012,16 +2012,6 @@
       listbox.hidden = false;
       input.setAttribute("aria-expanded", "true");
       if (appState.rivenHighlight >= 0) input.setAttribute("aria-activedescendant", `riven-opt-${appState.rivenHighlight}`);
-    }
-
-    function updateHighlight() {
-      listbox.querySelectorAll(".listbox-item").forEach((li, idx) => {
-        li.setAttribute("aria-selected", String(idx === appState.rivenHighlight));
-        if (idx === appState.rivenHighlight) {
-          input.setAttribute("aria-activedescendant", li.id);
-          li.scrollIntoView({ block: "nearest" });
-        }
-      });
     }
 
     input.addEventListener("input", () => {

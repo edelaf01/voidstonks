@@ -4,6 +4,7 @@ import { escapeHTML, showToast } from "../ui_components.js";
 import { showLoadingIn } from "../ui_loader.js";
 import { damageMeta, damageIconHtml } from "../../utils/damage_types.js";
 import { farmLinkHtml } from "../../utils/farm_links.js";
+import { rutaIconoContenido } from "../../utils/iconos_items.js";
 import { fetchLichWeapons } from "../../services/farms/lich_weapons.service.js";
 import { serverNow, isClockSynced } from "../../services/server_clock.service.js";
 import {
@@ -37,11 +38,6 @@ const VENDOR_STYLE = {
 // game rolls valence bonus between 25% and 60%: the bar measures inside that range
 const BONUS_MIN = 25;
 const BONUS_MAX = 60;
-
-function weaponIconPath(name) {
-  const slug = String(name).toLowerCase().trim().replaceAll(/\s+/g, "_").replaceAll(/[^a-z0-9_]/g, "");
-  return `assets/relic_contents/${slug}.webp`;
-}
 
 function pct(value) {
   return `${Math.round(Number(value) * 10) / 10}`;
@@ -111,7 +107,7 @@ function weaponCardHtml(w, t) {
   return `
       <article class="lw-card">
           <div class="lw-card-head">
-              <img class="lw-card-img" src="${escapeHTML(weaponIconPath(w.name))}" alt="" loading="lazy"
+              <img class="lw-card-img" src="${escapeHTML(rutaIconoContenido(w.name))}" alt="" loading="lazy"
                    onerror="this.style.visibility='hidden';">
               <div class="lw-card-id">
                   <span class="lw-card-name">${farmLinkHtml(w.name, "weapon")}</span>

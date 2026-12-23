@@ -1,4 +1,5 @@
 import { VENDER_YA } from "./vender_ya.js";
+import { slugDeNombre } from "../slugs.utils.js";
 
 export const MOMENTO = {
     PRECIO_MIN: 15,
@@ -292,10 +293,6 @@ export function senalMomento({ nombre, historial, eventos, tendencia, precio, pr
 let vaultEstimadoCarga = null;
 let eventosPorSlug = null;
 
-function claveSlug(nombre) {
-    return nombre.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-}
-
 export function cargaVaultEstimado() {
     vaultEstimadoCarga ??= fetch("assets/json/eventos_prime.json")
         .then((r) => (r.ok ? r.json() : null))
@@ -305,7 +302,7 @@ export function cargaVaultEstimado() {
                 return null;
             }
             eventosPorSlug = new Map();
-            for (const [nombre, ev] of Object.entries(eventos)) if (!nombre.startsWith("_") && ev) eventosPorSlug.set(`${claveSlug(nombre)}_set`, ev);
+            for (const [nombre, ev] of Object.entries(eventos)) if (!nombre.startsWith("_") && ev) eventosPorSlug.set(`${slugDeNombre(nombre)}_set`, ev);
             return eventosPorSlug;
         })
         .catch(() => {

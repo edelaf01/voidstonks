@@ -32,8 +32,8 @@ function numero(plat) {
   return plat < 10 ? plat.toFixed(1) : String(Math.round(plat));
 }
 
-const plantilla = (texto, datos) => String(texto || "").replace(/\{(\w+)\}/g, (_, k) => datos[k] ?? "");
-const sinPrime = (set) => String(set || "").replace(/ Prime$/, "");
+export const plantilla = (texto, datos) => String(texto || "").replace(/\{(\w+)\}/g, (_, k) => datos[k] ?? "");
+export const sinPrime = (set) => String(set || "").replace(/ Prime$/, "");
 const TONO_DESTINO = { sell: "oro", set: "morado", ducats: "cian" };
 
 export const inventarioFiable = (inventario) => Object.keys(inventario || {}).length > 0;

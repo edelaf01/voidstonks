@@ -66,7 +66,7 @@ export function showToast(message, options = {}) {
 
   const toast = document.createElement("div");
   toast.className = `wf-toast ${type}`;
-  const icon = type === "error" || type === "warning" ? "⚠️" : (type === "success" ? "✓" : "ℹ");
+  const icon = type === "error" || type === "warning" ? "!" : (type === "success" ? "✓" : "ℹ");
   const closeLabel = TEXTS[state.currentLang]?.toastClose || TEXTS.en?.toastClose || "Close";
 
   toast.innerHTML = `

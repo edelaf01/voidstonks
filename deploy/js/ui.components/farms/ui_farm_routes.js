@@ -2,7 +2,7 @@ import { state } from "../../state.js";
 import { FARM_ROUTES_TEXTS } from "../../assets/farm_routes_texts.js";
 import { buildFarmRoutes } from "../../utils/inventory/relic_route.js";
 import { eligeReliquias } from "../../utils/inventory/relic_objetivos.js";
-import { renderRelicPicks } from "./ui_relic_picks.js";
+import { modeName, renderRelicPicks } from "./ui_relic_picks.js";
 import { refinementValue } from "../../utils/inventory/refinement_value.js";
 import { getRequiredCount, getSetName, catulastInfo } from "../../utils/ui_utils.js";
 import {
@@ -25,7 +25,6 @@ import { resumenMisiones } from "../../utils/inventory/rendimiento_mision.js";
 import { resumenSuerte } from "../../utils/inventory/suerte_reliquias.js";
 
 const texts = () => FARM_ROUTES_TEXTS[state.currentLang === "es" ? "es" : "en"];
-const modeName = (raw) => TEXTS[state.currentLang]?.modes?.[String(raw || "").toLowerCase()] || raw;
 
 function formatOrdinal(n) {
     if (state.currentLang === "es") return `${n}º`;

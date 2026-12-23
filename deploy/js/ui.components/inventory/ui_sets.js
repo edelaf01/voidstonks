@@ -224,7 +224,6 @@ function insertRelicTip(container, t) {
 
   const tip = createTip({
     text: t.setTab?.relicTip || "Pulsa la reliquia que quieras abrir.",
-    icon: "👆",
     storageKey: "vs_tip_set_relics",
   });
   if (tip) firstGrid.parentNode.insertBefore(tip, firstGrid);

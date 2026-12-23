@@ -1,7 +1,7 @@
 import { state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
-import { abreVentana, cierraVentana } from "./ui_ventana.js";
+import { abreVentana, cierraVentana, rotulaBoton } from "./ui_ventana.js";
 
 const STORAGE_KEY = "vs:tutorial:nav:v1";
 const AUTO_DELAY_MS = 2500;
@@ -210,13 +210,6 @@ function goStep(nextIndex) {
   }
 }
 
-function applyTriggerTexts() {
-  if (!trigger) return;
-  const label = t().triggerLabel || t().title;
-  trigger.setAttribute("aria-label", label);
-  trigger.title = label;
-}
-
 export function openTutorial() {
   if (autoTimer) {
     clearTimeout(autoTimer);
@@ -249,13 +242,13 @@ export function closeTutorial() {
 export function initTutorial() {
   trigger = document.getElementById("btn-tutorial-trigger");
   if (trigger) {
-    applyTriggerTexts();
+    rotulaBoton(trigger, t());
     if (!initialized) trigger.addEventListener("click", () => openTutorial());
   }
   if (initialized) return;
   initialized = true;
   state.subscribe("currentLang", () => {
-    applyTriggerTexts();
+    rotulaBoton(trigger, t());
     if (veil && !veil.classList.contains("hidden")) render();
   });
   if (!hasSeen()) {

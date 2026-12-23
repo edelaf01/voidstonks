@@ -1,5 +1,6 @@
 import { rejillaArcanos, lineasArcano, veredictoArcano } from "./inventory/arcanos_disolucion.js";
 import { botonesDeCartas } from "./rivens/riven_objetivo_fusion.js";
+import { plantilla, sinPrime } from "./inventory/reward_labels.js";
 
 export const MAX_FILAS_KIOSKO = 5;
 
@@ -118,8 +119,6 @@ export const POR_ERA = 2;
 export const ORDEN_ERAS = ["Lith", "Meso", "Neo", "Axi", "Requiem"];
 const POS_RELIQUIAS = { x: 0.985, y: 0.08, anclaje: "derecha", anchoMin: 0.2 };
 
-const plantilla = (texto, datos) => String(texto || "").replace(/\{(\w+)\}/g, (_, k) => datos[k] ?? "");
-const sinPrime = (set) => String(set || "").replace(/ Prime$/, "");
 
 function piezaClave(parts = []) {
   return parts.find((pz) => pz.missing === 1) || [...parts].sort((a, b) => a.missing - b.missing)[0] || null;

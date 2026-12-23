@@ -9,7 +9,7 @@ import { applyIcon } from "../../utils/wfm_assets.js";
 import { escucha } from "../../utils/ganchos.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { showLoadingIn } from "../ui_loader.js";
-import { creaVentana } from "../ui_ventana.js";
+import { creaNodo as el, creaVentana } from "../ui_ventana.js";
 import {
     login,
     clearToken,
@@ -69,13 +69,6 @@ const FILTER_TESTS = {
 };
 
 const filters = { type: getOrdersFilterType(Object.keys(FILTER_TESTS)), query: "" };
-
-function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-}
 
 function plat(value, className) {
     const wrap = el("span", className);

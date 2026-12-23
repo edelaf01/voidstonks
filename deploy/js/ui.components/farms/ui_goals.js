@@ -1,5 +1,4 @@
 import { state } from "../../state.js";
-import { TEXTS } from "../../config.js";
 import { GOALS_TEXTS } from "../../assets/goals_texts.js";
 import { FARM_ROUTES_TEXTS } from "../../assets/farm_routes_texts.js";
 import {
@@ -13,6 +12,7 @@ import { buildGoalsPlans } from "../../utils/inventory/goal_plan.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
 import { getRequiredCount, getItemIcon, catulastInfo } from "../../utils/ui_utils.js";
 import { escapeHTML } from "../../utils/escape_html.js";
+import { modeName } from "./ui_relic_picks.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { seEstaMirando } from "../../utils/shell.js";
 
@@ -32,7 +32,6 @@ let eventsWired = false;
 const langKey = () => (state.currentLang === "es" ? "es" : "en");
 const texts = () => GOALS_TEXTS[langKey()];
 const routeTexts = () => FARM_ROUTES_TEXTS[langKey()];
-const modeName = (raw) => TEXTS[state.currentLang]?.modes?.[String(raw || "").toLowerCase()] || raw;
 
 export function primeSetsList() {
   return Object.keys(state.setsDatabase || {})

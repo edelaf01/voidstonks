@@ -1,5 +1,19 @@
 import { isTouchPointer } from "../utils/tap.js";
 
+export function creaNodo(tag, className, text) {
+  const nodo = document.createElement(tag);
+  if (className) nodo.className = className;
+  if (text !== undefined) nodo.textContent = text;
+  return nodo;
+}
+
+export function rotulaBoton(boton, textos) {
+  if (!boton) return;
+  const rotulo = textos.triggerLabel || textos.title;
+  boton.setAttribute("aria-label", rotulo);
+  boton.title = rotulo;
+}
+
 const ENFOCABLES =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 

@@ -515,11 +515,11 @@ async function renderArbitrationBar(force = true) {
 
     let nextSLine;
     if ((cur.tier || "").toUpperCase() === "S") {
-      nextSLine = `<div class="arby-next-s">⭐ ${escapeHTML(t.arbitration.sActiveNow)}</div>`;
+      nextSLine = `<div class="arby-next-s">${escapeHTML(t.arbitration.sActiveNow)}</div>`;
     } else {
       const nextS = upcoming.find((m) => (m.tier || "").toUpperCase() === "S" && new Date(m.activation) > syncedNow);
       nextSLine = nextS
-        ? `<div class="arby-next-s">⭐ ${escapeHTML(t.arbitration.nextS)}: ${escapeHTML(typeOf(nextS))} · ${escapeHTML(nextS.node)} · <span class="arby-next-time" data-starts="${nextS.activation}">${escapeHTML(t.arbitration.startsIn)} ${relTo(nextS.activation)}</span></div>`
+        ? `<div class="arby-next-s">${escapeHTML(t.arbitration.nextS)}: ${escapeHTML(typeOf(nextS))} · ${escapeHTML(nextS.node)} · <span class="arby-next-time" data-starts="${nextS.activation}">${escapeHTML(t.arbitration.startsIn)} ${relTo(nextS.activation)}</span></div>`
         : `<div class="arby-next-s arby-next-s-none">${escapeHTML(t.arbitration.noNextS)}</div>`;
     }
 

@@ -1,5 +1,9 @@
 // farm routes to close partially completed sets using owned relics and open fissures
 
+export function refLabel(refino, t) {
+  return { Intact: t.refIntact, Exceptional: t.refExceptional, Flawless: t.refFlawless, Rad: t.refRadiant }[refino] || refino;
+}
+
 function setProgress(setName, parts, primeInventory, getRequiredCount) {
   const req = (p) => getRequiredCount(setName, p) || 1;
   const sets = new Map(parts.map((p) => [p, Math.floor((primeInventory[p] || 0) / req(p))]));

@@ -109,7 +109,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.35) 100%);
+  background: rgba(0, 0, 0, 0.2);
   border: 1px solid rgba(208, 96, 255, 0.22);
   border-radius: 999px;
   padding: 3px 10px;
