@@ -504,6 +504,7 @@ export function updateUILabels() {
   updateSelectDropdowns(t);
   updateRivenSelects(t);
   updateScannerLabels(t);
+  document.getElementById("btn-header-more")?.setAttribute("aria-label", t.headerMore);
   renderOcrEngine();
   rivensUI?.then((m) => {
     m.populateRivenSelects(state.weaponMap?.[document.getElementById("rivenWeaponInput")?.value.trim()]?.t);
@@ -557,6 +558,11 @@ function updateLangButtonVisuals(lang) {
   }
 }
 
+function abreMasOpciones(abre) {
+  document.getElementById("header-extra")?.classList.toggle("extra-open", abre);
+  document.getElementById("btn-header-more")?.setAttribute("aria-expanded", String(abre));
+}
+
 export function bindInputsToState() {
   const listen = (id, prop) => {
     const el = document.getElementById(id);
@@ -582,8 +588,21 @@ export function setupGlobalClickListeners() {
 
   setupPriceBadgeCopy();
 
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !document.getElementById("header-extra")?.classList.contains("extra-open")) return;
+    abreMasOpciones(false);
+    document.getElementById("btn-header-more")?.focus();
+  });
+
   document.addEventListener("click", (e) => {
     const target = e.target;
+
+    const extra = document.getElementById("header-extra");
+    if (document.getElementById("btn-header-more")?.contains(target)) {
+      abreMasOpciones(!extra?.classList.contains("extra-open"));
+    } else if (extra && (!extra.contains(target) || target.closest("#btn-palette-trigger, #btn-tutorial-trigger, .lang-option-item"))) {
+      abreMasOpciones(false);
+    }
 
     const langWrapper = document.getElementById("langSelectorWrapper");
     const langList = document.getElementById("langOptionsList");
@@ -675,6 +694,11 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!contentArea || !footerRelic) return;
 
   function checkFooterVisibility() {
+    if (footerRelic.style.display === "none") {
+      footerRelic.classList.remove("footer-visible");
+      return;
+    }
+
     if (contentArea.scrollHeight <= contentArea.clientHeight) {
       footerRelic.classList.add("footer-visible");
       return;

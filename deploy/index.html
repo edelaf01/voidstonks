@@ -593,6 +593,13 @@
         </div>
       </div>
 
+      <button type="button" id="btn-header-more" class="header-more vs-plain" aria-label="Más opciones: buscar, ayuda e idioma"
+        aria-expanded="false" aria-controls="header-extra"><span aria-hidden="true">⋯</span></button>
+
+      <div id="header-extra" class="header-extra">
+      <a href="guide.html" class="header-guide-cta header-guide-extra">
+        <span class="guide-cta-icon" aria-hidden="true">📖</span>
+      </a>
       <button type="button" id="btn-palette-trigger" class="palette-trigger vs-plain"
         aria-label="Buscar en VoidStonks (Ctrl+K)" title="Buscar en VoidStonks (Ctrl+K)" aria-haspopup="dialog">
         <svg class="palette-trigger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -628,6 +635,7 @@
             <span>English</span>
           </button>
         </div>
+      </div>
       </div>
     </div>
   </header>
@@ -1588,8 +1596,9 @@
     </div>
   </div>
   <button id="mobile-scan-btn" class="mobile-scan-fab" onclick="globalThis.startMobileScanner()"
-    aria-label="Escanear recompensas con la cámara">
-    <img src="assets/scanner-icon.svg" alt="Scan Icon" class="fab-icon" />
+    aria-label="Escanear recompensas con una foto o una imagen">
+    <img src="assets/scanner-icon.svg" alt="" class="fab-icon" />
+    <span id="mobile-scan-text" class="fab-text">Escanear</span>
   </button>
   <div id="orokin-confirm-modal" class="hidden">
     <div class="modal-backdrop" onclick="closeOrokinConfirm()"></div>

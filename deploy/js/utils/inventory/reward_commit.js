@@ -1,5 +1,7 @@
 // adds mission end rewards to the prime parts inventory
 
+import { esPiezaGuardable } from "./pieza_guardable.js";
+
 const contadorDe = (valor) => (Number.isFinite(Number(valor)) ? Number(valor) : 0);
 
 export function applyRewardCommit(primeInventory, items, pendingManualAdds = []) {
@@ -18,6 +20,7 @@ export function applyRewardCommit(primeInventory, items, pendingManualAdds = [])
         // already counted when picked, but only one copy: with "×3" the other two are the squad's
         const manual = pendientes.indexOf(name);
         if (manual !== -1) pendientes.splice(manual, 1);
+        if (!esPiezaGuardable(name)) continue;
         const suma = manual === -1 ? qty : qty - 1;
         if (suma <= 0) continue;
 
@@ -65,8 +68,9 @@ export function pickManualReward(primeInventory, pendientes, previa, nueva, apli
     if (previa) {
         const i = cola.lastIndexOf(previa);
         if (i !== -1) cola.splice(i, 1);
-        if (aplicaYa && contadorDe(inventario[previa]) > 0) inventario[previa] = contadorDe(inventario[previa]) - 1;
+        if (aplicaYa && esPiezaGuardable(previa) && contadorDe(inventario[previa]) > 0) inventario[previa] = contadorDe(inventario[previa]) - 1;
     }
+    if (!esPiezaGuardable(nueva)) return { inventario, pendientes: cola, cambio: true };
     cola.push(nueva);
     if (aplicaYa) inventario[nueva] = contadorDe(inventario[nueva]) + 1;
     return { inventario, pendientes: cola, cambio: true };

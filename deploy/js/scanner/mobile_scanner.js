@@ -12,6 +12,7 @@ import { PaddleRepository } from "../repositories/paddle.repository.js";
 import { getItemIcon } from "../utils/ui_utils.js";
 import { applyBestCameraConstraints } from "../services/scanner/vision.service.js";
 import { scanRewardPhoto, scanRewardBurst } from "../utils/vision/reward_photo_ocr.js";
+import { cargaImagen } from "../utils/vision/carga_imagen.js";
 import { syncRewardFromGame, selectRewardToInventory } from "./reward_sync.js";
 
 const HOWTO_KEY_MOBILE = "vs_scanner_howto_seen";
@@ -36,6 +37,12 @@ export class MobileScanner {
   _lectorFallo = false;
   _cargandoLector = true;
   _relojLector = null;
+  _archivo = null;
+  modoImagen = false;
+  eligiendoArchivo = false;
+  alFallarCamara = null;
+
+  get aguantaOculto() { return this.modoImagen || this.eligiendoArchivo; }
 
   toggleScannerDebug() {
     this.debugMode = !this.debugMode;
@@ -70,11 +77,13 @@ export class MobileScanner {
     }
   }
 
-  async start() {
+  async start(archivo = null) {
+    this.modoImagen = Boolean(archivo);
     globalThis.currentScanner = this;
     OCRService.initMatcherData();
     this.createOverlay();
     this.muestraLector();
+    if (archivo) return this.processUploadedPhoto(archivo);
 
     try {
       const success = await OpenCVEngine.waitReady(30000);
@@ -102,7 +111,16 @@ export class MobileScanner {
       this.acquireWakeLock();
 
       if (!oneTimeNoticeSeen(HOWTO_KEY_MOBILE)) this.showHowTo();
-    } catch (err) { if (this._cerrado) return; const sc = TEXTS[state.currentLang]?.scanner || {}; showToast(err.name === "NotAllowedError" ? (sc.toastCamDenied || "No camera permission.") : (sc.toastError || "The scanner could not start. Try again.")); this.close(); }
+    } catch (err) {
+      if (this._cerrado) return;
+      const sc = TEXTS[state.currentLang]?.scanner || {};
+      let aviso = sc.toastError || "The scanner could not start. Try again.";
+      if (!navigator.mediaDevices?.getUserMedia) aviso = this.t.sheetNoCamera;
+      else if (err.name === "NotAllowedError") aviso = sc.toastCamDenied || "No camera permission.";
+      this.close();
+      if (this.alFallarCamara) this.alFallarCamara(aviso);
+      else showToast(aviso);
+    }
   }
 
   async acquireWakeLock() {
@@ -156,7 +174,7 @@ export class MobileScanner {
     else if (this._lectorFallo) this.setVisionStatus(this.t.camReaderError, "#ff4b2b");
     else this.setVisionStatus(this.t.camPreparing, "#f1c40f");
     const retry = document.getElementById("scanner-reader-retry");
-    if (retry) retry.style.display = this._lectorFallo ? "block" : "none";
+    if (retry) retry.style.display = this._lectorFallo && !this.modoImagen ? "block" : "none";
   }
 
   async cargaLector() {
@@ -169,6 +187,21 @@ export class MobileScanner {
     this._lectorFallo = !listo;
     this.muestraLector("#2ecc71");
     if (!listo) OCRRepository.initPromise?.then(() => this.muestraLector("#2ecc71"));
+  }
+
+  async esperaLector() {
+    this.showScanProgress(this.t.camPreparing, 10);
+    PaddleRepository.warmUp().catch((e) => console.warn("[Paddle] no disponible:", e));
+    const lector = OCRRepository.workers.length ? null : this.cargaLector();
+    await Promise.all([OpenCVEngine.waitReady(8000).catch(() => false), lector]);
+    return !this._cerrado && OCRRepository.workers.length > 0;
+  }
+
+  eligeArchivo() {
+    this.eligiendoArchivo = true;
+    const suelta = () => setTimeout(() => { this.eligiendoArchivo = false; }, 1000);
+    globalThis.addEventListener("focus", suelta, { once: true });
+    this._archivo.click();
   }
 
   avisaSinLector() {
@@ -214,7 +247,7 @@ export class MobileScanner {
   //TODO this is unmantainable, html css js should be correctly separated
   createOverlay() {
     const overlay = document.createElement("div"); overlay.id = "mobile-scan-overlay";
-    overlay.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(8,12,18,0.5); z-index:1000000; overflow:hidden; pointer-events:none;";
+    overlay.style.cssText = `position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(8,12,18,${this.modoImagen ? 0.94 : 0.5}); z-index:1000000; overflow:hidden; pointer-events:auto;`;
     this.video = document.createElement("video"); this.video.style.cssText = "width:100%; height:100%; object-fit:cover; pointer-events:none; z-index:100001;";
     overlay.appendChild(this.video);
 
@@ -298,14 +331,25 @@ export class MobileScanner {
 
     const fileInput = document.createElement("input");
     fileInput.type = "file"; fileInput.accept = "image/*"; fileInput.style.display = "none";
-    fileInput.onchange = () => { const f = fileInput.files[0]; fileInput.value = ""; if (f) this.processUploadedPhoto(f); };
+    fileInput.onchange = () => {
+      const f = fileInput.files[0];
+      fileInput.value = "";
+      this.eligiendoArchivo = false;
+      if (!f || this._cerrado) return;
+      document.getElementById("scanner-no-results-panel")?.remove();
+      document.getElementById("scan-results-sheet")?.remove();
+      this.processUploadedPhoto(f);
+    };
+    fileInput.oncancel = () => { this.eligiendoArchivo = false; };
+    this._archivo = fileInput;
     overlay.appendChild(fileInput);
 
     const uploadBtn = document.createElement("button");
     uploadBtn.innerHTML = "📁"; uploadBtn.title = t.camUpload;
     uploadBtn.style.cssText = "position:absolute; bottom:48px; left:calc(50% + 75px); width:52px; height:52px; border-radius:50%; border:1px solid #00ff78; background:rgba(0,255,120,0.15); color:#00ff78; font-size:22px; z-index:100020; cursor:pointer; pointer-events:auto;";
-    uploadBtn.onclick = () => fileInput.click();
+    uploadBtn.onclick = () => this.eligeArchivo();
     overlay.appendChild(uploadBtn);
+    if (this.modoImagen) [this.video, hint, howBtn, shutterBtn, uploadBtn].forEach((el) => { el.style.display = "none"; });
 
     const closeBtn = document.createElement("button"); closeBtn.innerHTML = "✕"; closeBtn.title = t.camClose; closeBtn.style.cssText = "position:absolute; top:20px; right:20px; background:rgba(0,0,0,0.5); color:#fff; width:40px; height:40px; border-radius:50%; border:1px solid #444; z-index:100030; pointer-events:auto;";
     closeBtn.onclick = () => this.close();
@@ -365,6 +409,7 @@ export class MobileScanner {
     }
     const overlay = document.getElementById("mobile-scan-overlay");
     if (overlay) overlay.remove();
+    document.getElementById("scanner-no-results-panel")?.remove();
     this.discoveryActive = false;
     this.releaseWakeLock();
     if (this.discoveryTimer) clearTimeout(this.discoveryTimer);
@@ -621,6 +666,7 @@ export class MobileScanner {
   async processStrips(input, opts = {}) {
     // pool starts with 1 worker; photo mode runs parallel preprocessors so the 2nd worker is needed here
     await OCRRepository.ensureSecondWorker().catch(() => {});
+    if (this._cerrado) return;
     if (!OCRRepository.workers || OCRRepository.workers.length === 0) {
       this.avisaSinLector();
       this.showScanProgress(null, null);
@@ -668,14 +714,16 @@ export class MobileScanner {
   }
 
 //TODO Inner html and css in here not a fan
-  showNoResultsPanel(mainCvs, roi, trace, skew) {
+  showNoResultsPanel(mainCvs, roi, trace, skew, fallo = null) {
     const old = document.getElementById("scanner-no-results-panel");
     if (old) old.remove();
 
     const t = this.t;
-    const reason = (typeof skew === "number" && Math.abs(skew) >= 4)
+    const consejo = (typeof skew === "number" && Math.abs(skew) >= 4)
       ? t.camTipTilted
       : (roi?.auto ? t.camTipQuality : t.camTipFraming);
+    const reason = fallo ? fallo.detalle : consejo;
+    const pideOtra = this.modoImagen && !fallo?.reintenta;
 
     const panel = document.createElement("div");
     panel.id = "scanner-no-results-panel";
@@ -683,52 +731,57 @@ export class MobileScanner {
     panel.innerHTML = `
       <div style="width:40px; height:4px; background:rgba(255,255,255,0.2); border-radius:2px; margin:0 auto 15px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <div style="color:#ff8c00; font-weight:900; font-size:12px; letter-spacing:2px;">⚠ ${escapeHTML(t.camNoResults)}</div>
-        <button type="button" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" onclick="this.closest('#scanner-no-results-panel').remove()" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
+        <div style="color:#ff8c00; font-weight:900; font-size:12px; letter-spacing:2px;">⚠ ${escapeHTML(fallo?.titulo || t.camNoResults)}</div>
+        <button type="button" data-cierra aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✕</button>
       </div>
       <div style="color:#ccc; font-size:12px; margin-bottom:12px; line-height:1.4;">${escapeHTML(reason)}</div>
-      <img src="${mainCvs.toDataURL("image/jpeg", 0.7)}" style="width:100%; border-radius:10px; border:1px solid #333; margin-bottom:12px;" />
+      ${mainCvs ? `<img src="${mainCvs.toDataURL("image/jpeg", 0.7)}" alt="" style="width:100%; border-radius:10px; border:1px solid #333; margin-bottom:12px;" />` : ""}
       ${this.debugMode ? `<div style="color:#666; font-size:10px; font-family:monospace; background:rgba(255,255,255,0.05); border-radius:8px; padding:8px; white-space:pre-wrap; word-break:break-word;">${escapeHTML((trace || []).join("\n"))}</div>` : ""}
-      <button type="button" onclick="this.closest('#scanner-no-results-panel').remove()" style="width:100%; margin-top:14px; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.25); color:#00e5ff; font-size:12px; padding:10px; border-radius:10px; font-weight:900; cursor:pointer;">${escapeHTML(t.camRetry)}</button>
+      <button type="button" data-reintenta style="width:100%; min-height:48px; margin-top:14px; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.25); color:#00e5ff; font-size:12px; padding:10px; border-radius:10px; font-weight:900; cursor:pointer;">${escapeHTML(pideOtra ? t.camUploadOther : t.camRetry)}</button>
     `;
+    panel.querySelector("[data-cierra]").onclick = () => { panel.remove(); if (this.modoImagen) this.close(); };
+    panel.querySelector("[data-reintenta]").onclick = () => {
+      if (pideOtra) { this.eligeArchivo(); return; }
+      panel.remove();
+      fallo?.reintenta?.();
+    };
     document.body.appendChild(panel);
+  }
+
+  avisaFalloFoto(titulo, detalle, reintenta) {
+    if (this._cerrado) return;
+    this.showNoResultsPanel(null, null, null, null, { titulo, detalle, reintenta });
   }
 
   async processUploadedPhoto(file) {
     if (!file) return;
     if (this.isProcessing) { showToast(this.t.toastProcessing); return; }
-    if (!OCRRepository.workers.length) { this.avisaSinLector(); return; }
     this.isProcessing = true;
-    this.setVisionStatus(this.t.camReading, "#f1c40f");
     this.showHint(false);
-    let url = null;
     try {
-      url = URL.createObjectURL(file);
-      const img = new Image();
-      img.src = url;
-      await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("img")); });
-      const w = img.naturalWidth, h = img.naturalHeight;
-      if (w < 10 || h < 10) { showToast(this.t.toastInvalidImage); return; }
-
-      // passed at full resolution: downscaling early would lose resolution on the name strip
-      const mainCvs = document.createElement("canvas");
-      mainCvs.width = w; mainCvs.height = h;
-      mainCvs.getContext("2d").drawImage(img, 0, 0);
-
-      if (this.livePreview) {
-        this.livePreview.width = mainCvs.width; this.livePreview.height = mainCvs.height;
-        this.livePreview.getContext("2d").drawImage(mainCvs, 0, 0);
+      if (!await this.esperaLector()) {
+        this.avisaFalloFoto(this.t.camReaderError, this.t.sheetReaderHelp, () => {
+          OCRRepository.terminateAll();
+          this.processUploadedPhoto(file);
+        });
+        return;
       }
-
+      this.setVisionStatus(this.t.camReading, "#f1c40f");
+      this.showScanProgress(this.t.camReading, 15);
+      const mainCvs = await cargaImagen(file);
+      if (this._cerrado) return;
+      this._lastCaptureCvs = mainCvs;
       await this.processStrips(mainCvs, { burst: false });
     } catch (e) {
       console.error("[Scanner] processUploadedPhoto:", e);
-      if (!this._cerrado) showToast(this.t.toastPhotoError);
+      this.avisaFalloFoto(e.message === "pequena" ? this.t.toastInvalidImage : this.t.toastPhotoError, this.t.sheetPhotoHelp);
     } finally {
-      if (url) URL.revokeObjectURL(url);
       this.isProcessing = false;
-      this.muestraLector();
-      this.showHint(true);
+      if (!this._cerrado) {
+        this.showScanProgress(null, null);
+        this.muestraLector();
+        this.showHint(true);
+      }
     }
   }
 
@@ -802,9 +855,10 @@ export class MobileScanner {
       <div style="width: 40px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; margin: 0 auto 15px;"></div>
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div style="color:#00e5ff; font-weight:900; font-size:12px; letter-spacing:2px;">${t.title || "RECOMPENSAS"}</div>
-        <button type="button" aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" onclick="this.closest('#scan-results-sheet').remove()" style="background:none; border:none; color:#fff; font-size:20px;">✕</button>
+        <button type="button" data-cierra aria-label="${escapeHTML((TEXTS[state.currentLang] || TEXTS.en).toastClose)}" style="background:none; border:none; color:#fff; font-size:20px;">✕</button>
       </div>
     `;
+    rc.querySelector("[data-cierra]").onclick = () => { rc.remove(); if (this.modoImagen) this.close(); };
 
     const hechas = new Set();
     let mejorPrecio = 0;
@@ -914,6 +968,14 @@ export class MobileScanner {
       .catch(() => {});
 
     rc.appendChild(grid);
+    if (this.modoImagen) {
+      const otra = document.createElement("button");
+      otra.type = "button";
+      otra.className = "scan-sheet-option scan-sheet-other";
+      otra.innerText = t.camUploadOther;
+      otra.onclick = () => this.eligeArchivo();
+      rc.appendChild(otra);
+    }
     document.body.appendChild(rc);
   }
 
@@ -951,6 +1013,7 @@ export class MobileScanner {
           picker.remove();
           const sheet = document.getElementById("scan-results-sheet");
           if (sheet) sheet.remove();
+          if (this.modoImagen) this.close();
         };
         resultsDiv.appendChild(btn);
       });

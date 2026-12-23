@@ -26,7 +26,7 @@ import { escapeHTML } from "../utils/escape_html.js";
 export { escapeHTML };
 
 export function emptyStateHtml(message, scannerHint = "", mobileHint = "") {
-  const onScreen = (id) => document.getElementById(id)?.offsetParent != null;
+  const onScreen = (id) => document.getElementById(id)?.getClientRects?.().length > 0;
   const texto = onScreen("scanner-section") ? scannerHint
     : onScreen("mobile-scan-btn") ? mobileHint
       : "";

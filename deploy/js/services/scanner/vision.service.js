@@ -39,6 +39,14 @@ import { eligeTema, decideTema } from "../../utils/vision/theme_vote.js";
 
 // name upscale: 2x loses low contrast themes, 3x costs 20 % more per cell for the same reads
 const CELL_UPSCALE = 2.5;
+const PALABRAS_CON_WARD = /\b(?:AWARD(?:S|ED)?|(?:FOR|TO|UP|DOWN|IN|OUT|BACK|ON)WARDS?|REWARDING|STEWARDS?|WARDENS?|COWARDS?|STANDARDS?|(?:DIS)?CARDS?|(?:KEY|DASH|LEADER)?BOARDS?|(?:SAFE)?GUARDS?|HAZARDS?|WIZARDS?|SHARDS?|YARDS?)\b/g;
+const PISTA_FISURA = /V[O0][I1]|[0O]1D|0ID|010|FISS|ISSU|FSS|FISUR|VAC[I1]O/;
+
+function esCabeceraRecompensas(text) {
+    const limpio = text.replace(PALABRAS_CON_WARD, " ");
+    if (/\/\s*(?:REWA|RECOMPENS)/.test(limpio)) return true;
+    return PISTA_FISURA.test(limpio) && /REWA|WARD|ARDS|RECOMPENS/.test(limpio);
+}
 
 import { WF_THEMES, WF_THEMES_VOTABLES } from "../../utils/vision/wf_themes.js";
 import { buscaChecks, faseDesdeChecks, ventanasDeFilas } from "../../utils/vision/check_anchor.js";
@@ -1155,7 +1163,7 @@ export const VisionService = {
         if (hasInv) return "INVENTORY";
         if (/RELI|ELIC|REFI|NEME/.test(text)) return "RELICS";
         // only REWARDS: VOID and FISSURE also show on the star chart fissure list
-        if (/REWA|WARD|ARDS|RECOMPENS/.test(text)) return "REWARD";
+        if (esCabeceraRecompensas(text)) return "REWARD";
         return "UNKNOWN";
     },
 

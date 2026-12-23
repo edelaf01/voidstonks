@@ -8,6 +8,7 @@ import { renderRelicInvCounter } from "./ui_relics.js";
 import { trackBestSetForRelic } from "./ui_set_tracker.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { ducatRatio, formatDucatRatio } from "./ui_ducanator.js";
+import { separaReliquias } from "../../utils/inventory/pieza_guardable.js";
 import { inventorySignature } from "../../utils/inventory/inventory_signature.js";
 import { goalMetaHtml, renderInvGoalChips, relicRuns, compareByGoalSets } from "./ui_inventory_goals.js";
 import { calculateRelicValue } from "../../services/inventory/relics.service.js";
@@ -544,7 +545,10 @@ export function importInventory() {
           discarded++;
         }
 
-        if (cleanRelics.length === 0 && Object.keys(cleanParts).length === 0 && discarded > 0) {
+        const separadas = separaReliquias(cleanParts, cleanRelics);
+        discarded += separadas.ignoradas;
+
+        if (separadas.reliquias.length === 0 && Object.keys(separadas.piezas).length === 0 && discarded > 0) {
           showToast(t.toastBadFormat || "That file is not in the expected format.");
           notifyDiscarded();
           return;
@@ -553,8 +557,8 @@ export function importInventory() {
         showCustomConfirm(t.confirmImportAll, () => {
           const prevInv = structuredClone(state.inventory);
           const prevPrime = structuredClone(state.primeInventory);
-          state.inventory = cleanRelics;
-          state.primeInventory = cleanParts;
+          state.inventory = separadas.reliquias;
+          state.primeInventory = separadas.piezas;
           saveAppState();
           inventarioCambiado();
           const u = TEXTS[state.currentLang].undo;

@@ -18,6 +18,7 @@ import { renderFarmRoutes } from "../farms/ui_farm_routes.js";
 import { getPartDucats, formatDucatRatio } from "./ui_ducanator.js";
 import { calculateGroupSubtotal, arbitrajeSet } from "../../services/inventory/inventory_value.service.js";
 import { initLivePrices, repaintLivePrices } from "./ui_inventory_live.js";
+import { esPiezaGuardable } from "../../utils/inventory/pieza_guardable.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { avisa } from "../../utils/ganchos.js";
 
@@ -273,7 +274,7 @@ export function renderPrimeInventory() {
   }
   lastRenderedHash = newHash;
 
-  const entries = Object.entries(state.primeInventory);
+  const entries = Object.entries(state.primeInventory).filter(([name]) => esPiezaGuardable(name));
   const groups = {};
   entries.forEach(([name, qty]) => {
     if (!(qty > 0 || state.settings?.showEmptyPrime)) return;
@@ -592,7 +593,7 @@ export function renderPrimeInventory() {
 
 export async function updatePrimeTotalValue() {
   let totalGlobal = 0;
-  const entries = Object.entries(state.primeInventory);
+  const entries = Object.entries(state.primeInventory).filter(([name]) => esPiezaGuardable(name));
   const invGroups = {};
 
   entries.forEach(([itemName, qty]) => {

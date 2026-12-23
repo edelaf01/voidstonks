@@ -59,6 +59,8 @@ import { initSwipeNav } from "./utils/swipe_nav.js";
 import { initPalette } from "./ui.components/ui_palette.js";
 import { initTutorial } from "./ui.components/ui_tutorial.js";
 import { vigilaVentanas } from "./ui.components/ui_ventana.js";
+import { abreHojaEscaner } from "./scanner/scan_sheet.js";
+import { TEXTS } from "./config.js";
 import { initDataFreshness } from "./ui.components/ui_data_freshness.js";
 import { initHoy } from "./ui.components/ui_hoy.js";
 import { aplicarHashInicial } from "./utils/deeplinks.js";
@@ -228,38 +230,47 @@ globalThis.addEventListener("pagehide", () => {
 });
 
 let activeScannerInstance = null;
-let isScannerActive = false;
 
-async function startMobileScanner() {
-  const scanBtn = document.getElementById("mobile-scan-btn");
+const botonEscaner = () => document.getElementById("mobile-scan-btn");
 
-  if (isScannerActive && activeScannerInstance) {
+function cierraEscanerMovil() {
+  const scanner = activeScannerInstance;
+  if (!scanner) return;
+  try {
+    scanner.close();
+  } catch (e) {
+    console.warn("Error al cerrar escáner:", e);
+  }
+  activeScannerInstance = null;
+  botonEscaner()?.classList.remove("scanning", "processing");
+}
+
+function abreEntradaEscaner(aviso = "") {
+  import("./scanner/mobile_scanner.js").catch(() => {});
+  abreHojaEscaner({
+    aviso,
+    hacerFoto: () => arrancaEscanerMovil(),
+    subirImagen: (archivo) => arrancaEscanerMovil(archivo),
+  });
+}
+
+function startMobileScanner() {
+  if (activeScannerInstance) {
     console.log(" Cerrando escáner anterior...");
-
-    try {
-      activeScannerInstance.close();
-    } catch (e) {
-      console.warn("Error al cerrar escáner:", e);
-    }
-
-    activeScannerInstance = null;
-    isScannerActive = false;
-
-    if (scanBtn) {
-      scanBtn.classList.remove("scanning", "processing");
-    }
-
+    cierraEscanerMovil();
     return;
   }
-
-  if (scanBtn) {
-    if (scanBtn.classList.contains("processing")) {
-      console.log("Ya hay un proceso en marcha...");
-      return;
-    }
-
-    scanBtn.classList.add("processing");
+  if (botonEscaner()?.classList.contains("processing")) {
+    console.log("Ya hay un proceso en marcha...");
+    return;
   }
+  abreEntradaEscaner();
+}
+
+async function arrancaEscanerMovil(archivo = null) {
+  const scanBtn = botonEscaner();
+  if (activeScannerInstance || scanBtn?.classList.contains("processing")) return;
+  scanBtn?.classList.add("processing");
 
   console.log("Iniciando Mobile Scanner...");
 
@@ -276,7 +287,7 @@ async function startMobileScanner() {
     const scanner = new MobileScanner();
 
     activeScannerInstance = scanner;
-    isScannerActive = true;
+    scanner.alFallarCamara = abreEntradaEscaner;
 
     if (scanBtn) {
       scanBtn.classList.remove("processing");
@@ -289,79 +300,31 @@ async function startMobileScanner() {
 
       originalClose();
 
+      if (activeScannerInstance !== scanner) return;
       activeScannerInstance = null;
-      isScannerActive = false;
-
-      if (scanBtn) {
-        scanBtn.classList.remove("scanning", "processing");
-      }
+      scanBtn?.classList.remove("scanning", "processing");
     };
 
-    await scanner.start();
+    await scanner.start(archivo);
   } catch (err) {
     console.error(" Error al iniciar Mobile Scanner:", err);
 
-    activeScannerInstance = null;
-    isScannerActive = false;
+    cierraEscanerMovil();
+    scanBtn?.classList.remove("scanning", "processing");
 
-    if (scanBtn) {
-      scanBtn.classList.remove("scanning", "processing");
-    }
-
-    if (globalThis.showToast) {
-      const errorMsg =
-        state.currentLang === "es"
-          ? "Error al abrir la cámara"
-          : "Error opening camera";
-      globalThis.showToast(errorMsg);
-    }
+    const t = TEXTS[state.currentLang] || TEXTS.es;
+    globalThis.showToast?.(archivo ? t.rewardScanner.toastPhotoError : t.scanner.toastError);
   }
-};
-
-
+}
 
 const wrapperSwitchTab = function (mode) {
-  if (activeScannerInstance && mode !== "relic") {
-    try {
-      activeScannerInstance.close();
-    } catch (e) {
-      console.warn("Cerrando scanner al cambiar tab:", e);
-    }
-    activeScannerInstance = null;
-    isScannerActive = false;
-
-    const scanBtn = document.getElementById("mobile-scan-btn");
-    if (scanBtn) scanBtn.classList.remove("scanning", "processing");
-  }
-
-  const scanBtn = document.getElementById("mobile-scan-btn");
-  if (scanBtn) {
-    if (mode === "relic") {
-      scanBtn.classList.remove("hidden");
-    } else {
-      scanBtn.classList.add("hidden");
-    }
-  }
-
+  cierraEscanerMovil();
   switchTab(mode);
 };
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && activeScannerInstance) {
+  if (document.hidden && activeScannerInstance && !activeScannerInstance.aguantaOculto) {
     console.log("📱 App en segundo plano, cerrando scanner...");
-
-    try {
-      activeScannerInstance.close();
-    } catch (e) {
-      console.warn("Error al cerrar scanner por visibilitychange:", e);
-    }
-
-    activeScannerInstance = null;
-    isScannerActive = false;
-
-    const scanBtn = document.getElementById("mobile-scan-btn");
-    if (scanBtn) {
-      scanBtn.classList.remove("scanning", "processing");
-    }
+    cierraEscanerMovil();
   }
 });
 globalThis.switchTab = wrapperSwitchTab;

@@ -96,6 +96,7 @@ export function updateScannerLabels(t) {
       fab.setAttribute("aria-label", sc.fabLabel);
       fab.title = sc.fabLabel;
     }
+    setText("mobile-scan-text", sc.fabText);
 
     const toggle = document.getElementById("scanner-toggle");
     const label = toggle?.querySelector(".label");

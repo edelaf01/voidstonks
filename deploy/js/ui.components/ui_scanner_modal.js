@@ -1,5 +1,6 @@
 import { state, saveAppState } from "../state.js";
 import { pickBestForSets } from "../utils/inventory/reward_set_pick.js";
+import { esPiezaGuardable } from "../utils/inventory/pieza_guardable.js";
 import { mejoresPorMoneda, pickBestReward, rankRewards } from "../utils/inventory/reward_value.js";
 import { getSetName, getRequiredCount, getItemIcon, isPartVaulted } from "../utils/ui_utils.js";
 import { TEXTS } from "../config.js";
@@ -414,7 +415,7 @@ export const ScannerModal = {
 globalThis.closeScanModal = () => {
     if (state.autoSyncRewards && ScannerModal.currentResults && !ScannerModal.isHistoric) {
         ScannerModal.currentResults.forEach(item => {
-            if (!item.name) return;
+            if (!esPiezaGuardable(item.name)) return;
             const currentAppQty = state.primeInventory[item.name] || 0;
             const isSelected = (ScannerModal.selectedItem === item.name);
             // the game hides the Owned count when Crafted, so it is not overwritten
