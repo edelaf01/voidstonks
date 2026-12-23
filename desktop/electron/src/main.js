@@ -1,7 +1,7 @@
 import { app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, safeStorage, screen, session, shell } from "electron";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { arrancaServidor, PREFIJO_OVERLAY } from "./servidor.js";
+import { arrancaServidor, PREFIJO_OVERLAY, PRIMER_PUERTO } from "./servidor.js";
 import { creaPermisos, PERMISOS_CONOCIDOS, PERMISOS_OPCIONALES } from "./permisos.js";
 import { creaLectorEELog, rutaEELog } from "./eelog.js";
 import { peticionValida } from "./paneles.js";
@@ -47,6 +47,7 @@ const origenDe = (url) => {
 };
 
 let principal = null;
+let paginas = null;
 
 app.on("second-instance", () => {
   if (!principal) return;
@@ -65,6 +66,25 @@ app.whenReady().then(async () => {
     if (idioma === "es" || idioma === "en") return idioma;
     return String(app.getLocale() || "").toLowerCase().startsWith("es") ? "es" : "en";
   };
+  if (servidor.puerto !== PRIMER_PUERTO) {
+    const es = idiomaDe() === "es";
+    const { response } = await dialog.showMessageBox({
+      type: "warning",
+      buttons: es ? ["Salir", "Abrir de todos modos"] : ["Quit", "Open anyway"],
+      defaultId: 0,
+      cancelId: 0,
+      title: "VoidStonks",
+      message: es ? `El puerto ${PRIMER_PUERTO} está ocupado` : `Port ${PRIMER_PUERTO} is in use`,
+      detail: es
+        ? `Otro programa, o VoidStonks abierto en otra sesión del equipo, está usando el puerto donde la app guarda tus datos. Tu inventario y tus ajustes no se han borrado, pero en esta sesión no se verán.\n\nPara recuperarlos, sal, cierra ese programa (o reinicia el equipo) y vuelve a abrir VoidStonks.\n\nSi la abres de todos modos usará el puerto ${servidor.puerto}, y lo que guardes ahora no aparecerá cuando vuelva al de siempre.`
+        : `Another program, or VoidStonks open in another session on this computer, is using the port where the app keeps your data. Your inventory and settings have not been deleted, but you will not see them in this session.\n\nTo get them back, quit, close that program (or restart the computer) and open VoidStonks again.\n\nIf you open it anyway it will use port ${servidor.puerto}, and anything you save now will not show up once it is back on the usual one.`,
+    });
+    if (response !== 1) {
+      servidor.cerrar();
+      app.quit();
+      return;
+    }
+  }
   const permisos = creaPermisos(path.join(app.getPath("userData"), "permisos.json"));
   const credenciales = creaCredenciales({ ruta: path.join(app.getPath("userData"), "wfm-credenciales.bin"), cifrado: cifradoDeElectron(safeStorage) });
   const wfm = creaWfm({ fetch: globalThis.fetch, rutaCatalogo: path.join(app.getPath("userData"), "wfm-catalogo.json"), credenciales });
@@ -161,7 +181,7 @@ app.whenReady().then(async () => {
           message: es ? "¿Conceder los siguientes permisos?" : "Grant the following permissions?",
           detail: lista,
         });
-        if (res.response !== 0) return false;
+        if (res.response !== 0) return "cancelado";
       }
       let ok = false;
       try {
@@ -288,6 +308,7 @@ app.whenReady().then(async () => {
   principal.on("closed", () => {
     limpiaPrincipal();
     principal = null;
+    paginas?.destroy();
   });
   wc.on("did-navigate", limpiaPrincipal);
   wc.on("render-process-gone", limpiaPrincipal);
@@ -307,6 +328,49 @@ app.whenReady().then(async () => {
       if (protocol === "http:" || protocol === "https:") shell.openExternal(url).catch((err) => console.error("[externo]", err));
     } catch { }
   };
+  const esPaginaAparte = (url) => {
+    try {
+      const { protocol, origin, pathname } = new URL(url);
+      return protocol === "http:" && origin === origen && pathname !== "/" && pathname !== "/index.html";
+    } catch {
+      return false;
+    }
+  };
+  const abrePagina = (url) => {
+    if (!paginas) {
+      paginas = new BrowserWindow({
+        width: 1100,
+        height: 820,
+        minWidth: 480,
+        minHeight: 560,
+        backgroundColor: "#0e1014",
+        title: "VoidStonks",
+        icon: path.join(RAIZ_PAQUETE, "build", "icon.png"),
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
+      });
+      paginas.on("closed", () => { paginas = null; });
+      paginas.webContents.setWindowOpenHandler(({ url: destino }) => {
+        abreDesdePagina(destino);
+        return { action: "deny" };
+      });
+      paginas.webContents.on("will-navigate", (e, destino) => {
+        if (esPaginaAparte(destino)) return;
+        e.preventDefault();
+        abreDesdePagina(destino);
+      });
+    }
+    paginas.loadURL(url).catch((err) => console.error("[pagina]", err));
+    if (paginas.isMinimized()) paginas.restore();
+    paginas.focus();
+  };
+  const abreDesdePagina = (url) => {
+    if (esPaginaAparte(url)) abrePagina(url);
+    else if (origenDe(url) !== origen) abreExterno(url);
+    else if (principal) {
+      if (principal.isMinimized()) principal.restore();
+      principal.focus();
+    }
+  };
   ipcMain.handle("vs:actualizacion", async (e) => {
     if (!esDeLaApp(e) || avisoActualizacionMostrado) return null;
     const info = await actualizacion;
@@ -320,13 +384,16 @@ app.whenReady().then(async () => {
     return true;
   });
   wc.setWindowOpenHandler(({ url }) => {
-    abreExterno(url);
+    if (esPaginaAparte(url)) abrePagina(url);
+    else abreExterno(url);
     return { action: "deny" };
   });
   wc.on("will-navigate", (e, url) => {
-    if (origenDe(url) === origen) return;
+    const aparte = esPaginaAparte(url);
+    if (!aparte && origenDe(url) === origen) return;
     e.preventDefault();
-    abreExterno(url);
+    if (aparte) abrePagina(url);
+    else abreExterno(url);
   });
   app.on("before-quit", () => {
     paraTodosLosSeguidores();

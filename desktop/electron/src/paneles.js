@@ -4,6 +4,7 @@ const MAX_BLOQUES = 30;
 const MAX_FILAS = 48;
 const MAX_DURACION_MS = 600000;
 const MAX_CADENA = 256;
+const MAX_CLAVE = 4096;
 const MAX_PROF = 8;
 const COORDS = ["x", "y", "anchoMin", "anchoMax"];
 
@@ -17,6 +18,7 @@ function cadenasValidas(v, prof = 0) {
 export function peticionValida(p) {
   if (!p || typeof p !== "object" || !RE_GRUPO.test(p.grupo ?? "") || !Array.isArray(p.paneles) || p.paneles.length > MAX_PANELES) return false;
   if (p.duracionMs !== undefined && (!Number.isInteger(p.duracionMs) || p.duracionMs < 0 || p.duracionMs > MAX_DURACION_MS)) return false;
+  if (p.clave !== undefined && (typeof p.clave !== "string" || p.clave.length > MAX_CLAVE)) return false;
   for (const panel of p.paneles) {
     if (!panel || typeof panel !== "object") return false;
     if (COORDS.some((k) => panel[k] !== undefined && (typeof panel[k] !== "number" || !Number.isFinite(panel[k])))) return false;
@@ -28,7 +30,7 @@ export function peticionValida(p) {
 }
 
 export function firmaDe(p) {
-  return JSON.stringify([p.paneles, !!p.mismoAncho]);
+  return JSON.stringify([p.paneles, !!p.mismoAncho, p.clave]);
 }
 
 export function rectEnDip(rect, factor) {

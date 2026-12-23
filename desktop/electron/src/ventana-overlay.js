@@ -267,7 +267,7 @@ export function creaOverlay({ url, preload, alAccion = () => {} }) {
     if (firma !== previo?.firma || cambioIdioma) {
       if (idioma) ultimoIdioma = idioma;
       v.webContents.send("overlay:msg", {
-        tipo: "grupo", grupo: p.grupo, paneles: p.paneles, mismoAncho: !!p.mismoAncho,
+        tipo: "grupo", grupo: p.grupo, paneles: p.paneles, mismoAncho: !!p.mismoAncho, clave: p.clave,
         ...(idioma ? { idioma } : {}),
       });
     }
