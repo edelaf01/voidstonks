@@ -1,4 +1,4 @@
-import { esEscritorio, carcasaActiva } from "../utils/shell.js";
+import { ANCHO_ESCRITORIO, esEscritorio, carcasaActiva } from "../utils/shell.js";
 import {
   enLanzador, capacidadesNativas, copiarNativo, activaOverlay, mostrarPaneles, quitarPaneles,
   quitarTodosAlSalir, estrenaAutoCopia, duracionRecompensas, leePanelesOcultos, guardaPanelesOcultos, conDepuracion,
@@ -66,10 +66,31 @@ function fijaPaneles() {
   new MutationObserver(prepara).observe(document.body, { childList: true });
 }
 
+const PANELES_CON_BOTON = [...PANELES_FIJOS, ["goals-panel-container", "goals-toggle-btn"]];
+
+function colocaBotonesDePaneles(grupo) {
+  const enBarra = carcasaActiva();
+  for (const [id, boton] of PANELES_CON_BOTON) {
+    const btn = document.getElementById(boton);
+    if (!btn || (btn.parentElement === grupo) === enBarra) continue;
+    btn.classList.toggle("mission-toggle-btn", !enBarra);
+    btn.classList.toggle("vs-plain", !enBarra);
+    btn.classList.toggle("tab-btn", enBarra);
+    const icono = btn.querySelector("img");
+    icono.classList.toggle("toggle-img", !enBarra);
+    icono.classList.toggle("tab-icon-img", enBarra);
+    btn.querySelector('[id$="toggle-label"]').classList.toggle("toggle-label", !enBarra);
+    if (enBarra) grupo.append(btn);
+    else document.getElementById(id).prepend(btn);
+  }
+}
+
 function montarHerramientas(barra) {
   const grupo = document.createElement("div");
   grupo.className = "ds-tools";
   barra.appendChild(grupo);
+  colocaBotonesDePaneles(grupo);
+  globalThis.matchMedia?.(ANCHO_ESCRITORIO).addEventListener("change", () => colocaBotonesDePaneles(grupo));
   return grupo;
 }
 

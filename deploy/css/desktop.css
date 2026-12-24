@@ -198,8 +198,10 @@ html[data-shell="desktop"] #void-traces-canvas,
     border-top: 1px solid var(--ds-line);
   }
 
-  html[data-shell="desktop"] .ds-tools:empty {
-    display: none;
+  html[data-shell="desktop"] .ds-tools .gp-count {
+    position: static;
+    flex-shrink: 0;
+    margin-left: auto;
   }
 
   html[data-shell="desktop"] .ds-svg {
@@ -207,6 +209,9 @@ html[data-shell="desktop"] #void-traces-canvas,
     color: var(--wf-blue);
   }
 
+  html[data-shell="desktop"]:has(#inventory-container.open) #inv-toggle-btn,
+  html[data-shell="desktop"]:has(#best-missions-container.open) #mission-toggle-btn,
+  html[data-shell="desktop"]:has(#goals-panel-container.open) #goals-toggle-btn,
   html[data-shell="desktop"]:has(#ds-eelog.open) #ds-btn-eelog {
     color: #fff;
     background: var(--ds-panel);
@@ -436,46 +441,10 @@ html[data-shell="desktop"] #void-traces-canvas,
     border-left: 1px solid var(--ds-line) !important;
   }
 
-  html[data-shell="desktop"] #inventory-container #inv-toggle-btn,
-  html[data-shell="desktop"] #best-missions-container #mission-toggle-btn {
-    position: fixed !important;
-    top: calc(var(--ds-bar) + 10px) !important;
-    width: 72px !important;
-    height: 72px !important;
-    padding: 4px !important;
-    z-index: 40 !important;
-    display: flex !important;
-  }
-
-  html[data-shell="desktop"] #inventory-container #inv-toggle-btn {
-    left: calc(var(--ds-side) + var(--ds-inv) + 6px) !important;
-    right: auto !important;
-  }
-
-  html[data-shell="desktop"] #best-missions-container #mission-toggle-btn {
-    right: calc(var(--ds-fis) + 6px) !important;
-    left: auto !important;
-  }
-
-  html[data-shell="desktop"] :is(#inv-toggle-btn, #mission-toggle-btn) .toggle-img {
-    width: 64px !important;
-    height: 64px !important;
-  }
-
-  html[data-shell="desktop"] :is(#inventory-container, #best-missions-container):not(.open) {
-    width: 0 !important;
-    border: none !important;
-    background: transparent !important;
-    overflow: visible !important;
-  }
-
-  html[data-shell="desktop"] :is(#inventory-container, #best-missions-container):not(.open) > :not([id$="toggle-btn"]) {
-    display: none !important;
-  }
-
-  html[data-shell="desktop"] body:not(:is(.theme-relic, .theme-set, .theme-bounties, .theme-ducat)) #inventory-container,
-  html[data-shell="desktop"] body:not(:is(.theme-relic, .theme-set, .theme-bounties)) #best-missions-container,
-  html[data-shell="desktop"]:has(#ds-eelog.open) #best-missions-container #mission-toggle-btn {
+  html[data-shell="desktop"] :is(#inventory-container, #best-missions-container):not(.open),
+  html[data-shell="desktop"] body:not(:is(.theme-relic, .theme-set, .theme-bounties, .theme-ducat)) :is(#inventory-container, #inv-toggle-btn),
+  html[data-shell="desktop"] body:not(:is(.theme-relic, .theme-set, .theme-bounties)) :is(#best-missions-container, #mission-toggle-btn),
+  html[data-shell="desktop"]:has(#ds-eelog.open) #mission-toggle-btn {
     display: none !important;
   }
 

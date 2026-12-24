@@ -471,7 +471,7 @@ body:has(#mobile-scan-overlay, #scan-results-sheet, #scanner-no-results-panel, #
 }
 
 .mission-toggle-btn,
-#inv-toggle-btn {
+#inv-toggle-btn:where(.mission-toggle-btn) {
   position: absolute;
   width: 68px;
   height: 68px;
@@ -533,7 +533,7 @@ body:has(#mobile-scan-overlay, #scan-results-sheet, #scanner-no-results-panel, #
   transform: translateX(450px);
 }
 
-#inv-toggle-btn {
+#inv-toggle-btn:where(.mission-toggle-btn) {
   right: -76px;
   top: 20px;
   margin: 0;
@@ -545,7 +545,7 @@ body:has(#mobile-scan-overlay, #scan-results-sheet, #scanner-no-results-panel, #
 
 /* hover only: on touch the first tap is spent on the hover */
 @media (hover: hover) {
-  #inv-toggle-btn:hover {
+  #inv-toggle-btn:where(.mission-toggle-btn):hover {
     right: -76px;
     width: 68px;
     filter: brightness(1.2);
@@ -2783,13 +2783,13 @@ div.scan-sheet {
 }
 
 @media (min-width: 1350px) {
-  #inv-toggle-btn {
+  #inv-toggle-btn:where(.mission-toggle-btn) {
     left: auto !important;
     right: -76px !important;
     border-radius: 0 8px 8px 0 !important;
   }
 
-  #mission-toggle-btn {
+  #mission-toggle-btn:where(.mission-toggle-btn) {
     right: auto !important;
     left: -76px !important;
     border-radius: 8px 0 0 8px !important;
