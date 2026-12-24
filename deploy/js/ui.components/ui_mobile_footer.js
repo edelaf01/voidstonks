@@ -76,16 +76,20 @@ export function initFooterVisibility() {
   const header = document.querySelector(".site-header");
   let pending = false;
 
+  function ponAlto(variable, alto) {
+    const valor = alto + "px";
+    if (alto > 0 && root.style.getPropertyValue(variable) !== valor) root.style.setProperty(variable, valor);
+  }
+
   function refresh() {
     if (pending) return;
     pending = true;
     requestAnimationFrame(() => {
       pending = false;
-      const h = footerRelic.offsetHeight;
-      if (h > 0) root.style.setProperty("--footer-relic-h", h + "px");
-      if (header && header.offsetHeight > 0) {
-        root.style.setProperty("--mobile-header-h", header.offsetHeight + "px");
-      }
+      const alto = footerRelic.offsetHeight;
+      const altoCabecera = header?.offsetHeight || 0;
+      ponAlto("--footer-relic-h", alto);
+      ponAlto("--mobile-header-h", altoCabecera);
       checkFooterVisibility();
     });
   }

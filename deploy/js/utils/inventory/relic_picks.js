@@ -56,6 +56,7 @@ export function rankRelicPicks(deps, limit = 8) {
   const {
     relicCounts = {}, relicsDatabase = {}, fissures = [], getPrice = null,
     setsDatabase, primeInventory, getSetName, getRequiredCount, dropChances, squadSize = 4,
+    setStatCache = new Map(),
   } = deps;
 
   const porEra = new Map();
@@ -74,7 +75,7 @@ export function rankRelicPicks(deps, limit = 8) {
 
     const v = relicSetValue(drops, {
       setsDatabase, primeInventory, getSetName, getRequiredCount,
-      dropChances, squadSize, stock: owned,
+      dropChances, squadSize, stock: owned, setStatCache,
     });
     if (v.missing.length === 0) continue;
 

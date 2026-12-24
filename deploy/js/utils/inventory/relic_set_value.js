@@ -10,6 +10,7 @@ export function relicSetValue(drops, deps) {
   const {
     setsDatabase = {}, primeInventory = {},
     getSetName, getRequiredCount, dropChances, squadSize = 4, stock = 1,
+    setStatCache = new Map(),
   } = deps;
   const none = {
     runs: Infinity, odds: 0, missing: [],
@@ -21,22 +22,21 @@ export function relicSetValue(drops, deps) {
   const have = (part) => primeInventory[part] || 0;
   const isMissing = (set, part) => have(part) < req(set, part);
 
-  const setStatCache = new Map();
   const statsOfSet = (set) => {
     if (!setStatCache.has(set)) {
       const parts = setsDatabase[set] || [];
       const total = parts.reduce((s, p) => s + req(set, p), 0);
       const miss = parts.reduce((s, p) => s + Math.max(0, req(set, p) - have(p)), 0);
       // started means owning a part already: otherwise small sets always win
-      setStatCache.set(set, { missing: miss, total, started: miss < total });
+      const copies = Math.min(...parts.map((p) => Math.floor(have(p) / req(set, p))));
+      setStatCache.set(set, { missing: miss, total, started: miss < total, copies });
     }
     return setStatCache.get(set);
   };
 
   const closesNextCopy = (set, part) => {
-    const parts = setsDatabase[set] || [];
-    const meta = Math.min(...parts.map((p) => Math.floor(have(p) / req(set, p)))) + 1;
-    return parts.every((p) => have(p) + (p === part ? 1 : 0) >= req(set, p) * meta);
+    const meta = statsOfSet(set).copies + 1;
+    return setsDatabase[set].every((p) => have(p) + (p === part ? 1 : 0) >= req(set, p) * meta);
   };
 
   const missing = [];

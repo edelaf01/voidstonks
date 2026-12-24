@@ -127,6 +127,7 @@ export function registraSets(slug, n) {
     for (const p of partes) state.primeInventory[p] = Math.max(state.primeInventory[p] || 0, n * getRequiredCount(set, p));
     saveAppState();
     listedSlugs.add(slug);
+    globalThis.inventarioCambiado?.();
     return { ok: true };
 }
 

@@ -23,10 +23,18 @@ for (const el of ["inventory-list", "inventory-list-parts", "relic-inv-controls"
   "inv-tab-relics", "inv-tab-parts"]) nodos.set(el, elemento(el));
 for (const n of nodos.values()) n.classList = { add: (c) => n._clases.add(c), remove: (c) => n._clases.delete(c) };
 
-const { switchInvView } = await import("../deploy/js/ui.components/inventory/ui_inventory.js");
+const panel = elemento("inventory-container");
+panel.classList = {
+  contains: (c) => panel._clases.has(c),
+  toggle: (c) => (panel._clases.delete(c) ? false : !!panel._clases.add(c)),
+};
+nodos.set("inventory-container", panel);
+
+const { switchInvView, toggleInventoryPanel, inventarioCambiado } = await import("../deploy/js/ui.components/inventory/ui_inventory.js");
 const { state } = await import("../deploy/js/state.js");
 
 beforeEach(() => {
+  panel._clases.clear();
   nodos.get("inventory-list").style.display = "";
   nodos.get("inventory-list-parts").style.display = "none";
   nodos.get("inventory-list").innerHTML =
@@ -57,4 +65,40 @@ test("cambiar a una vista distinta siempre se aplica", () => {
   switchInvView("parts");
   assert.equal(state.currentInvView, "parts");
   assert.equal(nodos.get("inventory-list-parts").style.display, "");
+});
+
+function reabreTrasIrYVolver({ vista, lista, campo, inicial, cambiado }) {
+  const nodo = nodos.get(lista);
+  state.currentInvView = vista;
+  state[campo] = inicial;
+  toggleInventoryPanel();
+  toggleInventoryPanel();
+  state[campo] = cambiado;
+  inventarioCambiado();
+  state[campo] = structuredClone(inicial);
+  inventarioCambiado();
+  nodo.children = [{}];
+  nodo.innerHTML = "ATRASADA";
+  toggleInventoryPanel();
+  return nodo.innerHTML;
+}
+
+test("piezas: cambiar y deshacer con el panel cerrado repinta al reabrir", () => {
+  assert.notEqual(reabreTrasIrYVolver({
+    vista: "parts",
+    lista: "inventory-list-parts",
+    campo: "primeInventory",
+    inicial: { "Akstiletto Prime Barrel": 0 },
+    cambiado: { "Akstiletto Prime Barrel": 2 },
+  }), "ATRASADA");
+});
+
+test("reliquias: cambiar y deshacer con el panel cerrado repinta al reabrir", () => {
+  assert.notEqual(reabreTrasIrYVolver({
+    vista: "relics",
+    lista: "inventory-list",
+    campo: "inventory",
+    inicial: [],
+    cambiado: [{ name: "Axi A1", count: 1 }],
+  }), "ATRASADA");
 });

@@ -186,12 +186,12 @@ async function loadAsyncData() {
       manualRelicUpdate();
     }
     renderSetTracker();
-    if (state.activeTab !== "inventory" && state.currentInvView === "parts" && document.getElementById("inventory-container")?.classList.contains("open")) renderPrimeInventory();
+    if (state.activeTab !== "inventory") renderPrimeInventory();
 
     await armasDeRiven;
     refreshActiveTab();
     aplicarHashInicial();
-    renderFarmRoutes().catch((e) => console.warn("[rutas] tras cargar datos:", e));
+    if (state.activeTab !== "relic") renderFarmRoutes().catch((e) => console.warn("[rutas] tras cargar datos:", e));
     globalThis.renderGoalsPanel?.();
 
     warmupPrices().catch(console.error);
