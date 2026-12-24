@@ -16,9 +16,19 @@ PREFIJOS_FAMILIA = (
 )
 
 
+def _wfm_original(p, campo):
+    v = p.get(f"{campo}_orig")
+    return p.get(campo) if v is None else v
+
+
+def _ultima_fecha_de(series):
+    return max((p.get("date") or "" for serie in series.values() for p in serie
+                if (p.get("official_median") or 0) > 0), default="")
+
+
 def _pop_de(p):
     liq = p.get("liquidity_score") or 0
-    of = p.get("wfm_market_sample") or 0
+    of = _wfm_original(p, "wfm_market_sample") or 0
     if liq == 50 and of == 0:
         return 0.0
     return (liq - 0.5 - 1.5 * of) / 5
@@ -29,7 +39,7 @@ def _prima_de(p):
     r = p.get("rerolled_premium_ratio") or 0
     if om <= 0 or r <= 0 or r == 1:
         return None
-    respaldo = round(min(10.0, max(1.5, (p.get("wfm_avg_price") or om) / om)), 2)
+    respaldo = round(min(10.0, max(1.5, (_wfm_original(p, "wfm_avg_price") or om) / om)), 2)
     return None if abs(r - respaldo) < 0.006 else r
 
 
@@ -103,7 +113,7 @@ def _generar_curiosidades(path_series, top=40, dias_max=None):
         return ult, (pd.Timestamp(fecha) - pd.Timestamp(ult)).days
 
     _dias = int(os.environ.get("CURIOS_DIAS", dias_max or 21))
-    _ultima = max((p.get("date") or "" for serie in series.values() for p in serie), default="")
+    _ultima = _ultima_fecha_de(series)
     _corte = ""
     if _ultima:
         _corte = str((pd.Timestamp(_ultima) - pd.Timedelta(days=_dias)).date())
@@ -297,7 +307,7 @@ if __name__ == "__main__":
                              int(os.environ.get("CURIOS_HISTORIAL_DIAS", 60)),
                              int(os.environ.get("CURIOS_MAX", 240)))
     with open(_ruta, "w", encoding="utf-8") as f:
-        _hasta = max((p.get("date") or "" for s_ in _series.values() for p in s_), default="")
+        _hasta = _ultima_fecha_de(_series)
         json.dump({"generado": str(pd.Timestamp.now("UTC").date()), "serie_hasta": _hasta,
                    "globales": _gl, "eventos": _ev}, f, indent=1, ensure_ascii=False)
     from collections import Counter

@@ -5,6 +5,7 @@ import math
 import os
 import re
 import sys
+import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
@@ -38,6 +39,8 @@ ALIAS = {
 }
 PREFIJOS = ["coda_", "kuva_", "tenet_", "prisma_", "dex_", "carmine_", "telos_", "synoid_", "secura_", "rakta_", "sancti_", "mara_", "vaykor_"]
 SUFIJOS = ["_prime", "_vandal", "_wraith", "_coda"]
+MINIMO_FAMILIAS = 0.8
+ESPERAS_PC = (5, 15)
 
 
 def reparar(texto):
@@ -237,10 +240,23 @@ def descargar(url):
     peticion = urllib.request.Request(url, headers=CABECERAS)
     try:
         with urllib.request.urlopen(peticion, timeout=30) as r:
-            return json.loads(reparar(r.read().decode("utf-8")))
+            datos = json.loads(reparar(r.read().decode("utf-8")))
+        if not isinstance(datos, list):
+            raise ValueError("la respuesta no es una lista")
+        return datos
     except Exception as e:
         print(f"{url}: {e}")
         return []
+
+
+def descargar_plataformas():
+    pc = descargar(DE_ENDPOINTS[0])
+    for espera in ESPERAS_PC:
+        if pc:
+            break
+        time.sleep(espera)
+        pc = descargar(DE_ENDPOINTS[0])
+    return [pc] + [descargar(u) for u in DE_ENDPOINTS[1:]]
 
 
 def leer_de_local(ruta):
@@ -277,17 +293,24 @@ def main():
         serie = sembrar(args.semilla, {slug(a) for a in armas})
     else:
         serie = leer_serie(args.serie)
-        listas = [leer_de_local(r) for r in args.de] if args.de else [descargar(u) for u in DE_ENDPOINTS]
+        listas = [leer_de_local(r) for r in args.de] if args.de else descargar_plataformas()
         if not any(listas):
             sys.exit("sin datos de DE")
+        if not args.de and not listas[0]:
+            sys.exit("sin datos de DE: falta la plataforma PC")
         nueva = semana_desde_de(combinar_plataformas(listas), miembros_por_familia(armas))
         etiqueta = args.semana or martes(datetime.now(timezone.utc).date())
         previas = [s for s in serie if s["semana"] < etiqueta]
+        minimo = math.ceil(MINIMO_FAMILIAS * mediana([len(s["de"]) for s in previas])) if previas else 1
+        if len(nueva) < minimo:
+            faltan = any(not lista and "NSW" not in url for url, lista in zip(DE_ENDPOINTS, listas))
+            motivo = "sin datos de DE: faltan plataformas" if faltan else "semana de DE no valida"
+            sys.exit(f"{motivo}: {etiqueta} trae {len(nueva)} familias y el minimo es {minimo}")
         if previas and previas[-1]["de"] == nueva:
             print(f"DE no ha cambiado desde {previas[-1]['semana']}: no se añade {etiqueta}")
-            return
-        serie = [s for s in serie if s["semana"] != etiqueta] + [{"semana": etiqueta, "de": nueva}]
-        print(etiqueta, len(nueva))
+        else:
+            serie = [s for s in serie if s["semana"] != etiqueta] + [{"semana": etiqueta, "de": nueva}]
+            print(etiqueta, len(nueva))
     serie = guardar_serie(args.serie, serie)
     de10 = calcular_de10(serie)
     with open(args.salida, "w", encoding="utf-8") as f:
