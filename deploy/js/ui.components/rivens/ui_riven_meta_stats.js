@@ -5,7 +5,7 @@ import { getRivenTooltip, getRivenMetricName, fechaWfmRivens } from "../../utils
 import { getLocalizedStatName, CANT_BE_NEGATIVE } from "../../utils/rivens/riven_stat_display.js";
 import { extractFamilyName } from "../../utils/rivens/riven_family.js";
 import { nivelVolatilidad, etiquetaVolatilidad, textoExtraPorCiclar } from "../../utils/rivens/riven_metrics.js";
-import { tablaCicloHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
+import { objetivoDelArma, tablaCicloHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
 import {
   calculateHybridTiers,
   gradeWeaponStats,
@@ -119,7 +119,17 @@ export function nivelesDeStats(meta, weaponName, weaponType) {
     .filter(allow)
     .filter(s => !goodNegSet.has(_vistaClave(s)) && !harmlessSet.has(_vistaClave(s)) && !CANT_BE_NEGATIVE.test(s));
 
-  return { best, mid, meh: worstPos, bestNeg: harmlessAll, midNeg, worstNeg, allow, allowNeg, fusionados: _fusionados };
+  return { best, mid, meh: worstPos, bestNeg: harmlessAll, midNeg, worstNeg, allow, allowNeg, fusionados: _fusionados, pesos: _grado?.pesos ?? null };
+}
+
+function pintaConAbiertos(el, html, mismaFamilia) {
+  const abiertos = new Set(mismaFamilia
+    ? [...el.querySelectorAll("details[open] > summary")].map((s) => s.textContent) : []);
+  el.innerHTML = html;
+  if (!abiertos.size) return;
+  el.querySelectorAll("details > summary").forEach((s) => {
+    if (abiertos.has(s.textContent)) s.parentElement.open = true;
+  });
 }
 
 export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-container") {
@@ -141,8 +151,9 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
 
   const _finos = state.rivenStatWeights ? "f" : "nf";
   const _fam = extractFamilyName(String(weaponName || "")) || weaponName;
-  const cacheKey = `${_fam}_${weaponType}_${state.currentLang}_${meta._genericRecs ? "gen" : "real"}_${_finos}_${state.rivenNivelTirada ? "r" : "nr"}_${meta.wfm_fecha || ""}`;
+  const cacheKey = `${weaponName}_${weaponType}_${state.currentLang}_${meta._genericRecs ? "gen" : "real"}_${_finos}_${state.rivenNivelTirada ? "r" : "nr"}_${meta.wfm_fecha || ""}`;
   if (container.dataset.lastRenderedKey === cacheKey) return;
+  const mismaFamilia = container.dataset.familia === _fam;
 
   const isEs = state.currentLang === "es";
 
@@ -223,8 +234,10 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
   const hasOfficial = (meta.official_median !== undefined && meta.official_median !== null && meta.official_median > 0) ||
     (meta.official_avg_price !== undefined && meta.official_avg_price !== null && meta.official_avg_price > 0);
 
-  const cicloHtml = tablaCicloHtml({ tipo: weaponType || meta.t, buscados: niveles.best, negOk: harmlessAll, isEs });
-  if (cicloFuera) cicloFuera.innerHTML = cicloHtml;
+  const tipoCiclo = weaponType || meta.t;
+  const arma = { niveles, pesos: niveles.pesos, generico: !!meta._genericRecs };
+  const cicloHtml = tablaCicloHtml({ ...objetivoDelArma(arma, weaponName, tipoDeArma(tipoCiclo)), tipo: tipoCiclo, isEs });
+  if (cicloFuera) pintaConAbiertos(cicloFuera, cicloHtml, mismaFamilia);
 
   const wfmAvgVal = meta.wfm_avg_price || meta.wfm_avg || 0;
   if (hasOfficial || wfmAvgVal || meta.popularity_pct) {
@@ -327,7 +340,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
     }
   }
 
-  container.innerHTML = `
+  pintaConAbiertos(container, `
       <div style="background: rgba(255,255,255,0.015); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 12px; box-shadow: inset 0 0 15px rgba(0,0,0,0.2);">
           ${tierEstimatesHtml}
           <div style="font-size: 10px; color: #94a3b8; margin-bottom: 10px; text-transform: uppercase; font-weight: 800; letter-spacing: 0.05em; border-bottom: 1px dashed rgba(255,255,255,0.08); padding-bottom: 6px;">
@@ -386,9 +399,10 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
           ${extraHtml}
           ${cicloFuera ? "" : cicloHtml}
       </div>
-    `;
+    `, mismaFamilia);
   container.style.display = "block";
   container.dataset.lastRenderedKey = cacheKey;
+  container.dataset.familia = _fam;
 }
 
 export function refreshCurrentRivenMetaStats() {

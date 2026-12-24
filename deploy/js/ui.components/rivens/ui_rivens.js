@@ -22,6 +22,7 @@ import {
   buildAppraisalWarningsHtml,
   buildAppraisalCardHTML,
   buildStatsTable,
+  nivelesDelArma,
   nombreStatVisible,
   parchearTasacion,
   generateRollResultsDOM,
@@ -42,7 +43,7 @@ import {
 } from "./ui_riven_carta_edicion.js";
 import { precioBaseDeArma, demandaDeArma, tierDeScore } from "../../utils/rivens/riven_tasacion_visual.js";
 import { cicloRivenHtml } from "./ui_riven_cycling.js";
-import { computeDesirabilityMultiplier, statsBuscadosDelArma } from "../../services/rivens/riven_appraisal.service.js";
+import { computeDesirabilityMultiplier } from "../../services/rivens/riven_appraisal.service.js";
 import { getLocalizedStatName, statUnit } from "../../utils/rivens/riven_stat_display.js";
 import { extractFamilyName, getNakedName } from "../../utils/rivens/riven_family.js";
 import { getWeaponHistory, getRivenIndex } from "../../services/rivens/riven_index.service.js";
@@ -78,6 +79,7 @@ globalThis.DEFAULT_WEAPON_DATA_URL = DEFAULT_WEAPON_DATA_URL;
 let rivenDebounceTimer;
 let armaElegida = null;
 let turnoHistorial = 0;
+let historialPedido = null;
 let gradeDebounceTimer;
 let gradingMeta = { polarity: null, rolls: null, mr: null };
 let gradingAppraisalSeq = 0;
@@ -427,6 +429,7 @@ export function renderHistoryWithRange() {
   if (!historyData || !canvas || !container) return;
 
   const isEs = state.currentLang === "es";
+  const rotuloAnuncios = TEXTS[isEs ? "es" : "en"].rivenChartAnuncios;
 
   const activeRange = rangoHistorial;
   document.querySelectorAll(".history-range-btn").forEach(btn => {
@@ -458,7 +461,7 @@ export function renderHistoryWithRange() {
             <th style="padding: 4px;">${isEs ? "Sin ciclar (DE)" : "Unrolled (DE)"}</th>
             <th style="padding: 4px;">${isEs ? "Ciclado (DE)" : "Rerolled (DE)"}</th>
             <th style="padding: 4px;">${isEs ? "WFM Base" : "WFM Base"}</th>
-            <th style="padding: 4px;">${isEs ? "Muestras" : "Orders"}</th>
+            <th style="padding: 4px;">${rotuloAnuncios}</th>
           </tr>
         </thead>
         <tbody>
@@ -583,7 +586,7 @@ export function renderHistoryWithRange() {
         },
         {
           type: "bar",
-          label: isEs ? "Volumen de Ventas" : "Sales Volume",
+          label: rotuloAnuncios,
           data: volumes,
           backgroundColor: "rgba(155, 89, 182, 0.15)",
           borderColor: "rgba(155, 89, 182, 0.3)",
@@ -1965,6 +1968,35 @@ export function handleRivenInput() {
   }, 300);
 }
 
+function preparaHistorial(weaponName) {
+  const actual = state.currentWeaponHistory;
+  if (actual && getRivenSlug(actual.weaponName) === getRivenSlug(weaponName)) {
+    if (actual.data?.length) {
+      state.currentWeaponHistory = { ...actual, weaponName };
+      return;
+    }
+    if (actual === historialPedido) {
+      actual.weaponName = weaponName;
+      return;
+    }
+  }
+  const pedido = { weaponName, data: [], loading: true };
+  historialPedido = pedido;
+  state.currentWeaponHistory = pedido;
+  getWeaponHistory(weaponName)
+    .then((historyData) => {
+      if (state.currentWeaponHistory !== pedido) return;
+      historialPedido = null;
+      state.currentWeaponHistory = { weaponName: pedido.weaponName, data: historyData || [], loading: false };
+      calculateModalGrade();
+    })
+    .catch((err) => {
+      console.warn("Could not fetch historical data for " + weaponName, err);
+      if (historialPedido === pedido) historialPedido = null;
+      pedido.loading = false;
+    });
+}
+
 export function selectRivenWeapon(name) {
   const input = document.getElementById("rivenWeaponInput");
   if (!input || !name) return;
@@ -2001,6 +2033,7 @@ export function selectRivenWeapon(name) {
     return;
   }
 
+  const cambiaVariante = armaElegida && isSameFamily;
   armaElegida = name;
   input.value = name;
   syncCtxHash("riven", name);
@@ -2018,28 +2051,8 @@ export function selectRivenWeapon(name) {
   }
   fetchRivenAverage(name);
 
-  if (globalThis.state) {
-    globalThis.state.currentWeaponHistory = { weaponName: name, data: [], loading: true };
-    getWeaponHistory(name)
-      .then((historyData) => {
-        if (globalThis.state.currentWeaponHistory && globalThis.state.currentWeaponHistory.weaponName === name) {
-          globalThis.state.currentWeaponHistory = {
-            weaponName: name,
-            data: historyData || [],
-            loading: false
-          };
-          if (typeof calculateModalGrade === "function") {
-            calculateModalGrade();
-          }
-        }
-      })
-      .catch((err) => {
-        console.warn("Could not fetch historical data for " + name, err);
-        if (globalThis.state.currentWeaponHistory && globalThis.state.currentWeaponHistory.weaponName === name) {
-          globalThis.state.currentWeaponHistory.loading = false;
-        }
-      });
-  }
+  if (!isSameFamily) state.currentWeaponHistory = null;
+  preparaHistorial(name);
 
   if (isSameFamily && typeof calculateModalGrade === "function") {
     calculateModalGrade();
@@ -2058,8 +2071,8 @@ export function selectRivenWeapon(name) {
 
   const indexSearchInput = document.getElementById("indexSearchInput");
   if (indexSearchInput) {
-    indexSearchInput.value = name;
-    filterRivenIndex();
+    if (!cambiaVariante || indexSearchInput.value === oldName) indexSearchInput.value = name;
+    filterRivenIndex(!cambiaVariante);
   }
 }
 
@@ -2329,26 +2342,7 @@ export function calculateModalGrade() {
       return;
     }
 
-    if (globalThis.state && (!globalThis.state.currentWeaponHistory || globalThis.state.currentWeaponHistory.weaponName !== weaponName)) {
-      globalThis.state.currentWeaponHistory = { weaponName, data: [], loading: true };
-      getWeaponHistory(weaponName)
-        .then((historyData) => {
-          if (globalThis.state.currentWeaponHistory && globalThis.state.currentWeaponHistory.weaponName === weaponName) {
-            globalThis.state.currentWeaponHistory = {
-              weaponName: weaponName,
-              data: historyData || [],
-              loading: false
-            };
-            calculateModalGrade();
-          }
-        })
-        .catch((err) => {
-          console.warn("Could not fetch historical data for " + weaponName, err);
-          if (globalThis.state.currentWeaponHistory && globalThis.state.currentWeaponHistory.weaponName === weaponName) {
-            globalThis.state.currentWeaponHistory.loading = false;
-          }
-        });
-    }
+    if (state.currentWeaponHistory?.weaponName !== weaponName) preparaHistorial(weaponName);
 
     const weaponData = state.weaponMap[weaponName];
     const currentRank = Number.parseInt(
@@ -2586,7 +2580,8 @@ export function calculateModalGrade() {
     const snapshotStats = stats
       .filter((s) => Number.isFinite(s.value) && s.value !== 0)
       .map((s) => ({ name: s.name, value: s.value, isPositive: s.value > 0 }));
-    estCard.insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, meta, tipo: weaponData?.t || meta?.t, deseados: statsBuscadosDelArma(meta, weaponName), rolls: rollsForAppraisal, isEs }));
+    const tipoCiclo = weaponData?.t || meta?.t;
+    estCard.insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, arma: nivelesDelArma(meta, weaponName, tipoCiclo), weaponName, tipo: tipoCiclo, rolls: rollsForAppraisal, isEs }));
     parchearTasacion({
       estCard,
       appraisal,

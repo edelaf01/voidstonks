@@ -1,4 +1,4 @@
-import { RECETAS_COMBINAR } from "./riven_cycling.js";
+import { RECETAS_COMBINAR, indiceDeResultado } from "./riven_cycling.js";
 
 const CLAVE = "voidstonks_objetivo_fusion";
 const MAX_ARMAS = 60;
@@ -18,7 +18,7 @@ function lee() {
 
 export function objetivoFusion(arma) {
     const i = arma ? lee()[arma] : undefined;
-    return Number.isInteger(i) && RECETAS_COMBINAR[i] ? i : null;
+    return Number.isInteger(i) && RECETAS_COMBINAR[i] ? indiceDeResultado(RECETAS_COMBINAR[i].resultado) : null;
 }
 
 export function fijaObjetivoFusion(arma, indice) {
@@ -47,17 +47,14 @@ export function opcionesDeCartas(combinados) {
         const faltas = [...new Set(todas.filter((x) => x.estado === "falta").map((x) => x.falta))];
         return {
             ...o, estado, activo: o.indice === cartas[0].objetivo,
-            falta: estado === "falta" && faltas.length === 1 ? faltas[0] : null,
-            recomendada: todas.some((x) => x.recomendada),
+            falta: estado === "falta" ? faltas.join(" / ") : null,
+            segunRiven: estado === "falta" && faltas.length > 1,
         };
     });
 }
 
 export function botonesDeCartas(combinados) {
-    const porNombre = new Map();
-    const orden = opcionesDeCartas(combinados)
+    return opcionesDeCartas(combinados)
         .filter((o) => o.activo || o.estado !== "otra")
-        .sort((a, b) => b.activo - a.activo || RANGO[a.estado] - RANGO[b.estado] || a.indice - b.indice);
-    for (const o of orden) if (!porNombre.has(o.nombre)) porNombre.set(o.nombre, o);
-    return [...porNombre.values()].sort((a, b) => RANGO[a.estado] - RANGO[b.estado] || a.indice - b.indice);
+        .sort((a, b) => RANGO[a.estado] - RANGO[b.estado] || a.indice - b.indice);
 }

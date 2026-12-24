@@ -51,24 +51,28 @@ const chipCombinar = (combinados) => {
 };
 
 const bloquesDeCarta = (combinar) => {
-  const listas = (combinar?.listas || []).map((l) => [{ texto: l.texto, tono: "morado" }, ...(l.veredicto ? [l.veredicto] : [])]);
+  const listas = (combinar?.listas || []).flatMap((l) => [
+    [{ texto: l.texto, tono: "morado" }, ...(l.veredicto ? [l.veredicto] : [])],
+    ...l.vias.map((v) => [{ texto: v, tono: "blanco" }]),
+  ]);
   const fila = combinar?.paso || (!listas.length && combinar?.cerca);
   return [
-    ...(listas.length ? [{ tipo: "lista", filas: listas }] : []),
-    ...(fila ? [{ tipo: "lista", filas: [fila] }] : []),
+    ...(listas.length ? [{ tipo: "lista", partir: true, filas: listas }] : []),
+    ...(fila ? [{ tipo: "lista", partir: true, filas: [fila] }] : []),
   ];
 };
 
 function selectorObjetivo(combinados) {
   const base = combinados.find((c) => c?.opciones?.length);
   const botones = botonesDeCartas(combinados);
+  const vias = botones.find((o) => o.activo)?.vias ?? [];
   if (!base || !botones.length) return [];
   return [
     { tipo: "separador" },
-    { tipo: "lista", filas: [[base.titulo ? { texto: base.titulo, tono: "morado" } : { texto: base.rotuloElige, tono: "gris" }]] },
+    { tipo: "lista", filas: [[base.titulo ? { texto: base.titulo, tono: "morado" } : { texto: base.rotuloElige, tono: "gris" }], ...(vias.length > 1 ? vias.map((v) => [{ texto: v, tono: "gris" }]) : [])] },
     {
       tipo: "botones", envolver: true,
-      botones: botones.map((o) => ({ texto: `${o.recomendada ? "★ " : ""}${o.nombre}`, accion: `fusion:${o.indice}`, activo: o.activo, lista: o.estado === "lista" })),
+      botones: botones.map((o) => ({ texto: o.nombre, accion: `fusion:${o.indice}`, activo: o.activo, lista: o.estado === "lista" })),
     },
   ];
 }

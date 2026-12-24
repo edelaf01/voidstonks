@@ -22,15 +22,14 @@ const { posicionEnBanda } = await import("../deploy/js/utils/rivens/riven_tasaci
 
 const nivelDe = (row) => row.innerHTML.match(/<span class="tas-nivel">([^<]*)<\/span>/)[1];
 
-test("buildStatsTable genera filas por stat y leyenda final como ultimo hijo", () => {
+test("buildStatsTable genera una fila por stat y ninguna leyenda si no hay avisos", () => {
   const weaponData = { name: "Torid", t: "Rifle", disposition: 1.0 };
   const stats = [
     { name: "Critical Chance", value: 120, projected: 120 },
     { name: "Multishot", value: 80, projected: 80 },
   ];
   const table = buildStatsTable(stats, weaponData, 2, false, true, { weaponName: "Torid" });
-  assert.equal(table.children.length, 3);
-  assert.equal(table.children[2].className, "tas-leyenda");
+  assert.equal(table.children.length, 2);
 });
 
 test("buildStatsTable formatea stat positivo en valor maximo como nivel alto sin porcentaje en ES y EN", () => {
@@ -362,8 +361,6 @@ test("buildStatsTable traduce estados de tirada y leyendas informativas en ingle
 
   const tableMedEn = buildStatsTable([{ name: "Critical Chance", value: valMedio, projected: valMedio }], weaponData, 2, false, false, { weaponName: "Torid" });
   assert.equal(nivelDe(tableMedEn.children[0]), "medium");
-  const leyendaMedEn = tableMedEn.children[tableMedEn.children.length - 1];
-  assert.equal(leyendaMedEn.innerHTML.includes("Bar: right = better for you"), true);
 
   const rangoNeg = getRivenStatRange(weaponData, "Zoom", true, 2, true);
   const minMag = Math.min(Math.abs(rangoNeg.min), Math.abs(rangoNeg.max));

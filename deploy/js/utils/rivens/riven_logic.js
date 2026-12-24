@@ -787,5 +787,5 @@ export function classifyWeaponMarket(meta, band = null) {
   } else if (trend <= -25) {
     advice += isEs ? ` ▼ Enfriándose (${Math.round(trend)}% 7d).` : ` ▼ Cooling down (${Math.round(trend)}% 7d).`;
   }
-  return { flag, label, ratio, vol, trend, advice, refFiable };
+  return { flag, label, ratio, vol, volSemanal: b.vol_dia == null, trend, advice, refFiable };
 }

@@ -66,20 +66,24 @@ test("el ciclo marca la tirada que gana y enseña las dos", () => {
   assert.deepEqual(["S+", "B", "F", "", null].map(tonoGrado), ["gradoS", "gradoB", "gradoF", "blanco", "blanco"]);
 });
 
-const opcion = (indice, nombre, estado, extra = {}) => ({ indice, nombre, texto: `${nombre} = A + B`, estado, falta: null, recomendada: false, ...extra });
+const opcion = (indice, nombre, estado, extra = {}) => ({ indice, nombre, texto: `${nombre} = A + B`, estado, falta: null, ...extra });
 const COMBINAR = {
   rotulo: "PUEDES COMBINAR", rotuloElige: "Toca un combinado para buscarlo", titulo: null, objetivo: null, paso: null,
-  cerca: [{ texto: "★ Corrosivo = Toxina + Electricidad", tono: "blanco" }, { texto: "falta Electricidad", tono: "gris" }],
-  listas: [{ indice: 0, texto: "Gas = Toxina + Calor", veredicto: { texto: "cumple la meta", tono: "verde" } }],
+  cerca: [{ texto: "Nada listo · a un stat: Corrosivo (falta Electricidad), Daño PD (falta Zoom o Multi)", tono: "gris" }],
+  listas: [{ indice: 0, texto: "Se puede hacer Gas", veredicto: null, vias: ["Toxina + Calor"] }],
   opciones: [
-    opcion(0, "Gas", "lista"), opcion(1, "Corrosivo", "falta", { falta: "Electric", recomendada: true }),
-    opcion(6, "Orokin", "otra"), opcion(9, "Daño PD", "falta"), opcion(10, "Daño PD", "falta"),
+    opcion(0, "Gas", "lista"), opcion(1, "Corrosivo", "falta", { falta: "Electric" }),
+    opcion(6, "Orokin", "otra"), opcion(9, "Daño PD", "falta", { vias: ["Daño + Zoom", "Daño + Multi"] }),
   ],
 };
+const FILAS_GAS = [
+  [{ texto: "Se puede hacer Gas", tono: "morado" }],
+  [{ texto: "Toxina + Calor", tono: "blanco" }],
+];
 const META = {
   ...COMBINAR, listas: [], titulo: "Buscas: Orokin", objetivo: 6,
   paso: [{ texto: "Cicla hasta Corpus + Grineer", tono: "blanco" }, { texto: "~77 ciclos", tono: "gris" }],
-  opciones: [opcion(0, "Gas", "falta", { falta: "Heat" }), opcion(1, "Corrosivo", "otra"), opcion(6, "Orokin", "otra", { recomendada: true })],
+  opciones: [opcion(0, "Gas", "falta", { falta: "Heat" }), opcion(1, "Corrosivo", "otra"), opcion(6, "Orokin", "otra")],
 };
 
 test("el panel del riven va a la izquierda y no pasa de un cuarto de pantalla", () => {
@@ -100,14 +104,14 @@ test("si los stats de la carta se pueden combinar, va debajo de sus stats, el pa
   const p = panelRiven({ arma: "Kuva Bramma", stats, combinar: COMBINAR, rotulos: {} });
   assert.equal(p.borde, "set");
   assert.deepEqual(p.bloques[1], { tipo: "chips", chips: [{ texto: "PUEDES COMBINAR", tipo: "set" }] });
-  assert.deepEqual(p.bloques[3], { tipo: "lista", filas: [[{ texto: "Gas = Toxina + Calor", tono: "morado" }, { texto: "cumple la meta", tono: "verde" }]] });
+  assert.deepEqual(p.bloques[3], { tipo: "lista", partir: true, filas: FILAS_GAS });
   assert.deepEqual(p.bloques.slice(-3), [
     { tipo: "separador" },
     { tipo: "lista", filas: [[{ texto: "Toca un combinado para buscarlo", tono: "gris" }]] },
     {
       tipo: "botones", envolver: true, botones: [
         { texto: "Gas", accion: "fusion:0", activo: false, lista: true },
-        { texto: "★ Corrosivo", accion: "fusion:1", activo: false, lista: false },
+        { texto: "Corrosivo", accion: "fusion:1", activo: false, lista: false },
         { texto: "Daño PD", accion: "fusion:9", activo: false, lista: false },
       ],
     },
@@ -118,10 +122,12 @@ test("con un objetivo elegido el panel dice qué falta, el botón queda activo a
   const p = panelRiven({ arma: "Kuva Bramma", stats, combinar: META, rotulos: {} });
   assert.equal(p.borde, undefined);
   assert.equal(p.bloques.some((b) => b.tipo === "chips"), false);
-  assert.deepEqual(p.bloques[2], { tipo: "lista", filas: [META.paso] });
+  assert.deepEqual(p.bloques[2], { tipo: "lista", partir: true, filas: [META.paso] });
   assert.deepEqual(p.bloques.at(-2).filas, [[{ texto: "Buscas: Orokin", tono: "morado" }]]);
-  assert.deepEqual(p.bloques.at(-1).botones.map((b) => [b.texto, b.activo]), [["Gas", false], ["★ Orokin", true]]);
-  assert.deepEqual(panelRiven({ arma: "X", stats, combinar: { ...META, opciones: [] }, rotulos: {} }).bloques.slice(2), [{ tipo: "lista", filas: [META.paso] }]);
+  assert.deepEqual(p.bloques.at(-1).botones.map((b) => [b.texto, b.activo]), [["Gas", false], ["Orokin", true]]);
+  const dos = panelRiven({ arma: "X", stats, combinar: { ...COMBINAR, objetivo: 9, titulo: "Buscas: Daño PD" }, rotulos: {} });
+  assert.deepEqual(dos.bloques.at(-2).filas.map((f) => f[0].texto), ["Buscas: Daño PD", "Daño + Zoom", "Daño + Multi"], "con dos combinaciones se ven las dos");
+  assert.deepEqual(panelRiven({ arma: "X", stats, combinar: { ...META, opciones: [] }, rotulos: {} }).bloques.slice(2), [{ tipo: "lista", partir: true, filas: [META.paso] }]);
 });
 
 test("en la comparación cada carta lleva sus combinados y los botones juntan lo mejor de las dos", () => {
@@ -129,7 +135,7 @@ test("en la comparación cada carta lleva sus combinados y los botones juntan lo
     arma: "Kuva Bramma", ganador: 0, rotulos: { mejor: "ES MEJOR" },
     tiradas: [
       { rotulo: "ACTUAL", precio: 85, score: 63, stats, combinar: { ...META, objetivo: null, titulo: null, paso: null, opciones: [
-        opcion(0, "Gas", "falta", { falta: "Heat" }), opcion(1, "Corrosivo", "otra"), opcion(6, "Orokin", "otra"), opcion(9, "Daño PD", "otra"), opcion(10, "Daño PD", "otra"),
+        opcion(0, "Gas", "falta", { falta: "Heat" }), opcion(1, "Corrosivo", "otra"), opcion(6, "Orokin", "otra"), opcion(9, "Daño PD", "otra"),
       ] } },
       { rotulo: "NUEVO", precio: 80, score: 60, stats, combinar: COMBINAR },
     ],
@@ -138,18 +144,18 @@ test("en la comparación cada carta lleva sus combinados y los botones juntan lo
   assert.deepEqual(p.bloques[1], { tipo: "chips", chips: [{ texto: "ACTUAL ES MEJOR", tipo: "valor" }, { texto: "PUEDES COMBINAR", tipo: "set" }] });
   const cabecera = (rotulo) => p.bloques.findIndex((b) => b.tipo === "lista" && b.filas[0][0].texto === rotulo);
   assert.deepEqual(p.bloques[cabecera("ACTUAL") + 1].filas, [COMBINAR.cerca], "la carta sin nada listo dice lo más cercano");
-  assert.deepEqual(p.bloques[cabecera("NUEVO") + 1].filas, [[{ texto: "Gas = Toxina + Calor", tono: "morado" }, { texto: "cumple la meta", tono: "verde" }]]);
-  assert.deepEqual(p.bloques.at(-1).botones.map((b) => [b.texto, b.lista]), [["Gas", true], ["★ Corrosivo", false], ["Daño PD", false]]);
+  assert.deepEqual(p.bloques[cabecera("NUEVO") + 1].filas, FILAS_GAS);
+  assert.deepEqual(p.bloques.at(-1).botones.map((b) => [b.texto, b.lista]), [["Gas", true], ["Corrosivo", false], ["Daño PD", false]]);
 });
 
 test("sin nada listo ni objetivo cada carta enseña lo más cercano, y el paso hacia el objetivo manda sobre eso", () => {
   const cerca = { ...COMBINAR, listas: [] };
   const p = panelRiven({ arma: "X", stats, combinar: cerca, rotulos: {} });
   assert.equal(p.borde, undefined);
-  assert.deepEqual(p.bloques[2], { tipo: "lista", filas: [COMBINAR.cerca] });
+  assert.deepEqual(p.bloques[2], { tipo: "lista", partir: true, filas: [COMBINAR.cerca] });
   assert.equal(p.bloques.filter((b) => b.tipo === "lista" && b.filas[0] === COMBINAR.cerca).length, 1);
   const conPaso = panelRiven({ arma: "X", stats, combinar: { ...cerca, paso: META.paso }, rotulos: {} });
-  assert.deepEqual(conPaso.bloques[2], { tipo: "lista", filas: [META.paso] });
+  assert.deepEqual(conPaso.bloques[2], { tipo: "lista", partir: true, filas: [META.paso] });
   assert.equal(conPaso.bloques.some((b) => b.tipo === "lista" && b.filas[0] === COMBINAR.cerca), false);
   const listo = panelRiven({ arma: "X", stats, combinar: COMBINAR, rotulos: {} });
   assert.equal(listo.bloques.some((b) => b.tipo === "lista" && b.filas[0] === COMBINAR.cerca), false);

@@ -90,12 +90,16 @@ function pinta({ grupo, paneles, mismoAncho }, conservar = false) {
   const idioma = idiomaActual();
   el.innerHTML = paneles.map((p) => htmlPanel(p, { grupo, idioma, estado: "normal" })).join("");
   const nodos = [...el.children];
-  const rects = nodos.map((n) => n.getBoundingClientRect());
-  const posiciones = coloca(paneles, rects.map((r) => r.width), vista(), mismoAncho, rects.map((r) => r.height));
-  posiciones.forEach((pos, i) => {
-    Object.assign(nodos[i].style, { left: `${pos.left}px`, top: `${pos.top}px`, width: `${pos.width}px` });
+  const anchos = nodos.map((n) => n.getBoundingClientRect().width);
+  coloca(paneles, anchos, vista(), mismoAncho).forEach((pos, i) => {
+    nodos[i].style.width = `${pos.width}px`;
   });
-  const altoComun = mismoAncho && nodos.length ? Math.max(...nodos.map((n) => n.getBoundingClientRect().height)) : 0;
+  const altos = nodos.map((n) => n.getBoundingClientRect().height);
+  const posiciones = coloca(paneles, anchos, vista(), mismoAncho, altos);
+  posiciones.forEach((pos, i) => {
+    Object.assign(nodos[i].style, { left: `${pos.left}px`, top: `${pos.top}px` });
+  });
+  const altoComun = mismoAncho ? Math.max(0, ...altos) : 0;
   const setCerr = cerrados.get(grupo);
   const grupoMin = minimizados.has(grupo);
   nodos.forEach((n, i) => {

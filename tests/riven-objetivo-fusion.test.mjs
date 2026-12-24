@@ -19,11 +19,12 @@ test("lo guardado roto o que no es un objeto se trata como vacío", () => {
         guardado.set(CLAVE, roto);
         assert.equal(frescos[roto].objetivoFusion("Rubico"), null, roto);
     }
-    guardado.set(CLAVE, JSON.stringify({ Rubico: 3, Soma: 999, Braton: "3" }));
+    guardado.set(CLAVE, JSON.stringify({ Rubico: 3, Soma: 999, Braton: "3", Hek: 10 }));
     const modulo = frescos.valido;
     assert.equal(modulo.objetivoFusion("Rubico"), 3);
     assert.equal(modulo.objetivoFusion("Soma"), null, "un índice que no es una receta no vale");
     assert.equal(modulo.objetivoFusion("Braton"), null, "un índice en texto no vale");
+    assert.equal(modulo.objetivoFusion("Hek"), 9, "las dos combinaciones de un stat son el mismo objetivo");
     assert.equal(modulo.objetivoFusion(""), null);
     guardado.clear();
 });
@@ -65,30 +66,30 @@ test("si no se puede guardar el objetivo sigue fijado en esta sesión", (t) => {
     }
 });
 
-const op = (indice, nombre, estado, extra = {}) => ({ indice, nombre, texto: `${nombre} = A + B`, estado, falta: null, recomendada: false, ...extra });
+const op = (indice, nombre, estado, extra = {}) => ({ indice, nombre, texto: `${nombre} = A + B`, estado, falta: null, ...extra });
 
-test("con varias cartas cada combinado toma el mejor estado y solo dice qué falta si es lo mismo en todas", () => {
+test("con varias cartas cada combinado toma el mejor estado y dice qué falta, avisando si cambia según la carta", () => {
     const actual = { objetivo: 3, opciones: [op(0, "Gas", "falta", { falta: "Heat" }), op(1, "Corrosivo", "lista"), op(3, "Radiación", "falta", { falta: "Heat" }), op(6, "Orokin", "otra")] };
-    const nuevo = { objetivo: 3, opciones: [op(0, "Gas", "falta", { falta: "Toxin" }), op(1, "Corrosivo", "otra"), op(3, "Radiación", "falta", { falta: "Heat", recomendada: true }), op(6, "Orokin", "otra")] };
+    const nuevo = { objetivo: 3, opciones: [op(0, "Gas", "falta", { falta: "Toxin" }), op(1, "Corrosivo", "otra"), op(3, "Radiación", "falta", { falta: "Heat" }), op(6, "Orokin", "otra")] };
     const juntas = opcionesDeCartas([actual, null, { opciones: [] }, nuevo]);
-    assert.deepEqual(juntas.map((o) => [o.indice, o.estado, o.falta, o.activo, o.recomendada]), [
-        [0, "falta", null, false, false],
+    assert.deepEqual(juntas.map((o) => [o.indice, o.estado, o.falta, o.segunRiven, o.activo]), [
+        [0, "falta", "Heat / Toxin", true, false],
         [1, "lista", null, false, false],
-        [3, "falta", "Heat", true, true],
+        [3, "falta", "Heat", false, true],
         [6, "otra", null, false, false],
     ]);
     assert.deepEqual(opcionesDeCartas(null), []);
     assert.deepEqual(opcionesDeCartas([null, { opciones: [] }]), []);
 });
 
-test("los botones van listos primero, sin los lejanos salvo el elegido y uno por nombre", () => {
+test("los botones van listos primero, sin los lejanos salvo el elegido", () => {
     const carta = { objetivo: 9, opciones: [
-        op(6, "Orokin", "otra"), op(9, "Daño PD", "otra"), op(10, "Daño PD", "falta"),
-        op(2, "Viral", "falta"), op(1, "Corrosivo", "lista"), op(13, "Munición", "falta"), op(14, "Munición", "lista"),
+        op(6, "Orokin", "otra"), op(9, "Daño PD", "otra"),
+        op(2, "Viral", "falta"), op(1, "Corrosivo", "lista"), op(13, "Munición", "lista"),
     ] };
     assert.deepEqual(botonesDeCartas([carta]).map((o) => [o.indice, o.activo]), [
-        [1, false], [14, false], [2, false], [9, true],
+        [1, false], [13, false], [2, false], [9, true],
     ]);
-    assert.deepEqual(botonesDeCartas([{ ...carta, objetivo: null }]).map((o) => o.indice), [1, 14, 2, 10]);
+    assert.deepEqual(botonesDeCartas([{ ...carta, objetivo: null }]).map((o) => o.indice), [1, 13, 2]);
     assert.deepEqual(botonesDeCartas([]), []);
 });

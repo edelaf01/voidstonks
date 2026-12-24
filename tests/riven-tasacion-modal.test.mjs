@@ -297,6 +297,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 const requestedUrls = [];
 let mockAuctions = [];
 let historyGate = null;
+let mockHistory = [];
 
 globalThis.fetch = async (url) => {
   const urlStr = String(url);
@@ -305,7 +306,7 @@ globalThis.fetch = async (url) => {
     if (historyGate !== null) {
       await historyGate;
     }
-    return { ok: true, json: async () => [] };
+    return { ok: true, json: async () => mockHistory };
   }
   if (urlStr.includes("type=riven")) {
     return {
@@ -327,7 +328,7 @@ globalThis.fetch = async (url) => {
 };
 
 const { state } = await import("../deploy/js/state.js");
-const { calculateModalGrade } = await import("../deploy/js/ui.components/rivens/ui_rivens.js");
+const { calculateModalGrade, selectRivenWeapon } = await import("../deploy/js/ui.components/rivens/ui_rivens.js");
 const { fetchRivenAverage } = await import("../deploy/js/services/rivens/rivens.service.js");
 
 function setupModalInputs(weaponName = "Haalvu", rank = "8", rolls = "0", mr = "16") {
@@ -424,6 +425,7 @@ function findAllCards(el) {
 
 afterEach(() => {
   historyGate = null;
+  mockHistory = [];
   mockAuctions = [];
   for (const k of Object.keys(mockElementsById)) delete mockElementsById[k];
   requestedUrls.length = 0;
@@ -736,3 +738,76 @@ test("calculateModalGrade vuelve a pintar la tarjeta al llegar el historial y qu
   assert.equal(requestedUrls.filter((u) => u.includes("history?weapon=")).length, 1);
 });
 
+
+const pedidosHistorial = () => requestedUrls.filter((u) => u.includes("history?weapon=")).length;
+
+const pasaLaEsperaDelTasador = () => new Promise((r) => setTimeout(r, 450));
+
+function preparaVariantes() {
+  state.weaponMap = {
+    Torid: { name: "Torid", t: "Rifle", d: 1.4 },
+    Braton: { name: "Braton", t: "Rifle", d: 1.3 },
+    "Braton Prime": { name: "Braton Prime", t: "Rifle", d: 1.2 },
+  };
+  mockHistory = [{ date: "2026-12-01", wfm_avg: 100 }];
+  const { rivenWeaponInput } = setupModalInputs("");
+  mockElementsById["indexSearchInput"] = createMockElement("input");
+  return { rivenWeaponInput, buscador: mockElementsById["indexSearchInput"] };
+}
+
+test("cambiar de variante reutiliza el historial de la familia y respeta la busqueda escrita", async () => {
+  const { rivenWeaponInput, buscador } = preparaVariantes();
+  selectRivenWeapon("Braton");
+  await waitForCondition(() => state.currentWeaponHistory?.loading === false);
+  assert.equal(buscador.value, "Braton");
+  assert.equal(pedidosHistorial(), 1);
+
+  buscador.value = "rifle";
+  selectRivenWeapon("Braton Prime");
+
+  assert.equal(rivenWeaponInput.value, "Braton Prime");
+  assert.deepEqual(state.currentWeaponHistory, { weaponName: "Braton Prime", data: mockHistory, loading: false });
+  await pasaLaEsperaDelTasador();
+  assert.equal(pedidosHistorial(), 1);
+  assert.equal(buscador.value, "rifle");
+
+  selectRivenWeapon("Torid");
+  assert.equal(buscador.value, "Torid");
+  await waitForCondition(() => state.currentWeaponHistory?.loading === false);
+  await pasaLaEsperaDelTasador();
+  assert.equal(pedidosHistorial(), 2);
+});
+
+test("el historial en camino vale para la variante nueva y no pisa a otra arma", async () => {
+  preparaVariantes();
+  const sueltas = [];
+  const abre = () => new Promise((r) => sueltas.push(r));
+
+  historyGate = abre();
+  selectRivenWeapon("Braton");
+  selectRivenWeapon("Braton Prime");
+  await waitForCondition(() => pedidosHistorial() === 1);
+  assert.equal(state.currentWeaponHistory.weaponName, "Braton Prime");
+  assert.equal(state.currentWeaponHistory.loading, true);
+
+  historyGate = abre();
+  selectRivenWeapon("Torid");
+  await waitForCondition(() => pedidosHistorial() === 2);
+  sueltas[0]();
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(state.currentWeaponHistory.weaponName, "Torid");
+  assert.equal(state.currentWeaponHistory.loading, true);
+
+  sueltas[1]();
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+  assert.equal(state.currentWeaponHistory.weaponName, "Torid");
+
+  historyGate = abre();
+  selectRivenWeapon("Braton");
+  selectRivenWeapon("Braton Prime");
+  sueltas[2]();
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+  assert.equal(state.currentWeaponHistory.weaponName, "Braton Prime");
+  await pasaLaEsperaDelTasador();
+  assert.equal(pedidosHistorial(), 3);
+});

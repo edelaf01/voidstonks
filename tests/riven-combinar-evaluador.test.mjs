@@ -86,13 +86,14 @@ test("el consejo de ciclo enseña las probabilidades si hay pesos y la lista si 
     const pesos = { "Critical Chance": 0.9, "Multishot": 0.8, "Fire Rate": 0.6, "Zoom": 0, "Damage": 0.7 };
     const args = { stats, rolls: 0, tipo: "Rifle", buscados: ["Critical Chance", "Multishot"], negOk: [], isEs: true, pesos };
     const html1 = consejoCicloHtml(args);
-    assert.ok(html1.includes("Si combinas:"));
-    assert.match(html1, /\d+% de /);
+    assert.ok(html1.includes("Se puede hacer:"));
+    assert.match(html1, /\d+% de (que|sacar)/);
     assert.ok(!/mejora la tirada|empeora la tirada/.test(html1));
     
     args.pesos = null;
     const html2 = consejoCicloHtml(args);
-    assert.ok(html2.includes("Este riven puede fundir:"));
+    assert.ok(html2.includes("Se puede hacer:"));
+    assert.doesNotMatch(html2, /\d+% de (que|sacar)/);
 });
 
 test("fundir un negativo inofensivo con un positivo bueno empeora la tirada", () => {

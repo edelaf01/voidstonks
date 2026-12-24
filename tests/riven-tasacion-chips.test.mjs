@@ -6,6 +6,7 @@ const {
   renderMlChip,
   renderMarketChip,
 } = await import("../deploy/js/ui.components/rivens/ui_riven_appraisal.js");
+const { classifyWeaponMarket } = await import("../deploy/js/utils/rivens/riven_logic.js");
 
 test("renderMlChip asigna pips y textos de confianza segun error mape sin enseñar el porcentaje", () => {
   const { estCard, ml } = createMockEstCard();
@@ -161,6 +162,20 @@ test("renderMlChip con aviso trash y confianza baja clasifica por mape y siempre
   assert.equal((mlEnNull.innerHTML.match(/tas-pip lleno/g) || []).length, 1);
   assert.equal(mlEnNull.innerHTML.includes("tas-alerta"), true);
   assert.equal(mlEnNull.innerHTML.includes("±"), false);
+});
+
+test("renderMarketChip distingue anuncios al día de anuncios en 7 días según el origen del volumen", () => {
+  const meta = { name: "Boar Prime", official_median: 100, wfm_avg_price: 447, wfm_market_sample: 611 };
+  const { estCard, mk } = createMockEstCard();
+  const semanal = classifyWeaponMarket(meta);
+
+  renderMarketChip(estCard, semanal, true);
+  assert.equal(mk.innerHTML.includes("611 anuncios en 7 días"), true);
+  renderMarketChip(estCard, semanal, false);
+  assert.equal(mk.innerHTML.includes("611 listings in 7 days"), true);
+
+  renderMarketChip(estCard, classifyWeaponMarket(meta, { typical: 100, vol_dia: 15 }), true);
+  assert.equal(mk.innerHTML.includes("15 anuncios/día"), true);
 });
 
 test("renderMarketChip formatea tramo secundario de extras con opacidad y lo omite si no hay extras", () => {

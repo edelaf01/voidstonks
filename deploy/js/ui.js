@@ -354,6 +354,7 @@ function updateStaticTexts(t) {
   setText("gr-similar-empty", globalThis.activeGradingRolls ? t.grSimilarEmptyCompare : t.grSimilarEmpty);
   setText("gr-compare-empty", t.grCompareEmpty);
   setText("txt-variants-header", t.rivenIndex?.variantsLabel || "VARIANTS");
+  setText("btn-history-all", t.rivenChartAll);
 
   setText("lbl-lfg-activity", t.lblLfgActivity);
   setText("lbl-lfg-players", t.lblLfgPlayers);

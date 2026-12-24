@@ -3,12 +3,12 @@ import { RIVEN_STATS, TEXTS } from "../../config.js";
 import { escapeHTML } from "../../utils/escape_html.js";
 import { getRivenSlug } from "../../utils/slugs.utils.js";
 import { onTap } from "../../utils/tap.js";
+import { plantilla } from "../../utils/inventory/reward_labels.js";
 import { normalizeStatName, generateRivenName } from "../../utils/rivens/riven_naming.js";
 import {
   getRivenStatRange,
   calculateAdvancedPredictivePrice,
   calculateHybridTiers,
-  gradeWeaponStats,
 } from "../../utils/rivens/riven_logic.js";
 import { getLocalizedStatName, valorDelStat } from "../../utils/rivens/riven_stat_display.js";
 import { tipoDeArma, esFusionado } from "../../utils/rivens/riven_cycling.js";
@@ -27,7 +27,7 @@ import {
 } from "../../utils/rivens/riven_tasacion_visual.js";
 import { fechaWfmRivens, rotuloBanda, rotuloConfianza } from "../../utils/rivens/riven_tooltips.js";
 import { getMetaStats, fetchSimilarRivens } from "../../services/rivens/riven_market.service.js?v=1.9";
-import { computeDesirabilityMultiplier, statsBuscadosDelArma, plusPorCiclar } from "../../services/rivens/riven_appraisal.service.js";
+import { computeDesirabilityMultiplier, plusPorCiclar } from "../../services/rivens/riven_appraisal.service.js";
 import { metaConPesosDeFamilia, statsSinDatoPropio } from "../../utils/rivens/riven_weights.js";
 import { nivelesDeStats } from "./ui_riven_meta_stats.js";
 import { cicloRivenHtml } from "./ui_riven_cycling.js";
@@ -164,8 +164,7 @@ export function nivelesDelArma(meta, weaponName, tipo, typeIdx) {
   if (!meta) return { niveles: null, pesos: null, generico: false };
   const copia = { ...metaConPesosDeFamilia(meta, weaponName) };
   const niveles = nivelesDeStats(copia, weaponName, tipo);
-  const grado = gradeWeaponStats(copia, state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null, tipo ?? copia.t, weaponName || copia.name);
-  return { niveles, pesos: grado?.pesos ?? null, generico: !!copia._genericRecs };
+  return { niveles, pesos: niveles.pesos, generico: !!copia._genericRecs };
 }
 
 export function etiquetaDeCalidad(nivel, isEs) {
@@ -347,17 +346,19 @@ export function buildStatsTable(stats, weaponData, buffCount, hasNeg, isEs, { me
     table.appendChild(row);
   });
 
-  const leyenda = document.createElement("div");
-  leyenda.className = "tas-leyenda";
-  let leyendaHtml = `<span>${isEs ? "Barra: derecha = mejor para ti" : "Bar: right = better for you"}</span>`;
+  let leyendaHtml = "";
   if (hayEstimadaGenerica) {
     leyendaHtml += `<span>${isEs ? "~ Calidad estimada por tipo de arma, sin datos propios" : "~ Quality estimated from weapon type, no data for this weapon"}</span>`;
   }
   if (hayFusionado) {
     leyendaHtml += `<span>${isEs ? "Fusionado: calidad y tramos provisionales" : "Spliced: quality and roll bands are provisional"}</span>`;
   }
-  leyenda.innerHTML = leyendaHtml;
-  table.appendChild(leyenda);
+  if (leyendaHtml) {
+    const leyenda = document.createElement("div");
+    leyenda.className = "tas-leyenda";
+    leyenda.innerHTML = leyendaHtml;
+    table.appendChild(leyenda);
+  }
 
   return table;
 }
@@ -406,7 +407,7 @@ export function renderMarketChip(estCard, mk, isEs, wfmFecha = mk?.wfm_fecha) {
   el.dataset.tooltip = mk.advice;
   const fechaWfm = fechaWfmRivens(isEs, wfmFecha);
   const extras = [
-    mk.vol ? `${mk.vol} ${isEs ? "anuncios/día" : "listings/day"}` : null,
+    mk.vol ? plantilla(TEXTS[isEs ? "es" : "en"][mk.volSemanal ? "rivenAnunciosSemana" : "rivenAnunciosDia"], { n: mk.vol }) : null,
     (mk.refFiable && mk.ratio >= 2)
       ? (isEs ? `piden ${mk.ratio}× lo que se paga` : `asking ${mk.ratio}× what gets paid`) + (fechaWfm ? ` (${fechaWfm})` : "") : null,
   ].filter(Boolean).join(" · ");
@@ -631,7 +632,8 @@ export function generateRollResultsDOM(roll, weaponData, weaponName, currentRank
   const rollsKnown = roll.rolls != null && roll.rolls !== "" && typeof roll.rolls !== "boolean" && Number.isFinite(Number(roll.rolls)) ? Number(roll.rolls) : null;
   const positiveStats = stats.filter((s) => s.value > 0);
   const generatedName = generateRivenName(weaponName, positiveStats, weaponData, buffCount, hasNeg, currentRank);
-  estCard.insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, meta, tipo: weaponData?.t || meta?.t, deseados: statsBuscadosDelArma(meta, weaponName), rolls: rollsKnown, isEs }));
+  const tipo = weaponData?.t || meta?.t;
+  estCard.insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, arma: nivelesDelArma(meta, weaponName, tipo), weaponName, tipo, rolls: rollsKnown, isEs }));
   parchearTasacion({
     estCard,
     appraisal,

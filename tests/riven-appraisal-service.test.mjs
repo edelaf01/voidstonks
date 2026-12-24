@@ -5,7 +5,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 globalThis.fetch = async () => ({ ok: false, status: 404, json: async () => ({}) });
 
 const { state } = await import("../deploy/js/state.js");
-const { computeDesirabilityMultiplier, appraiseParsedRiven, statsBuscadosDelArma } =
+const { computeDesirabilityMultiplier, appraiseParsedRiven } =
   await import("../deploy/js/services/rivens/riven_appraisal.service.js");
 
 state.rivenStatBaseline = null;
@@ -108,18 +108,4 @@ test("las negativas llegan con el valor en positivo y la bandera aparte", () => 
   ], META);
   assert.equal(r.itemAttributes[0].isPositive, false);
   assert.ok(r.itemAttributes[0].value > 0, "el valor absoluto, no el signo");
-});
-
-test("los stats buscados salen de los pesos del arma y, sin ellos, de meta.pos", () => {
-  const conPesos = { name: "Braton", pos: [], midPos: [],
-    dynamic_weights: { "Critical Damage": 0.9, "Multishot": 0.8, "Toxin Damage": 0.5, "Zoom": 0.1 } };
-  const r = statsBuscadosDelArma(conPesos, "Braton");
-  assert.deepEqual(r.best, ["Critical Damage", "Multishot"]);
-  assert.ok(r.mid.includes("Toxin Damage") && r.mid.includes("Viral"));
-  assert.equal(r.pesos["Zoom"], 0.1);
-  assert.ok(Math.abs(r.pesos["Viral"] - 0.575) < 1e-9);
-  assert.equal("Parry Angle" in r.pesos, false);
-  assert.deepEqual(statsBuscadosDelArma({ name: "Braton", pos: ["Zoom"], midPos: ["Recoil"] }, "Braton"),
-    { best: ["Zoom"], mid: ["Recoil"], pesos: null });
-  assert.deepEqual(statsBuscadosDelArma(null, "Braton"), { best: [], mid: [], pesos: null });
 });

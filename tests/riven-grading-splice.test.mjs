@@ -146,6 +146,30 @@ test("renderMetaStats pone los combinados en la guia filtrados por tipo", () => 
   assert.equal(cuenta(bladeHtml, "Weak Point"), 0);
 });
 
+test("la ficha enseña los precios de cada variante y conserva abierto lo que estaba abierto", () => {
+  state.currentLang = "es";
+  state.rivenIndexData = {
+    Quanta: { name: "Quanta", official_median: 113 },
+    "Mutalist Quanta": { name: "Mutalist Quanta", official_median: 1482 },
+  };
+  const ficha = makeElement("ficha-variantes");
+  const resumenes = ["Uno", "Dos"].map((textContent) => ({ textContent, parentElement: { open: false } }));
+  ficha.querySelectorAll = (sel) => (sel.includes("[open]") ? [resumenes[1]] : resumenes);
+  elements.set("ficha-variantes", ficha);
+
+  renderMetaStats("Quanta", "Rifle", "ficha-variantes");
+  assert.match(ficha.innerHTML, />113 pl</);
+  assert.equal(resumenes[1].parentElement.open, false);
+
+  renderMetaStats("Mutalist Quanta", "Rifle", "ficha-variantes");
+  assert.match(ficha.innerHTML, />1482 pl</);
+  assert.doesNotMatch(ficha.innerHTML, />113 pl</);
+  assert.deepEqual(resumenes.map((r) => r.parentElement.open), [false, true]);
+
+  renderMetaStats("Quanta", "Rifle", "ficha-variantes");
+  assert.match(ficha.innerHTML, />113 pl</);
+});
+
 function montarTasador(t, valores) {
   const selects = [];
   const liveSelects = [];

@@ -1,12 +1,12 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../ui_components.js";
-import { consejoCicloHtml, combinarOverlay, combinarCartaHtml, objetivoDelArma, objetivoFusionHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
+import { consejoCicloHtml, combinarOverlay, combinarCartaHtml, datosDeCiclo, objetivoFusionHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
 import { objetivoFusion, fijaObjetivoFusion } from "../../utils/rivens/riven_objetivo_fusion.js";
 import { claveStat, tipoDeArma, esFusionado } from "../../utils/rivens/riven_cycling.js";
 import { pesoDeFusionado } from "../../utils/rivens/riven_weights.js";
 import { rotuloBanda, rotuloConfianza } from "../../utils/rivens/riven_tooltips.js";
-import { statsBuscadosDelArma } from "../../services/rivens/riven_appraisal.service.js";
+import { nivelesDelArma } from "./ui_riven_appraisal.js";
 import { avisa, escucha } from "../../utils/ganchos.js";
 import { rivenFingerprint } from "../../utils/rivens/riven_naming.js";
 import { encodeRivenHash } from "../../utils/riven_link.js";
@@ -323,27 +323,21 @@ export const RivenScannerHUD = {
         return { label: "WEAK", color: "#ff6b6b" };
     },
 
-    _cicloDatos(riven, meta, calculateRivenGrade) {
+    _cicloDatos(riven, meta) {
         if (!meta || !riven?.stats?.length) return null;
         const tipo = meta.t || state.weaponMap?.[riven.weaponName]?.t;
-        const { buscados, negOk, pesos } = objetivoDelArma(meta, tipo, statsBuscadosDelArma(meta, riven.weaponName));
-        const posCount = riven.stats.filter(x => x.isPositive).length;
-        const hasNeg = riven.stats.some(x => !x.isPositive);
-        const stats = riven.stats.map(s => ({
-            ...s, calidad: calculateRivenGrade(meta, s.name, s.value, !s.isPositive, posCount, hasNeg)?.pct,
-        }));
-        return { stats, rolls: riven.rolls, tipo, buscados, negOk, pesos };
+        return datosDeCiclo({ ...riven, tipo, arma: nivelesDelArma(meta, riven.weaponName, tipo) });
     },
 
-    _cicloHtml(riven, meta, calculateRivenGrade, isEs, rotulo = "") {
-        const datos = this._cicloDatos(riven, meta, calculateRivenGrade);
-        return datos ? consejoCicloHtml({ ...datos, isEs, rotulo, conCombinar: false }) : "";
+    _cicloHtml(riven, meta, isEs, rotulo = "") {
+        const datos = this._cicloDatos(riven, meta);
+        return datos ? consejoCicloHtml({ ...datos, isEs, rotulo, breve: true }) : "";
     },
 
-    _combinarOverlay(riven, meta, calculateRivenGrade, isEs) {
+    _combinarOverlay(riven, meta, isEs) {
         if (!riven?.stats?.length) return null;
-        const datos = this._cicloDatos(riven, meta, calculateRivenGrade)
-            || { stats: riven.stats, rolls: riven.rolls, tipo: state.weaponMap?.[riven.weaponName]?.t, buscados: [], negOk: [] };
+        const datos = this._cicloDatos(riven, meta)
+            || { stats: riven.stats, rolls: riven.rolls, tipo: state.weaponMap?.[riven.weaponName]?.t };
         return combinarOverlay({ ...datos, isEs, objetivo: objetivoFusion(riven.weaponName) });
     },
 
@@ -352,7 +346,6 @@ export const RivenScannerHUD = {
         if (this.container) this.container.style.width = "min(330px, calc(100vw - 16px))";
         const isEs = state.currentLang === "es";
         const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
-        const { calculateRivenGrade } = await import("../../utils/rivens/riven_logic.js");
         const F = await import("./ui_riven_hud_filas.js");
 
         let appraisal = tasacion ? tasacion.appraisal : null;
@@ -445,7 +438,7 @@ export const RivenScannerHUD = {
             this.lastTasadoEn = Date.now();
         }
 
-        const combinar = this._combinarOverlay(riven, meta, calculateRivenGrade, isEs);
+        const combinar = this._combinarOverlay(riven, meta, isEs);
         const filas = F.filasTasacion(riven, meta, isEs);
         const statsHtml = filas.map(F.filaStatHtml).join("");
 
@@ -503,7 +496,7 @@ export const RivenScannerHUD = {
 
                     ${metricsHtml}
 
-                    ${this._cicloHtml(riven, meta, calculateRivenGrade, isEs)}
+                    ${this._cicloHtml(riven, meta, isEs)}
                     ${objetivoFusionHtml(combinar, isEs)}
 
                     <div class="riven-hud-actions" style="display: flex; gap: 6px;">
@@ -541,7 +534,6 @@ export const RivenScannerHUD = {
         }
 
         const { getMetaStats } = await import("../../services/rivens/riven_market.service.js?v=1.9");
-        const { calculateRivenGrade } = await import("../../utils/rivens/riven_logic.js");
         const F = await import("./ui_riven_hud_filas.js");
         if (cierres !== this._cierres) return;
 
@@ -551,7 +543,7 @@ export const RivenScannerHUD = {
         const filasAB = [rollA, rollB].map((r) => F.filasTasacion(r, meta, isEs));
         const formatRollStats = (i) => filasAB[i].map(F.filaStatHtml).join("");
 
-        const combinarAB = [rollA, rollB].map((r) => this._combinarOverlay(r, meta, calculateRivenGrade, isEs));
+        const combinarAB = [rollA, rollB].map((r) => this._combinarOverlay(r, meta, isEs));
         const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
 
         if (this.container) this.container.style.width = "min(460px, calc(100vw - 16px))";
@@ -627,7 +619,7 @@ export const RivenScannerHUD = {
                         </div>
                     </div>
 
-                    ${this._cicloHtml(winIdx === 1 ? rollB : rollA, meta, calculateRivenGrade, isEs, winIdx === 1 ? t.new : t.current)}
+                    ${this._cicloHtml(winIdx === 1 ? rollB : rollA, meta, isEs, winIdx === 1 ? t.new : t.current)}
                     ${objetivoFusionHtml(combinarAB, isEs)}
 
                     <div class="riven-hud-actions" style="display: flex; gap: 8px;">
