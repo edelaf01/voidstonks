@@ -1,6 +1,7 @@
 import { state } from "../state.js";
 import { ARROZAL_TEXTS } from "../assets/arrozal_texts.js";
 import { cargaArrozal, cargaPiezasArrozal, CLAVE_ARROZAL, guardaArrozal } from "../services/arrozal.service.js";
+import { limpiaRopaVoidy } from "../services/voidy_ropa.service.js";
 import { nivelDe } from "../utils/arrozal/mejoras.js";
 import {
   admiteForma,
@@ -29,6 +30,7 @@ import { fmtNumero, fmtRestante } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { creaEscena } from "./ui_arrozal_escena.js";
 import { barra, boton, creaTienda, escribe, grano, icono, ICONOS, llena, parte, planta, por, rehaz } from "./ui_arrozal_tienda.js";
+import { creaVestidor, iconoPieza } from "./ui_arrozal_vestidor.js";
 import { showCustomConfirm, showToast } from "./ui_components.js";
 import { creaNodo, creaVentana } from "./ui_ventana.js";
 
@@ -77,6 +79,7 @@ export function montaArrozal(host) {
   let avisado = false;
   let noticia = null;
   let estrenos = [];
+  let prendas = [];
   let probada = null;
   let ensayo = null;
   let mirada = [];
@@ -136,11 +139,18 @@ export function montaArrozal(host) {
   raiz.append(marco, zonaTienda);
 
   const escena = creaEscena(lienzo, { lee: () => partida, flujos, quieta, iconos: ICONOS });
-  const tienda = creaTienda(zonaTienda, { lee: () => partida, textos, alComprar, alUsarForma });
+  const vestidor = creaVestidor({ lee: () => partida, textos });
+  const tienda = creaTienda(zonaTienda, { lee: () => partida, textos, alComprar, alUsarForma, vestidor });
   const pulso = creaPulso([simula, pinta, dibuja], LATIDO_MS, { alFallar });
 
   const di = (texto) => {
-    if (!noticia?.c) noticia = { texto, hasta: Date.now() + NOTICIA_MS };
+    if (!noticia?.c && !noticia?.ropa) noticia = { texto, hasta: Date.now() + NOTICIA_MS };
+  };
+
+  const anunciaRopa = (ids) => {
+    if (!ids?.length) return;
+    prendas.push(...ids);
+    tienda.marcaRopa(true);
   };
 
   function flujos() {
@@ -200,7 +210,8 @@ export function montaArrozal(host) {
       for (const { premio } of res.pedidos) di(plantilla(t.pedidoHecho, { n: grano(premio) }));
     }
     estrenos.push(...res.nuevos);
-    if (res.nuevos.length || res.pedidos.length || Boolean(partida.pedido) === pedido.classList.contains("hidden")) cambio();
+    anunciaRopa(res.ropa);
+    if (res.nuevos.length || res.pedidos.length || res.ropa.length || Boolean(partida.pedido) === pedido.classList.contains("hidden")) cambio();
   }
 
   function saluda({ ms, grano: ganado }) {
@@ -225,10 +236,12 @@ export function montaArrozal(host) {
     if (conForma) {
       if (!admiteForma(partida, i)) return;
       showCustomConfirm(plantilla(partida.parcelas[i].polo ? t.formaRepite : t.formaConfirma, { n: i + 1 }), () => {
+        const antes = new Set(partida.ropa);
         if (!ponForma(partida, i)) return;
         conForma = false;
         recoge();
         di(plantilla(textos().formaHecha, { n: i + 1 }));
+        anunciaRopa(partida.ropa.filter((id) => !antes.has(id)));
         cambio();
       });
       return;
@@ -256,6 +269,7 @@ export function montaArrozal(host) {
     escena.golpea(res.vencida);
     if (!res.vencida) return;
     di(`+${grano(res.grano)}`);
+    anunciaRopa(res.ropa);
     cambio();
   }
 
@@ -457,14 +471,19 @@ export function montaArrozal(host) {
     else if (PASAJERAS.has(id) && ahora - pista.desde > PISTA_MS) apunta(id);
     const fijo = conForma ? t.formaToca : ensayo ? `${nombreDe(probada)}${recibe(ensayo.ayudas[elegida])}` : null;
     if (noticia && ahora > noticia.hasta) noticia = null;
-    if (!noticia && estrenos.length) {
-      const c = estrenos.shift();
-      noticia = { c, texto: `${plantilla(t.nueva, { n: nombreDe(c) })}. ${t.pasivas[c]}`, hasta: ahora + PASIVA_MS };
+    if (!noticia?.c && !noticia?.ropa && (estrenos.length || prendas.length)) {
+      if (estrenos.length) {
+        const c = estrenos.shift();
+        noticia = { c, texto: `${plantilla(t.nueva, { n: nombreDe(c) })}. ${t.pasivas[c]}`, hasta: ahora + PASIVA_MS };
+      } else {
+        const id = prendas.shift();
+        noticia = { ropa: id, texto: plantilla(t.ropaNueva, { n: t.piezas[id] }), hasta: ahora + NOTICIA_MS };
+      }
     }
-    const estreno = (!fijo && noticia?.c) || "";
-    if ((cartel.dataset.c ?? "") !== estreno) {
-      cartel.dataset.c = estreno;
-      cartelIcono.replaceChildren(...(estreno ? [icono(`pasiva${estreno}`)] : []));
+    const claveIcono = !fijo ? (noticia?.c ? `c:${noticia.c}` : noticia?.ropa ? `r:${noticia.ropa}` : "") : "";
+    if ((cartel.dataset.icono ?? "") !== claveIcono) {
+      cartel.dataset.icono = claveIcono;
+      cartelIcono.replaceChildren(...(!fijo && noticia?.c ? [icono(`pasiva${noticia.c}`)] : !fijo && noticia?.ropa ? [iconoPieza(noticia.ropa)] : []));
     }
     const aviso = fijo ?? noticia?.texto ?? (id && ahora > hojeada ? t.pistas[id] : null);
     escribe(cartelTexto, aviso ?? rotuloDe(elegida));
@@ -583,10 +602,14 @@ export function montaArrozal(host) {
 
   function empieza(nueva) {
     partida = nueva;
+    limpiaRopaVoidy(partida.ropa);
     conForma = false;
     elegida = 0;
     probada = null;
     estrenos = [];
+    prendas = [];
+    noticia = null;
+    tienda.marcaRopa(false);
     recoge();
     cambio();
   }
@@ -630,6 +653,7 @@ export function montaArrozal(host) {
   function carga() {
     const { partida: leida, rota } = cargaArrozal();
     partida = leida;
+    limpiaRopaVoidy(partida.ropa);
     visto = partida.grano;
     sucio = true;
     if (rota) di(textos().rota);
@@ -681,6 +705,7 @@ export function montaArrozal(host) {
     .catch((error) => console.warn("[arrozal]", error));
 
   function cierra() {
+    tienda.pausa();
     if (!pulso.para()) return;
     suelta();
     guarda();
@@ -689,12 +714,15 @@ export function montaArrozal(host) {
   return {
     abre() {
       mide();
+      tienda.abre();
       pulso.arranca();
     },
     cierra,
     traduce: rotula,
     desmonta() {
       cierra();
+      tienda.desmonta();
+      escena.desmonta();
       globalThis.removeEventListener("storage", alCambiarOtra);
       globalThis.removeEventListener("resize", mide);
       globalThis.removeEventListener("pointerup", suelta);

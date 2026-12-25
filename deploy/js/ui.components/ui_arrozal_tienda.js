@@ -19,6 +19,7 @@ const CON_HITOS = new Set(["abono", "riego", "molino", ...LINEAS]);
 const SIN_CIFRA = new Set(["resiembra", "arrastre", "mezcla"]);
 const PARTES = new Set(["polaridad", "alianza"]);
 const CUENTAS = new Set(["parcela", "recuerdo"]);
+const VESTIDOR = "vestidor";
 
 const cifra = (n) => fmtNumero(n, { maximumFractionDigits: 2 });
 
@@ -101,6 +102,10 @@ const acabada = (e, id) => nivelDe(e, id) >= MEJORAS[id].tope;
 const unica = (id) => MEJORAS[id].tope === 1 && MEJORAS[id].grupo !== "forma";
 const hayCantidad = (e) => Object.values(e.mejoras).reduce((s, n) => s + n, e.rango) >= 10;
 const abiertos = (e) => GRUPOS_MEJORA.filter((g) => (g === "forma" ? e.formas > 0 : ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && asoma(e, id))));
+const pestanasDe = (e, conVestidor) => {
+  const lista = abiertos(e);
+  return conVestidor ? [...(lista.length ? lista : ["campo"]), VESTIDOR] : lista;
+};
 
 function puede(e, id, cuantas = 1) {
   const { veces, coste } = oferta(e, id, cuantas);
@@ -112,13 +117,14 @@ function visibles(e, grupo) {
   return e.rango >= RANGO_MAXIMO ? ids.map((id) => (id === "rango" ? "forma" : id)) : ids;
 }
 
-export function creaTienda(host, { lee, textos, alComprar, alUsarForma }) {
+export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor }) {
   let grupo = "campo";
   let cantidad = 1;
   let firma = "";
   let cartas = [];
   let marcas = [];
   let sombra = null;
+  let novedadRopa = false;
 
   function creaCarta(id) {
     const b = boton("arz-mejora", `mejora-${id}`, () => {
@@ -197,19 +203,33 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma }) {
 
   function pinta(e) {
     const t = textos();
+    const esVestidor = grupo === VESTIDOR;
     const cabeza = creaNodo("div", "arz-tienda-cabeza");
     const pestanas = creaNodo("div", "arz-grupos");
-    const mejoras = creaNodo("div", "arz-mejoras");
-    marcas = abiertos(e).map((g) => {
+    marcas = pestanasDe(e, Boolean(vestidor)).map((g) => {
       const b = boton("arz-grupo", `grupo-${g}`, () => {
         grupo = g;
+        if (g === VESTIDOR) {
+          novedadRopa = false;
+          vestidor?.anima();
+        } else {
+          vestidor?.pausa();
+        }
         actualiza();
-      }, t.grupos[g]);
+      }, g === VESTIDOR ? t.vestidor : t.grupos[g]);
       b.setAttribute("aria-pressed", String(g === grupo));
       return { g, b };
     });
     pestanas.append(...marcas.map(({ b }) => b));
     cabeza.append(pestanas);
+    if (esVestidor && vestidor) {
+      cartas = [];
+      sombra = null;
+      rehaz(host, cabeza, vestidor.nodo);
+      vestidor.actualiza();
+      return;
+    }
+    const mejoras = creaNodo("div", "arz-mejoras");
     if (hayCantidad(e)) {
       const cuantas = creaNodo("div", "arz-grupos");
       cuantas.setAttribute("role", "group");
@@ -237,22 +257,48 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma }) {
 
   function actualiza() {
     const e = lee();
-    if (!abiertos(e).includes(grupo)) grupo = "campo";
-    const nueva = [grupo, cantidad, abiertos(e), hayCantidad(e), visibles(e, grupo), siguienteOculta(e, grupo)].join("|");
+    const pestanas = pestanasDe(e, Boolean(vestidor));
+    if (!pestanas.includes(grupo)) {
+      grupo = "campo";
+      vestidor?.pausa();
+    }
+    const esVestidor = grupo === VESTIDOR;
+    const nueva = esVestidor
+      ? [grupo, pestanas].join("|")
+      : [grupo, cantidad, pestanas, hayCantidad(e), visibles(e, grupo), siguienteOculta(e, grupo)].join("|");
     if (nueva !== firma) {
       firma = nueva;
       pinta(e);
     }
-    for (const carta of cartas) actualizaCarta(e, carta);
-    if (sombra) llena(sombra.avance, e.vida / (MEJORAS[sombra.id].coste * 0.5));
-    for (const { g, b } of marcas) b.classList.toggle("arz-hay", g !== grupo && ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && puede(e, id)));
+    if (esVestidor) vestidor?.actualiza();
+    else {
+      for (const carta of cartas) actualizaCarta(e, carta);
+      if (sombra) llena(sombra.avance, e.vida / (MEJORAS[sombra.id].coste * 0.5));
+    }
+    for (const { g, b } of marcas) {
+      const hay = g === VESTIDOR ? novedadRopa : ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && puede(e, id));
+      b.classList.toggle("arz-hay", g !== grupo && hay);
+    }
   }
 
   return {
     actualiza,
+    marcaRopa(hay = true) {
+      novedadRopa = Boolean(hay) && grupo !== VESTIDOR;
+    },
+    abre() {
+      if (grupo === VESTIDOR) vestidor?.anima();
+    },
+    pausa() {
+      vestidor?.pausa();
+    },
+    desmonta() {
+      vestidor?.desmonta();
+    },
     traduce() {
       firma = "";
       host.setAttribute("aria-label", textos().tienda);
+      vestidor?.traduce();
       actualiza();
     },
   };

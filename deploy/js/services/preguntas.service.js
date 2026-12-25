@@ -1,10 +1,11 @@
 import { state } from "../state.js";
-import { TIER_URLS } from "../config.js";
+import { TEXTS, TIER_URLS } from "../config.js";
 import { OBJETOS_TEXTS } from "../assets/objetos_texts.js";
 import { PREGUNTAS_TEXTS } from "../assets/preguntas_texts.js";
 import { cargaJson } from "../repositories/json.repository.js";
-import { creaMotorPreguntas, limpiaPregunta } from "../utils/preguntas/motor_preguntas.js";
+import { creaMotorPreguntas } from "../utils/preguntas/motor_preguntas.js";
 import { agrupaFuentes, esCompra, lugarDeFuente, lugarDeTexto, repetidorVisible } from "../utils/preguntas/lugares.js";
+import { limpiaPregunta } from "../utils/preguntas/palabras.js";
 import { dropProbability } from "../utils/inventory/relic_drop_odds.utils.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { fmtFecha, fmtNumero, fmtRestante } from "../utils/formato.js";
@@ -18,6 +19,7 @@ import { esFamilia, esTema, recursoExplicado, respondeFamilia, respondeOrigen, r
 import { cargaFarmeo, farmeoDeRecurso, recursosPara } from "./farmeo.service.js";
 import { fetchTradersData } from "./farms/traders.service.js";
 import { cargaVendedores, stockDeLaSemana } from "./farms/vendedores_semanales.service.js";
+import { mensajeDeLFG } from "./lfg.service.js";
 import { MEMORY_CACHE, ensurePriceSnapshot, getPriceValue, getSnapshotAge } from "./market/prices.service.js";
 import { serverNow } from "./server_clock.service.js";
 
@@ -87,6 +89,7 @@ const esObjeto = (o) => o.k === "recurso" && Boolean(fuentes?.recursos[o.n]?.obj
 export const claseDe = (o) => textosPreguntas().clases[esObjeto(o) ? "objeto" : o.k];
 
 export function nombreVisible(o) {
+  if (o.k === "lfg") return TEXTS[idioma()]?.lfgOpts?.[o.lfg?.activity] || o.lfg?.activity || o.n;
   if (o.k === "recurso" && idioma() === "es") return fuentes?.recursos[o.n]?.s || o.n;
   if (o.k === "vendedor") return [...vendedores, BARO, VARZIA].find((v) => v.id === o.id)?.nombre[idioma()] || o.n;
   return o.n.replace(/ Blueprint$/, "");
@@ -100,6 +103,7 @@ export function iconoReliquia(nombre) {
 export function imagenDe(o) {
   if (o.k === "vendedor" || o.k === "tema") return "";
   if (o.k === "apartado") return "assets/fissureicon.webp";
+  if (o.k === "lfg") return "assets/lfg.webp";
   if (o.k === "reliquia") return iconoReliquia(o.n);
   if (o.k === "recurso") return fuentes?.recursos[o.n]?.i || "";
   return iconoObjeto(o.de || o.n);
@@ -114,6 +118,7 @@ export function imagenDeFila(nombre) {
 }
 
 export function preguntaVisible(tipo, o) {
+  if (o.k === "lfg") return "lfg";
   if (o.k === "tema") return o.n;
   if (o.k === "vendedor") return o.id === "baro" ? "baro" : "vendedor";
   const sinReceta = tipo === "recursos" && (o.k === "recurso" || (tieneOrigen(o) && !recetas[o.n]));
@@ -158,7 +163,7 @@ function tieneSitio(o) {
 }
 
 export function tieneRespuesta(q, o) {
-  if (q === "fisuras" || esTema(q)) return true;
+  if (q === "fisuras" || q === "lfg" || esTema(q)) return true;
   if (o.id === "baro" || o.id === "varzia") return Boolean(vigente(o));
   if (o.k === "vendedor") return deSemanal(o, textosPreguntas()).bloques.length > 0;
   if (q === "precio") return slugsDe(o).some((slug) => MEMORY_CACHE.get(slug) > 0);
@@ -170,6 +175,7 @@ export function tieneRespuesta(q, o) {
 }
 
 export function preguntasDe(o) {
+  if (o.k === "lfg") return ["lfg"];
   if (o.k === "apartado") return ["fisuras"];
   if (o.k === "tema") return temasDe(o);
   const principal = preguntaVisible("donde", o);
@@ -420,7 +426,14 @@ function deDucados(o, t) {
   return { bloques: [{ filas: [...filas, { n: t.totalDucados, v: fmtNumero(piezas.reduce((s, p) => s + p.v * p.veces, 0)) }] }] };
 }
 
+function deLFG(o, t) {
+  const msg = mensajeDeLFG(o);
+  if (!msg) return { lineas: [t.nose.falta_reliquia], sinDato: true };
+  return { lineas: [msg], copiar: msg };
+}
+
 function destinoDe(o) {
+  if (o.k === "lfg") return { tab: "lfg", lfg: o.lfg };
   if (o.k === "apartado") return { tab: "relic", fisuras: true };
   if (o.k === "reliquia") return { tab: "relic", ctx: o.n };
   if (o.k === "set" || o.k === "pieza") return { tab: "set", ctx: o.de || o.n };
@@ -429,6 +442,7 @@ function destinoDe(o) {
 }
 
 function cuerpoDe(q, o, t) {
+  if (o.k === "lfg") return deLFG(o, t);
   if (esFamilia(q)) return deFamilia(q);
   if (esTema(q)) return respondeTema(q, idioma());
   if (o.k === "apartado") return { lineas: [t.dondeFisuras] };

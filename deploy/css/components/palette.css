@@ -152,7 +152,28 @@ html[data-shell="desktop"] .palette-trigger {
   color: var(--palette-tinta);
 }
 
+.palette-linea {
+  position: relative;
+}
+
+.palette-sombra {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font-size: 1.15rem;
+  white-space: pre;
+  color: var(--label-color);
+  pointer-events: none;
+}
+
+.palette-escrito {
+  visibility: hidden;
+}
+
 .palette-input {
+  position: relative;
   width: 100%;
   min-height: 36px;
   box-sizing: border-box;
@@ -305,6 +326,15 @@ html[data-shell="desktop"] .palette-trigger {
   margin-top: 6px;
 }
 
+.pregunta-mensaje {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #fff;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
 .palette-pie {
   flex: none;
   display: flex;
@@ -432,6 +462,10 @@ html[data-shell="desktop"] .palette-trigger {
 
 .pregunta-boton.is-principal {
   font-weight: 700;
+}
+
+.pregunta-boton.is-principal,
+.pregunta-boton[aria-pressed="true"] {
   color: #fff;
   background: color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 18%, var(--wf-input-bg));
   border-color: var(--active-theme-color, var(--wf-blue));
@@ -542,6 +576,29 @@ html[data-shell="desktop"] .palette-trigger {
   margin: 0;
 }
 
+.pregunta-ajustes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+
+.pregunta-ajuste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pregunta-ajuste-rotulo {
+  font-size: 0.8rem;
+  color: var(--label-color);
+}
+
+.pregunta-ajuste .pregunta-boton {
+  min-width: 40px;
+}
+
 .pregunta-pie {
   display: flex;
   flex-wrap: wrap;
@@ -573,7 +630,8 @@ body.palette-open {
 @media (max-width: 768px) {
   .palette-veil { padding: 8vh 10px 10px; }
   .palette-cabecera { padding: 10px 12px; }
-  .palette-input { font-size: 1rem; }
+  .palette-input,
+  .palette-sombra { font-size: 1rem; }
   .palette-hint { display: none; }
   .palette-trigger {
     min-width: 40px;

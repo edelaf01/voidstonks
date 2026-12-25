@@ -27,6 +27,7 @@ import { creaActor, menosMovimiento } from "./ui_voidy.js";
 const MIRADAS = 6;
 const TIRONES = 4;
 const HOLGURA = 2;
+const MARGEN_BORDE = 8;
 const CICLO_PASO = (ANIMACIONES.walk.cuadros / ANIMACIONES.walk.fps) * 1000;
 
 export function creaVivo({ selector, panel, barras, distraido, alTocar, travesuras = false, desde = 0 }) {
@@ -141,7 +142,7 @@ export function creaVivo({ selector, panel, barras, distraido, alTocar, travesur
     return hueco && estaPisando(bloque, hueco, debajo) ? { ...hueco, bloque } : null;
   }
 
-  const huecoEnSuelo = (x) => huecoEntre(0, ancho() - LADO, Math.round(base() - LADO + PIES), x);
+  const huecoEnSuelo = (x) => huecoEntre(MARGEN_BORDE, ancho() - LADO - MARGEN_BORDE, Math.round(base() - LADO + PIES), x);
 
   function bloqueCercano(v) {
     const donde = { ...pantalla(), rumbo: Math.sign(recorrido) };
@@ -559,8 +560,7 @@ export function creaVivo({ selector, panel, barras, distraido, alTocar, travesur
       oyentes.abort();
       suelta();
       turno += 1;
-      actor.corta();
-      actor.quieto();
+      actor.apaga();
       clearTimeout(relojRevisa);
       vigilaTamano.disconnect();
       caja.remove();

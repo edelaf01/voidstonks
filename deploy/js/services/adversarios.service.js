@@ -4,7 +4,7 @@ import { damageMeta } from "../utils/damage_types.js";
 import { fmtFecha, fmtNumero } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { FUENTES_FIJAS, ORIGENES, PROGENITORES, RELACIONADOS, TEMAS_DE_FUENTE } from "../utils/preguntas/adversarios_datos.js";
-import { limpiaPregunta } from "../utils/preguntas/motor_preguntas.js";
+import { limpiaPregunta } from "../utils/preguntas/palabras.js";
 import { invasionesCargadas } from "./farms/fissures.service.js";
 import { fetchLichWeapons } from "./farms/lich_weapons.service.js";
 import { serverNow } from "./server_clock.service.js";

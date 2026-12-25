@@ -1,7 +1,6 @@
 import { CLAVE_GUARDADO, state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
-import { RECORRIDOS } from "../utils/recorrido.js";
 import { hayModalAbierto } from "./ui_palette.js";
 import { abreVentana, cierraVentana, rotulaBoton } from "./ui_ventana.js";
 
@@ -204,11 +203,10 @@ export function closeTutorial() {
 }
 
 async function saluda() {
-  const tab = state.activeTab;
-  if (!RECORRIDOS[tab] || document.body.classList.contains("palette-open") || hayModalAbierto()) return;
+  if (state.activeTab !== "relic" || document.body.classList.contains("palette-open") || hayModalAbierto()) return;
   try {
     const { daBienvenida } = await import("./ui_voidy_guia.js");
-    daBienvenida(tab, () => guardaPref(BIENVENIDA_KEY, "vista"));
+    daBienvenida("relic", () => guardaPref(BIENVENIDA_KEY, "vista"));
   } catch (error) {
     console.warn("[voidy]", error);
   }

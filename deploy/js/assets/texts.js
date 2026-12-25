@@ -81,6 +81,7 @@ export const TEXTS = {
       kindSet: "Set",
       kindRiven: "Riven",
       atajos: [
+        { tecla: "Tab", hace: "completa" },
         { tecla: "Enter", hace: "abre" },
         { tecla: "Flechas", hace: "navegan" },
         { tecla: "Esc", hace: "cierra" },
@@ -1405,6 +1406,7 @@ export const TEXTS = {
     staleUpTitle: "El mercado está pagando más de lo que dice este precio: podrías estar vendiendo barato",
     staleDownTitle: "El mercado está por debajo de este precio: puede que no se venda",
     defaultRelic: "RELIQUIA",
+    relicLink: "[Reliquia {n}]",
     errLoad: "Sin conexión. Reintenta en unos segundos.",
     loading: "Cargando...",
     loadingSub: "Buscando datos...",
@@ -2178,6 +2180,7 @@ export const TEXTS = {
       kindSet: "Set",
       kindRiven: "Riven",
       atajos: [
+        { tecla: "Tab", hace: "completes" },
         { tecla: "Enter", hace: "opens" },
         { tecla: "Arrows", hace: "move" },
         { tecla: "Esc", hace: "closes" },
@@ -3177,6 +3180,7 @@ export const TEXTS = {
     staleUpTitle: "The market is paying more than this price says: you could be underselling",
     staleDownTitle: "The market is below this price: it may not sell",
     defaultRelic: "RELIC",
+    relicLink: "[{n} Relic]",
     errLoad: "No connection. Try again in a few seconds.",
     loading: "Loading...",
     loadingSub: "Fetching data...",

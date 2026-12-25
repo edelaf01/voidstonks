@@ -79,6 +79,7 @@ Object.assign(globalThis, {
 });
 const globales = cuenta(new EventTarget());
 globalThis.addEventListener = globales.addEventListener;
+globalThis.window = globalThis;
 
 const { creaRecorrido, pideRecorrido, RECORRIDOS } = await import("../deploy/js/utils/recorrido.js");
 const { RECORRIDO_TEXTS } = await import("../deploy/js/assets/recorrido_texts.js");

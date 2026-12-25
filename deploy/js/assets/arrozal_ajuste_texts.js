@@ -9,6 +9,10 @@ export const ARROZAL_AJUSTE_TEXTS = {
     abrir: "Abrir",
     guardado: "Arrozal desactivado. Partida guardada.",
     fallo: "No se pudo abrir el Arrozal. Vuelve a entrar en la pestaña.",
+    personaliza: "Personalizar a Voidy",
+    personalizaClase: "Vestidor",
+    personalizaAyuda: "Las piezas se ganan en el Arrozal, que se activa en Herramientas.",
+    personalizaFallo: "No se pudo abrir el vestidor. Prueba otra vez.",
   },
   en: {
     pestana: "Paddy",
@@ -20,5 +24,9 @@ export const ARROZAL_AJUSTE_TEXTS = {
     abrir: "Open",
     guardado: "Rice Paddy turned off. Game saved.",
     fallo: "The Rice Paddy could not be opened. Open the tab again.",
+    personaliza: "Customize Voidy",
+    personalizaClase: "Wardrobe",
+    personalizaAyuda: "Pieces are earned in the Rice Paddy, which you turn on in Tools.",
+    personalizaFallo: "The wardrobe could not be opened. Try again.",
   },
 };

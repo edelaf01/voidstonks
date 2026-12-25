@@ -1,5 +1,5 @@
-import { CULTIVOS, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, RANGO_MAXIMO } from "./reglas.js";
-import { desbloqueados, partidaNueva, pedidoNuevo, VERSION_PARTIDA } from "./motor.js";
+import { CULTIVOS, DESBLOQUEOS_ROPA, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, ORDEN_ROPA, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, RANGO_MAXIMO } from "./reglas.js";
+import { desbloqueados, desbloqueaRopa, partidaNueva, pedidoNuevo, VERSION_PARTIDA } from "./motor.js";
 
 const VIDA_V1 = { G: 0, C: 250, I: 2000, O: 15000, S: 250000, N: 1.5e6, M: 6e6, R: 2e7, L: 2e7 };
 const ANCHO_V1 = { 4: 2, 6: 3, 9: 3, 12: 4, 16: 4 };
@@ -124,7 +124,12 @@ function valida(cruda) {
   for (const c of ORDEN_CULTIVOS) {
     const cuenta = v.album?.[c];
     if (Array.isArray(cuenta) && cuenta.length === PALETAS_VISITA.length && cuenta.every((n) => entero(n))) e.album[c] = [...cuenta];
+    const cosecha = v.cosechas?.[c];
+    if (entero(cosecha, 1)) e.cosechas[c] = cosecha;
   }
+  const prev = new Set(Array.isArray(v.ropa) ? v.ropa.filter((id) => Object.hasOwn(DESBLOQUEOS_ROPA, id)) : []);
+  e.ropa = ORDEN_ROPA.filter((id) => prev.has(id));
+  desbloqueaRopa(e);
   e.pedido = pedidoValido(v.pedido, e);
   return e;
 }

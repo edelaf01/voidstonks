@@ -86,8 +86,9 @@ export function huecoLibre({ x, y }, ancho, alto, debajo, rejilla = 14) {
 }
 
 export function sueloDe(barras) {
+  const todoFijo = document.documentElement.dataset?.shell === "desktop";
   const altos = (barras ? [...document.querySelectorAll(barras)] : [])
-    .filter((el) => getComputedStyle(el).position === "fixed")
+    .filter((el) => todoFijo || getComputedStyle(el).position === "fixed")
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.height && r.top > innerHeight / 2)
     .map((r) => r.top);
@@ -133,6 +134,10 @@ export function sitioDelBocadillo({ voidy, ancho, alto, limites, libre }) {
     { x: voidy.left - ancho - 4, y },
     { x: voidy.right + 4, y },
     { x, y: voidy.bottom },
+    { x: voidy.left, y: voidy.bottom },
+    { x: voidy.right - ancho, y: voidy.bottom },
+    { x: voidy.left, y: voidy.top - alto },
+    { x: voidy.right - ancho, y: voidy.top - alto },
   ].map((p) => ({ x: Math.round(p.x), y: Math.round(p.y) }));
   const cabe = (p) => p.x >= limites.left && p.x + ancho <= limites.right && p.y >= limites.top && p.y + alto <= limites.bottom;
   return candidatos.find((p) => cabe(p) && (!libre || libre(p))) || (libre ? null : { x, y: ajusta(voidy.top - alto, limites.top, limites.bottom - alto) });

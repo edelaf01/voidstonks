@@ -122,3 +122,20 @@ export const MEJORAS = {
 };
 export const ORDEN_MEJORAS = Object.keys(MEJORAS);
 export const GRUPOS_MEJORA = ["campo", "semillas", "trucos", "forma"];
+
+export const DESBLOQUEOS_ROPA = Object.freeze({
+  cabeza_paja: Object.freeze({ tipo: "inicio" }),
+  cabeza_grineer: Object.freeze({ tipo: "cosecha", c: "G", meta: 1000 }),
+  cabeza_corpus: Object.freeze({ tipo: "cosecha", c: "C", meta: 500 }),
+  espalda_infestada: Object.freeze({ tipo: "cosecha", c: "I", meta: 250 }),
+  cara_visor: Object.freeze({ tipo: "album", meta: 6 }),
+  cabeza_excalibur: Object.freeze({ tipo: "formas", meta: 1 }),
+  espalda_syandana: Object.freeze({ tipo: "formas", meta: 2 }),
+  cabeza_lotus: Object.freeze({ tipo: "album", meta: 15 }),
+  cara_narmer: Object.freeze({ tipo: "formas", meta: 4 }),
+  cara_sentient: Object.freeze({ tipo: "formas", meta: 6 }),
+  espalda_orokin: Object.freeze({ tipo: "formas", meta: 8 }),
+  cabeza_techrot: Object.freeze({ tipo: "formas", meta: 10 }),
+  espalda_scaldra: Object.freeze({ tipo: "formas", meta: 12 }),
+});
+export const ORDEN_ROPA = Object.freeze(Object.keys(DESBLOQUEOS_ROPA));

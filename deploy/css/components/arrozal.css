@@ -329,6 +329,12 @@ body.theme-arrozal {
   margin-top: 2px;
 }
 
+.arz-cartel-icono > .arz-pieza-icono {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
 .arz-cartel.arz-avisa {
   font-weight: 700;
   color: #ffd166;
@@ -524,6 +530,122 @@ body.theme-arrozal {
   opacity: 0.75;
 }
 
+.arz-vestidor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.arz-vestidor-cabecera {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--wf-card);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-ctl);
+}
+
+.arz-vestidor-previa {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding-top: 14px;
+  background: var(--wf-input-bg);
+  border: 1px solid var(--wf-border-ctl);
+  border-radius: var(--radius-ctl);
+}
+
+.arz-vestidor-previa .voidy-actor {
+  position: relative;
+  transform: none;
+}
+
+.arz-vestidor-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.arz-vestidor-titulo {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  color: var(--wf-uncommon);
+}
+
+.arz-vestidor-puesto {
+  overflow: hidden;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--label-color);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arz-vestidor-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: calc(100vh - 360px);
+  padding: 2px;
+  overflow-y: auto;
+}
+
+.arz-pieza {
+  min-height: 54px;
+}
+
+.arz-pieza.arz-puede {
+  color: var(--wf-uncommon);
+  background: var(--wf-input-bg);
+  border-color: var(--wf-border-ctl);
+}
+
+.arz-pieza.arz-puede:hover {
+  border-color: var(--active-theme-color);
+}
+
+.arz-pieza.arz-puesta {
+  color: var(--wf-uncommon);
+  background: #26331f;
+  border-color: var(--active-theme-color);
+  cursor: pointer;
+}
+
+.arz-pieza.arz-puesta .arz-nivel {
+  font-weight: 700;
+  color: var(--active-theme-color);
+}
+
+.arz-pieza.arz-bloqueada {
+  opacity: 0.75;
+}
+
+.arz-pieza-icono {
+  display: block;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+.arz-pieza.arz-bloqueada .arz-pieza-icono {
+  filter: grayscale(1) opacity(0.5);
+}
+
+.arz-pieza-nada {
+  width: 22px;
+  height: 22px;
+  color: var(--label-color);
+}
+
 .arz-dibujo {
   display: flex;
   grid-row: 1 / 3;
@@ -712,6 +834,15 @@ body.theme-arrozal {
 
   .arz-mejora {
     width: 230px;
+  }
+
+  .arz-vestidor-lista {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .arz-vestidor-lista > .arz-mejora {
+    width: 100%;
   }
 
   .arz-oculta {

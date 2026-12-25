@@ -7,6 +7,7 @@
 .voidy-saludo,
 .voidy-panel {
   position: absolute;
+  z-index: 5;
   color: var(--text);
   font-size: 0.86rem;
   line-height: 1.4;

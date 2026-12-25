@@ -1,12 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { creaMotorPreguntas, limpiaPregunta } from "../deploy/js/utils/preguntas/motor_preguntas.js";
+import { squadTag } from "../deploy/js/utils/chat_link.js";
+import { leeSoloH } from "../deploy/js/utils/preguntas/lfg_jerga.js";
+import { creaMotorPreguntas } from "../deploy/js/utils/preguntas/motor_preguntas.js";
+import { limpiaPregunta } from "../deploy/js/utils/preguntas/palabras.js";
 
 const lee = (nombre) => JSON.parse(fs.readFileSync(new URL(`../deploy/assets/json/${nombre}`, import.meta.url)));
 const { primes, normales, recursos } = lee("fuentes_objetos.json");
 const motor = creaMotorPreguntas({
-  reliquias: ["Axi A24", "Axi A2", "Lith G1", "Requiem II", "Requiem ETERNA"],
+  reliquias: ["Axi A24", "Axi A2", "Lith G1", "Meso K9", "Neo H3", "Requiem II", "Requiem ETERNA"],
   sets: {
     "Rhino Prime": ["Rhino Prime Blueprint", "Rhino Prime Chassis Blueprint"],
     "Nyx Prime": ["Nyx Prime Blueprint", "Nyx Prime Systems Blueprint"],
@@ -81,6 +84,57 @@ test("reconoce los temas de adversarios y no los confunde con armas, precios ni 
   }
   assert.deepEqual(nombres(motor.entiende("donde sale coda hema")), ["Coda Hema"]);
   for (const frase of ["cuanto vale un lich", "que arma kuva es la mejor", "cual es la mejor wraith"]) assert.equal(motor.entiende(frase).estado, "nose", frase);
+});
+
+test("entiende la jerga de reclutamiento", () => {
+  const casos = {
+    "h axi a24": "radshare:Axi A24 3/4 Rad",
+    "h axi a24 rad 2/4": "radshare:Axi A24 2/4 Rad",
+    "lf2m meso k9 rad": "radshare:Meso K9 2/4 Rad",
+    "lf 2 axi a24 flawless": "radshare:Axi A24 2/4 Flawless",
+    "lf3 eidolon": "eidolon 1/4",
+    "lf eidolon 2/4": "eidolon 2/4",
+    "eso": "eso 3/4",
+    "netracells": "netra 3/4",
+  };
+  for (const [frase, esperado] of Object.entries(casos)) {
+    const r = motor.entiende(frase);
+    assert.deepEqual([r.estado, r.tipo, r.objs.length], ["ok", "lfg", 1], frase);
+    const { count, selects } = r.objs[0].lfg;
+    assert.equal([r.objs[0].n, squadTag(count), selects["lfg-radshare-ref"]].filter(Boolean).join(" "), esperado, frase);
+  }
+});
+
+test("pide la reliquia cuando falta, y recuerda la era", () => {
+  for (const [frase, era] of [["h relic", undefined], ["radshare", undefined], ["h axi", "axi"]]) {
+    const r = motor.entiende(frase);
+    assert.deepEqual([r.tipo, r.motivo, r.era], ["lfg", "falta_reliquia", era], frase);
+  }
+  assert.ok(leeSoloH("H").sola);
+  assert.equal(leeSoloH("h3"), null);
+});
+
+test("ofrece las dos lecturas cuando puede ser grupo u objeto", () => {
+  const tipos = (frase) => motor.entiende(frase).objs.map((o) => o.k);
+  assert.deepEqual(tipos("necesito 2 axi a24"), ["lfg", "reliquia"]);
+  assert.deepEqual(tipos("necesito 2 kuva"), ["lfg", "recurso"]);
+  assert.deepEqual(tipos("necesito kuva"), ["recurso"]);
+});
+
+test("buscar hueco no es ser anfitrión y steel path pide la actividad", () => {
+  assert.equal(motor.entiende("busco grupo arbi").objs[0].lfg.hueco, true);
+  assert.equal(motor.entiende("h arbi").objs[0].lfg.hueco, undefined);
+  const { estado, objs } = motor.entiende("steel path");
+  assert.equal(estado, "duda");
+  assert.deepEqual(objs.map((o) => o.n), ["circuit", "cascade", "spdisruption", "isleweaver", "railjack"]);
+});
+
+test("comprar, vender o preguntar dónde sale no es reclutar", () => {
+  const casos = { "wts axi a24": "precio Axi A24", "lf wtb axi a24": "precio Axi A24", "dónde sale la axi a24": "donde Axi A24", "h3": "donde Neo H3" };
+  for (const [frase, esperado] of Object.entries(casos)) {
+    const r = motor.entiende(frase);
+    assert.equal([r.tipo, ...nombres(r)].join(" "), esperado, frase);
+  }
 });
 
 test("completa ofrece objetos con lo que se lleva escrito", () => {

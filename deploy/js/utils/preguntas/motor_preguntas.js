@@ -1,12 +1,6 @@
 import { CLAVES_TEMA, ORIGENES, PALABRAS_TEMA, temaDe } from "./adversarios_datos.js";
-
-export const limpiaPregunta = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-const raiz = (t) => (t.length > 3 && t.endsWith("s") && !t.endsWith("ss") ? t.slice(0, -1) : t);
-const trozos = (s) => {
-  const n = limpiaPregunta(s);
-  return n ? n.split(" ").map(raiz) : [];
-};
-const conjunto = (s) => new Set(trozos(s));
+import { COMERCIO, quitaPedidoLFG, resuelveLFG, sacaEscuadra } from "./lfg_jerga.js";
+import { ERAS, PARECIDO_FIABLE, conjunto, limpiaPregunta, parecidoPalabra, raiz, trozos } from "./palabras.js";
 
 const RELLENO = conjunto(`de del la el lo los las un una uno al a y en por para con que se me mi tu es esta estan este esto eso ahora hoy semana hay tiene tienen tengo d q pa quest
   donde dond adonde como cual quiero queria quisiera necesito busco buscar dame dime ver saber puedo puede podria sabeis alguien porfa favor sitio lugar zona mision
@@ -14,7 +8,7 @@ const RELLENO = conjunto(`de del la el lo los las un una uno al a y en por para 
   boveda vault vaulted abovedada retirada reliquia relic pieza parte part set plano blueprint bp warframe frame arma weapon recurso resource material
   where what which how hw do does did i im we you can could the an of for from in on to is are it there get getting obtain find found farming want wanna need looking look location place spot drops dropping give gives still any some with this week now that have has please pls guys my`);
 const ARTICULOS = conjunto("de del la el lo of the");
-const PRECIO = conjunto("cuanto cuanta vale valen valor cuesta cuestan coste precio platino pl platinum plat price worth cost costs much pc check vende venden vender sell sells selling go goes pide piden gente kuanto");
+const PRECIO = conjunto("cuanto cuanta vale valen valor cuesta cuestan coste precio platino pl platinum plat price worth cost costs much pc check vende venden vender sell sells selling go goes pide piden gente kuanto wts wtb wtt vendo compro");
 const PRECIO_FLOJO = conjunto("vende venden sell go goes pide piden gente");
 const CONTENIDO = conjunto("lleva llevan contiene contienen contenido dentro trae traen inside contents contain contains whats reward rewards recompensa recompensas");
 const QUIEN = conjunto("quien who vende venden sells selling vendor vendedor");
@@ -43,59 +37,12 @@ const PIEZAS = {
   cadena: "chain", estrella: "star", guantelete: "gauntlet",
 };
 const VARIANTES = conjunto("prime wraith vandal prisma umbra mk1 kuva tenet coda dex");
-const ERAS = ["lith", "meso", "neo", "axi", "requiem", "vanguard"];
 const REQUIEM = { 1: "I", 2: "II", 3: "III", 4: "IV", i: "I", ii: "II", iii: "III", iv: "IV", eterna: "ETERNA", eternal: "ETERNA" };
 const FRASE_SITIO = /\b(?:cual es )?(?:el |la |the )?(?:mejor|mejores|best) (?:sitio|lugar|zona|mision|place|spot|mission|way|forma)\b(?: (?:de|para|to))?/g;
 const ERRATAS_TIPICAS = trozos("donde farmeo farmear consigo conseguir consigue encuentro encontrar obtener reliquia where farming location cuanto cuesta precio price");
-const PARECIDO_FIABLE = 0.8;
 const MAX_OPCIONES = 5;
-const MAX_COMPARADAS = 64;
 
-function distanciaConCruce(a, b, max) {
-  if (a === b) return 0;
-  if (Math.abs(a.length - b.length) > max) return max + 1;
-  let anterior = [];
-  let previa = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const fila = [i];
-    for (let j = 1; j <= b.length; j++) {
-      fila[j] = Math.min(fila[j - 1] + 1, previa[j] + 1, previa[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) fila[j] = Math.min(fila[j], anterior[j - 2] + 1);
-    }
-    anterior = previa;
-    previa = fila;
-  }
-  return previa[b.length];
-}
-
-const erratasAdmitidas = (n) => (n <= 3 ? 0 : n <= 7 ? 1 : 2);
-
-const comparadas = new Map();
-
-function parecido(q, c) {
-  if (q === c) return 1;
-  if (Math.abs(q.length - c.length) > 2) return 0;
-  let suyas = comparadas.get(q);
-  if (!suyas) {
-    if (comparadas.size >= MAX_COMPARADAS) comparadas.clear();
-    comparadas.set(q, (suyas = new Map()));
-  }
-  let valor = suyas.get(c);
-  if (valor === undefined) suyas.set(c, (valor = midePar(q, c)));
-  return valor;
-}
-
-function midePar(q, c) {
-  if (/\d/.test(q) || /\d/.test(c)) return 0;
-  if (q.length > 4 && (q === `${c}e` || c === `${q}e`)) return 1;
-  const max = erratasAdmitidas(Math.min(q.length, c.length));
-  if (!max) return 0;
-  const d = distanciaConCruce(q, c, max);
-  if (d > max) return 0;
-  return d === 1 ? PARECIDO_FIABLE : 0.6;
-}
-
-const esErrataDeRelleno = (t) => t.length >= 5 && !VARIANTES.has(t) && ERRATAS_TIPICAS.some((r) => parecido(t, r) === PARECIDO_FIABLE);
+const esErrataDeRelleno = (t) => t.length >= 5 && !VARIANTES.has(t) && ERRATAS_TIPICAS.some((r) => parecidoPalabra(t, r) === PARECIDO_FIABLE);
 const enIngles = (T) => T.map((t) => PIEZAS[t] || t);
 const nombraReliquia = (T) => T.includes("reliquia") || T.includes("relic");
 const quiereRecursos = (limpio) => NOMBRE_RECURSOS.test(limpio) || FABRICAR.test(limpio) || QUE_NECESITO.test(limpio);
@@ -110,7 +57,7 @@ const DE_TEMA = conjunto(`${TODAS_LAS_CLAVES.join(" ")} ${PALABRAS_TEMA}`);
 function temaEn(T0, deCatalogo) {
   const conoce = (t) => DE_TEMA.has(t) || RELLENO.has(t);
   if (T0.some((t) => deCatalogo.has(t) && !conoce(t))) return "";
-  const T = T0.map((t) => (conoce(t) ? t : TODAS_LAS_CLAVES.find((c) => c.length >= 5 && parecido(t, c) >= PARECIDO_FIABLE) || t));
+  const T = T0.map((t) => (conoce(t) ? t : TODAS_LAS_CLAVES.find((c) => c.length >= 5 && parecidoPalabra(t, c) >= PARECIDO_FIABLE) || t));
   return T.every((t) => conoce(t) || esErrataDeRelleno(t)) ? temaDe(T.join(" ")) : "";
 }
 
@@ -123,7 +70,7 @@ function casa(T, alias) {
     let mejor = 0;
     let donde = -1;
     libres.forEach((c, i) => {
-      const v = c === null ? 0 : parecido(t, c);
+      const v = c === null ? 0 : parecidoPalabra(t, c);
       if (v > mejor) {
         mejor = v;
         donde = i;
@@ -196,7 +143,7 @@ export function creaMotorPreguntas(catalogo) {
         let s = 0;
         for (const t of T) {
           let mejor = 0;
-          for (const c of a) mejor = Math.max(mejor, parecido(t, c) || (t.length > 3 && c.startsWith(t) ? 0.7 : 0));
+          for (const c of a) mejor = Math.max(mejor, parecidoPalabra(t, c) || (t.length > 3 && c.startsWith(t) ? 0.7 : 0));
           s += mejor;
         }
         m = Math.max(m, s / Math.max(T.length, a.length));
@@ -277,15 +224,22 @@ export function creaMotorPreguntas(catalogo) {
   }
 
   function entiende(texto) {
-    const limpio = ` ${limpiaPregunta(texto).replace(FRASE_SITIO, " ")} `;
-    const pregunta = /[?¿]/.test(texto) || trozos(texto).some((t) => INTERROGA.has(t) || esErrataDeRelleno(t));
-    const r = resuelve(limpio);
-    return { ...r, pregunta: pregunta || r.tipo === "recursos" || r.tipo === "fisuras" || (r.tipo === "tema" && trozos(texto).length > 1) || Boolean(tipoAparte(limpio)) };
+    const { texto: sinEscuadra, escuadra } = sacaEscuadra(texto);
+    const limpio = ` ${limpiaPregunta(sinEscuadra).replace(FRASE_SITIO, " ")} `;
+    const pregunta = /[?¿]/.test(texto) || COMERCIO.test(limpio) || trozos(texto).some((t) => INTERROGA.has(t) || esErrataDeRelleno(t));
+    const r = resuelve(limpio, escuadra);
+    return { ...r, pregunta: pregunta || r.tipo === "recursos" || r.tipo === "fisuras" || r.objs.some((o) => o.k === "lfg") || r.tipo === "lfg" || (r.tipo === "tema" && trozos(texto).length > 1) || Boolean(tipoAparte(limpio)) };
   }
 
-  function resuelve(limpio) {
+  function resuelve(limpio, escuadra) {
     const { halladas, falta, resto } = sacaReliquias(limpio);
     if (falta) return callate("no_existe", [...reliquias].filter((r) => r.toLowerCase().startsWith(falta)).slice(-3).map(reliquia));
+    if (COMERCIO.test(limpio)) return resuelveSinLFG(limpio, halladas, quitaPedidoLFG(resto, true));
+    const otraLectura = () => resuelveSinLFG(limpio, halladas, quitaPedidoLFG(resto, halladas.length > 0));
+    return resuelveLFG({ limpio, resto, halladas, escuadra, otraLectura }) || resuelveSinLFG(limpio, halladas, resto);
+  }
+
+  function resuelveSinLFG(limpio, halladas, resto) {
     const T0 = trozos(resto);
     if (!halladas.length && PIDE_FISURAS.test(limpio) && T0.every((t) => RELLENO.has(t) || FISURAS.has(t))) return { estado: "ok", tipo: "fisuras", objs: [{ n: "Fisuras", k: "apartado" }] };
     const pedido = halladas.length ? "" : temaEn(T0, deCatalogo);
@@ -299,10 +253,10 @@ export function creaMotorPreguntas(catalogo) {
     const precio = !quien && T0.some((t) => PRECIO.has(t) && !PRECIO_FLOJO.has(t));
     const dentro = tiene(CONTENIDO) || / drops $/.test(resto) || QUE_DA.test(resto);
 
-    const vendedor = fichas.find((f) => f.k === "vendedor" && f.a.some((a) => a.every((t) => T0.some((q) => parecido(q, t) >= PARECIDO_FIABLE))));
+    const vendedor = fichas.find((f) => f.k === "vendedor" && f.a.some((a) => a.every((t) => T0.some((q) => parecidoPalabra(q, t) >= PARECIDO_FIABLE))));
     if (vendedor && !precio && !halladas.length) {
       const suyas = new Set(vendedor.a.flat());
-      const sobra = T0.filter((t) => !suyas.has(t) && !RELLENO.has(t) && !VENDE.has(t) && ![...suyas].some((d) => parecido(t, d)));
+      const sobra = T0.filter((t) => !suyas.has(t) && !RELLENO.has(t) && !VENDE.has(t) && ![...suyas].some((d) => parecidoPalabra(t, d)));
       return sobra.length ? callate("palabras", [datosDe(vendedor)]) : { estado: "ok", tipo: "vendedor", objs: [datosDe(vendedor)] };
     }
 
@@ -444,7 +398,7 @@ export function creaMotorPreguntas(catalogo) {
         let s = 0;
         for (const t of q) {
           let mejor = 0;
-          for (const c of a) mejor = Math.max(mejor, c === t ? 1 : c.startsWith(t) ? 0.9 : t.length > 3 ? parecido(t, c) * 0.7 : 0);
+          for (const c of a) mejor = Math.max(mejor, c === t ? 1 : c.startsWith(t) ? 0.9 : t.length > 3 ? parecidoPalabra(t, c) * 0.7 : 0);
           if (!mejor) {
             s = 0;
             break;

@@ -1,9 +1,11 @@
 import { asoma, efecto, fuerzaPasivas, monedaDe, multiplicadorGranja, nivelDe, oferta, premioMolino, ritmoVoidy, topeAusencia } from "./mejoras.js";
 import {
   CULTIVOS,
+  DESBLOQUEOS_ROPA,
   MEJORAS,
   MINUTO_ARROZAL,
   ORDEN_CULTIVOS,
+  ORDEN_ROPA,
   PALETAS_VISITA,
   PAREJAS_PEDIDO,
   PARCELAS_INICIO,
@@ -208,6 +210,38 @@ function mudaCampo(e, ctx, muda) {
 
 const parcelaVacia = (c, t) => ({ c, viva: false, ini: t, lista: t, gota: 0, polo: false, oro: false });
 
+export function entradasAlbum(e) {
+  let total = 0;
+  for (const cuenta of Object.values(e.album ?? {})) {
+    for (const n of cuenta) if (n > 0) total++;
+  }
+  return total;
+}
+
+export function progresoRopa(e, id) {
+  const regla = DESBLOQUEOS_ROPA[id];
+  if (!regla || regla.tipo === "inicio") return { lleva: 0, meta: 0, ganada: true };
+  const lleva =
+    regla.tipo === "cosecha" ? (e.cosechas?.[regla.c] ?? 0) :
+    regla.tipo === "album" ? entradasAlbum(e) :
+    e.formas;
+  return { lleva, meta: regla.meta, ganada: Boolean(e.ropa?.includes(id)) || lleva >= regla.meta };
+}
+
+export function desbloqueaRopa(e) {
+  const prev = new Set(e.ropa ?? []);
+  const ganadas = [];
+  for (const id of ORDEN_ROPA) {
+    if (prev.has(id)) continue;
+    if (progresoRopa(e, id).ganada) {
+      prev.add(id);
+      ganadas.push(id);
+    }
+  }
+  e.ropa = ORDEN_ROPA.filter((id) => prev.has(id));
+  return ganadas;
+}
+
 export function partidaNueva(ahora) {
   return {
     version: VERSION_PARTIDA,
@@ -224,11 +258,13 @@ export function partidaNueva(ahora) {
     mano: "G",
     parcelas: Array.from({ length: PARCELAS_INICIO }, () => parcelaVacia("G", ahora)),
     siembras: 0,
+    cosechas: {},
     pedido: null,
     pedidos: 0,
     visita: null,
     proximaVisita: null,
     album: {},
+    ropa: ["cabeza_paja"],
     pistas: [],
   };
 }
@@ -279,6 +315,8 @@ function corta(e, i, t, res, ctx, aMano = 1) {
   const p = e.parcelas[i];
   const { c, oro } = p;
   const valor = enParcela(e, i, ctx) * (1 - goteoDe(c)) * aMano;
+  e.cosechas ??= {};
+  e.cosechas[c] = (e.cosechas[c] ?? 0) + 1;
   res.cortes.push({ i, c, valor, ayuda: ctx.campo[i].prima > 0, oro });
   if (res.cortes.length > CORTES_RECIENTES) res.cortes.shift();
   if (ctx.replanta) siembra(e, i, t, ctx);
@@ -314,7 +352,7 @@ function desplaza(e, ms) {
   }
 }
 
-const resumenVacio = () => ({ ms: 0, grano: 0, nuevos: [], pedidos: [], cortes: [], topado: false });
+const resumenVacio = () => ({ ms: 0, grano: 0, nuevos: [], pedidos: [], cortes: [], ropa: [], topado: false });
 
 export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   const res = resumenVacio();
@@ -351,6 +389,7 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   parcelas.forEach((_, i) => gotea(e, i, res, ctx));
   if (!e.visita && e.proximaVisita === null && visitan.length && e.vida >= REGLAS.visitasDesde) citaVisita(e, fin, azar);
   if (res.topado) desplaza(e, ahora - fin);
+  res.ropa.push(...desbloqueaRopa(e));
   return res;
 }
 
@@ -370,6 +409,7 @@ export function toca(e, i) {
   }
   if (p.lista <= e.t) {
     mudaCampo(e, ctx, () => corta(e, i, e.t, res, ctx, ctx.toque));
+    res.ropa.push(...desbloqueaRopa(e));
     return res;
   }
   if (CULTIVOS[p.c].min < REGLAS.toqueCorto) {
@@ -416,6 +456,7 @@ export function plantaEn(e, cambios) {
       siembra(e, i, e.t, ctx);
     }
   });
+  res.ropa.push(...desbloqueaRopa(e));
   return res;
 }
 
@@ -447,6 +488,7 @@ export function golpeaVisita(e) {
   e.visita = null;
   res.vencida = true;
   suma(e, premio, res);
+  res.ropa.push(...desbloqueaRopa(e));
   return res;
 }
 
@@ -460,6 +502,7 @@ export function ponForma(e, i) {
   e.formas++;
   e.puntos++;
   p.polo = true;
+  desbloqueaRopa(e);
   return true;
 }
 
