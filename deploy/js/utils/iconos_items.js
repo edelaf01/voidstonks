@@ -1,9 +1,19 @@
+export function rutaIconoArcano(name) {
+  const nombre = String(name).toLowerCase().trim();
+  if (nombre.startsWith("zid-an ")) return `assets/relic_contents/${nombre.replaceAll(/\s+/g, "-")}.webp`;
+  if (!/^arcane |^(primary|secondary) deadhead$/.test(nombre)) return "";
+  return `assets/relic_contents/${nombre.replaceAll(/\s+/g, "_").replaceAll(/[^a-z0-9_]/g, "")}.webp`;
+}
+
 export function rutaIconoContenido(name) {
+  const arcano = rutaIconoArcano(name);
+  if (arcano) return arcano;
   const slug = String(name).toLowerCase().trim().replaceAll(/\s+/g, "_").replaceAll(/[^a-z0-9_]/g, "");
   return `assets/relic_contents/${slug}.webp`;
 }
 
 export const ICONOS_ITEMS = {
+  "/Lotus/Types/Items/MiscItems/KahlCreds": "assets/items/kahl_stock.webp",
   "/Lotus/Types/Items/MiscItems/SteelEssence": "assets/items/steel_essence.webp",
   "/Lotus/Types/Recipes/Components/UmbraFormaBlueprint": "assets/relic_contents/umbra_forma.webp",
   "/Lotus/Types/Items/MiscItems/FormaUmbra": "assets/relic_contents/umbra_forma.webp",
@@ -36,6 +46,9 @@ export const ICONOS_ITEMS = {
   "/Lotus/Types/Items/MiscItems/WeaponSecondaryArcaneUnlocker": "assets/items/secondary_arcane_adapter.webp",
   "/Lotus/Types/Items/MiscItems/UtilityUnlocker": "assets/relic_contents/exilus_warframe_adapter.webp",
   "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker": "assets/relic_contents/exilus_weapon_adapter.webp",
+  "/Lotus/Types/Items/MiscItems/OrokinCatalyst": "assets/items/orokin_catalyst.webp",
+  "/Lotus/Types/Items/MiscItems/OrokinReactor": "assets/items/orokin_reactor.webp",
+  "/Lotus/Types/Items/MiscItems/WeaponArchGunArcaneUnlocker": "assets/items/archgun_arcane_adapter.svg",
   "/Lotus/Types/Recipes/Components/OrokinCatalystBlueprint": "assets/items/orokin_catalyst.webp",
   "/Lotus/Types/Recipes/Components/OrokinReactorBlueprint": "assets/items/orokin_reactor.webp",
   "/Lotus/Types/Items/MiscItems/DistillPoints": "assets/relic_contents/vosfor.webp",
@@ -43,11 +56,20 @@ export const ICONOS_ITEMS = {
   "/Lotus/Types/Boosters/ModDropChanceBooster": "assets/items/mod_drop_booster_3d.webp",
   "/Lotus/Types/Items/MiscItems/FormaAura": "assets/relic_contents/aura_forma.webp",
   "/Lotus/Types/Items/MiscItems/RivenSplicer": "assets/items/riven_splicer.webp",
+  "/Lotus/Types/Items/MiscItems/SchismKey": "assets/aya.webp",
+  "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon": "assets/items/distilled_lashali.webp",
+  "/Lotus/Types/Gameplay/Duviri/Resource/DuviriEndlessItem": "assets/relic_contents/gallium.webp",
+  "/Lotus/Types/Items/MiscItems/HekNavCode": "assets/relic_contents/nav_coordinate.webp",
 };
 
 const ICONOS_POR_NOMBRE = {
   "Archgun Arcane Adapter": "assets/items/archgun_arcane_adapter.svg",
+  "Kavasa Prime": "assets/relic_contents/kavasa_prime_kubrow_collar.webp",
 };
+
+export function iconoObjeto(nombre) {
+  return ICONOS_POR_NOMBRE[nombre] || rutaIconoContenido(nombre);
+}
 
 export function iconoItem(item) {
   if (!item || typeof item !== "object") return "";
