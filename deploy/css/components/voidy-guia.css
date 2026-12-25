@@ -1,0 +1,49 @@
+.voidy-guia {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-m-panel) + 1);
+  pointer-events: none;
+}
+
+.palette-open .voidy-guia {
+  visibility: hidden;
+}
+
+.voidy-globo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(280px, 100vw - 72px);
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: #ddd;
+  background: var(--wf-card);
+  border: 1px solid var(--wf-border-ctl);
+  border-radius: var(--radius-box);
+  pointer-events: auto;
+}
+
+.voidy-globo-texto {
+  margin: 0;
+}
+
+.voidy-globo-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.voidy-globo-pie[hidden] {
+  display: none;
+}
+
+.voidy-globo-cuenta {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: #a0a4ab;
+}

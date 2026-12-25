@@ -237,19 +237,26 @@ function irA(tab, ctx) {
   syncShareBtn();
 }
 
+function subeAlTitulo(tab) {
+  const contenido = document.getElementById(`mode-${tab}`);
+  if (contenido?.getBoundingClientRect().top < 0) document.getElementById("tab-subtitle")?.scrollIntoView({ behavior: "instant", block: "start" });
+}
+
 function volver() {
   const destino = pila.pop();
   if (!destino) return ocultarChip();
   irA(destino.tab, destino.ctx);
+  globalThis.scrollTo?.({ top: destino.y, behavior: "instant" });
   mostrarChip(destino.tab);
 }
 
 export function navegarA({ tab, ctx = "" }) {
   if (!TABS.includes(tab)) return;
   const origen = state.activeTab;
-  const previo = { tab: origen, ctx: ctxActual(origen) };
+  const previo = { tab: origen, ctx: ctxActual(origen), y: globalThis.scrollY };
   irA(tab, ctx);
   if (origen === tab) return;
+  subeAlTitulo(tab);
   pila.push(previo);
   if (pila.length > MAX_PILA) pila.shift();
   mostrarChip(tab);

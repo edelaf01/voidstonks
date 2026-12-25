@@ -1,0 +1,85 @@
+.voidy {
+  flex: none;
+  display: block;
+  width: var(--voidy-lado);
+  height: var(--voidy-lado);
+  background: url("../../assets/voidy.png?v=5") 0 0 / calc(var(--voidy-lado) * 6) auto no-repeat;
+  image-rendering: pixelated;
+  user-select: none;
+}
+
+.voidy-actor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: block;
+  width: var(--voidy-lado);
+  height: var(--voidy-lado);
+  user-select: none;
+}
+
+.voidy-actor[hidden] {
+  display: none;
+}
+
+.voidy-actor.is-izquierda .voidy {
+  transform: scaleX(-1);
+}
+
+.voidy-actor.is-sentado .voidy {
+  translate: 0 calc(var(--voidy-lado) / 6);
+}
+
+.voidy-casa {
+  flex: none;
+  width: var(--voidy-lado);
+  height: var(--voidy-lado);
+}
+
+.palette-veil > .voidy-actor {
+  cursor: pointer;
+}
+
+.voidy-paseo {
+  position: absolute;
+  z-index: calc(var(--z-header) - 1);
+  pointer-events: none;
+}
+
+.voidy-paseo.is-fijo {
+  position: fixed;
+}
+
+.voidy-paseo.is-prestado {
+  opacity: 0;
+}
+
+.voidy-guiando .voidy-paseo {
+  visibility: hidden;
+}
+
+.voidy-toque {
+  position: absolute;
+  inset: 20% 18% 4%;
+  padding: 0;
+  border: 0;
+  border-radius: 45% 45% 20% 20%;
+  background: none;
+  cursor: pointer;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.voidy-toque:focus-visible {
+  outline: 2px solid var(--active-theme-color, var(--wf-blue));
+}
+
+.voidy-paseo.is-tocable:not(.is-traspasa):not(.is-prestado) .voidy-toque {
+  pointer-events: auto;
+}
+
+@media (pointer: coarse) {
+  .voidy-toque {
+    inset: 0;
+  }
+}
