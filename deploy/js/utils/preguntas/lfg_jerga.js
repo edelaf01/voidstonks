@@ -106,6 +106,8 @@ const ROLES_LFG = Object.fromEntries(
 );
 const PALABRAS_ROL = new Set(Object.values(ROLES_LFG).flat(2));
 
+export const INICIOS_LFG = ["relic", ...ERAS, ...Object.values(ALIAS_LFG).flat().filter((alias) => alias.length > 2)];
+export const esRefinado = (palabra) => PALABRAS_REFINADO.has(raiz(palabra));
 export const esActividadLFG = (id) => ACTIVIDADES_LFG.some((a) => a.id === id);
 export const rolesDeActividad = (id) => ROLES_DE_ACTIVIDAD[id] || [];
 
@@ -122,7 +124,7 @@ export function sacaEscuadra(texto) {
 
 export function quitaPedidoLFG(resto, conRefinado) {
   const palabras = resto.replace(PEDIDO_CON_CUENTA, " ").trim().split(/\s+/);
-  return ` ${palabras.filter((w) => !/^(?:h|lf(?:[1-9]m?|m|g)?|[1-9])$/.test(w) && !(conRefinado && PALABRAS_REFINADO.has(raiz(w)))).join(" ")} `;
+  return ` ${palabras.filter((w) => !/^(?:h|lf(?:[1-9]m?|m|g)?|[1-9])$/.test(w) && !(conRefinado && esRefinado(w))).join(" ")} `;
 }
 
 function extraeCuentaLFG(limpio, resto) {

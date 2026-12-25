@@ -152,7 +152,28 @@ html[data-shell="desktop"] .palette-trigger {
   color: var(--palette-tinta);
 }
 
+.palette-linea {
+  position: relative;
+}
+
+.palette-sombra {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  font-size: 1.15rem;
+  white-space: pre;
+  color: var(--label-color);
+  pointer-events: none;
+}
+
+.palette-escrito {
+  visibility: hidden;
+}
+
 .palette-input {
+  position: relative;
   width: 100%;
   min-height: 36px;
   box-sizing: border-box;
@@ -609,7 +630,8 @@ body.palette-open {
 @media (max-width: 768px) {
   .palette-veil { padding: 8vh 10px 10px; }
   .palette-cabecera { padding: 10px 12px; }
-  .palette-input { font-size: 1rem; }
+  .palette-input,
+  .palette-sombra { font-size: 1rem; }
   .palette-hint { display: none; }
   .palette-trigger {
     min-width: 40px;

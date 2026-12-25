@@ -6,6 +6,7 @@ import { ARROZAL_AJUSTE_TEXTS } from "../assets/arrozal_ajuste_texts.js";
 import { RECORRIDO_TEXTS } from "../assets/recorrido_texts.js";
 import { iconoObjeto } from "../utils/iconos_items.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
+import { autocompleta } from "../utils/preguntas/autocompletar.js";
 import { leeSoloH } from "../utils/preguntas/lfg_jerga.js";
 import { RECORRIDOS, completaRecorrido, destinoRecorrido, pideRecorrido, pideRopa } from "../utils/recorrido.js";
 import { iconoReliquia, preparaPreguntas, textosPreguntas } from "../services/preguntas.service.js";
@@ -28,6 +29,7 @@ const ESPERA_HUMOR = 600;
 
 let veil = null;
 let input = null;
+let sombra = null;
 let list = null;
 let hint = null;
 let trigger = null;
@@ -345,7 +347,16 @@ function setActive(i, scroll = true) {
   active = (i + results.length) % results.length;
   list.querySelectorAll(".palette-opt").forEach((el, idx) => el.setAttribute("aria-selected", String(idx === active)));
   input.setAttribute("aria-activedescendant", `palette-opt-${active}`);
+  pintaSombra();
   if (scroll) document.getElementById(`palette-opt-${active}`)?.scrollIntoView({ block: "nearest" });
+}
+
+const restoSombra = () => (listaVisible() ? autocompleta(input.value, [results[active], ...results].filter(Boolean)) : "");
+
+function pintaSombra() {
+  const resto = restoSombra();
+  sombra.replaceChildren(creaNodo("span", "palette-escrito", input.value), resto);
+  sombra.classList.toggle("hidden", !resto || input.scrollWidth > input.clientWidth);
 }
 
 const primeraActiva = () => Math.max(0, results.findIndex((r) => r.kind !== "montada"));
@@ -357,6 +368,7 @@ function refresh(conservaActiva = false) {
   const misma = previa ? results.findIndex((r) => r.label === previa) : -1;
   active = misma >= 0 ? misma : primeraActiva();
   render(grupos);
+  pintaSombra();
   clearTimeout(relojHumor);
   voidy.quieto();
   if (humor) relojHumor = setTimeout(() => voidy.anima(humor, 2), ESPERA_HUMOR);
@@ -381,6 +393,7 @@ function escondeLista() {
   input.setAttribute("aria-expanded", "false");
   input.removeAttribute("aria-activedescendant");
   active = primeraActiva();
+  pintaSombra();
 }
 
 function abreFicha(r, copia) {
@@ -390,6 +403,14 @@ function abreFicha(r, copia) {
 
 function completaTexto(e) {
   if (e.shiftKey || e.target !== input || !input.value.trim() || !listaVisible()) return false;
+  const resto = restoSombra();
+  if (resto) {
+    e.preventDefault();
+    input.value += resto;
+    alEscribir();
+    input.scrollLeft = input.scrollWidth;
+    return true;
+  }
   const elegida = results[active];
   if (elegida?.q === "lfg") return false;
   const texto = elegida?.texto || elegida?.label;
@@ -442,8 +463,11 @@ function build() {
       <div class="palette-cabecera">
         <div class="palette-campo">
           <span class="palette-nombre" aria-hidden="true"></span>
-          <input class="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list"
-            aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <div class="palette-linea">
+            <div class="palette-sombra hidden" aria-hidden="true"></div>
+            <input class="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list"
+              aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          </div>
         </div>
       </div>
       <ul id="palette-list" class="palette-list" role="listbox" tabindex="-1"></ul>
@@ -457,6 +481,7 @@ function build() {
     </div>`;
   document.body.appendChild(veil);
   input = veil.querySelector(".palette-input");
+  sombra = veil.querySelector(".palette-sombra");
   list = veil.querySelector(".palette-list");
   hint = veil.querySelector(".palette-hint");
   recorridoBoton = veil.querySelector(".palette-recorrido");

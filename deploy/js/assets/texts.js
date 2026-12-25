@@ -81,6 +81,7 @@ export const TEXTS = {
       kindSet: "Set",
       kindRiven: "Riven",
       atajos: [
+        { tecla: "Tab", hace: "completa" },
         { tecla: "Enter", hace: "abre" },
         { tecla: "Flechas", hace: "navegan" },
         { tecla: "Esc", hace: "cierra" },
@@ -2179,6 +2180,7 @@ export const TEXTS = {
       kindSet: "Set",
       kindRiven: "Riven",
       atajos: [
+        { tecla: "Tab", hace: "completes" },
         { tecla: "Enter", hace: "opens" },
         { tecla: "Arrows", hace: "move" },
         { tecla: "Esc", hace: "closes" },

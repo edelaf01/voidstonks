@@ -2,7 +2,7 @@ import { TEXTS } from "../config.js";
 import { state } from "../state.js";
 import { ClipboardService } from "../services/clipboard.service.js";
 import { ajustesDeLFG, guardaMensaje, mensajeDeLFG, reliquiasPropias, ultimosMensajes } from "../services/lfg.service.js";
-import { claseDe, imagenDe, preguntaVisible, preguntasDe, respondePregunta, textosPreguntas, tieneRespuesta, tituloPregunta } from "../services/preguntas.service.js";
+import { claseDe, imagenDe, nombreVisible, preguntaVisible, preguntasDe, respondePregunta, textosPreguntas, tieneRespuesta, tituloPregunta } from "../services/preguntas.service.js";
 import { creaEnlazador } from "../services/enlaces.service.js";
 import { sugiere } from "../services/sugerencias.service.js";
 import { fmtNumero } from "../utils/formato.js";
@@ -15,7 +15,7 @@ const HUMOR = { no_existe: "panic", no_encontrado: "panic", palabras: "panic", s
 const MAX_PROPIAS = 20;
 const DE_FARMEO = new Set(["donde", "como", "hay", "recursos"]);
 
-const itemPregunta = (q, o) => ({ kind: "pregunta", q, o, label: (q === "lfg" && mensajeDeLFG(o)) || tituloPregunta(q, o), clase: claseDe(o), img: imagenDe(o) });
+const itemPregunta = (q, o) => ({ kind: "pregunta", q, o, label: (q === "lfg" && mensajeDeLFG(o)) || tituloPregunta(q, o), nombre: nombreVisible(o), clase: claseDe(o), img: imagenDe(o) });
 
 export function creaMiniatura(src, reserva = "") {
   const caja = creaNodo("span", "palette-opt-thumb");
