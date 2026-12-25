@@ -1,6 +1,11 @@
+import { leeFiestaVoidy, leeRopaVoidy } from "../services/voidy_ropa.service.js";
+import { subscribe } from "../store/state.store.js";
 import { ANIMACIONES, disfrazDe, ropaDe } from "../utils/voidy_festivos.js";
 import { PIES, TIEMPOS, eligeActo, entre, puntoEn, trayecto } from "../utils/voidy_paseo.js";
+import { ALTO_CABEZA, ANCLAS_APP, CORTE_TORRE, HUECOS_ROPA, PIEZAS_ROPA, anclaDe } from "../utils/voidy_ropa.js";
 import { creaNodo } from "./ui_ventana.js";
+
+const RUTA_ROPA = new URL("../../assets/voidy_ropa/", import.meta.url).href;
 
 const VELOCIDAD = 90;
 const AGACHADO = 120;
@@ -30,29 +35,68 @@ export function resalta(bloque) {
 
 const duracion = (nombre, veces = 1) => (ANIMACIONES[nombre].cuadros / ANIMACIONES[nombre].fps) * 1000 * veces;
 
-const viste = (papel, idioma = document.documentElement.lang) => ropaDe(papel, disfrazDe(new Date(), idioma, paja.puesta));
+function viste(papel, idioma = document.documentElement.lang) {
+  const conPaja = paja.puesta && !Object.values(leeRopaVoidy()).some(Boolean);
+  if (leeFiestaVoidy()) return ropaDe(papel, disfrazDe(new Date(), idioma, conPaja));
+  return ropaDe(papel, conPaja ? "arroz" : "");
+}
 
-export function creaActor(lado) {
+export function creaActor(lado, { arrozal = false, sinFiesta = false } = {}) {
   const nodo = creaNodo("span", "voidy-actor");
   const dibujo = creaNodo("span", "voidy");
+  const capas = Object.fromEntries(HUECOS_ROPA.map((hueco) => [hueco, creaNodo("span", `voidy-pieza is-${hueco}`)]));
   nodo.style.setProperty("--voidy-lado", `${lado}px`);
-  nodo.append(dibujo);
+  const torre = creaNodo("span", "voidy voidy-torre");
+  nodo.append(dibujo, ...Object.values(capas), torre);
+  const papelDe = (papel, idioma) => (sinFiesta ? (ANIMACIONES[papel] ? papel : "idle") : viste(papel, idioma));
   let pos = { x: 0, y: 0 };
   let relojDibujo = 0;
   let pendiente = null;
   let viaje = null;
   let enAire = false;
   let puesto = "";
+  let cabeza = null;
+
+  function aplicaRopa() {
+    const ropa = leeRopaVoidy({ arrozal });
+    cabeza = ropa.cabeza;
+    for (const hueco of HUECOS_ROPA) {
+      const pieza = PIEZAS_ROPA[ropa[hueco]];
+      const capa = capas[hueco];
+      capa.hidden = !pieza;
+      if (!pieza) {
+        capa.style.backgroundImage = "";
+        continue;
+      }
+      capa.style.backgroundImage = `url("${RUTA_ROPA}${pieza.archivo}")`;
+      capa.classList.toggle("is-quieta", !pieza.fps);
+      capa.style.setProperty("--pieza-ciclo", pieza.fps ? `${pieza.fotogramas / pieza.fps}s` : "0s");
+    }
+  }
 
   function pinta(nombre, cuadro) {
     puesto = nombre;
+    const { fila } = ANIMACIONES[nombre];
+    const ancla = anclaDe(ANCLAS_APP, fila, cuadro);
     nodo.classList.toggle("is-sentado", nombre.endsWith("sit"));
-    dibujo.style.backgroundPosition = `${-cuadro * lado}px ${-ANIMACIONES[nombre].fila * lado}px`;
+    nodo.classList.toggle("sin-ropa", !ancla);
+    if (ancla) {
+      nodo.style.setProperty("--pieza-x", ancla[0]);
+      nodo.style.setProperty("--pieza-y", ancla[1]);
+    }
+    const conTorre = nombre === "tf2_hats" && cabeza in ALTO_CABEZA;
+    nodo.classList.toggle("con-torre", conTorre);
+    if (conTorre) {
+      nodo.style.setProperty("--torre-corte", CORTE_TORRE[cuadro]);
+      nodo.style.setProperty("--torre-y", ALTO_CABEZA[cabeza] + ancla[1] + 1 - CORTE_TORRE[cuadro]);
+    }
+    dibujo.style.backgroundPosition = `${-cuadro * lado}px ${-fila * lado}px`;
+    torre.style.backgroundPosition = dibujo.style.backgroundPosition;
   }
 
   function quieto(papel = menosMovimiento() ? "reposo" : "idle", cuadro = 0, idioma = undefined) {
     clearTimeout(relojDibujo);
-    pinta(viste(papel, idioma), cuadro);
+    pinta(papelDe(papel, idioma), cuadro);
   }
 
   function refresca(idioma) {
@@ -60,7 +104,7 @@ export function creaActor(lado) {
   }
 
   function anima(papel, veces = 1, { desde = 0, ms = 0, luego = "" } = {}) {
-    const nombre = viste(papel);
+    const nombre = papelDe(papel);
     quieto(nombre, desde);
     if (menosMovimiento()) return;
     const { cuadros, fps, posa } = ANIMACIONES[nombre];
@@ -149,7 +193,7 @@ export function creaActor(lado) {
   }
 
   function gesto(papel, veces = 1) {
-    const nombre = viste(papel);
+    const nombre = papelDe(papel);
     anima(nombre, veces);
     return espera(duracion(nombre, veces));
   }
@@ -172,8 +216,19 @@ export function creaActor(lado) {
     return false;
   }
 
+  const olvidaRopa = subscribe("voidyRopa", aplicaRopa);
+  const olvidaFiesta = sinFiesta ? null : subscribe("voidyFiesta", () => refresca());
+
+  function apaga() {
+    clearTimeout(relojDibujo);
+    corta();
+    olvidaRopa();
+    olvidaFiesta?.();
+  }
+
+  aplicaRopa();
   quieto();
-  return { nodo, anima, quieto, refresca, ponEn, donde, corta, espera, recorre, mira, camina, salta, gesto, reposa, sienta, duerme };
+  return { nodo, anima, quieto, refresca, ponEn, donde, corta, espera, recorre, mira, camina, salta, gesto, reposa, sienta, duerme, apaga };
 }
 
 export function creaVoidy(lado) {

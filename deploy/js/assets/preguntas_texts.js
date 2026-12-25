@@ -101,7 +101,7 @@ export const PREGUNTAS_TEXTS = {
     totalDucados: "Todas las piezas",
     sinDucados: "No sé cuántos ducados da.",
     dondeFisuras: "Las fisuras de ahora están en Reliquias.",
-    paseo: "Voidy por la página",
+    paseo: "Voidy pasea por la app",
     paseoQuieto: "Tu sistema pide menos movimiento, así que Voidy no se pasea.",
   },
   en: {
@@ -206,7 +206,7 @@ export const PREGUNTAS_TEXTS = {
     totalDucados: "All parts",
     sinDucados: "I don't know how many ducats it gives.",
     dondeFisuras: "The current fissures are in Relics.",
-    paseo: "Voidy on the page",
+    paseo: "Voidy roams around the app",
     paseoQuieto: "Your system asks for less motion, so Voidy stays put.",
   },
 };

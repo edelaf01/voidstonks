@@ -14,6 +14,7 @@ const ajuste = {};
 let boton = null;
 let zona = null;
 let hoja = null;
+let hojaLista = null;
 let juego = null;
 let montando = null;
 
@@ -46,7 +47,7 @@ function rotula() {
 }
 
 function cargaHoja() {
-  return new Promise((bien, mal) => {
+  hojaLista ??= new Promise((bien, mal) => {
     hoja = creaNodo("link");
     hoja.rel = "stylesheet";
     hoja.href = "css/components/arrozal.css";
@@ -54,6 +55,24 @@ function cargaHoja() {
     hoja.onerror = () => mal(new Error("no carga arrozal.css"));
     document.head.append(hoja);
   });
+  return hojaLista;
+}
+
+function sueltaHoja() {
+  hoja?.remove();
+  hoja = hojaLista = null;
+}
+
+export async function personalizaVoidy() {
+  const t = textos();
+  try {
+    const [{ abreVestidor }] = await Promise.all([import("./ui_arrozal_vestidor.js"), cargaHoja()]);
+    abreVestidor(t.personaliza, activo() ? "" : t.personalizaAyuda);
+  } catch (error) {
+    console.warn("[voidy]", error);
+    if (!juego) sueltaHoja();
+    showToast(t.personalizaFallo, "error");
+  }
 }
 
 function monta() {
@@ -65,7 +84,7 @@ function monta() {
     .catch((error) => {
       console.warn("[arrozal]", error);
       montando = null;
-      hoja?.remove();
+      sueltaHoja();
       if (activo()) showToast(textos().fallo, "error");
     });
   return montando;
@@ -101,8 +120,8 @@ function quitaPestana() {
   TABS.splice(TABS.indexOf(MODO), 1);
   boton.remove();
   zona.remove();
-  hoja?.remove();
-  boton = zona = hoja = juego = montando = null;
+  sueltaHoja();
+  boton = zona = juego = montando = null;
 }
 
 function cambia() {

@@ -94,7 +94,7 @@ export function cierraVentana(raiz) {
   if (debajo && !debajo.caja.contains(document.activeElement)) debajo.caja.focus?.();
 }
 
-export function creaVentana(titulo, nombreCerrar, clase = "") {
+export function creaVentana(titulo, nombreCerrar, clase = "", alCerrar = undefined) {
   const raiz = document.createElement("div");
   raiz.className = "orders-modal-backdrop";
   const caja = document.createElement("div");
@@ -113,6 +113,7 @@ export function creaVentana(titulo, nombreCerrar, clase = "") {
   const cerrar = () => {
     raiz.remove();
     cierraVentana(raiz);
+    alCerrar?.();
   };
   x.addEventListener("click", cerrar);
   raiz.addEventListener("click", (e) => { if (e.target === raiz) cerrar(); });

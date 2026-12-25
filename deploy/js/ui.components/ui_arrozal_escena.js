@@ -1,9 +1,13 @@
+import { leeRopaVoidy } from "../services/voidy_ropa.service.js";
+import { subscribe } from "../store/state.store.js";
 import { hitos, nivelDe, oferta } from "../utils/arrozal/mejoras.js";
 import { avanceDe } from "../utils/arrozal/motor.js";
 import { cambiosDePaleta, fotogramasDe } from "../utils/arrozal/piezas.js";
 import { MEJORAS, ORDEN_CULTIVOS, POSICIONES } from "../utils/arrozal/reglas.js";
+import { ANCLAS_PADDY, CELDA_PIEZA, OFFSET_VOIDY, anclaDe, cuadroDePieza, piezasPuestas } from "../utils/voidy_ropa.js";
 
 const RUTA = "assets/arrozal/";
+const RUTA_ROPA = new URL("../../assets/voidy_ropa/", import.meta.url).href;
 const CELDA = 24;
 const MARGEN = 4;
 const ANCHO_MINIMO = 168;
@@ -21,7 +25,7 @@ const MARCO = { normal: 0, lista: 1, vacia: 2 };
 const TORRE = { w: 32, h: 40, eje: 12 };
 const EDIFICIO = { w: 24, h: 32 };
 const FAROL = { w: 16, h: 24, colores: 3 };
-const HOJAS = ["voidy", "cultivos", "iconos", "fondo", "lua", "molino_torre", "molino_rotor", "farol", "silo", "campana", "parcela_marco", "agua", "suelo", "adornos"];
+const HOJAS = ["arrozal_base", "cultivos", "iconos", "fondo", "lua", "molino_torre", "molino_rotor", "farol", "silo", "campana", "parcela_marco", "agua", "suelo", "adornos"];
 const PLANTA = { w: 20, h: 24 };
 const ICONO = 16;
 const ICONOS_FILA = 8;
@@ -49,20 +53,22 @@ const TINTES = {
 
 const imagenes = new Map();
 
-function cargaHoja(ruta) {
-  if (!imagenes.has(ruta)) {
-    imagenes.set(ruta, new Promise((bien, mal) => {
+function cargaImagen(src) {
+  if (!imagenes.has(src)) {
+    imagenes.set(src, new Promise((bien, mal) => {
       const img = new Image();
       img.onload = () => bien(img);
       img.onerror = () => {
-        imagenes.delete(ruta);
-        mal(new Error(`no carga ${ruta}`));
+        imagenes.delete(src);
+        mal(new Error(`no carga ${src}`));
       };
-      img.src = RUTA + ruta;
+      img.src = src;
     }));
   }
-  return imagenes.get(ruta);
+  return imagenes.get(src);
 }
+
+const cargaHoja = (ruta) => cargaImagen(RUTA + ruta);
 
 function tinta(ctx, cambios) {
   if (!cambios.size) return;
@@ -226,6 +232,7 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
   const ctx = canvas.getContext("2d");
   const voidy = { x: 20, y: Infinity, meta: null, anim: "quieto", desde: 0, paseo: 0 };
   const hojas = {};
+  const ropaImgs = {};
   const botes = new Map();
   let motas = [];
   let intruso = null;
@@ -236,10 +243,24 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
   let escala = 2;
   let ultimo = 0;
 
+  const cortando = (ahora) => voidy.anim === "corta" && ahora - voidy.desde < CORTE_MS;
+
   const haz = (anim, ahora) => {
     voidy.anim = anim;
     voidy.desde = ahora;
   };
+
+  function pideRopa() {
+    for (const pieza of piezasPuestas(leeRopaVoidy({ arrozal: true }))) {
+      if (ropaImgs[pieza.id]) continue;
+      cargaImagen(RUTA_ROPA + pieza.archivo)
+        .then((img) => {
+          ropaImgs[pieza.id] = img;
+          if (medida) dibuja();
+        })
+        .catch((error) => console.warn("[arrozal]", error));
+    }
+  }
 
   function pideHojas() {
     for (const nombre of HOJAS.filter((n) => !hojas[n])) {
@@ -251,7 +272,13 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
         })
         .catch((error) => console.warn("[arrozal]", error));
     }
+    pideRopa();
   }
+
+  const olvidaRopa = subscribe("voidyRopa", () => {
+    pideRopa();
+    if (medida) dibuja();
+  });
 
   function mide() {
     const ancho = canvas.parentElement?.clientWidth || 340;
@@ -322,35 +349,51 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
     if (alto > copa) ctx.drawImage(hojas.cultivos, sx, sy + copa, PLANTA.w, alto - copa, x, y + hundida + copa, PLANTA.w, alto - copa);
   }
 
-  function pintaParcela(e, i, tiempo, ahora) {
-    const p = e.parcelas[i];
-    const { x, y, w, h } = campo.cajas[i];
-    const parte = avanceDe(e, p);
-    const lista = p.viva && parte >= 1;
+  function pintaSuelo({ i, p, caja: { x, y, w, h }, lista }, tiempo) {
     const variante = !p.viva ? MARCO.vacia : lista ? MARCO.lista : MARCO.normal;
     ctx.drawImage(guardado.parcelas, ((Math.floor((tiempo * 4) / 1000) + i) % AGUAS) * w, variante * h, w, h, x, y, w, h);
-    if (p.polo) pintaIcono("forma", x + w - 13, y - 5);
     if (!p.viva) {
       const [cx, cy] = [x + Math.floor(w / 2), y + Math.floor(h / 2) - 1];
       pon("#ffd166", cx - 5, cy - 1, 10, 2);
       pon("#ffd166", cx - 1, cy - 5, 2, 10);
-      return;
     }
-    let fase = lista ? 3 : FASES.findLastIndex((f) => parte >= f);
-    fase = Math.min(3, fase);
+  }
+
+  function agregaFilas(destino, { i, p, caja: { x, y, w, h }, parte, lista }, ahora) {
+    if (!p.viva) return;
+    const fase = Math.min(3, lista ? 3 : FASES.findLastIndex((f) => parte >= f));
     const dentro = lista ? 1 : (parte - FASES[fase]) / (FASES[fase + 1] - FASES[fase]);
-    const salto = ahora < (botes.get(i) ?? 0) ? 2 : 0;
-    const filas = h >= 44 ? 2 : 1;
     const porFila = Math.max(1, Math.floor((w - 4) / 19));
-    const hueco = (w - 4 - porFila * PLANTA.w) / porFila;
+    const lote = {
+      i,
+      c: p.c,
+      x,
+      lista,
+      fase,
+      hundida: Math.round((1 - dentro) * 4),
+      salto: ahora < (botes.get(i) ?? 0) ? 2 : 0,
+      porFila,
+      hueco: (w - 4 - porFila * PLANTA.w) / porFila,
+    };
+    const filas = h >= 44 ? 2 : 1;
+    const paso = Math.min(Math.floor(h / 2 - 3), h - 32);
     for (let f = 0; f < filas; f++) {
-      const base = y + h - 4 - PLANTA.h - (filas - 1 - f) * Math.min(Math.floor(h / 2 - 3), h - 32);
-      for (let k = 0; k < porFila; k++) {
-        const onda = Math.sin(tiempo / (lista ? 260 : 620) + k * 1.1 + f * 2 + i);
-        const px = Math.round(x + 2 + hueco / 2 + k * (PLANTA.w + hueco));
-        pintaPlanta(p.c, fase, px, base - salto - (lista && onda > 0.4 ? 1 : 0), Math.round((1 - dentro) * 4), Math.round(onda * 0.8));
-      }
+      const base = y + h - 4 - PLANTA.h - (filas - 1 - f) * paso;
+      destino.push({ lote, f, base, linea: base + PLANTA.h });
     }
+  }
+
+  function pintaFila({ lote: { i, c, x, lista, fase, hundida, salto, porFila, hueco }, f, base }, tiempo) {
+    for (let k = 0; k < porFila; k++) {
+      const onda = Math.sin(tiempo / (lista ? 260 : 620) + k * 1.1 + f * 2 + i);
+      const px = Math.round(x + 2 + hueco / 2 + k * (PLANTA.w + hueco));
+      pintaPlanta(c, fase, px, base - salto - (lista && onda > 0.4 ? 1 : 0), hundida, Math.round(onda * 0.8));
+    }
+  }
+
+  function pintaMarcas(e, { i, p, caja: { x, y, w, h }, parte }, tiempo) {
+    if (p.polo) pintaIcono("forma", x + w - 13, y - 5);
+    if (!p.viva) return;
     pon("#12111c", x + 3, y + h - 6, w - 6, 3);
     pon(TINTES[p.c], x + 4, y + h - 5, Math.round((w - 8) * parte), 2);
     for (let k = 0; k < Math.min(5, hitos(nivelDe(e, `linea${p.c}`))); k++) {
@@ -377,15 +420,30 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
     }
   }
 
+  function pintaPieza(pieza, dx, dy, tiempo) {
+    const img = ropaImgs[pieza.id];
+    if (!img) return;
+    const paso = cuadroDePieza(pieza, tiempo, quieta());
+    ctx.drawImage(
+      img,
+      paso * CELDA_PIEZA, 0, CELDA_PIEZA, CELDA_PIEZA,
+      dx - OFFSET_VOIDY[0], dy - OFFSET_VOIDY[1], CELDA_PIEZA, CELDA_PIEZA,
+    );
+  }
+
   function pintaVoidy(ahora) {
-    if (!hojas.voidy) return;
+    if (!hojas.arrozal_base) return;
     const { fila, fps } = VOIDY[voidy.anim];
     const columna = quieta() ? 0 : Math.floor(((ahora - voidy.desde) * fps) / 1000) % 6;
     const espejo = voidy.anim === "anda" && voidy.meta && voidy.meta.x < voidy.x;
+    const [dx, dy] = anclaDe(ANCLAS_PADDY, fila, columna) ?? [0, 0];
+    const puestas = piezasPuestas(leeRopaVoidy({ arrozal: true }));
     ctx.save();
     ctx.translate(Math.round(voidy.x) + (espejo ? CELDA : 0), Math.round(voidy.y));
     if (espejo) ctx.scale(-1, 1);
-    ctx.drawImage(hojas.voidy, columna * CELDA, fila * CELDA, CELDA, CELDA, 0, 0, CELDA, CELDA);
+    for (const pieza of puestas) if (pieza.capa === "detras") pintaPieza(pieza, dx, dy, ahora);
+    ctx.drawImage(hojas.arrozal_base, columna * CELDA, fila * CELDA, CELDA, CELDA, 0, 0, CELDA, CELDA);
+    for (const pieza of puestas) if (pieza.capa === "delante") pintaPieza(pieza, dx, dy, ahora);
     ctx.restore();
   }
 
@@ -425,28 +483,40 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
       const { x, y, w, h } = campo.libre;
       pintaIcono("parcela", x + w / 2 - 8, y + h / 2 - 8);
     }
+    const parcelas = [];
+    const filas = [];
+    for (let i = 0; i < campo.cajas.length; i++) {
+      const p = e.parcelas[i];
+      if (!p) continue;
+      const parte = avanceDe(e, p);
+      const parcela = { i, p, caja: campo.cajas[i], parte, lista: p.viva && parte >= 1 };
+      parcelas.push(parcela);
+      pintaSuelo(parcela, tiempo);
+      agregaFilas(filas, parcela, ahora);
+    }
+    filas.sort((a, b) => a.linea - b.linea);
     const pies = voidy.y + CELDA;
     let puesto = false;
-    const orden = campo.cajas.map((caja, i) => [caja.y + caja.h, i]).sort((a, b) => a[0] - b[0]);
-    for (const [fondo, i] of orden) {
-      if (!puesto && pies < fondo - 3) {
+    for (const fila of filas) {
+      if (!puesto && pies < fila.linea) {
         pintaVoidy(ahora);
         puesto = true;
       }
-      if (e.parcelas[i]) pintaParcela(e, i, tiempo, ahora);
+      pintaFila(fila, tiempo);
     }
     if (!puesto) pintaVoidy(ahora);
+    for (const parcela of parcelas) pintaMarcas(e, parcela, tiempo);
     pintaFlujos(tiempo);
     pintaIntruso(ahora);
     pintaMotas(dt);
   }
 
   function mueveVoidy(dt, ahora) {
-    if (voidy.anim === "corta" && ahora - voidy.desde < CORTE_MS) return;
+    if (cortando(ahora)) return;
     if (!voidy.meta) {
       if (voidy.anim !== "quieto") haz("quieto", ahora);
       if (ahora < voidy.paseo) return;
-      voidy.meta = { x: 4 + Math.random() * canvas.width * 0.5, y: medida.alto - CELDA - 4 + Math.random() * 3, corta: false };
+      voidy.meta = { x: 8 + Math.random() * canvas.width * 0.5, y: medida.alto - CELDA - 4 + Math.random() * 3, corta: false };
     }
     const dx = voidy.meta.x - voidy.x;
     const dy = voidy.meta.y - voidy.y;
@@ -497,9 +567,10 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
     corte({ i, c, oro }, conVoidy) {
       const caja = campo.cajas[i];
       if (!caja) return;
-      botes.set(i, performance.now() + 140);
+      const ahora = performance.now();
+      botes.set(i, ahora + 140);
       salpica(caja.x + caja.w / 2, caja.y + caja.h / 2, oro ? "#ffd166" : TINTES[c], oro ? 14 : 6);
-      if (conVoidy && !quieta()) voidy.meta = { x: caja.x + 2, y: caja.y + caja.h - CELDA + 1, corta: true };
+      if (conVoidy && !quieta() && !voidy.meta?.corta && !cortando(ahora)) voidy.meta = { x: caja.x + 2, y: caja.y + caja.h - CELDA + 1, corta: true };
     },
     roza(i) {
       const caja = campo.cajas[i];
@@ -529,5 +600,6 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
       Object.assign(intruso, { anim: "hit", desde: performance.now() });
     },
     sitioIntruso: () => (intruso && !intruso.fuera ? { x: Math.round(intruso.x), y: medida.alto - 2 - CELDA * GRANDE, lado: CELDA * GRANDE } : null),
+    desmonta: olvidaRopa,
   };
 }

@@ -2,14 +2,15 @@ import { state, TABS } from "../state.js";
 import { TEXTS } from "../config.js";
 import { buildSearchIndex, searchIndex } from "../utils/fuzzy_search.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
+import { ARROZAL_AJUSTE_TEXTS } from "../assets/arrozal_ajuste_texts.js";
 import { RECORRIDO_TEXTS } from "../assets/recorrido_texts.js";
 import { iconoObjeto } from "../utils/iconos_items.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
-import { RECORRIDOS, pideRecorrido } from "../utils/recorrido.js";
+import { RECORRIDOS, completaRecorrido, pideRecorrido, pideRopa } from "../utils/recorrido.js";
 import { iconoReliquia, preparaPreguntas, textosPreguntas } from "../services/preguntas.service.js";
 import { creaNodo, rotulaBoton } from "./ui_ventana.js";
-import { creaFicha, creaMiniatura, grupoMontadas, gruposDePregunta } from "./ui_preguntas.js";
 import { aplicaDatosLFG } from "./ui_lfg.js";
+import { creaFicha, creaMiniatura, grupoMontadas, gruposDePregunta } from "./ui_preguntas.js";
 import { creaVoidy, menosMovimiento } from "./ui_voidy.js";
 
 const MAX_PER_KIND = 6;
@@ -42,6 +43,7 @@ let voidy = null;
 let toquesVoidy = 0;
 let relojHumor = 0;
 let recorridoBoton = null;
+let ropaBoton = null;
 let paseoBoton = null;
 let paseoAviso = null;
 
@@ -166,6 +168,23 @@ function recorridoItem() {
   return { kind: "recorrido", id, label: id === state.activeTab ? pide : plantilla(pideOtra, { n: tabLabel(id) }), clase };
 }
 
+const textosRopa = () => ARROZAL_AJUSTE_TEXTS[state.currentLang] || ARROZAL_AJUSTE_TEXTS.es;
+
+function ropaItem() {
+  const { personaliza, personalizaClase } = textosRopa();
+  return { kind: "ropa", id: "voidy", label: personaliza, clase: personalizaClase };
+}
+
+async function abreRopa() {
+  close();
+  try {
+    const { personalizaVoidy } = await import("./ui_arrozal_ajuste.js");
+    await personalizaVoidy();
+  } catch (error) {
+    console.warn("[voidy]", error);
+  }
+}
+
 async function empiezaRecorrido(tab) {
   close();
   if (state.activeTab !== tab) globalThis.navegarA?.({ tab });
@@ -204,7 +223,9 @@ function compute(query) {
     ...take(setIndex()),
     ...take(rivenIndex()),
   ];
-  if (pideRecorrido(q)) return { grupos: [{ items: [recorridoItem()] }, { items: hoy }] };
+  const palabra = completaRecorrido(q);
+  if (palabra || pideRecorrido(q)) return { grupos: [{ items: [{ ...recorridoItem(), texto: palabra }] }, { items: hoy }] };
+  if (pideRopa(q)) return { grupos: [{ items: [ropaItem()] }, { items: hoy }] };
   const { pregunta, humor, grupos, reserva } = motor ? gruposDePregunta(motor, q) : { pregunta: false, grupos: [] };
   const primeros = pregunta ? 0 : NOMBRES_DELANTE;
   if (grupos.length) return { humor, grupos: [{ items: hoy.slice(0, primeros) }, ...grupos, { rotulo: textosPreguntas().buscador, items: hoy.slice(primeros) }] };
@@ -344,6 +365,7 @@ function abreFicha(r) {
 function completaTexto(e) {
   if (e.shiftKey || e.target !== input || !input.value.trim() || !listaVisible()) return false;
   const elegida = results[active];
+  if (elegida?.q === "lfg") return false;
   const texto = elegida?.texto || elegida?.label;
   if (!texto || texto === input.value) return false;
   e.preventDefault();
@@ -390,7 +412,6 @@ function build() {
   veil = document.createElement("div");
   veil.className = "palette-veil hidden";
   veil.innerHTML = `
-  if (elegida?.q === "lfg") return false;
     <div class="palette" role="dialog" aria-modal="true">
       <div class="palette-cabecera">
         <div class="palette-campo">
@@ -403,6 +424,7 @@ function build() {
       <div class="palette-pie">
         <div class="palette-hint"></div>
         <button type="button" class="pregunta-boton palette-recorrido"></button>
+        <button type="button" class="pregunta-boton palette-ropa"></button>
         <button type="button" class="palette-paseo" role="switch"></button>
         <p class="palette-paseo-aviso hidden"></p>
       </div>
@@ -412,6 +434,7 @@ function build() {
   list = veil.querySelector(".palette-list");
   hint = veil.querySelector(".palette-hint");
   recorridoBoton = veil.querySelector(".palette-recorrido");
+  ropaBoton = veil.querySelector(".palette-ropa");
   paseoBoton = veil.querySelector(".palette-paseo");
   paseoAviso = veil.querySelector(".palette-paseo-aviso");
   voidy = creaVoidy(LADO_VOIDY);
@@ -423,6 +446,7 @@ function build() {
   veil.addEventListener("pointerdown", (e) => { if (e.target === veil) close(); });
   input.addEventListener("input", alEscribir);
   paseoBoton.addEventListener("click", cambiaPaseo);
+  ropaBoton.addEventListener("click", abreRopa);
   recorridoBoton.addEventListener("click", () => empiezaRecorrido(state.activeTab));
   veil.addEventListener("keydown", onKeydown);
 }
@@ -438,6 +462,10 @@ function alAbrir(destino) {
   const r = contexto ? { kind: destino.tab, id: destino.ctx, label: destino.ctx } : { kind: "tab", id: destino.tab, label: tabLabel(destino.tab) };
   vete(r, destino);
   if (destino.fisuras) document.getElementById("best-missions-container")?.classList.add("open");
+  if (destino.lfg) {
+    aplicaDatosLFG(destino.lfg);
+    if (destino.lfg.activity === "radshare" && !destino.lfg.extra) document.getElementById("lfgExtra")?.focus();
+  }
   document.dispatchEvent(new CustomEvent("vs:voidy", { detail: destino }));
 }
 
@@ -455,6 +483,7 @@ function applyTexts() {
   }));
   recorridoBoton.textContent = textosRecorrido().pide;
   recorridoBoton.classList.toggle("hidden", !RECORRIDOS[state.activeTab]);
+  ropaBoton.textContent = textosRopa().personaliza;
   pintaPaseo();
 }
 
@@ -487,10 +516,6 @@ function onKeydown(e) {
     e.preventDefault();
     setActive(active - 1);
   } else if (e.key === "Home" && results.length) {
-  if (destino.lfg) {
-    aplicaDatosLFG(destino.lfg);
-    if (destino.lfg.activity === "radshare" && !destino.lfg.extra) document.getElementById("lfgExtra")?.focus();
-  }
     e.preventDefault();
     setActive(0);
   } else if (e.key === "End" && results.length) {
@@ -566,6 +591,8 @@ function choose(i) {
     input.focus();
   } else if (r.kind === "recorrido") {
     empiezaRecorrido(r.id);
+  } else if (r.kind === "ropa") {
+    abreRopa();
   } else {
     vete(r, r.kind === "tab" ? { tab: r.id } : { tab: r.kind, ctx: r.id });
   }

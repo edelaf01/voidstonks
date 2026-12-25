@@ -24,7 +24,22 @@ const PETICION = new RegExp(
     "|how (do i|to) use (this|voidstonks|this tab)|how does this work)$",
 );
 
+const PETICION_ROPA = new RegExp(
+  "^((quiero|puedo|como|how do i|how to|how can i|can i|i want to) )*(personalizar?|vestir|viste|visto|vestidor|ropa|disfra(z|ces|zar)|sombreros?|accesorios" +
+    "|(cambia|cambiar|cambio|poner|pon) (de |la |el )?(ropa|sombrero)|customi[sz]e|wardrobe|outfits?|clothes|hats?|accessories|dress( up)?|change (the )?(clothes|outfit|hat))" +
+    "( (a|de|del|para|for|of|to))?( voidys?)?$|^voidys? (ropa|outfits?|clothes|hats?|wardrobe)$",
+);
+
+const PALABRAS_RECORRIDO = [["tutorial", 3], ["tour", 3], ["recorrido", 4]];
+
+export function completaRecorrido(texto) {
+  const limpio = limpiaPregunta(texto);
+  return PALABRAS_RECORRIDO.find(([palabra, minimo]) => limpio.length >= minimo && palabra.startsWith(limpio))?.[0];
+}
+
 export const pideRecorrido = (texto) => PETICION.test(limpiaPregunta(texto));
+
+export const pideRopa = (texto) => PETICION_ROPA.test(limpiaPregunta(texto));
 
 export function creaRecorrido(pasos, { seVe, cumple, escucha, aguarda, pinta, celebra, acaba }) {
   let i = -1;
@@ -77,8 +92,8 @@ export function sitiosJunto(r, { ancho, techo, suelo }) {
     { x: centro, y: r.top - LADO },
     { x: centro, y: r.bottom + 4 },
   ] : [];
-  return [...cerca, ...abajo]
-    .map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) }))
+  return [...cerca.map((p) => ({ ...p, junto: true })), ...abajo.map((p) => ({ ...p, junto: false }))]
+    .map(({ x, y, junto }) => ({ x: Math.round(x), y: Math.round(y), junto }))
     .filter(({ x, y }) => x >= 0 && x + LADO <= ancho && y >= techo && y + LADO <= suelo);
 }
 

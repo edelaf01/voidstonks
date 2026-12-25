@@ -1,4 +1,6 @@
 .voidy {
+  position: relative;
+  z-index: 1;
   flex: none;
   display: block;
   width: var(--voidy-lado);
@@ -9,9 +11,12 @@
 }
 
 .voidy-actor {
+  --voidy-dir: 1;
+  --voidy-sienta: 0;
   position: fixed;
   top: 0;
   left: 0;
+  isolation: isolate;
   display: block;
   width: var(--voidy-lado);
   height: var(--voidy-lado);
@@ -22,12 +27,82 @@
   display: none;
 }
 
-.voidy-actor.is-izquierda .voidy {
+.voidy-actor.is-izquierda {
+  --voidy-dir: -1;
+}
+
+.voidy-actor.is-izquierda .voidy,
+.voidy-actor.is-izquierda .voidy-pieza {
   transform: scaleX(-1);
+}
+
+.voidy-actor.is-sentado {
+  --voidy-sienta: 4;
 }
 
 .voidy-actor.is-sentado .voidy {
   translate: 0 calc(var(--voidy-lado) / 6);
+}
+
+.voidy-pieza {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: calc(var(--voidy-lado) * 4 / 3);
+  height: calc(var(--voidy-lado) * 4 / 3);
+  background-position: 0 0;
+  background-size: 400% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  translate: calc((var(--pieza-x, 0) * var(--voidy-dir) - 4) * var(--voidy-lado) / 24) calc((var(--pieza-y, 0) + var(--voidy-sienta) - 8) * var(--voidy-lado) / 24);
+  animation: voidy-pieza var(--pieza-ciclo, 1s) steps(4, end) infinite;
+}
+
+.voidy-pieza.is-espalda {
+  z-index: 0;
+}
+
+.voidy-pieza.is-cabeza {
+  z-index: 3;
+}
+
+.voidy-torre {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  display: none;
+  pointer-events: none;
+  translate: 0 calc(var(--torre-y, 0) * var(--voidy-lado) / 24);
+  clip-path: inset(0 0 calc((24 - var(--torre-corte, 0)) * var(--voidy-lado) / 24) 0);
+}
+
+.voidy-actor.con-torre .voidy-torre {
+  display: block;
+}
+
+.voidy-actor.con-torre .voidy:not(.voidy-torre) {
+  clip-path: inset(calc(var(--torre-corte, 0) * var(--voidy-lado) / 24) 0 0 0);
+}
+
+.voidy-pieza[hidden],
+.voidy-actor.sin-ropa .voidy-pieza {
+  display: none;
+}
+
+.voidy-pieza.is-quieta {
+  animation: none;
+}
+
+@keyframes voidy-pieza {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: calc(var(--voidy-lado) * -16 / 3);
+  }
 }
 
 .voidy-casa {
@@ -61,6 +136,7 @@
 .voidy-toque {
   position: absolute;
   inset: 20% 18% 4%;
+  z-index: 4;
   padding: 0;
   border: 0;
   border-radius: 45% 45% 20% 20%;
@@ -76,6 +152,12 @@
 
 .voidy-paseo.is-tocable:not(.is-traspasa):not(.is-prestado) .voidy-toque {
   pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voidy-pieza {
+    animation: none;
+  }
 }
 
 @media (pointer: coarse) {
