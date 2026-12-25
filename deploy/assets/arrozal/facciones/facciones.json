@@ -1,0 +1,4823 @@
+{
+  "version": "2.0",
+  "cellSize": [
+    24,
+    24
+  ],
+  "facing": "left",
+  "feetBottomY": 22,
+  "layerOrder": [
+    "espalda",
+    "piernas",
+    "torso",
+    "cabeza",
+    "brazos"
+  ],
+  "paletteRoles": {
+    "o": "contorno",
+    "d": "armadura_oscura",
+    "m": "armadura_media",
+    "l": "armadura_clara",
+    "a": "detalle_oscuro",
+    "b": "detalle_claro",
+    "s": "piel_o_cristal",
+    "g": "brillo",
+    "t": "metal"
+  },
+  "paletteTiers": [
+    "normal",
+    "veterano",
+    "elite",
+    "raro"
+  ],
+  "factions": {
+    "grineer": {
+      "joints": {
+        "cadera": [
+          12,
+          17
+        ],
+        "cuello": [
+          11,
+          11
+        ],
+        "hombro": [
+          13,
+          14
+        ],
+        "espalda": [
+          16,
+          13
+        ]
+      },
+      "parts": {
+        "espalda": {
+          "file": "grineer/espalda.png",
+          "variants": [
+            "mochila_blindada",
+            "deposito_combustible",
+            "antena_tactica"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "piernas": {
+          "file": "grineer/piernas.png",
+          "variants": [
+            "botas_pesadas",
+            "grebas_remendadas",
+            "patas_juggernaut"
+          ],
+          "frames": 6,
+          "frameNames": [
+            "quieto",
+            "andar_1",
+            "andar_2",
+            "andar_3",
+            "andar_4",
+            "golpeado"
+          ]
+        },
+        "torso": {
+          "file": "grineer/torso.png",
+          "variants": [
+            "coraza_lancero",
+            "peto_artillero",
+            "chaleco_explorador"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "cabeza": {
+          "file": "grineer/cabeza.png",
+          "variants": [
+            "casco_lancero",
+            "casco_cresta",
+            "casco_bombardero",
+            "mascara_escorpion",
+            "casco_comandante"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "brazos": {
+          "file": "grineer/brazos.png",
+          "variants": [
+            "rifle_grakata",
+            "lanzagranadas_pesado",
+            "cuchilla_carnicero",
+            "escudo_y_porra"
+          ],
+          "frames": 2,
+          "frameNames": [
+            "reposo",
+            "ataque"
+          ]
+        }
+      },
+      "animations": {
+        "idle": {
+          "fps": 4,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 1,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 2,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            },
+            {
+              "piernas": 3,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 4,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  -1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  -1,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "hit": {
+          "fps": 10,
+          "steps": [
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  2,
+                  -1
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "special": {
+        "name": "rodador_espinoso",
+        "file": "grineer/especial.png",
+        "grid": [
+          6,
+          4
+        ],
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 4
+          },
+          "walk": {
+            "row": 1,
+            "frames": 6,
+            "fps": 8
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 8
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 10
+          }
+        }
+      },
+      "death": {
+        "file": "grineer/muerte.png",
+        "frames": 5,
+        "fps": 10
+      },
+      "palettes": {
+        "normal": {
+          "o": "#4A4638",
+          "d": "#566338",
+          "m": "#829454",
+          "l": "#B6C880",
+          "a": "#804628",
+          "b": "#D27038",
+          "s": "#F2A43E",
+          "g": "#FFF48A",
+          "t": "#9AA4AE"
+        },
+        "veterano": {
+          "o": "#5A3834",
+          "d": "#72342C",
+          "m": "#B05244",
+          "l": "#E48670",
+          "a": "#505864",
+          "b": "#929EAA",
+          "s": "#F8BC3C",
+          "g": "#FFF8B0",
+          "t": "#B0BAC4"
+        },
+        "elite": {
+          "o": "#4E566B",
+          "d": "#566278",
+          "m": "#7888A2",
+          "l": "#B2C2DA",
+          "a": "#961E32",
+          "b": "#F04258",
+          "s": "#FF6272",
+          "g": "#FFF0A8",
+          "t": "#CCD6E4"
+        },
+        "raro": {
+          "o": "#6E5624",
+          "d": "#9A6E1A",
+          "m": "#DCA82E",
+          "l": "#FFE872",
+          "a": "#704C20",
+          "b": "#C48C3C",
+          "s": "#54ECFF",
+          "g": "#FFFEE8",
+          "t": "#E2DDD0"
+        }
+      }
+    },
+    "corpus": {
+      "joints": {
+        "cadera": [
+          12,
+          16
+        ],
+        "cuello": [
+          11,
+          10
+        ],
+        "hombro": [
+          13,
+          13
+        ],
+        "espalda": [
+          15,
+          12
+        ]
+      },
+      "parts": {
+        "espalda": {
+          "file": "corpus/espalda.png",
+          "variants": [
+            "mochila_celda",
+            "generador_escudo",
+            "aletas_sensor"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "piernas": {
+          "file": "corpus/piernas.png",
+          "variants": [
+            "traje_tripulante",
+            "zancos_servomotor",
+            "botas_gravedad"
+          ],
+          "frames": 6,
+          "frameNames": [
+            "quieto",
+            "andar_1",
+            "andar_2",
+            "andar_3",
+            "andar_4",
+            "golpeado"
+          ]
+        },
+        "torso": {
+          "file": "corpus/torso.png",
+          "variants": [
+            "mono_tripulante",
+            "coraza_ingeniero",
+            "capa_oficial"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "cabeza": {
+          "file": "corpus/cabeza.png",
+          "variants": [
+            "casco_cubo",
+            "casco_torre",
+            "casco_cuna",
+            "casco_antena_visor",
+            "casco_corona_tech"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "brazos": {
+          "file": "corpus/brazos.png",
+          "variants": [
+            "rifle_dera",
+            "lanzarrayos_optico",
+            "baston_prova",
+            "escudo_energia"
+          ],
+          "frames": 2,
+          "frameNames": [
+            "reposo",
+            "ataque"
+          ]
+        }
+      },
+      "animations": {
+        "idle": {
+          "fps": 4,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 1,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 2,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            },
+            {
+              "piernas": 3,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 4,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  -1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  -1,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "hit": {
+          "fps": 10,
+          "steps": [
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  2,
+                  -1
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "special": {
+        "name": "robot_moa",
+        "file": "corpus/especial.png",
+        "grid": [
+          6,
+          4
+        ],
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 4
+          },
+          "walk": {
+            "row": 1,
+            "frames": 6,
+            "fps": 8
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 8
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 10
+          }
+        }
+      },
+      "death": {
+        "file": "corpus/muerte.png",
+        "frames": 5,
+        "fps": 10
+      },
+      "palettes": {
+        "normal": {
+          "o": "#445E84",
+          "d": "#3A5A80",
+          "m": "#5C8CC0",
+          "l": "#96C4EE",
+          "a": "#2E3C6C",
+          "b": "#748CD0",
+          "s": "#2AEBFF",
+          "g": "#ECFFFF",
+          "t": "#B8C8D8"
+        },
+        "veterano": {
+          "o": "#3A6866",
+          "d": "#2A6862",
+          "m": "#46A094",
+          "l": "#80DCD0",
+          "a": "#8C5C1E",
+          "b": "#E8AC3C",
+          "s": "#4EFFC4",
+          "g": "#F2FFFA",
+          "t": "#C0D4D6"
+        },
+        "elite": {
+          "o": "#604A94",
+          "d": "#523E8C",
+          "m": "#8264CC",
+          "l": "#BCA4F4",
+          "a": "#922A76",
+          "b": "#F25AC4",
+          "s": "#44F4FF",
+          "g": "#FFF4FF",
+          "t": "#D6DAEC"
+        },
+        "raro": {
+          "o": "#725A28",
+          "d": "#98701E",
+          "m": "#DEA832",
+          "l": "#FFEA7A",
+          "a": "#2E5294",
+          "b": "#649CF2",
+          "s": "#4CFAFF",
+          "g": "#FFFFF2",
+          "t": "#E2EAF4"
+        }
+      }
+    },
+    "infestado": {
+      "joints": {
+        "cadera": [
+          13,
+          17
+        ],
+        "cuello": [
+          10,
+          11
+        ],
+        "hombro": [
+          12,
+          14
+        ],
+        "espalda": [
+          15,
+          13
+        ]
+      },
+      "parts": {
+        "espalda": {
+          "file": "infestado/espalda.png",
+          "variants": [
+            "bulto_esporas",
+            "tentaculos_dorsales",
+            "espinas_oseas"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "piernas": {
+          "file": "infestado/piernas.png",
+          "variants": [
+            "garras_corredor",
+            "patas_bulbosas",
+            "zarcillos_reptantes"
+          ],
+          "frames": 6,
+          "frameNames": [
+            "quieto",
+            "andar_1",
+            "andar_2",
+            "andar_3",
+            "andar_4",
+            "golpeado"
+          ]
+        },
+        "torso": {
+          "file": "infestado/torso.png",
+          "variants": [
+            "costillar_torcido",
+            "joroba_quiste",
+            "tallo_esqueletico"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "cabeza": {
+          "file": "infestado/cabeza.png",
+          "variants": [
+            "craneo_abierto",
+            "cabeza_bulbo",
+            "cabeza_cuerno_curvo",
+            "cabeza_tentaculo",
+            "fauces_grandes"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "brazos": {
+          "file": "infestado/brazos.png",
+          "variants": [
+            "garra_guadana",
+            "maza_carnosa",
+            "latigo_tentaculo",
+            "tenaza_doble"
+          ],
+          "frames": 2,
+          "frameNames": [
+            "reposo",
+            "ataque"
+          ]
+        }
+      },
+      "animations": {
+        "idle": {
+          "fps": 4,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  -1,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  -1,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 1,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 2,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            },
+            {
+              "piernas": 3,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 4,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  -1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  -1,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "hit": {
+          "fps": 10,
+          "steps": [
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  2,
+                  -1
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "special": {
+        "name": "embestidor_cuadrupedo",
+        "file": "infestado/especial.png",
+        "grid": [
+          6,
+          4
+        ],
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 4
+          },
+          "walk": {
+            "row": 1,
+            "frames": 6,
+            "fps": 8
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 8
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 10
+          }
+        }
+      },
+      "death": {
+        "file": "infestado/muerte.png",
+        "frames": 5,
+        "fps": 10
+      },
+      "palettes": {
+        "normal": {
+          "o": "#663656",
+          "d": "#722C4C",
+          "m": "#AE486E",
+          "l": "#E47E9E",
+          "a": "#7E583C",
+          "b": "#CA9C70",
+          "s": "#6CF03E",
+          "g": "#EEFF8E",
+          "t": "#E6D8BE"
+        },
+        "veterano": {
+          "o": "#5A4088",
+          "d": "#4A307E",
+          "m": "#7A52B4",
+          "l": "#B486EC",
+          "a": "#2C6A6C",
+          "b": "#5AB4AC",
+          "s": "#FF802A",
+          "g": "#FFF29E",
+          "t": "#E2DACD"
+        },
+        "elite": {
+          "o": "#3A6E54",
+          "d": "#2C644A",
+          "m": "#4C9C72",
+          "l": "#82D8A2",
+          "a": "#862664",
+          "b": "#E44EA2",
+          "s": "#FF52E6",
+          "g": "#FFEAFF",
+          "t": "#DEE6DA"
+        },
+        "raro": {
+          "o": "#705022",
+          "d": "#94601A",
+          "m": "#D89A2A",
+          "l": "#FFE26A",
+          "a": "#943628",
+          "b": "#E66E4A",
+          "s": "#4EFF9C",
+          "g": "#FFFFE4",
+          "t": "#F6E8C8"
+        }
+      }
+    },
+    "corrupto": {
+      "joints": {
+        "cadera": [
+          12,
+          16
+        ],
+        "cuello": [
+          11,
+          10
+        ],
+        "hombro": [
+          13,
+          13
+        ],
+        "espalda": [
+          15,
+          12
+        ]
+      },
+      "parts": {
+        "espalda": {
+          "file": "corrupto/espalda.png",
+          "variants": [
+            "halo_torre",
+            "relicario_pesado",
+            "zarcillos_aureos"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "piernas": {
+          "file": "corrupto/piernas.png",
+          "variants": [
+            "grebas_torre",
+            "zancos_celestiales",
+            "garras_corruptas"
+          ],
+          "frames": 6,
+          "frameNames": [
+            "quieto",
+            "andar_1",
+            "andar_2",
+            "andar_3",
+            "andar_4",
+            "golpeado"
+          ]
+        },
+        "torso": {
+          "file": "corrupto/torso.png",
+          "variants": [
+            "coraza_centurion",
+            "tunica_sacerdote",
+            "caparazon_domado"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "cabeza": {
+          "file": "corrupto/cabeza.png",
+          "variants": [
+            "yelmo_corona_grineer",
+            "cubo_aureo_corpus",
+            "craneo_velado_infestado",
+            "mitra_guardian",
+            "casco_aureola_doble"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "brazos": {
+          "file": "corrupto/brazos.png",
+          "variants": [
+            "rifle_torre",
+            "lanza_solar",
+            "garra_dorada",
+            "escudo_reliquia"
+          ],
+          "frames": 2,
+          "frameNames": [
+            "reposo",
+            "ataque"
+          ]
+        }
+      },
+      "animations": {
+        "idle": {
+          "fps": 4,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 1,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 2,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            },
+            {
+              "piernas": 3,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 4,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  -1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  -1,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "hit": {
+          "fps": 10,
+          "steps": [
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  2,
+                  -1
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "special": {
+        "name": "dron_torre",
+        "file": "corrupto/especial.png",
+        "grid": [
+          6,
+          4
+        ],
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 4
+          },
+          "walk": {
+            "row": 1,
+            "frames": 6,
+            "fps": 8
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 8
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 10
+          }
+        }
+      },
+      "death": {
+        "file": "corrupto/muerte.png",
+        "frames": 5,
+        "fps": 10
+      },
+      "palettes": {
+        "normal": {
+          "o": "#5C5446",
+          "d": "#8A867C",
+          "m": "#C4C0B4",
+          "l": "#F0EEE4",
+          "a": "#8A6E34",
+          "b": "#CCA954",
+          "s": "#F6CE58",
+          "g": "#FFFEE2",
+          "t": "#B2B6BE"
+        },
+        "veterano": {
+          "o": "#48566C",
+          "d": "#5C6E86",
+          "m": "#8FA4BC",
+          "l": "#CCE0F0",
+          "a": "#926628",
+          "b": "#DFAA4C",
+          "s": "#4EEBFF",
+          "g": "#F0FFFF",
+          "t": "#C4CCD8"
+        },
+        "elite": {
+          "o": "#68404E",
+          "d": "#7C3A4C",
+          "m": "#B66276",
+          "l": "#EAC0C6",
+          "a": "#987222",
+          "b": "#EAC04A",
+          "s": "#FFE066",
+          "g": "#FFFCE8",
+          "t": "#D6D0CC"
+        },
+        "raro": {
+          "o": "#786234",
+          "d": "#222024",
+          "m": "#3A363C",
+          "l": "#5E585E",
+          "a": "#A87B1E",
+          "b": "#F4C844",
+          "s": "#FFD948",
+          "g": "#FFFEE4",
+          "t": "#B4A27A"
+        }
+      }
+    },
+    "sentient": {
+      "joints": {
+        "cadera": [
+          11,
+          16
+        ],
+        "cuello": [
+          11,
+          10
+        ],
+        "hombro": [
+          13,
+          13
+        ],
+        "espalda": [
+          15,
+          12
+        ]
+      },
+      "parts": {
+        "espalda": {
+          "file": "sentient/espalda.png",
+          "variants": [
+            "alas_cuchilla",
+            "anillo_orbital",
+            "placas_flotantes"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "piernas": {
+          "file": "sentient/piernas.png",
+          "variants": [
+            "zancas_horquilla",
+            "patas_tridente",
+            "quilla_levitante"
+          ],
+          "frames": 6,
+          "frameNames": [
+            "quieto",
+            "andar_1",
+            "andar_2",
+            "andar_3",
+            "andar_4",
+            "golpeado"
+          ]
+        },
+        "torso": {
+          "file": "sentient/torso.png",
+          "variants": [
+            "nucleo_rombo",
+            "hombros_delta",
+            "jaula_espectral"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "cabeza": {
+          "file": "sentient/cabeza.png",
+          "variants": [
+            "mascara_tridente",
+            "corona_flotante",
+            "cabeza_lanza",
+            "anillo_ocular",
+            "yelmo_bifurcado"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "brazos": {
+          "file": "sentient/brazos.png",
+          "variants": [
+            "cuchilla_energia",
+            "canon_orbital",
+            "doble_guadana",
+            "orbe_pulsante"
+          ],
+          "frames": 2,
+          "frameNames": [
+            "reposo",
+            "ataque"
+          ]
+        }
+      },
+      "animations": {
+        "idle": {
+          "fps": 4,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 1,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 2,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            },
+            {
+              "piernas": 3,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 4,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  -1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  -1,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "hit": {
+          "fps": 10,
+          "steps": [
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  -1
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "special": {
+        "name": "alado_sentient",
+        "file": "sentient/especial.png",
+        "grid": [
+          6,
+          4
+        ],
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 4
+          },
+          "walk": {
+            "row": 1,
+            "frames": 6,
+            "fps": 8
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 8
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 10
+          }
+        }
+      },
+      "death": {
+        "file": "sentient/muerte.png",
+        "frames": 5,
+        "fps": 10
+      },
+      "palettes": {
+        "normal": {
+          "o": "#564246",
+          "d": "#745A4E",
+          "m": "#B09280",
+          "l": "#E6CEBC",
+          "a": "#7E2434",
+          "b": "#DC485C",
+          "s": "#30EEFF",
+          "g": "#ECFFFF",
+          "t": "#7A8698"
+        },
+        "veterano": {
+          "o": "#484A6A",
+          "d": "#424E72",
+          "m": "#6A7EA8",
+          "l": "#A6BEE4",
+          "a": "#964E22",
+          "b": "#EE9242",
+          "s": "#FF52C8",
+          "g": "#FFF0FA",
+          "t": "#98A4BC"
+        },
+        "elite": {
+          "o": "#68383E",
+          "d": "#52303A",
+          "m": "#864C5A",
+          "l": "#C48490",
+          "a": "#A88656",
+          "b": "#EED0A2",
+          "s": "#FF7A28",
+          "g": "#FFF8B4",
+          "t": "#9E9CA8"
+        },
+        "raro": {
+          "o": "#6E5424",
+          "d": "#966A1C",
+          "m": "#DCA630",
+          "l": "#FFE676",
+          "a": "#4E3282",
+          "b": "#8E66E0",
+          "s": "#3EFFB8",
+          "g": "#EEFFF8",
+          "t": "#D8D4CC"
+        }
+      }
+    },
+    "narmer": {
+      "joints": {
+        "cadera": [
+          12,
+          16
+        ],
+        "cuello": [
+          11,
+          10
+        ],
+        "hombro": [
+          13,
+          13
+        ],
+        "espalda": [
+          15,
+          12
+        ]
+      },
+      "parts": {
+        "espalda": {
+          "file": "narmer/espalda.png",
+          "variants": [
+            "capa_arena",
+            "aro_bronce",
+            "cintas_velo"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "piernas": {
+          "file": "narmer/piernas.png",
+          "variants": [
+            "tunica_larga",
+            "grebas_delgadas",
+            "bombachos_desierto"
+          ],
+          "frames": 6,
+          "frameNames": [
+            "quieto",
+            "andar_1",
+            "andar_2",
+            "andar_3",
+            "andar_4",
+            "golpeado"
+          ]
+        },
+        "torso": {
+          "file": "narmer/torso.png",
+          "variants": [
+            "tunica_banda",
+            "poncho_desierto",
+            "peto_bronce"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "cabeza": {
+          "file": "narmer/cabeza.png",
+          "variants": [
+            "mascara_oval",
+            "mascara_escudo",
+            "mascara_alargada",
+            "mascara_capucha",
+            "mascara_ancha"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "brazos": {
+          "file": "narmer/brazos.png",
+          "variants": [
+            "baculo_velo",
+            "rifle_bronce",
+            "cimitarra",
+            "incensario_velo"
+          ],
+          "frames": 2,
+          "frameNames": [
+            "reposo",
+            "ataque"
+          ]
+        }
+      },
+      "animations": {
+        "idle": {
+          "fps": 4,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 1,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 2,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            },
+            {
+              "piernas": 3,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 4,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  -1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  -1,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "hit": {
+          "fps": 10,
+          "steps": [
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  2,
+                  -1
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "special": {
+        "name": "mascara_flotante",
+        "file": "narmer/especial.png",
+        "grid": [
+          6,
+          4
+        ],
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 4
+          },
+          "walk": {
+            "row": 1,
+            "frames": 6,
+            "fps": 8
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 8
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 10
+          }
+        }
+      },
+      "death": {
+        "file": "narmer/muerte.png",
+        "frames": 5,
+        "fps": 10
+      },
+      "palettes": {
+        "normal": {
+          "o": "#584836",
+          "d": "#8C7654",
+          "m": "#C2A97E",
+          "l": "#EAD8B4",
+          "a": "#7D561E",
+          "b": "#CA9436",
+          "s": "#FF762E",
+          "g": "#FFF2B2",
+          "t": "#9A9288"
+        },
+        "veterano": {
+          "o": "#5E3C34",
+          "d": "#864C3A",
+          "m": "#BC785C",
+          "l": "#E8B498",
+          "a": "#745420",
+          "b": "#D0A044",
+          "s": "#FF4858",
+          "g": "#FFF0BE",
+          "t": "#ACA096"
+        },
+        "elite": {
+          "o": "#464C64",
+          "d": "#4A5470",
+          "m": "#7482A4",
+          "l": "#B0BEDE",
+          "a": "#8C621E",
+          "b": "#E0AA3E",
+          "s": "#FF5638",
+          "g": "#FFF4B8",
+          "t": "#C2CAD8"
+        },
+        "raro": {
+          "o": "#6E5222",
+          "d": "#966A1A",
+          "m": "#D8A42E",
+          "l": "#FFE876",
+          "a": "#5C2234",
+          "b": "#B44462",
+          "s": "#FF5E3A",
+          "g": "#FFFEE8",
+          "t": "#E6DEC8"
+        }
+      }
+    },
+    "murmur": {
+      "joints": {
+        "cadera": [
+          12,
+          16
+        ],
+        "cuello": [
+          11,
+          10
+        ],
+        "hombro": [
+          13,
+          13
+        ],
+        "espalda": [
+          15,
+          12
+        ]
+      },
+      "parts": {
+        "espalda": {
+          "file": "murmur/espalda.png",
+          "variants": [
+            "mano_dorsal",
+            "arco_piedra",
+            "losa_grieta"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "piernas": {
+          "file": "murmur/piernas.png",
+          "variants": [
+            "pilares_piedra",
+            "patas_dedos",
+            "pedestal_hueco"
+          ],
+          "frames": 6,
+          "frameNames": [
+            "quieto",
+            "andar_1",
+            "andar_2",
+            "andar_3",
+            "andar_4",
+            "golpeado"
+          ]
+        },
+        "torso": {
+          "file": "murmur/torso.png",
+          "variants": [
+            "arco_hueco",
+            "bloque_torcido",
+            "columna_hueso"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "cabeza": {
+          "file": "murmur/cabeza.png",
+          "variants": [
+            "rostro_partido",
+            "mano_corona",
+            "craneo_hueco",
+            "monolito_grieta",
+            "doble_bloque"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "brazos": {
+          "file": "murmur/brazos.png",
+          "variants": [
+            "mano_enorme",
+            "dedo_lanza",
+            "puno_roca",
+            "garra_triple"
+          ],
+          "frames": 2,
+          "frameNames": [
+            "reposo",
+            "ataque"
+          ]
+        }
+      },
+      "animations": {
+        "idle": {
+          "fps": 4,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 1,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 2,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            },
+            {
+              "piernas": 3,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 4,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  -1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  -1,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "hit": {
+          "fps": 10,
+          "steps": [
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  2,
+                  -1
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "special": {
+        "name": "mano_caminante",
+        "file": "murmur/especial.png",
+        "grid": [
+          6,
+          4
+        ],
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 4
+          },
+          "walk": {
+            "row": 1,
+            "frames": 6,
+            "fps": 8
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 8
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 10
+          }
+        }
+      },
+      "death": {
+        "file": "murmur/muerte.png",
+        "frames": 5,
+        "fps": 10
+      },
+      "palettes": {
+        "normal": {
+          "o": "#4A484E",
+          "d": "#6A686E",
+          "m": "#9C9896",
+          "l": "#D4CFC8",
+          "a": "#4E5664",
+          "b": "#7E8C9E",
+          "s": "#5CE6FF",
+          "g": "#EEFFFF",
+          "t": "#B8B4AC"
+        },
+        "veterano": {
+          "o": "#5A4A42",
+          "d": "#7A665A",
+          "m": "#AC9484",
+          "l": "#DFCBB8",
+          "a": "#584A4C",
+          "b": "#8E7E82",
+          "s": "#7CF4D4",
+          "g": "#F0FFFA",
+          "t": "#C8BAAA"
+        },
+        "elite": {
+          "o": "#3E4A60",
+          "d": "#46526A",
+          "m": "#6C7C98",
+          "l": "#A4B4CE",
+          "a": "#364666",
+          "b": "#6886B6",
+          "s": "#38F2FF",
+          "g": "#F4FFFF",
+          "t": "#B8C4D6"
+        },
+        "raro": {
+          "o": "#6C562C",
+          "d": "#927228",
+          "m": "#D2AC44",
+          "l": "#FCE68A",
+          "a": "#565864",
+          "b": "#9298AA",
+          "s": "#5CEEFF",
+          "g": "#FFFFF0",
+          "t": "#E4DFD2"
+        }
+      }
+    },
+    "techrot": {
+      "joints": {
+        "cadera": [
+          12,
+          16
+        ],
+        "cuello": [
+          11,
+          10
+        ],
+        "hombro": [
+          13,
+          13
+        ],
+        "espalda": [
+          15,
+          12
+        ]
+      },
+      "parts": {
+        "espalda": {
+          "file": "techrot/espalda.png",
+          "variants": [
+            "cables_bucle",
+            "boombox_espalda",
+            "tubo_antena"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "piernas": {
+          "file": "techrot/piernas.png",
+          "variants": [
+            "patas_cable",
+            "pierna_carcasa",
+            "tripode_cables"
+          ],
+          "frames": 6,
+          "frameNames": [
+            "quieto",
+            "andar_1",
+            "andar_2",
+            "andar_3",
+            "andar_4",
+            "golpeado"
+          ]
+        },
+        "torso": {
+          "file": "techrot/torso.png",
+          "variants": [
+            "torre_pc",
+            "teclado_pecho",
+            "altavoz_carnoso"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "cabeza": {
+          "file": "techrot/cabeza.png",
+          "variants": [
+            "monitor_crt",
+            "tele_antena",
+            "altavoz_cabeza",
+            "crt_infectado",
+            "terminal_ancho"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "brazos": {
+          "file": "techrot/brazos.png",
+          "variants": [
+            "garrote_teclado",
+            "canon_crt",
+            "latigo_cable",
+            "garra_altavoz"
+          ],
+          "frames": 2,
+          "frameNames": [
+            "reposo",
+            "ataque"
+          ]
+        }
+      },
+      "animations": {
+        "idle": {
+          "fps": 4,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 1,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 2,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            },
+            {
+              "piernas": 3,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 4,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  -1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  -1,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "hit": {
+          "fps": 10,
+          "steps": [
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  2,
+                  -1
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "special": {
+        "name": "tele_caminante",
+        "file": "techrot/especial.png",
+        "grid": [
+          6,
+          4
+        ],
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 4
+          },
+          "walk": {
+            "row": 1,
+            "frames": 6,
+            "fps": 8
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 8
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 10
+          }
+        }
+      },
+      "death": {
+        "file": "techrot/muerte.png",
+        "frames": 5,
+        "fps": 10
+      },
+      "palettes": {
+        "normal": {
+          "o": "#4E4652",
+          "d": "#78746A",
+          "m": "#B2AC9C",
+          "l": "#E4DFCE",
+          "a": "#8C3052",
+          "b": "#DF5C88",
+          "s": "#38F472",
+          "g": "#E6FFD8",
+          "t": "#5C6878"
+        },
+        "veterano": {
+          "o": "#424E56",
+          "d": "#54626C",
+          "m": "#8294A0",
+          "l": "#C0D0DA",
+          "a": "#4E782C",
+          "b": "#8EC44E",
+          "s": "#FFAE2C",
+          "g": "#FFF4C4",
+          "t": "#4E5664"
+        },
+        "elite": {
+          "o": "#583E62",
+          "d": "#4C3E58",
+          "m": "#78668C",
+          "l": "#B4A2CC",
+          "a": "#982866",
+          "b": "#F24CA4",
+          "s": "#3CF0FF",
+          "g": "#EEFFFF",
+          "t": "#627284"
+        },
+        "raro": {
+          "o": "#6E5424",
+          "d": "#966E1E",
+          "m": "#DAA634",
+          "l": "#FFE87A",
+          "a": "#8E2E58",
+          "b": "#E45E96",
+          "s": "#44FF88",
+          "g": "#F4FFE8",
+          "t": "#5A6474"
+        }
+      }
+    },
+    "scaldra": {
+      "joints": {
+        "cadera": [
+          12,
+          16
+        ],
+        "cuello": [
+          11,
+          10
+        ],
+        "hombro": [
+          13,
+          13
+        ],
+        "espalda": [
+          15,
+          12
+        ]
+      },
+      "parts": {
+        "espalda": {
+          "file": "scaldra/espalda.png",
+          "variants": [
+            "bombona_toxica",
+            "doble_tanque",
+            "radio_1999"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "piernas": {
+          "file": "scaldra/piernas.png",
+          "variants": [
+            "faldon_abrigo",
+            "botas_altas",
+            "botas_hazmat"
+          ],
+          "frames": 6,
+          "frameNames": [
+            "quieto",
+            "andar_1",
+            "andar_2",
+            "andar_3",
+            "andar_4",
+            "golpeado"
+          ]
+        },
+        "torso": {
+          "file": "scaldra/torso.png",
+          "variants": [
+            "abrigo_militar",
+            "gabardina_cuello",
+            "chaleco_quimico"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "cabeza": {
+          "file": "scaldra/cabeza.png",
+          "variants": [
+            "mascara_antigas",
+            "capucha_hazmat",
+            "gorra_antigas",
+            "casco_franja",
+            "boina_manguera"
+          ],
+          "frames": 1,
+          "frameNames": [
+            "base"
+          ]
+        },
+        "brazos": {
+          "file": "scaldra/brazos.png",
+          "variants": [
+            "rociador_toxico",
+            "subfusil_1999",
+            "hacha_alarma",
+            "lanzador_acido"
+          ],
+          "frames": 2,
+          "frameNames": [
+            "reposo",
+            "ataque"
+          ]
+        }
+      },
+      "animations": {
+        "idle": {
+          "fps": 4,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  1
+                ],
+                "cabeza": [
+                  0,
+                  1
+                ],
+                "brazos": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "walk": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 1,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 2,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            },
+            {
+              "piernas": 3,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 4,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  0,
+                  -1
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  -1
+                ],
+                "cabeza": [
+                  0,
+                  -1
+                ],
+                "brazos": [
+                  0,
+                  -1
+                ]
+              }
+            }
+          ]
+        },
+        "attack": {
+          "fps": 8,
+          "steps": [
+            {
+              "piernas": 0,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  -1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  -1,
+                  0
+                ],
+                "cabeza": [
+                  -1,
+                  0
+                ],
+                "brazos": [
+                  -1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 0,
+              "brazos": 1,
+              "offsets": {
+                "espalda": [
+                  0,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  0,
+                  0
+                ],
+                "cabeza": [
+                  0,
+                  0
+                ],
+                "brazos": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "hit": {
+          "fps": 10,
+          "steps": [
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  2,
+                  -1
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            },
+            {
+              "piernas": 5,
+              "brazos": 0,
+              "offsets": {
+                "espalda": [
+                  1,
+                  0
+                ],
+                "piernas": [
+                  0,
+                  0
+                ],
+                "torso": [
+                  1,
+                  0
+                ],
+                "cabeza": [
+                  1,
+                  0
+                ],
+                "brazos": [
+                  1,
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "special": {
+        "name": "blindado_orugas",
+        "file": "scaldra/especial.png",
+        "grid": [
+          6,
+          4
+        ],
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 4
+          },
+          "walk": {
+            "row": 1,
+            "frames": 6,
+            "fps": 8
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 8
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 10
+          }
+        }
+      },
+      "death": {
+        "file": "scaldra/muerte.png",
+        "frames": 5,
+        "fps": 10
+      },
+      "palettes": {
+        "normal": {
+          "o": "#3F463C",
+          "d": "#465040",
+          "m": "#66745C",
+          "l": "#90A084",
+          "a": "#A64412",
+          "b": "#FF7C20",
+          "s": "#A8F62C",
+          "g": "#F4FFA8",
+          "t": "#7C8894"
+        },
+        "veterano": {
+          "o": "#464652",
+          "d": "#4A4E5C",
+          "m": "#6C7284",
+          "l": "#9CA4B8",
+          "a": "#A85610",
+          "b": "#FFA024",
+          "s": "#5CF484",
+          "g": "#EEFFD0",
+          "t": "#8C98A4"
+        },
+        "elite": {
+          "o": "#4C443C",
+          "d": "#3A3C38",
+          "m": "#565A54",
+          "l": "#848A82",
+          "a": "#B42C18",
+          "b": "#FF4E2A",
+          "s": "#C8FF28",
+          "g": "#FFFFB4",
+          "t": "#9CA4AC"
+        },
+        "raro": {
+          "o": "#6E5624",
+          "d": "#946C1C",
+          "m": "#D4A030",
+          "l": "#FFE474",
+          "a": "#A84214",
+          "b": "#FF7A24",
+          "s": "#B8FF34",
+          "g": "#FFFFC8",
+          "t": "#D2D6DC"
+        }
+      }
+    }
+  }
+}

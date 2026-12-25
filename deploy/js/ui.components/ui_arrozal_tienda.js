@@ -1,0 +1,259 @@
+import { asoma, efecto, EFECTOS, hitos, monedaDe, multiplicadorGranja, nivelDe, oferta, siguienteHito, siguienteOculta } from "../utils/arrozal/mejoras.js";
+import { GRUPOS_MEJORA, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, RANGO_MAXIMO } from "../utils/arrozal/reglas.js";
+import { fmtNumero } from "../utils/formato.js";
+import { plantilla } from "../utils/inventory/reward_labels.js";
+import { creaNodo } from "./ui_ventana.js";
+
+export const ICONOS = [
+  "grano", "sello", "forma", "toque", "voidy", "abono", "parcela", "rango",
+  "riego", "arrastre", "resiembra", "lindes", "mezcla", "trato", "ofrenda", "recuerdo",
+  "oro", "polaridad", "manos", "aspas", "regalos", "vecindad", "alianza", "ahorro",
+  ...ORDEN_CULTIVOS.map((c) => `pasiva${c}`),
+];
+const EDIFICIOS = new Set(["molino", "farolillos", "silo", "campana"]);
+const ICONO_MONEDA = { grano: "grano", sellos: "sello", puntos: "forma" };
+const CANTIDADES = [1, 10, Infinity];
+const HITOS_BARRA = [0, 10, 25, 50, 100];
+const LINEAS = ORDEN_CULTIVOS.map((c) => `linea${c}`);
+const CON_HITOS = new Set(["abono", "riego", "molino", ...LINEAS]);
+const SIN_CIFRA = new Set(["resiembra", "arrastre", "mezcla"]);
+const PARTES = new Set(["polaridad", "alianza"]);
+const CUENTAS = new Set(["parcela", "recuerdo"]);
+
+const cifra = (n) => fmtNumero(n, { maximumFractionDigits: 2 });
+
+export function grano(n) {
+  const v = Math.floor(n);
+  if (v >= 1e15) return fmtNumero(v, { notation: "scientific", maximumFractionDigits: 2 });
+  return fmtNumero(v, v >= 10000 ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 0 });
+}
+
+export function icono(nombre) {
+  const nodo = creaNodo("span", "arz-icono");
+  const k = ICONOS.indexOf(nombre);
+  nodo.style.setProperty("--columna", k % 8);
+  nodo.style.setProperty("--fila", Math.floor(k / 8));
+  nodo.setAttribute("aria-hidden", "true");
+  return nodo;
+}
+
+export function planta(c) {
+  const nodo = creaNodo("span", "arz-planta");
+  nodo.style.setProperty("--fila", ORDEN_CULTIVOS.indexOf(c));
+  nodo.setAttribute("aria-hidden", "true");
+  return nodo;
+}
+
+export function boton(clase, foco, alPulsar, texto) {
+  const b = creaNodo("button", clase, texto);
+  b.type = "button";
+  b.dataset.foco = foco;
+  b.addEventListener("click", alPulsar);
+  return b;
+}
+
+export function barra() {
+  const nodo = creaNodo("span", "arz-barra");
+  nodo.append(creaNodo("i"));
+  return nodo;
+}
+
+export function llena(nodo, parte) {
+  nodo.firstChild.style.transform = `scaleX(${Math.min(1, Math.max(0, parte)).toFixed(3)})`;
+}
+
+export function escribe(nodo, texto) {
+  if (nodo.textContent !== texto) nodo.textContent = texto;
+}
+
+export function rehaz(nodo, ...hijos) {
+  const foco = nodo.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
+  nodo.replaceChildren(...hijos.filter(Boolean));
+  if (foco) nodo.querySelector(`[data-foco="${foco}"]`)?.focus({ preventScroll: true });
+}
+
+export const por = (v) => `×${v >= 10000 ? grano(v) : cifra(v)}`;
+export const parte = (v, decimales = 1) => fmtNumero(v, { style: "percent", maximumFractionDigits: decimales, signDisplay: "exceptZero" });
+
+function dibujo(id) {
+  const { semilla, pacto } = MEJORAS[id] ?? {};
+  const caja = creaNodo("span", "arz-dibujo");
+  if (semilla) caja.append(planta(semilla));
+  else if (pacto) caja.append(...pacto.map(planta));
+  else caja.append(EDIFICIOS.has(id) ? creaNodo("span", `arz-edificio arz-edificio-${id}`) : icono(id));
+  return caja;
+}
+
+function valor(e, id, n, t) {
+  const v = EFECTOS[id](n);
+  if (id === "voidy") return n ? plantilla(t.segundos, { n: cifra(v / efecto(e, "manos")) }) : "";
+  if (id === "molino") return n ? plantilla(t.porMinuto, { n: grano(v * efecto(e, "aspas") * multiplicadorGranja(e)) }) : "";
+  if (id === "oro") return n ? plantilla(t.cada, { n: v }) : "";
+  if (id === "silo") return plantilla(t.horas, { n: v });
+  if (id === "ahorro") return fmtNumero(v - 1, { style: "percent" });
+  if (PARTES.has(id)) return parte(v);
+  if (CUENTAS.has(id)) return cifra(v);
+  return por(v);
+}
+
+const paso = (ahora, luego) => (ahora && luego && ahora !== luego ? `${ahora} → ${luego}` : ahora || luego);
+const acabada = (e, id) => nivelDe(e, id) >= MEJORAS[id].tope;
+const unica = (id) => MEJORAS[id].tope === 1 && MEJORAS[id].grupo !== "forma";
+const hayCantidad = (e) => Object.values(e.mejoras).reduce((s, n) => s + n, e.rango) >= 10;
+const abiertos = (e) => GRUPOS_MEJORA.filter((g) => (g === "forma" ? e.formas > 0 : ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && asoma(e, id))));
+
+function puede(e, id, cuantas = 1) {
+  const { veces, coste } = oferta(e, id, cuantas);
+  return veces > 0 && asoma(e, id) && e[monedaDe(id)] >= coste;
+}
+
+function visibles(e, grupo) {
+  const ids = ORDEN_MEJORAS.filter((id) => MEJORAS[id].grupo === grupo && (grupo === "forma" || asoma(e, id)) && !(unica(id) && acabada(e, id)));
+  return e.rango >= RANGO_MAXIMO ? ids.map((id) => (id === "rango" ? "forma" : id)) : ids;
+}
+
+export function creaTienda(host, { lee, textos, alComprar, alUsarForma }) {
+  let grupo = "campo";
+  let cantidad = 1;
+  let firma = "";
+  let cartas = [];
+  let marcas = [];
+  let sombra = null;
+
+  function creaCarta(id) {
+    const b = boton("arz-mejora", `mejora-${id}`, () => {
+      if (id === "forma") alUsarForma();
+      else if (puede(lee(), id, cantidad)) alComprar(id, cantidad);
+    });
+    const letras = creaNodo("span", "arz-mejora-letras");
+    const efectos = creaNodo("span");
+    const precio = creaNodo("span", "arz-precio");
+    const coste = creaNodo("span");
+    const nivel = creaNodo("span", "arz-nivel");
+    const hito = CON_HITOS.has(id) ? barra() : null;
+    letras.append(creaNodo("strong", "", textos().mejoras[id].nombre), efectos);
+    if (id !== "forma") precio.append(icono(ICONO_MONEDA[monedaDe(id)]), coste);
+    b.append(dibujo(id), letras, nivel, precio);
+    if (hito) b.append(hito);
+    return { id, b, efectos, precio, coste, nivel, hito };
+  }
+
+  function rotulaEfecto(e, { id, efectos }, veces, cerrada, llenaYa) {
+    const t = textos();
+    const { efecto: rotulo } = t.mejoras[id];
+    if (cerrada) {
+      escribe(efectos, plantilla(t.pideAntes, { n: t.mejoras[Object.keys(MEJORAS[id].pide)[0]].nombre }));
+      return;
+    }
+    if (SIN_CIFRA.has(id)) {
+      escribe(efectos, rotulo);
+      return;
+    }
+    if (MEJORAS[id].pacto) {
+      escribe(efectos, `${rotulo} ${valor(e, "alianza", nivelDe(e, "alianza"), t)}`);
+      return;
+    }
+    const n = nivelDe(e, id);
+    escribe(efectos, `${rotulo} ${paso(valor(e, id, n, t), llenaYa ? "" : valor(e, id, n + veces, t))}`);
+  }
+
+  function actualizaCarta(e, carta) {
+    const t = textos();
+    const { id, b } = carta;
+    if (id === "forma") {
+      escribe(carta.efectos, t.mejoras.forma.efecto);
+      b.classList.add("arz-puede");
+      return;
+    }
+    const n = nivelDe(e, id);
+    const llenaYa = acabada(e, id);
+    const cerrada = !asoma(e, id);
+    const { veces, coste } = oferta(e, id, cantidad);
+    const alcanza = puede(e, id, cantidad);
+    b.classList.toggle("arz-puede", alcanza);
+    b.classList.toggle("arz-cerrada", cerrada);
+    b.setAttribute("aria-disabled", String(!alcanza));
+    escribe(carta.nivel, llenaYa ? t.completa : n ? plantilla(t.nivel, { n }) : "");
+    escribe(carta.coste, `${grano(coste)}${veces > 1 ? ` (×${veces})` : ""}`);
+    carta.precio.classList.toggle("hidden", llenaYa);
+    rotulaEfecto(e, carta, veces, cerrada, llenaYa);
+    b.setAttribute("aria-label", `${t.mejoras[id].nombre}. ${carta.efectos.textContent}. ${llenaYa ? t.completa : plantilla(t.coste[monedaDe(id)], { n: grano(coste) })}`);
+    if (!carta.hito) return;
+    const meta = siguienteHito(n);
+    const previo = HITOS_BARRA[hitos(n)] ?? meta - 100;
+    llena(carta.hito, (n - previo) / (meta - previo));
+  }
+
+  function silueta(e) {
+    const id = siguienteOculta(e, grupo);
+    if (!id) return null;
+    const nodo = creaNodo("div", "arz-mejora arz-oculta");
+    nodo.setAttribute("role", "img");
+    nodo.setAttribute("aria-label", textos().oculta);
+    const avance = barra();
+    nodo.append(dibujo(id), avance);
+    return { id, nodo, avance };
+  }
+
+  function pinta(e) {
+    const t = textos();
+    const cabeza = creaNodo("div", "arz-tienda-cabeza");
+    const pestanas = creaNodo("div", "arz-grupos");
+    const mejoras = creaNodo("div", "arz-mejoras");
+    marcas = abiertos(e).map((g) => {
+      const b = boton("arz-grupo", `grupo-${g}`, () => {
+        grupo = g;
+        actualiza();
+      }, t.grupos[g]);
+      b.setAttribute("aria-pressed", String(g === grupo));
+      return { g, b };
+    });
+    pestanas.append(...marcas.map(({ b }) => b));
+    cabeza.append(pestanas);
+    if (hayCantidad(e)) {
+      const cuantas = creaNodo("div", "arz-grupos");
+      cuantas.setAttribute("role", "group");
+      cuantas.setAttribute("aria-label", t.cantidad);
+      cuantas.append(...CANTIDADES.map((n) => {
+        const b = boton("arz-grupo", `cantidad-${n}`, () => {
+          cantidad = n;
+          actualiza();
+        }, n === Infinity ? t.maximo : `×${n}`);
+        b.setAttribute("aria-pressed", String(n === cantidad));
+        return b;
+      }));
+      cabeza.append(cuantas);
+    }
+    cartas = visibles(e, grupo).map(creaCarta);
+    sombra = silueta(e);
+    mejoras.append(...cartas.map(({ b }) => b));
+    if (sombra) mejoras.append(sombra.nodo);
+    const previas = host.lastChild;
+    const [x, y] = [previas?.scrollLeft ?? 0, previas?.scrollTop ?? 0];
+    rehaz(host, cabeza, mejoras);
+    mejoras.scrollLeft = x;
+    mejoras.scrollTop = y;
+  }
+
+  function actualiza() {
+    const e = lee();
+    if (!abiertos(e).includes(grupo)) grupo = "campo";
+    const nueva = [grupo, cantidad, abiertos(e), hayCantidad(e), visibles(e, grupo), siguienteOculta(e, grupo)].join("|");
+    if (nueva !== firma) {
+      firma = nueva;
+      pinta(e);
+    }
+    for (const carta of cartas) actualizaCarta(e, carta);
+    if (sombra) llena(sombra.avance, e.vida / (MEJORAS[sombra.id].coste * 0.5));
+    for (const { g, b } of marcas) b.classList.toggle("arz-hay", g !== grupo && ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && puede(e, id)));
+  }
+
+  return {
+    actualiza,
+    traduce() {
+      firma = "";
+      host.setAttribute("aria-label", textos().tienda);
+      actualiza();
+    },
+  };
+}
