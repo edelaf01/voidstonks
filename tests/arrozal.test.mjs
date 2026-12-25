@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { CULTIVOS, HORA_ARROZAL, MEJORAS, MINUTO_ARROZAL, ORDEN_MEJORAS, PASIVAS, POSICIONES, RANGO_MAXIMO, REGLAS } from "../deploy/js/utils/arrozal/reglas.js";
+import { CULTIVOS, HORA_ARROZAL, MEJORAS, MINUTO_ARROZAL, ORDEN_MEJORAS, ORDEN_TERRENOS, PASIVAS, POSICIONES, RANGO_MAXIMO, REGLAS } from "../deploy/js/utils/arrozal/reglas.js";
 import { NUMEROS } from "../deploy/js/utils/arrozal/numeros.js";
 import { ofertaEdificio, porEdificio, unicas } from "../deploy/js/utils/arrozal/edificios.js";
 import { asoma, EFECTOS, hitos, nivelDe, oferta, siguienteHito, siguienteOculta, topeAusencia } from "../deploy/js/utils/arrozal/mejoras.js";
-import { avanza, compra, eligePedido, golpeaVisita, mapaDe, mezcla, miraCampo, partidaNueva, plantaEn, ponForma, porEdificios, previa, produccion, repara, sumaria, toca, VERSION_PARTIDA } from "../deploy/js/utils/arrozal/motor.js";
+import { MEDIDAS } from "../deploy/js/utils/arrozal/logros.js";
+import { abreTerreno, avanza, compra, eligePedido, golpeaVisita, mapaDe, mezcla, miraCampo, partidaNueva, plantaEn, ponForma, porEdificios, previa, produccion, repara, sumaria, terrenosDe, toca, VERSION_PARTIDA, viajaA } from "../deploy/js/utils/arrozal/motor.js";
 import { produccionV3 } from "../deploy/js/utils/arrozal/mudanza_v3.js";
 import { abrePartida } from "../deploy/js/utils/arrozal/partida.js";
 import { cambiosDePaleta, fotogramasDe, leeFacciones } from "../deploy/js/utils/arrozal/piezas.js";
@@ -495,6 +496,7 @@ test("los textos tienen las mismas claves en los dos idiomas", () => {
   const claves = (o, ruta = "") => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" ? claves(v, `${ruta}${k}.`) : [ruta + k]));
   assert.deepEqual(claves(ARROZAL_TEXTS.es), claves(ARROZAL_TEXTS.en));
   for (const id of ORDEN_MEJORAS) assert.ok(ARROZAL_TEXTS.es.mejoras[id], id);
+  for (const id of ORDEN_TERRENOS) assert.ok(ARROZAL_TEXTS.es.terrenos[id], id);
   for (const { pasivas } of Object.values(ARROZAL_TEXTS)) {
     assert.deepEqual(Object.keys(pasivas), Object.keys(CULTIVOS));
     for (const frase of Object.values(pasivas)) assert.ok(frase.split(" ").length <= 8, frase);
@@ -528,4 +530,136 @@ test("el JSON de los visitantes cuadra con las hojas publicadas", () => {
       assert.ok(cambios.length > 0 && cambios.every(Number.isInteger));
     }
   }
+});
+
+test("abrir un terreno pide Formas, grano y terreno anterior sin llevar a él ni gastar Formas", () => {
+  const e = avanzada("L");
+  const { lua, orbe } = NUMEROS.terrenos;
+  assert.deepEqual(terrenosDe(e), { abiertos: ["casa"], donde: "casa", siguiente: { id: "lua", coste: lua.coste, formas: lua.formas, puede: false } });
+  e.formas = lua.formas - 1;
+  e.grano = 1e15;
+  e.vida = 1e15;
+  assert.equal(abreTerreno(e, "lua"), false);
+  assert.equal(e.grano, 1e15);
+  e.formas = orbe.formas;
+  e.grano = lua.coste - 1;
+  assert.equal(abreTerreno(e, "lua"), false);
+  e.grano = 1e15;
+  assert.equal(abreTerreno(e, "orbe"), false);
+  assert.equal(terrenosDe(e).siguiente.puede, true);
+  assert.equal(abreTerreno(e, "lua"), true);
+  assert.deepEqual([e.donde, e.formas, e.grano, e.terrenos.lua, e.guardados.lua.length], ["casa", orbe.formas, 1e15 - lua.coste, NUMEROS.campo.parcelas, NUMEROS.campo.parcelas]);
+  assert.equal(abreTerreno(e, "lua"), false);
+  assert.deepEqual(terrenosDe(e), { abiertos: ["casa", "lua"], donde: "casa", siguiente: { id: "orbe", coste: orbe.coste, formas: orbe.formas, puede: true } });
+});
+
+test("viajar y volver conserva plantas, tiempo restante, pedido, logros y relojes", () => {
+  const e = avanzada("L");
+  Object.assign(e, { formas: 2, grano: 1e15, vida: 1e15 });
+  compra(e, "parcela", 5);
+  plantaEn(e, [[0, "S"], [1, "C"], [2, "I"], [3, "O"]]);
+  e.parcelas[0].polo = true;
+  avanza(e, T0 + 3 * MINUTO_ARROZAL);
+  assert.ok(e.pedido);
+  const metaAntes = e.pedido.meta;
+  e.pedido.lleva = metaAntes * 0.4;
+  const falta = e.parcelas[0].lista - e.t;
+  assert.ok(falta > MINUTO_ARROZAL);
+  assert.ok(abreTerreno(e, "lua"));
+  const medidasAntes = [MEDIDAS.parcelas(e), MEDIDAS.polos(e), MEDIDAS.variado(e)];
+  assert.equal(viajaA(e, "orbe"), false);
+  assert.equal(viajaA(e, "casa"), false);
+  assert.equal(viajaA(e, "lua"), true);
+  assert.deepEqual([e.donde, e.parcelas.length], ["lua", 4]);
+  assert.ok(e.pedido.meta < metaAntes && Math.abs(e.pedido.lleva / e.pedido.meta - 0.4) < 1e-9);
+  assert.deepEqual([MEDIDAS.parcelas(e), MEDIDAS.polos(e), MEDIDAS.variado(e)], medidasAntes);
+  avanza(e, e.t + 10 * MINUTO_ARROZAL);
+  avanza(e, e.t + 3 * topeAusencia(e));
+  avanza(e, e.t - 5000);
+  assert.equal(viajaA(e, "casa"), true);
+  assert.deepEqual([e.parcelas[0].c, e.parcelas[0].viva, e.parcelas[0].polo], ["S", true, true]);
+  assert.ok(Math.abs(e.parcelas[0].lista - e.t - falta) < 1e-6);
+  repara(e, e.t + 1000);
+  assert.ok(e.guardados.lua.every((p) => p.ini === e.t && p.lista === e.t));
+});
+
+test("comprar una parcela usa el precio y tope del terreno visto", () => {
+  const e = avanzada("L");
+  Object.assign(e, { formas: 2, grano: 1e18, vida: 1e18 });
+  const { casa, lua } = NUMEROS.terrenos;
+  assert.equal(oferta(e, "parcela", 1).coste, casa.parcela);
+  assert.equal(compra(e, "parcela", Infinity), NUMEROS.campo.tope - NUMEROS.campo.parcelas);
+  assert.deepEqual([e.parcelas.length, e.terrenos.casa, compra(e, "parcela", 1)], [NUMEROS.campo.tope, NUMEROS.campo.tope, 0]);
+  assert.ok(abreTerreno(e, "lua"));
+  assert.ok(viajaA(e, "lua"));
+  assert.deepEqual([nivelDe(e, "parcela"), oferta(e, "parcela", 1).coste], [0, lua.parcela]);
+  const antes = e.grano;
+  assert.equal(compra(e, "parcela", 1), 1);
+  assert.deepEqual([e.parcelas.length, e.terrenos.lua, e.terrenos.casa, antes - e.grano], [5, 5, NUMEROS.campo.tope, lua.parcela]);
+  assert.equal(oferta(e, "parcela", 1).coste, Math.ceil(lua.parcela * lua.sube));
+  assert.equal(compra(e, "parcela", Infinity), NUMEROS.campo.tope - 5);
+  assert.deepEqual([e.terrenos.lua, compra(e, "parcela", 1)], [NUMEROS.campo.tope, 0]);
+});
+
+test("el bono de producción y sumaria suman los terrenos que no se ven y Forma los conserva", () => {
+  const e = avanzada("L");
+  Object.assign(e, { formas: 2, rango: RANGO_MAXIMO, grano: 1e18, vida: 1e18 });
+  plantaEn(e, mezcla(e));
+  const soloCasa = porEdificios(e);
+  assert.ok(abreTerreno(e, "lua"));
+  const conLuaVacia = porEdificios(e);
+  assert.ok(conLuaVacia > soloCasa);
+  assert.ok(viajaA(e, "lua"));
+  const cambiosLua = mezcla(e);
+  assert.equal(cambiosLua.length, 4);
+  plantaEn(e, cambiosLua);
+  const conLuaPlantada = porEdificios(e);
+  assert.ok(conLuaPlantada > conLuaVacia);
+  assert.ok(viajaA(e, "casa"));
+  assert.ok(Math.abs(porEdificios(e) - conLuaPlantada) < 1e-9);
+  const delta = sumaria(e, "G", 3);
+  const antes = porEdificios(e);
+  assert.equal(compra(e, "G", 3), 3);
+  assert.ok(Math.abs(porEdificios(e) - antes - delta) < 1e-9);
+  assert.ok(ponForma(e, 0));
+  assert.deepEqual([e.terrenos, e.guardados.lua.length, e.parcelas[0].polo], [{ casa: 4, lua: 4 }, 4, true]);
+});
+
+test("guardar y abrir conserva varios terrenos y una v4 sin campos nuevos abre igual en casa", () => {
+  const e = avanzada("L");
+  Object.assign(e, { formas: 2, grano: 1e18, vida: 1e18 });
+  plantaEn(e, [[0, "C"], [1, "G"]]);
+  avanza(e, T0 + MINUTO_ARROZAL);
+  const { donde, guardados, ...v4Vieja } = structuredClone(e);
+  assert.deepEqual([donde, guardados], ["casa", {}]);
+  const abiertaVieja = abrePartida(JSON.stringify(v4Vieja));
+  assert.deepEqual(abiertaVieja, e);
+  assert.equal(produccion(abiertaVieja), produccion(e));
+  assert.ok(abreTerreno(e, "lua"));
+  assert.ok(viajaA(e, "lua"));
+  compra(e, "parcela", 2);
+  plantaEn(e, [[0, "S"], [1, "N"]]);
+  assert.deepEqual(abrePartida(JSON.stringify(e)), e);
+});
+
+test("un terreno guardado roto o desconocido se descarta sin perder la partida", () => {
+  const e = avanzada("L");
+  Object.assign(e, { formas: 6, grano: 1e18, vida: 1e18 });
+  compra(e, "parcela", 2);
+  assert.ok(abreTerreno(e, "lua"));
+  assert.ok(abreTerreno(e, "orbe"));
+  const conRoto = {
+    ...structuredClone(e),
+    terrenos: { casa: 16, lua: 16, hollvania: 16 },
+    guardados: { lua: [], orbe: structuredClone(e.guardados.orbe), marte: structuredClone(e.parcelas) },
+  };
+  const limpia = abrePartida(JSON.stringify(conRoto));
+  assert.ok(limpia);
+  assert.deepEqual([limpia.donde, limpia.terrenos, Object.keys(limpia.guardados)], ["casa", { casa: 6, orbe: 4 }, ["orbe"]]);
+  const vistoRoto = { ...structuredClone(e), donde: "lua", parcelas: "mal", guardados: { casa: structuredClone(e.parcelas) } };
+  const rescatada = abrePartida(JSON.stringify(vistoRoto));
+  assert.deepEqual([rescatada.donde, rescatada.terrenos, rescatada.guardados], ["casa", { casa: 6 }, {}]);
+  const casaRota = { ...structuredClone(e), donde: "lua", parcelas: structuredClone(e.guardados.lua), guardados: { casa: [] } };
+  const conCasaNueva = abrePartida(JSON.stringify(casaRota));
+  assert.deepEqual([conCasaNueva.donde, conCasaNueva.terrenos], ["lua", { casa: 4, lua: 4 }]);
 });

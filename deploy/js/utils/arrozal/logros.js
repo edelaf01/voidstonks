@@ -1,10 +1,10 @@
 import { cuentaEdificios } from "./edificios.js";
 import { entradasAlbum, luzDelLoto, nivelDe } from "./mejoras.js";
-import { desbloqueados } from "./motor.js";
+import { desbloqueados, todasParcelas } from "./motor.js";
 import { LOGROS, LUZ, ORDEN_CULTIVOS, ORDEN_MEJORAS, ORDEN_ROPA } from "./reglas.js";
 
 const total = (lista) => lista.reduce((s, n) => s + n, 0);
-const plantadas = (e, c) => e.parcelas.filter((p) => p.viva && p.c === c).length;
+const plantadas = (e, c) => todasParcelas(e).filter((p) => p.viva && p.c === c).length;
 const uno = (ids, mide) => Object.fromEntries(ids.map((id) => [id, (e) => mide(e, id)]));
 
 export const MEDIDAS = {
@@ -15,9 +15,9 @@ export const MEDIDAS = {
   cosechas: (e) => total(Object.values(e.cosechas)),
   semillas: (e) => desbloqueados(e).length,
   variado: (e) => ORDEN_CULTIVOS.filter((c) => plantadas(e, c)).length,
-  parcelas: (e) => e.parcelas.length,
+  parcelas: (e) => todasParcelas(e).length,
   formas: (e) => e.formas,
-  polos: (e) => e.parcelas.filter((p) => p.polo).length,
+  polos: (e) => todasParcelas(e).filter((p) => p.polo).length,
   pactos: (e) => total(Object.values(e.pactos)),
   abonos: (e) => e.abonos,
   edificios: cuentaEdificios,

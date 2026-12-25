@@ -1,5 +1,5 @@
 import { NUMEROS } from "./numeros.js";
-import { HORA_ARROZAL, LUZ, MEJORAS, ORDEN_MEJORAS, PARCELAS_INICIO, REGLAS } from "./reglas.js";
+import { HORA_ARROZAL, LUZ, MEJORAS, ORDEN_MEJORAS, PARCELAS_INICIO, REGLAS, TERRENO_INICIO } from "./reglas.js";
 
 const HITOS = [10, 25, 50, 100];
 
@@ -43,8 +43,15 @@ export const topeAusencia = (e) => efecto(e, "silo") * HORA_ARROZAL;
 
 export const monedaDe = (id) => MEJORAS[id].moneda ?? "grano";
 
-function costeNivel(e, id, n) {
+function mejoraDe(e, id) {
   const m = MEJORAS[id];
+  if (id !== "parcela") return m;
+  const t = NUMEROS.terrenos[e.donde ?? TERRENO_INICIO] ?? NUMEROS.terrenos[TERRENO_INICIO];
+  return { ...m, coste: t.parcela, sube: t.sube };
+}
+
+function costeNivel(e, id, n) {
+  const m = mejoraDe(e, id);
   if (m.moneda) return m.coste * (n + 1);
   const encarece = id === "rango" ? NUMEROS.rango.encareceForma ** e.formas : 1;
   return Math.ceil(m.coste * m.sube ** n * encarece);
@@ -52,7 +59,7 @@ function costeNivel(e, id, n) {
 
 export function oferta(e, id, veces) {
   const n = nivelDe(e, id);
-  const quedan = MEJORAS[id].tope - n;
+  const quedan = mejoraDe(e, id).tope - n;
   const saldo = e[monedaDe(id)];
   let total = 0;
   let coste = 0;
@@ -71,7 +78,7 @@ function requisitos(e, id) {
 }
 
 export function asoma(e, id) {
-  const { moneda, coste } = MEJORAS[id];
+  const { moneda, coste } = mejoraDe(e, id);
   if (nivelDe(e, id)) return true;
   if (!requisitos(e, id)) return false;
   if (moneda === "sellos") return e.pedidos > 0;
@@ -81,5 +88,5 @@ export function asoma(e, id) {
 
 export function siguienteOculta(e, grupo) {
   const ocultas = ORDEN_MEJORAS.filter((id) => MEJORAS[id].grupo === grupo && !MEJORAS[id].moneda && requisitos(e, id) && !asoma(e, id));
-  return ocultas.sort((a, b) => MEJORAS[a].coste - MEJORAS[b].coste)[0] ?? null;
+  return ocultas.sort((a, b) => mejoraDe(e, a).coste - mejoraDe(e, b).coste)[0] ?? null;
 }

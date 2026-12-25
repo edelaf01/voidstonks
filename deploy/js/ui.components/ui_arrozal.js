@@ -4,25 +4,7 @@ import { cargaArrozal, cargaPiezasArrozal, CLAVE_ARROZAL, guardaArrozal } from "
 import { limpiaRopaVoidy } from "../services/voidy_ropa.service.js";
 import { cuentaEdificios } from "../utils/arrozal/edificios.js";
 import { nivelDe } from "../utils/arrozal/mejoras.js";
-import {
-  admiteForma,
-  avanza,
-  comparaCultivos,
-  compra,
-  desbloqueados,
-  eligePedido,
-  golpeaVisita,
-  mezcla,
-  miraCampo,
-  partidaNueva,
-  plantaEn,
-  ponForma,
-  premioPedido,
-  previa,
-  repara,
-  siguienteCultivo,
-  toca,
-} from "../utils/arrozal/motor.js";
+import { abreTerreno, admiteForma, avanza, comparaCultivos, compra, desbloqueados, eligePedido, golpeaVisita, mezcla, miraCampo, partidaNueva, plantaEn, ponForma, premioPedido, previa, repara, siguienteCultivo, toca, todasParcelas, viajaA } from "../utils/arrozal/motor.js";
 import { fisuraFija, produccionAhora } from "../utils/arrozal/fisuras.js";
 import { NUMEROS } from "../utils/arrozal/numeros.js";
 import { abrePartida, esPartidaFutura } from "../utils/arrozal/partida.js";
@@ -149,10 +131,10 @@ export function montaArrozal(host) {
   marco.append(caja, pie, semillas, pedido);
   raiz.append(marco, zonaTienda);
 
-  const escena = creaEscena(lienzo, { capaVoidy, lee: () => partida, flujos, quieta, iconos: ICONOS });
+  const escena = creaEscena(lienzo, { capaVoidy, lee: () => partida, flujos, quieta, iconos: ICONOS, alFallarEscenario: () => showToast(textos().escenarioFallo, "error") });
   const vestidor = creaVestidor({ lee: () => partida, textos });
   const edificios = creaEdificios({ lee: () => partida, textos, alComprar });
-  const tienda = creaTienda(zonaTienda, { lee: () => partida, textos, alComprar, alUsarForma, vestidor, edificios });
+  const tienda = creaTienda(zonaTienda, { lee: () => partida, textos, alComprar, alUsarForma, alViajar, alAbrirTerreno, vestidor, edificios });
   const pulso = creaPulso([simula, pinta, dibuja], LATIDO_MS, { alFallar });
 
   const di = (texto) => {
@@ -253,7 +235,9 @@ export function montaArrozal(host) {
     const t = textos();
     if (conForma) {
       if (!admiteForma(partida, i)) return;
+      const dondeForma = partida.donde;
       showCustomConfirm(plantilla(partida.parcelas[i].polo ? t.formaRepite : t.formaConfirma, { n: i + 1, p: fmtNumero(NUMEROS.forma.suma, { style: "percent", maximumFractionDigits: 0 }) }), () => {
+        if (!conForma || partida.donde !== dondeForma) return;
         const antes = new Set(partida.ropa);
         if (!ponForma(partida, i)) return;
         conForma = false;
@@ -301,9 +285,27 @@ export function montaArrozal(host) {
     cambio();
   }
 
+  function limpiaCampo() {
+    conForma = false;
+    elegida = rayas = hojeada = tocada = 0;
+    probada = ensayo = sosten = null;
+  }
+
   function alUsarForma() {
     conForma = true;
     cambio();
+  }
+
+  function alViajar(id) {
+    if (id === partida.donde) return escena.cargaEscenario();
+    if (!viajaA(partida, id)) return;
+    limpiaCampo();
+    cambio();
+    escena.cargaEscenario();
+  }
+
+  function alAbrirTerreno(id) {
+    if (abreTerreno(partida, id)) cambio();
   }
 
   function parcelaEn(ev) {
@@ -530,10 +532,11 @@ export function montaArrozal(host) {
       metaDibujo.dataset.c = sig ?? "forma";
       metaDibujo.replaceChildren(sig ? planta(sig) : icono("forma"));
     }
-    const polos = partida.parcelas.filter((p) => p.polo).length;
+    const todas = todasParcelas(partida);
+    const polos = todas.filter((p) => p.polo).length;
     const precio = sig ? NUMEROS.edificios.base[sig].coste : 0;
-    llena(metaBarra, sig ? partida.grano / precio : polos / partida.parcelas.length);
-    meta.setAttribute("aria-label", sig ? plantilla(t.siguiente, { n: grano(partida.grano), m: grano(precio) }) : plantilla(t.todas, { n: polos, m: partida.parcelas.length }));
+    llena(metaBarra, sig ? partida.grano / precio : polos / todas.length);
+    meta.setAttribute("aria-label", sig ? plantilla(t.siguiente, { n: grano(partida.grano), m: grano(precio) }) : plantilla(t.todas, { n: polos, m: todas.length }));
   }
 
   function pintaIntruso() {
@@ -634,17 +637,15 @@ export function montaArrozal(host) {
   function empieza(nueva) {
     partida = nueva;
     limpiaRopaVoidy(partida.ropa);
-    conForma = false;
-    elegida = 0;
-    probada = null;
+    limpiaCampo();
     estrenos = [];
     prendas = [];
     noticia = null;
-    rayas = 0;
     loto.empieza();
     tienda.marcaRopa(false);
     recoge();
     cambio();
+    escena.cargaEscenario();
   }
 
   function exporta() {
@@ -711,6 +712,7 @@ export function montaArrozal(host) {
   const alCambiarOtra = (ev) => {
     if (ev.key !== CLAVE_ARROZAL || !ev.newValue) return;
     carga();
+    limpiaCampo();
     mide();
     rotula();
   };

@@ -1,7 +1,8 @@
 import { cuentaEdificios } from "../utils/arrozal/edificios.js";
 import { asoma, efecto, EFECTOS, hitos, monedaDe, nivelDe, oferta, siguienteHito, siguienteOculta } from "../utils/arrozal/mejoras.js";
+import { terrenosDe } from "../utils/arrozal/motor.js";
 import { NUMEROS } from "../utils/arrozal/numeros.js";
-import { GRUPOS_MEJORA, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, RANGO_MAXIMO } from "../utils/arrozal/reglas.js";
+import { GRUPOS_MEJORA, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, RANGO_MAXIMO, TERRENO_INICIO } from "../utils/arrozal/reglas.js";
 import { fmtNumero } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { creaNodo } from "./ui_ventana.js";
@@ -124,14 +125,78 @@ function visibles(e, grupo) {
   return e.rango >= RANGO_MAXIMO ? ids.map((id) => (id === "rango" ? "forma" : id)) : ids;
 }
 
-export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor, edificios }) {
+function iconoTerreno(id) {
+  if (id === TERRENO_INICIO) return icono("parcela");
+  const img = creaNodo("img", "arz-terreno-icono");
+  img.src = `assets/arrozal/escenarios/${id}/icono.png`;
+  img.alt = "";
+  img.width = 16;
+  img.height = 16;
+  img.decoding = "async";
+  img.setAttribute("aria-hidden", "true");
+  return img;
+}
+
+const hayTerrenos = (e) => e.formas > 0 || terrenosDe(e).abiertos.length > 1;
+
+export function creaTienda(host, { lee, textos, alComprar, alUsarForma, alViajar, alAbrirTerreno, vestidor, edificios }) {
   let grupo = edificios ? EDIFICIOS_TAB : "campo";
   let cantidad = 1;
   let firma = "";
   let cartas = [];
   let marcas = [];
+  let terrenosUI = null;
   let sombra = null;
   let novedadRopa = false;
+
+  function creaTerrenos(e) {
+    const t = textos();
+    const { abiertos: lista, donde, siguiente } = terrenosDe(e);
+    const fila = creaNodo("div", "arz-grupos arz-terrenos");
+    fila.setAttribute("role", "group");
+    fila.setAttribute("aria-label", t.listaTerrenos);
+    const botones = lista.map((id) => {
+      const b = boton("arz-grupo", `terreno-${id}`, () => alViajar?.(id));
+      b.setAttribute("aria-pressed", String(id === donde));
+      b.append(iconoTerreno(id), creaNodo("span", "", t.terrenos[id]));
+      return { id, b };
+    });
+    fila.append(...botones.map(({ b }) => b));
+    let abre = null;
+    if (siguiente) {
+      const { id, coste, formas } = siguiente;
+      const b = boton("arz-grupo arz-terreno-abre", `terreno-abre-${id}`, () => {
+        if (!terrenosDe(lee()).siguiente?.puede) return;
+        alAbrirTerreno?.(id);
+        host.querySelector(`[data-foco="terreno-${id}"]`)?.focus({ preventScroll: true });
+      });
+      b.append(iconoTerreno(id), creaNodo("span", "", t.terrenos[id]));
+      if (formas) {
+        const pide = creaNodo("span", "arz-terreno-coste");
+        pide.append(icono("forma"), creaNodo("span", "", fmtNumero(formas)));
+        b.append(pide);
+      }
+      const precio = creaNodo("span", "arz-terreno-coste");
+      precio.append(icono("grano"), creaNodo("span", "", grano(coste)));
+      b.append(precio);
+      const partes = [t.terrenos[id], formas ? plantilla(t.terrenoFormas, { n: fmtNumero(formas) }) : "", plantilla(t.coste.grano, { n: grano(coste) })].filter(Boolean);
+      b.setAttribute("aria-label", partes.join(". "));
+      fila.append(b);
+      abre = { b };
+    }
+    terrenosUI = { botones, abre };
+    return fila;
+  }
+
+  function actualizaTerrenos(e) {
+    if (!terrenosUI) return;
+    const { donde, siguiente } = terrenosDe(e);
+    for (const { id, b } of terrenosUI.botones) b.setAttribute("aria-pressed", String(id === donde));
+    if (!terrenosUI.abre || !siguiente) return;
+    const { b } = terrenosUI.abre;
+    b.classList.toggle("arz-puede", siguiente.puede);
+    b.setAttribute("aria-disabled", String(!siguiente.puede));
+  }
 
   function creaCarta(id) {
     const b = boton("arz-mejora", `mejora-${id}`, () => {
@@ -228,6 +293,7 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
     cabeza.append(pestanas);
     if (esVestidor && vestidor) {
       cartas = [];
+      terrenosUI = null;
       sombra = null;
       rehaz(host, cabeza, vestidor.nodo);
       vestidor.actualiza();
@@ -249,6 +315,7 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
     }
     if (esEdificios && edificios) {
       cartas = [];
+      terrenosUI = null;
       sombra = null;
       const [x, y] = [edificios.nodo.scrollLeft, edificios.nodo.scrollTop];
       rehaz(host, cabeza, edificios.nodo);
@@ -256,6 +323,8 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
       edificios.nodo.scrollTop = y;
       return;
     }
+    terrenosUI = null;
+    const terrenos = grupo === "campo" && hayTerrenos(e) ? creaTerrenos(e) : null;
     const mejoras = creaNodo("div", "arz-mejoras");
     cartas = visibles(e, grupo).map(creaCarta);
     sombra = silueta(e);
@@ -263,7 +332,7 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
     if (sombra) mejoras.append(sombra.nodo);
     const previas = host.lastChild;
     const [x, y] = [previas?.scrollLeft ?? 0, previas?.scrollTop ?? 0];
-    rehaz(host, cabeza, mejoras);
+    rehaz(host, cabeza, terrenos, mejoras);
     mejoras.scrollLeft = x;
     mejoras.scrollTop = y;
   }
@@ -277,11 +346,13 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
     }
     const esVestidor = grupo === VESTIDOR;
     const esEdificios = grupo === EDIFICIOS_TAB;
+    const infoTerrenos = terrenosDe(e);
+    const firmaTerrenos = grupo === "campo" && hayTerrenos(e) ? [infoTerrenos.abiertos, infoTerrenos.siguiente?.id ?? ""].join() : "";
     const nueva = esVestidor
       ? [grupo, pestanas].join("|")
       : esEdificios
         ? [grupo, cantidad, pestanas, hayCantidad(e)].join("|")
-        : [grupo, cantidad, pestanas, hayCantidad(e), visibles(e, grupo), siguienteOculta(e, grupo)].join("|");
+        : [grupo, cantidad, pestanas, hayCantidad(e), firmaTerrenos, visibles(e, grupo), siguienteOculta(e, grupo)].join("|");
     if (nueva !== firma) {
       firma = nueva;
       pinta(e);
@@ -289,8 +360,9 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
     if (esVestidor) vestidor?.actualiza();
     else if (esEdificios) edificios?.actualiza(cantidad);
     else {
+      actualizaTerrenos(e);
       for (const carta of cartas) actualizaCarta(e, carta);
-      if (sombra) llena(sombra.avance, e.vida / (MEJORAS[sombra.id].coste * 0.5));
+      if (sombra) llena(sombra.avance, e.vida / (oferta(e, sombra.id, 1).coste * 0.5));
     }
     for (const { g, b } of marcas) {
       const hay =
@@ -300,7 +372,7 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
             ? novedadRopa
             : g === EDIFICIOS_TAB
               ? Boolean(edificios?.hay())
-              : ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && puede(e, id));
+              : ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && puede(e, id)) || (g === "campo" && Boolean(infoTerrenos.siguiente?.puede));
       b.classList.toggle("arz-hay", hay);
     }
   }

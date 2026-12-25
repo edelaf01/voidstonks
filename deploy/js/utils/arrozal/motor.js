@@ -9,6 +9,7 @@ import {
   MINUTO_ARROZAL,
   ORDEN_CULTIVOS,
   ORDEN_ROPA,
+  ORDEN_TERRENOS,
   PALETAS_VISITA,
   PAREJAS_PEDIDO,
   PARCELAS_INICIO,
@@ -16,6 +17,7 @@ import {
   POSICIONES,
   RANGO_MAXIMO,
   REGLAS,
+  TERRENO_INICIO,
 } from "./reglas.js";
 
 export const VERSION_PARTIDA = 4;
@@ -88,19 +90,28 @@ export function pasivasDe({ parcelas }, fuerza, base = null) {
   return campo;
 }
 
-function calidadCampo(e) {
-  const campo = pasivasDe(e, fuerzaPasivas(e));
-  const v = e.parcelas.length ? e.parcelas.reduce((s, p, i) => s + (p.viva ? (1 + campo[i].bono) * (1 + campo[i].vel) : 0), 0) / e.parcelas.length : 0;
+const estaAbierto = (e, id) => id === (e.donde ?? TERRENO_INICIO) || Object.hasOwn(e.guardados ?? {}, id);
+const parcelasDe = (e, id) => (id === (e.donde ?? TERRENO_INICIO) ? e.parcelas : e.guardados?.[id] ?? []);
+export const todasParcelas = (e) => [e.parcelas, ...Object.values(e.guardados ?? {})].flat();
+
+function calidadCampo(parcelas, fuerza) {
+  const campo = pasivasDe({ parcelas }, fuerza);
+  const v = parcelas.length ? parcelas.reduce((s, p, i) => s + (p.viva ? (1 + campo[i].bono) * (1 + campo[i].vel) : 0), 0) / parcelas.length : 0;
   return NUMEROS.campo.tablero + NUMEROS.campo.peso * (v - NUMEROS.campo.tablero);
 }
 
-export const porEdificios = (e) => produccionEdificios(e, luzDelLoto(e), campoDe(e, () => calidadCampo(e), efecto(e, "polaridad"))) * efecto(e, "ofrenda");
+function bonoCampo(e) {
+  const fuerza = fuerzaPasivas(e);
+  return campoDe(e, (t) => calidadCampo(parcelasDe(e, t), fuerza), efecto(e, "polaridad"));
+}
+
+export const porEdificios = (e) => produccionEdificios(e, luzDelLoto(e), bonoCampo(e)) * efecto(e, "ofrenda");
 
 export function sumaria(e, c, veces = 1) {
   if (!Object.hasOwn(NUMEROS.edificios.base, c) || !Number.isFinite(veces) || veces < 1) return 0;
   const otro = { ...e, edificios: { ...e.edificios, [c]: (e.edificios[c] ?? 0) + Math.floor(veces) } };
   const luz = luzDelLoto(e);
-  const bono = campoDe(e, () => calidadCampo(e), efecto(e, "polaridad"));
+  const bono = bonoCampo(e);
   const mult = efecto(e, "ofrenda");
   return (produccionEdificios(otro, luz, bono) - produccionEdificios(e, luz, bono)) * mult;
 }
@@ -240,7 +251,9 @@ export function partidaNueva(ahora) {
     ...edificiosNuevos(),
     previo: null,
     mano: "G",
+    donde: TERRENO_INICIO,
     parcelas: Array.from({ length: PARCELAS_INICIO }, () => parcelaVacia("G", ahora)),
+    guardados: {},
     siembras: 0,
     cosechas: {},
     pedido: null,
@@ -257,13 +270,15 @@ export function partidaNueva(ahora) {
 
 const apagaFisura = ({ fisura }) => Object.assign(fisura, { efectos: [], abierta: null, pagado: 0 });
 
+const metaPedido = (e) => Math.max(1, Math.round(REGLAS.pedidoMinutosParcela * e.parcelas.length * tamanoPedido(e)));
+
 export function pedidoNuevo(e) {
   if (e.vida < REGLAS.pedidosDesde) return null;
   const hay = desbloqueados(e);
   const parejas = PAREJAS_PEDIDO.filter((par) => par.every((c) => hay.includes(c)));
   if (!parejas.length) return null;
   const lados = [...parejas[e.pedidos % parejas.length]];
-  return { lados, elegido: null, lleva: 0, meta: Math.max(1, Math.round(REGLAS.pedidoMinutosParcela * e.parcelas.length * tamanoPedido(e))) };
+  return { lados, elegido: null, lleva: 0, meta: metaPedido(e) };
 }
 
 export function suma(e, valor, res) {
@@ -321,14 +336,18 @@ function llegaVisita(e, facciones, azar) {
   e.proximaVisita = null;
 }
 
+function mueveRelojes(parcelas, ms) {
+  for (const p of parcelas) {
+    p.ini += ms;
+    p.lista += ms;
+  }
+}
+
 function desplaza(e, ms) {
   e.t += ms;
   e.libre += ms;
   if (e.proximaVisita !== null) e.proximaVisita += ms;
-  for (const p of e.parcelas) {
-    p.ini += ms;
-    p.lista += ms;
-  }
+  mueveRelojes(todasParcelas(e), ms);
 }
 
 export const resumenVacio = () => ({ ms: 0, grano: 0, pedidos: [], cortes: [], ropa: [], topado: false });
@@ -360,7 +379,10 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
     }
   }
   e.t = fin;
-  if (res.ms > 0) suma(e, (produccion(e) * res.ms) / MINUTO_ARROZAL, res);
+  if (res.ms > 0) {
+    for (const campo of Object.values(e.guardados ?? {})) mueveRelojes(campo, res.ms);
+    suma(e, (produccion(e) * res.ms) / MINUTO_ARROZAL, res);
+  }
   if (!e.visita && e.proximaVisita === null && visitan.length && e.vida >= REGLAS.visitasDesde) citaVisita(e, fin, azar);
   if (res.topado) desplaza(e, ahora - fin);
   res.ropa.push(...desbloqueaRopa(e));
@@ -369,7 +391,7 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
 
 export function repara(e, ahora) {
   Object.assign(e, { t: ahora, libre: ahora, visita: null, proximaVisita: null, pedido: null });
-  for (const p of e.parcelas) Object.assign(p, { ini: ahora, lista: ahora });
+  for (const p of todasParcelas(e)) Object.assign(p, { ini: ahora, lista: ahora });
   apagaFisura(e);
 }
 
@@ -406,7 +428,7 @@ export function compra(e, id, veces = 1) {
   e[moneda] -= coste;
   if (id === "parcela") {
     for (let k = 0; k < total; k++) e.parcelas.push(parcelaVacia(e.mano, e.t));
-    e.terrenos.casa = e.parcelas.length;
+    e.terrenos[e.donde ?? TERRENO_INICIO] = e.parcelas.length;
     return total;
   }
   if (id === "rango") {
@@ -438,10 +460,11 @@ export function plantaEn(e, cambios) {
 
 export function mezcla(e) {
   const hay = desbloqueados(e);
+  const fuerza = fuerzaPasivas(e);
   const parejas = hay.length > 1 ? hay.flatMap((a) => hay.filter((b) => b !== a).map((b) => [a, b])) : [[hay[0], hay[0]]];
   const prueba = (par) => {
     const cambios = e.parcelas.map((_, i) => [i, par[(POSICIONES[i][0] + POSICIONES[i][1]) % 2]]);
-    return { cambios, da: calidadCampo(conCambios(e, cambios)) };
+    return { cambios, da: calidadCampo(conCambios(e, cambios).parcelas, fuerza) };
   };
   return parejas.map(prueba).reduce((a, b) => (b.da > a.da ? b : a)).cambios;
 }
@@ -478,5 +501,40 @@ export function ponForma(e, i) {
   p.polo = true;
   apagaFisura(e);
   desbloqueaRopa(e);
+  return true;
+}
+
+function puedeAbrir(e, id) {
+  if (!Object.hasOwn(NUMEROS.terrenos, id) || estaAbierto(e, id)) return false;
+  const { coste, formas = 0, antes } = NUMEROS.terrenos[id];
+  return (!antes || estaAbierto(e, antes)) && e.formas >= formas && e.grano >= coste;
+}
+
+export function terrenosDe(e) {
+  const abiertos = ORDEN_TERRENOS.filter((id) => estaAbierto(e, id));
+  const id = ORDEN_TERRENOS.find((t) => !estaAbierto(e, t) && (!NUMEROS.terrenos[t].antes || estaAbierto(e, NUMEROS.terrenos[t].antes)));
+  const siguiente = id ? { id, coste: NUMEROS.terrenos[id].coste, formas: NUMEROS.terrenos[id].formas ?? 0, puede: puedeAbrir(e, id) } : null;
+  return { abiertos, donde: e.donde, siguiente };
+}
+
+export function abreTerreno(e, id) {
+  if (!puedeAbrir(e, id)) return false;
+  e.grano -= NUMEROS.terrenos[id].coste;
+  e.guardados[id] = Array.from({ length: PARCELAS_INICIO }, () => parcelaVacia(e.mano, e.t));
+  e.terrenos[id] = PARCELAS_INICIO;
+  return true;
+}
+
+export function viajaA(e, id) {
+  if (id === e.donde || !Object.hasOwn(e.guardados, id)) return false;
+  e.guardados[e.donde] = e.parcelas;
+  e.parcelas = e.guardados[id];
+  delete e.guardados[id];
+  e.donde = id;
+  if (e.pedido) {
+    const meta = metaPedido(e);
+    e.pedido.lleva = (e.pedido.lleva / e.pedido.meta) * meta;
+    e.pedido.meta = meta;
+  }
   return true;
 }

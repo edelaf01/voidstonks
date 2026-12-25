@@ -4,6 +4,8 @@ export const MINUTO_ARROZAL = 60000;
 export const HORA_ARROZAL = 60 * MINUTO_ARROZAL;
 export const RANGO_MAXIMO = NUMEROS.rango.tope;
 export const PARCELAS_INICIO = NUMEROS.campo.parcelas;
+export const ORDEN_TERRENOS = Object.keys(NUMEROS.terrenos);
+export const TERRENO_INICIO = ORDEN_TERRENOS[0];
 
 export const CULTIVOS = {
   G: { id: "grineer", min: 0.1 },
@@ -71,7 +73,7 @@ export const MEJORAS = {
   resiembra: { grupo: "campo", coste: 5, sube: 1, tope: 1 },
   toque: { grupo: "campo", coste: 8, sube: 1.35, tope: 40 },
   voidy: { grupo: "campo", coste: 16, sube: 2.4, tope: 10, pide: { resiembra: 1 } },
-  parcela: { grupo: "campo", coste: NUMEROS.terrenos.casa.parcela, sube: NUMEROS.terrenos.casa.sube, tope: NUMEROS.campo.tope - PARCELAS_INICIO },
+  parcela: { grupo: "campo", tope: NUMEROS.campo.tope - PARCELAS_INICIO },
   rango: { grupo: "campo", coste: NUMEROS.rango.coste, sube: NUMEROS.rango.sube, tope: RANGO_MAXIMO },
   riego: { grupo: "campo", coste: 90, sube: 1.45, tope: 50 },
 
