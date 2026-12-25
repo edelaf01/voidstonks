@@ -24,6 +24,7 @@ const VENDOR_SIGILS = {
   palladino: { code: "P", short: { es: "Palladino", en: "Palladino" } },
   acrithis: { code: "A", short: { es: "Acrithis", en: "Acrithis" } },
   natahgasa: { code: "N", short: { es: "Natahgasa", en: "Natahgasa" } },
+  catulast: { code: "C", short: { es: "Catulast", en: "Catulast" } },
 };
 
 let tickInterval = null;

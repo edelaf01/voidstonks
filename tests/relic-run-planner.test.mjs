@@ -220,3 +220,18 @@ test("planRuns prioriza prima de set y metas y registra setsCompletados al alcan
   assert.ok(completaSet.totales.sets.includes("Akarius Prime"));
   assert.ok(completaSet.pasos[0].setsCompletados.includes("Akarius Prime"));
 });
+
+test("planRuns cuenta las copias que faltan al set con el inventario real", () => {
+  const faltan = (tengo) => planRuns(baseOpts({
+    inventario: {
+      piezas: { "Akarius Prime Blueprint": 1, "Akarius Prime Receiver": tengo },
+      reliquias: { "Lith A1": 1 },
+      requeridas: (_set, pieza) => (pieza === "Akarius Prime Receiver" ? 2 : 1),
+    },
+    precios: { set: () => 300 },
+  })).pasos[0].porQue.piezas.find((p) => p.nombre === "Akarius Prime Receiver");
+
+  assert.equal(faltan(0).motivo, "set");
+  assert.equal(faltan(0).faltan, 2);
+  assert.equal(faltan(1).faltan, 1);
+});

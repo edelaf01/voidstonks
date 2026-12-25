@@ -8,14 +8,16 @@ import { getRequiredCount, getSetName, catulastInfo } from "../../utils/ui_utils
 import {
     calculatePartExpectedRuns, getPlayerOdds, runsForDrop, REFINEMENT_KEYS,
 } from "../../utils/inventory/relic_drop_odds.utils.js";
+import { huellaDatos, mismaHuella } from "../../utils/inventory/huella_datos.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { getPartShortName } from "../inventory/ui_set_tracker.js";
-import { fetchAllFissures, fissuresUnavailable } from "../../services/farms/fissures.service.js";
-import { getFarmRoutesPrefs, saveFarmRoutesPrefs } from "../../services/inventory/farm_routes.service.js";
+import { fetchAllFissures, fissuresUnavailable, getObservedMissionTypes } from "../../services/farms/fissures.service.js";
+import { getFarmRoutesPrefs, getRelicPicksPrefs, saveFarmRoutesPrefs } from "../../services/inventory/farm_routes.service.js";
 import {
     attachSetPrices, filterSetRecommendations, getSetRecsPrefs, saveSetRecsPrefs, syncBestForRefinement, RELIC_ERAS,
 } from "../../services/inventory/set_recommendations.service.js";
+import { getGoals } from "../../services/farms/goals.service.js";
 import { TEXTS, DROP_CHANCES } from "../../config.js";
 import { escapeHTML } from "../ui_components.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
@@ -223,6 +225,7 @@ const MAX_ROUTES = 8;
 let _allRoutes = [];
 let _hasPartialSets = false;
 let _allPicks = [];
+const _pintado = new WeakMap();
 
 const _renderTokens = new WeakMap();
 
@@ -412,29 +415,18 @@ export async function renderFarmRoutes() {
     await Promise.all(anfitriones.map((raiz) => renderRoutesInto(raiz)));
 }
 
-async function renderRoutesInto(raiz) {
-    const container = raiz;
-    if (!container) return;
-    const t = texts();
-    const ft = TEXTS[state.currentLang]?.fissureSetRecs || {};
+function huellaPanel({ fissures, sinFisuras, prefs }) {
+    return huellaDatos(
+        fissures,
+        sinFisuras,
+        JSON.stringify([
+            prefs, getSetRecsPrefs(), getRelicPicksPrefs(), getGoals(), getObservedMissionTypes(), leeSesiones(),
+        ]),
+        Math.floor(Date.now() / 60000),
+    );
+}
 
-    if (!state.setsDatabase || !state.itemsDatabase) {
-        container.style.display = "none";
-        return;
-    }
-
-    let fissures = [];
-    try {
-        fissures = await fetchAllFissures();
-    } catch (e) {
-        console.warn("[rutas] sin fisuras activas:", e);
-    }
-    const sinFisuras = fissuresUnavailable();
-    if (sinFisuras) programarReintento();
-
-    const relicCounts = getRelicCounts();
-    const { refinement, squadSize } = getPlayerOdds();
-    syncBestForRefinement(refinement);
+function calculaRutas({ fissures, relicCounts, refinement, squadSize }) {
     _allRoutes = buildFarmRoutes({
         setsDatabase: state.setsDatabase,
         primeInventory: state.primeInventory,
@@ -467,7 +459,9 @@ async function renderRoutesInto(raiz) {
     _allRoutes = _allRoutes
         .map((route) => ({ ...route, missing: route.missing.filter((m) => partState(m.relics[0]) !== "need") }))
         .filter((route) => route.missing.length > 0);
+}
 
+function calculaPicks({ fissures, relicCounts, squadSize }) {
     _allPicks = eligeReliquias({
         relicCounts,
         relicsDatabase: state.relicsDatabase,
@@ -483,14 +477,45 @@ async function renderRoutesInto(raiz) {
         squadSize,
         tablas: DROP_CHANCES,
     }, { objetivo: "sets", refino: DROP_CHANCES[state.refinement] ? state.refinement : "Rad" });
+}
 
+async function renderRoutesInto(raiz) {
+    const container = raiz;
+    if (!container) return;
+    const t = texts();
+    const ft = TEXTS[state.currentLang]?.fissureSetRecs || {};
+
+    if (!state.setsDatabase || !state.itemsDatabase) {
+        container.style.display = "none";
+        return;
+    }
+
+    let fissures = [];
+    try {
+        fissures = await fetchAllFissures();
+    } catch (e) {
+        console.warn("[rutas] sin fisuras activas:", e);
+    }
+    const sinFisuras = fissuresUnavailable();
+    if (sinFisuras) programarReintento();
+
+    const relicCounts = getRelicCounts();
+    const { refinement, squadSize } = getPlayerOdds();
+    syncBestForRefinement(refinement);
     const prefs = getFarmRoutesPrefs();
+    const esPicks = prefs.view === "picks";
+    const huella = huellaPanel({ fissures, sinFisuras, prefs });
+    container.style.display = "block";
+    if (container.querySelector('[data-fr="body"]') && mismaHuella(_pintado.get(container), huella)) return;
+
+    const datos = { fissures, relicCounts, refinement, squadSize };
+    if (esPicks) calculaPicks(datos);
+    else calculaRutas(datos);
+
     const body = raiz.querySelector('[data-fr="body"]');
     const scroll = body ? body.scrollTop : 0;
 
-    container.style.display = "block";
     container.classList.toggle("collapsed", prefs.collapsed);
-    const esPicks = prefs.view === "picks";
     container.innerHTML = headHtml(esPicks ? _allPicks.length : _allRoutes.length, t)
         + viewSwitchHtml(prefs.view, t)
         + `<div class="fr-body" data-fr="body">`
@@ -509,11 +534,14 @@ async function renderRoutesInto(raiz) {
     bindPanelListeners(container, t);
     startRoutesRefresh();
 
-    if (esPicks) {
-        renderRelicPicks(container, _allPicks, t, fissures);
-        return;
+    _pintado.set(container, huella);
+    try {
+        if (esPicks) renderRelicPicks(container, _allPicks, t, fissures);
+        else await applyFiltersAndRender(container, t);
+    } catch (e) {
+        _pintado.delete(container);
+        throw e;
     }
-    await applyFiltersAndRender(container, t);
 }
 
 function bindPanelListeners(raiz, t) {

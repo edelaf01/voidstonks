@@ -17,6 +17,9 @@ export const AVAILABLE_MISSION_TYPES = [
   "Void Flood",
   "Alchemy",
   "Conjunction Survival",
+  "Harvest",
+  "Convoy",
+  "Engineer Defense",
 ];
 
 export const ARBY_MISSION_TYPES = [
@@ -33,7 +36,7 @@ export const ARBY_MISSION_TYPES = [
 export const FISSURE_PLANETS = [
   "Earth", "Venus", "Mercury", "Mars", "Phobos", "Deimos", "Ceres", "Jupiter",
   "Europa", "Saturn", "Uranus", "Neptune", "Pluto", "Sedna", "Eris",
-  "Void", "Lua", "Kuva Fortress", "Zariman", "Veil",
+  "Void", "Lua", "Kuva Fortress", "Zariman", "Veil", "Fornax", "Perita",
 ];
 
 export const FISSURE_TIERS = ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"];

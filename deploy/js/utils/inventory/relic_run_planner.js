@@ -1,4 +1,4 @@
-import { relicOpenEV, relicOpenBreakdown, DROP_RATES_BY_RARITY, REFINEMENT_KEYS, rarityFromChance, normalizeRarity } from "./relic_drop_odds.utils.js";
+import { relicOpenEV, relicOpenBreakdown, dropProbability, REFINEMENT_KEYS } from "./relic_drop_odds.utils.js";
 import { missionMinutes, normalizeTier } from "./relic_route.js";
 import { TRACE_COST, MIN_PLAT_PER_TRACE } from "./refinement_value.js";
 import { DUCATS_PER_PLAT } from "./reward_value.js";
@@ -195,7 +195,7 @@ function crearUtilidad({ modo, invSets, setDe, reqDe, metasSet, pesoMetas, fnVal
   };
 }
 
-function construirPorQue({ rel, q, k, escuadra, valueOf, uMotivos, modo, evCache, lambda, trazasAntes }) {
+function construirPorQue({ rel, q, k, escuadra, valueOf, uMotivos, faltanEnSet, modo, evCache, lambda, trazasAntes }) {
   const fallbackMotivo = modo === "ducados" ? "ducados" : "venta";
   const piezas = relicOpenBreakdown(rel.drops, { refinement: k, squadSize: escuadra, valueOf })
     .map(({ drop, value, p }) => ({
@@ -214,6 +214,7 @@ function construirPorQue({ rel, q, k, escuadra, valueOf, uMotivos, modo, evCache
       valor: red1(x.valor),
       aporte: red1(x.aporte),
       motivo: x.motivo,
+      ...(x.motivo === "set" ? { faltan: faltanEnSet(x.nombre) } : {}),
     }));
 
   const refinos = REFINOS
@@ -246,8 +247,7 @@ function actualizarEsperado(drops, k, escuadra, have, uFn) {
   const outcomes = [];
   let sumP = 0;
   for (const d of drops) {
-    const rarity = rarityFromChance(d.chance) ?? normalizeRarity(d.rarity);
-    const p = DROP_RATES_BY_RARITY[rarity]?.[k] ?? 0;
+    const p = dropProbability(d, drops, k);
     if (p <= 0) continue;
     sumP += p;
     outcomes.push({ name: d.name, p, u: uFn(d.name) });
@@ -329,6 +329,12 @@ export function planRuns(opts) {
     have[k] = Number(v) || 0;
   }
 
+  const faltanEnSet = (name) => {
+    const setName = setDe(name);
+    return invSets[setName].reduce(
+      (n, parte) => n + Math.max(0, reqDe(setName, parte) - (Number(invPiezas[parte]) || 0)), 0);
+  };
+
   const metasSet = aSetMetas(metas);
   const utilidad = crearUtilidad({ modo, invSets, setDe, reqDe, metasSet, pesoMetas, fnValor, fnSet, fnTendencia, fnDucados });
   const lambda = modo === "ducados" ? PRECIO_TRACE * DUCATS_PER_PLAT : PRECIO_TRACE;
@@ -396,7 +402,7 @@ export function planRuns(opts) {
     const mismaFisura = f === actual;
     actual = f;
 
-    const porQue = construirPorQue({ rel, q, k, escuadra, valueOf, uMotivos, modo, evCache, lambda, trazasAntes });
+    const porQue = construirPorQue({ rel, q, k, escuadra, valueOf, uMotivos, faltanEnSet, modo, evCache, lambda, trazasAntes });
 
     const setsTocados = new Set();
     for (const d of rel.drops) {

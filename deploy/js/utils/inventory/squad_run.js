@@ -1,17 +1,12 @@
-import { DROP_RATES_BY_RARITY, rarityFromChance, normalizeRarity } from "./relic_drop_odds.utils.js";
+import { dropProbability } from "./relic_drop_odds.utils.js";
 import { rewardValue } from "./reward_value.js";
 import { setHelpOf } from "./reward_set_pick.js";
 
 const DEFAULT_REFINEMENT = "intact";
 
-function dropProbability(drop, refinement) {
-  const rarity = rarityFromChance(drop?.chance) ?? normalizeRarity(drop?.rarity);
-  return (rarity && DROP_RATES_BY_RARITY[rarity]?.[refinement]) || 0;
-}
-
 function valueDistribution(drops, refinement, valueOf) {
   const entries = drops
-    .map((d) => ({ value: Math.max(0, valueOf(d) || 0), p: dropProbability(d, refinement) }))
+    .map((d) => ({ value: Math.max(0, valueOf(d) || 0), p: dropProbability(d, drops, refinement) }))
     .sort((a, b) => a.value - b.value);
   const listed = entries.reduce((s, e) => s + e.p, 0);
   if (listed < 1) entries.unshift({ value: 0, p: 1 - listed });
@@ -64,7 +59,7 @@ export function squadRunOutlook(relics, deps = {}) {
   carried.forEach((r) => {
     r.drops.forEach((d) => {
       if (!d?.name) return;
-      const p = dropProbability(d, r.refinement);
+      const p = dropProbability(d, r.drops, r.refinement);
       const prev = dropsOut.get(d.name);
       // kept as complement so a part in two squad relics is not counted twice
       if (prev) prev.miss *= (1 - p);

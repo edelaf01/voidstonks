@@ -537,6 +537,19 @@ async function main() {
   }
  }
 
+ {
+  const { uniqueName, moneda, paquetes } = extra.catulast;
+  vendedores.push({
+   ...metaDe("catulast"),
+   manifiesto: null,
+   fijos: paquetes.map(({ cantidad, coste }) => ({
+    ...resuelveItem(uniqueName, { cantidad }).obj,
+    coste: { cantidad: coste, moneda },
+    limiteSemanal: 1
+   }))
+  });
+ }
+
  const out = {
   version: 1,
   generado: new Date().toISOString(),

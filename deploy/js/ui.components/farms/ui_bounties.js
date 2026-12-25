@@ -64,6 +64,9 @@ const ALARM_MISSION_TYPES = [
   "Alchemy",
   "Mirror Defense",
   "Rescue",
+  "Mayhem",
+  "Racket",
+  "Spy",
 ];
 
 const FACTION_ALARM_OPTIONS = {
@@ -469,15 +472,20 @@ export async function renderBountiesTab(force = false) {
     ? allBounties.filter((b) => !b.fornax)
     : allBounties.filter((b) => isEffectiveOptimal(b, optOverrides));
 
+  const viewPrefs = getViewPrefs();
+  const hasVisibleTau = !viewPrefs.hiddenFactions.includes("Tau") && Boolean(tauFornax?.fornax.length);
+
+  let emptyPickerHtml = "";
   if (!visibleBounties || visibleBounties.length === 0) {
-    const emptyPickerHtml = !state.showAllFarms && allBounties.length > 0
-      ? `
+    if (!state.showAllFarms && allBounties.length > 0) {
+      emptyPickerHtml = `
           <div class="vs-empty optimal-empty">
             <div class="optimal-empty-title">${escapeHTML(t.optimalPicker.emptyTitle)}</div>
             <div class="optimal-empty-desc">${escapeHTML(t.optimalPicker.emptyDesc)}</div>
             <button type="button" class="dashed-btn optimal-empty-btn" id="farm-goto-all">${escapeHTML(t.optimalPicker.btnShowAll)}</button>
-          </div>`
-      : `
+          </div>`;
+    } else if (!hasVisibleTau) {
+      emptyPickerHtml = `
           <div class="vs-empty no-fissures-msg">
             <span class="warning-icon">ℹ</span>
             <div>
@@ -485,19 +493,8 @@ export async function renderBountiesTab(force = false) {
               <small>${escapeHTML(t.msgNoBountiesEmpty)}</small>
             </div>
           </div>`;
-
-    container.innerHTML = `${headerHTML}${staleHtml}${emptyPickerHtml}`;
-    bindAlarmPanel(container, t);
-    bindHeaderButtons(container);
-    container.querySelector("#farm-goto-all")?.addEventListener("click", () => {
-      state.showAllFarms = true;
-      saveAppState();
-      renderBountiesTab();
-    });
-    return;
+    }
   }
-
-  const viewPrefs = getViewPrefs();
 
   const groups = {};
   visibleBounties.forEach((b) => {
@@ -506,7 +503,7 @@ export async function renderBountiesTab(force = false) {
   });
 
   const expiryTimes = [];
-  let html = headerHTML + staleHtml + buildChipbarHtml(groups, viewPrefs, t);
+  let html = headerHTML + staleHtml + emptyPickerHtml + buildChipbarHtml(groups, viewPrefs, t);
 
   for (const [key, missions] of Object.entries(groups)) {
     if (viewPrefs.hiddenFactions.includes(key)) continue;
@@ -572,6 +569,11 @@ export async function renderBountiesTab(force = false) {
   container.innerHTML = html;
   bindAlarmPanel(container, t);
   bindHeaderButtons(container);
+  container.querySelector("#farm-goto-all")?.addEventListener("click", () => {
+    state.showAllFarms = true;
+    saveAppState();
+    renderBountiesTab();
+  });
 
   container.querySelectorAll(".optimal-star").forEach((star) => {
     star.addEventListener("click", (e) => {

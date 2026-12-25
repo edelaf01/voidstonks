@@ -17,6 +17,7 @@ const MOVIL = "(max-width: 768px), (hover: none) and (max-height: 500px)";
 let renderToken = 0;
 let refreshTimer = null;
 let wired = false;
+let devuelveFisuras = false;
 
 function texts() {
   return GOALS_TEXTS[state.currentLang] || GOALS_TEXTS.es;
@@ -132,9 +133,14 @@ export function toggleGoalsPanel() {
   const panel = document.getElementById(PANEL_ID);
   if (!panel) return;
   const opening = !panel.classList.contains("open");
+  const fisuras = document.getElementById(FISSURE_PANEL_ID);
   setPanelOpen(panel, opening);
-  if (!opening) return;
-  document.getElementById(FISSURE_PANEL_ID)?.classList.remove("open");
+  if (!opening) {
+    if (devuelveFisuras) fisuras?.classList.add("open");
+    return;
+  }
+  devuelveFisuras = Boolean(fisuras?.classList.contains("open"));
+  fisuras?.classList.remove("open");
   renderGoalsPanel().catch((e) => console.warn("[goals-panel] open:", e));
 }
 

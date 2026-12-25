@@ -28,7 +28,7 @@ function setProgress(setName, parts, primeInventory, getRequiredCount) {
 // observed mission durations including load and extraction, not from an API
 const MISSION_MINUTES = {
   Capture: 2, Extermination: 4, Rescue: 5, Sabotage: 4, Spy: 6,
-  "Mobile Defense": 6, Assault: 5,
+  "Mobile Defense": 6, "Engineer Defense": 6, Assault: 5,
   Survival: 5, Defense: 5, Interception: 7, Excavation: 7, Disruption: 6,
   "Void Cascade": 6, "Void Flood": 6, Alchemy: 5, "Conjunction Survival": 6,
 };

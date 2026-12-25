@@ -851,3 +851,42 @@ body.theme-tools {
     justify-self: start;
   }
 }
+
+.arz-ajuste {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 760px;
+  margin: 12px auto 0;
+  padding: 14px 16px;
+  text-align: left;
+  background: var(--wf-card);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-box);
+}
+
+.arz-ajuste-texto {
+  flex: 1 1 240px;
+}
+
+.arz-ajuste-titulo {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+  color: var(--wf-uncommon);
+}
+
+.arz-ajuste-ayuda {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--label-color);
+}
+
+.arz-ajuste-btn {
+  color: var(--wf-uncommon);
+  background: var(--wf-input-bg);
+  border-color: var(--wf-border-ctl);
+}
