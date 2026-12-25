@@ -57,4 +57,16 @@ test("un arcano sin valor de vosfor queda sin dato", () => {
   assert.equal(vox.filas[0].vosPorMil, null);
   assert.equal(vox.mejorVos, null);
   assert.equal(vox.disolverRindeMas, false);
+  assert.equal(vox.filas[0].vosforPendiente, false, "fuera de la lista de arcanos no se disuelve");
+  const pendiente = rentaSindicatos({ ...conVosfor, arcanes: { magus_lockdown: { vosfor: null } } }, deps).find((s) => s.id === "VoxSyndicate");
+  assert.deepEqual([pendiente.filas[0].vosforPendiente, pendiente.filas[0].vosfor], [true, null]);
+});
+
+test("un vendedor sin precios deja de decir que carga cuando ya se han pedido", async () => {
+  globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+  const { sindicatosResultadosHtml } = await import("../deploy/js/ui.components/ui_vosfor_sindicatos.js");
+  const ctx = { t: { syndLoading: "CARGANDO", syndNoData: "SIN DATO", syndNoDissolve: "NO" }, plat: "", vos: "", nombreDe: (s) => s };
+  const vacios = rentaSindicatos(data, { ...deps, stats: new Map() });
+  assert.match(sindicatosResultadosHtml(vacios, { ...ctx, sinPrecio: () => false }), /CARGANDO/);
+  assert.doesNotMatch(sindicatosResultadosHtml(vacios, { ...ctx, sinPrecio: () => true }), /CARGANDO/);
 });

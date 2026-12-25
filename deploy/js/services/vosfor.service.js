@@ -243,7 +243,7 @@ export function computePackEV(pack, arcanes) {
             const w = roll[r] || 0;
             if (!w || !byRarity[r].length) continue;
             evPlat += w * meanBy(byRarity[r], (s) => arcaneUnitValue(arcanes[s], ARC_STATS.get(s)));
-            evVosfor += w * meanBy(byRarity[r], (s) => arcanes[s]?.vosfor || 0);
+            evVosfor += w * meanBy(byRarity[r], (s) => arcanes[s]?.vosfor);
         }
     }
 
@@ -342,8 +342,9 @@ export function sellSimVerdict(meta, st, { isMax, qty, liqRate }) {
     const totalCopies = qty * copiesPerUnit;
     const unitRealizable = isMax ? realizableMax(st) : realizableR0(st);
     const sellValue = qty * Math.max(0, unitRealizable - EFFORT_PL);
-    const totalVosfor = totalCopies * (meta.vosfor || 0);
-    const dissolveValue = liqRate > 0 ? totalVosfor * liqRate : null;
+    const sinVosfor = meta.vosfor == null;
+    const totalVosfor = sinVosfor ? null : totalCopies * meta.vosfor;
+    const dissolveValue = liqRate > 0 && !sinVosfor ? totalVosfor * liqRate : null;
 
     const unitNetR0 = Math.max(0, realizableR0(st) - EFFORT_PL);
     const sellR0Value = isMax ? null : totalCopies * unitNetR0;
@@ -355,7 +356,7 @@ export function sellSimVerdict(meta, st, { isMax, qty, liqRate }) {
 
     let verdict = "pending";
     const maxSell = Math.max(sellR0Value ?? 0, mergeValue ?? 0);
-    if (maxSell <= 0 && (meta.vosfor || 0) <= 0) {
+    if (sinVosfor || (maxSell <= 0 && meta.vosfor <= 0)) {
         verdict = "nodata";
     } else if (dissolveValue !== null) {
         const opts = [["dissolve", dissolveValue]];
@@ -418,17 +419,19 @@ export function vosforPerPlat(meta, st) {
 export function arcaneVerdict(slug, arcanes, spend) {
     const meta = arcanes[slug];
     const st = ARC_STATS.get(slug);
+    if (meta && !st && FAILED_STATS.has(slug)) return { bestAction: "nodata" };
     if (!meta || !st) return {};
 
     const rate = spend?.rate ?? 0;
     const copiesMax = copiesForMaxRank(meta);
 
     const sellR0 = realizableR0(st);
-    const dissolvePlatR0 = (meta.vosfor || 0) * rate;
+    const sinVosfor = meta.vosfor == null;
+    const dissolvePlatR0 = sinVosfor ? null : round1(meta.vosfor * rate);
 
     const sellR5 = realizableMax(st);
     const sell21R0 = sellR0 * copiesMax;
-    const dissolvePlat21 = ((meta.vosfor || 0) * copiesMax) * rate;
+    const netDissolve = sinVosfor ? null : meta.vosfor * copiesMax * rate;
 
     const canSellMax = hasR5Market(st);
     const r5RankBonus = canSellMax && sell21R0 > 0 && sellR5 > 0
@@ -443,12 +446,11 @@ export function arcaneVerdict(slug, arcanes, spend) {
     const netSellR0 = sellR0 > 0
         ? sellableR0 * (sellR0 - EFFORT_PL) + (copiesMax - sellableR0) * (meta.vosfor || 0) * rate
         : -Infinity;
-    const netDissolve = (meta.vosfor || 0) * copiesMax * rate;
     const bestGuaranteed = Math.max(netSellMax, netSellR0);
 
     let bestAction = "pending";
     let gambleWarning = false;
-    if (bestGuaranteed <= 0 && (meta.vosfor || 0) <= 0) {
+    if (sinVosfor || (bestGuaranteed <= 0 && meta.vosfor <= 0)) {
         bestAction = "nodata";
     } else if (spend) {
         if (bestGuaranteed <= 0 && netDissolve <= 0) {
@@ -465,13 +467,13 @@ export function arcaneVerdict(slug, arcanes, spend) {
     return {
         gambleWarning,
         guaranteedBest: round1(Math.max(0, bestGuaranteed)),
-        netDissolveAdj: round1(netDissolve),
+        netDissolveAdj: sinVosfor ? null : round1(netDissolve),
         bestAction,
         sell: round1(sellR0),
         sellR5: round1(sellR5),
         sell21R0: round1(sell21R0),
-        dissolvePlat: round1(dissolvePlatR0),
-        dissolvePlat21: round1(dissolvePlat21),
+        dissolvePlat: dissolvePlatR0,
+        dissolvePlat21: sinVosfor ? null : round1(netDissolve),
         r5RankBonus: r5RankBonus,
         copiesMax,
         maxRank: Math.min(meta.maxRank ?? 5, 5),
