@@ -4,7 +4,8 @@ export const UPDATE_HISTORY_DATA = {
   es: `
 <nav class="update-index" aria-label="Versiones">
   <span class="update-index-label">Versiones</span>
-  <a href="#v300" class="update-index-link is-current">v3.0</a>
+  <a href="#v400" class="update-index-link is-current">v4.0</a>
+  <a href="#v300" class="update-index-link">v3.0</a>
   <a href="#v280" class="update-index-link">v2.8</a>
   <a href="#v272" class="update-index-link">v2.7.2</a>
   <a href="#v271" class="update-index-link">v2.7.1</a>
@@ -13,9 +14,68 @@ export const UPDATE_HISTORY_DATA = {
   <a href="#v266" class="update-index-link">v2.6.6</a>
   <a href="#v265" class="update-index-link">v2.6.5</a>
 </nav>
-<div class="update-block" id="v300">
+<div class="update-block" id="v400">
   <div class="update-header">
-    <span class="update-version">v3.0 (Actual)</span>
+    <span class="update-version">v4.0 (Actual)</span>
+    <span class="update-date">2026-12-25</span>
+  </div>
+
+  <h4 class="update-section">Voidy</h4>
+  <ul class="update-list">
+    <li>Abre la búsqueda (Ctrl+K) y pregúntale a Voidy dónde cae algo, cuánto vale o qué te
+    falta. Si pulsas un objeto de la respuesta, te dice ahí mismo cómo se consigue.</li>
+    <li>Si no sabes por dónde empezar, escribe «tutorial» en la búsqueda y te enseña la
+    pestaña Reliquia paso a paso.</li>
+  </ul>
+
+  <h4 class="update-section">Rivens</h4>
+  <ul class="update-list">
+    <li>La tasación tiene pestañas: rivens comparables, la guía del arma y, al ciclar, la
+    tirada nueva junto a la anterior.</li>
+    <li>En «Combinar stats» ves qué combinaciones admite tu riven y cuánta kuva cuesta llegar
+    a ellas, con bloqueo y sin él.</li>
+    <li>Arreglado error que dejaba sin historial de precio a muchas armas, como la Tenet
+    Grigori.</li>
+  </ul>
+
+  <h4 class="update-section">Reliquias y farmeo</h4>
+  <ul class="update-list">
+    <li>En Farms, «Metas» te deja fijar sets Prime y ver qué piezas te faltan, qué reliquias
+    puedes abrir ya y dónde farmear las demás.</li>
+    <li>«Rutas aconsejadas», en Reliquia, se puede ver también por reliquia, y cada pieza
+    enlaza con su set.</li>
+    <li>«Semanales», en Farms, reúne lo que venden los vendedores que rotan cada semana. Marca
+    los que ya has visitado; la lista se reinicia el lunes.</li>
+  </ul>
+
+  <h4 class="update-section">Escáner e inventario</h4>
+  <ul class="update-list">
+    <li>El escáner también lee el juego en español y detecta el idioma solo.</li>
+    <li>Si escaneas el inventario ordenado por nombre, las piezas que ya no tienes pasan
+    a 0.</li>
+    <li>En la pestaña Set, «Historial de precio» muestra cuánto ha valido cada set desde
+    2021.</li>
+  </ul>
+
+  <h4 class="update-section">Vosfor y Herramientas</h4>
+  <ul class="update-list">
+    <li>«Sindicatos», en Vosfor, dice qué arcano de cada sindicato da más platino por tu
+    reputación y cuál da más Vosfor.</li>
+    <li>La pestaña Herramientas calcula con cuántos mods llega tu arma cuerpo a cuerpo al
+    100 % de crítico para Melee Duplicate.</li>
+    <li>El Arrozal de Voidy es un juego opcional que se activa al final de Herramientas.</li>
+  </ul>
+
+  <h4 class="update-section">Escritorio</h4>
+  <ul class="update-list">
+    <li>En la página Versiones puedes descargar la versión preliminar de la aplicación para
+    Windows y Linux, que enseña los datos encima del juego.</li>
+  </ul>
+</div>
+
+<div class="update-block old" id="v300">
+  <div class="update-header">
+    <span class="update-version">v3.0</span>
     <span class="update-date">2026-09-12</span>
   </div>
 
@@ -535,7 +595,8 @@ export const UPDATE_HISTORY_DATA = {
   en: `
 <nav class="update-index" aria-label="Versions">
   <span class="update-index-label">Versions</span>
-  <a href="#v300" class="update-index-link is-current">v3.0</a>
+  <a href="#v400" class="update-index-link is-current">v4.0</a>
+  <a href="#v300" class="update-index-link">v3.0</a>
   <a href="#v280" class="update-index-link">v2.8</a>
   <a href="#v272" class="update-index-link">v2.7.2</a>
   <a href="#v271" class="update-index-link">v2.7.1</a>
@@ -544,9 +605,67 @@ export const UPDATE_HISTORY_DATA = {
   <a href="#v266" class="update-index-link">v2.6.6</a>
   <a href="#v265" class="update-index-link">v2.6.5</a>
 </nav>
-<div class="update-block" id="v300">
+<div class="update-block" id="v400">
   <div class="update-header">
-    <span class="update-version">v3.0 (Current)</span>
+    <span class="update-version">v4.0 (Current)</span>
+    <span class="update-date">2026-12-25</span>
+  </div>
+
+  <h4 class="update-section">Voidy</h4>
+  <ul class="update-list">
+    <li>Open the search (Ctrl+K) and ask Voidy where something drops, what it's worth or what
+    you're missing. Click an item in the answer and it tells you right there how to get it.</li>
+    <li>If you don't know where to start, type "tutorial" in the search and Voidy walks you
+    through the Relic tab.</li>
+  </ul>
+
+  <h4 class="update-section">Rivens</h4>
+  <ul class="update-list">
+    <li>The appraisal now has tabs: comparable rivens, the weapon guide and, when you reroll,
+    the new roll next to the old one.</li>
+    <li>"Splice stats" shows which splices your riven can make and how much kuva it takes to
+    get there, with and without a lock.</li>
+    <li>Fixed a bug that left many weapons without a price history, the Tenet Grigori among
+    them.</li>
+  </ul>
+
+  <h4 class="update-section">Relics and farming</h4>
+  <ul class="update-list">
+    <li>"Goals", in Farms, lets you pin Prime sets and see which parts you're missing, which
+    relics you can open now and where to farm the rest.</li>
+    <li>"Suggested routes", in Relic, can also be viewed by relic, and each part links to its
+    set.</li>
+    <li>"Weekly", in Farms, lists what the weekly rotating vendors are selling. Tick off the
+    ones you've visited; the list resets on Monday.</li>
+  </ul>
+
+  <h4 class="update-section">Scanner and inventory</h4>
+  <ul class="update-list">
+    <li>The scanner can also read the game in Spanish, and it detects the language by
+    itself.</li>
+    <li>If you scan your inventory sorted by name, parts you no longer have go down to 0.</li>
+    <li>In the Set tab, "Price history" shows what each set has been worth since 2021.</li>
+  </ul>
+
+  <h4 class="update-section">Vosfor and Tools</h4>
+  <ul class="update-list">
+    <li>"Syndicates", in Vosfor, tells you which arcane from each syndicate gets the most
+    platinum for your standing and which gets the most Vosfor.</li>
+    <li>The Tools tab works out how few mods your melee needs to reach 100% crit for Melee
+    Duplicate.</li>
+    <li>Voidy's Rice Paddy is an optional game you can turn on at the bottom of Tools.</li>
+  </ul>
+
+  <h4 class="update-section">Desktop</h4>
+  <ul class="update-list">
+    <li>You can download a pre-release of the Windows and Linux app from the Releases page. It
+    shows the data over the game.</li>
+  </ul>
+</div>
+
+<div class="update-block old" id="v300">
+  <div class="update-header">
+    <span class="update-version">v3.0</span>
     <span class="update-date">2026-09-12</span>
   </div>
 

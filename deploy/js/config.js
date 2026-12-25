@@ -19,7 +19,7 @@ function resolveWorkerUrl() {
 }
 
 export const WORKER_URL = resolveWorkerUrl();
-export const APP_VERSION = "3.0.0";
+export const APP_VERSION = "4.0.0";
 export const WFM_RIVENS_HASTA = "2026-10-08";
 export const RIVEN_DISPOSITION = 1.2;
 export { TEXTS } from "./assets/texts.js";
