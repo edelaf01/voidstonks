@@ -1,7 +1,7 @@
 import { RECORRIDO_TEXTS } from "../assets/recorrido_texts.js";
 import { state } from "../state.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
-import { RECORRIDOS, creaRecorrido, seTocan, sitiosJunto } from "../utils/recorrido.js";
+import { PANELES, RECORRIDOS, creaRecorrido, seTocan, sitiosJunto } from "../utils/recorrido.js";
 import { BARRAS, LADO, huecoLibre, sePuedeTocar, sitioDelBocadillo, sueloDe } from "../utils/voidy_paseo.js";
 import { creaNodo } from "./ui_ventana.js";
 import { creaActor, menosMovimiento, resalta } from "./ui_voidy.js";
@@ -12,15 +12,22 @@ const ESPERA_AJUSTE = 150;
 const PAUSA_BIEN = 700;
 const ESPERA_APARICION = 8000;
 const DURA_ADIOS = 6000;
-const PANELES_ABIERTOS = ":is(#best-missions-container, #goals-panel-container).open";
+const PANELES_ABIERTOS = `:is(${Object.values(PANELES).map((p) => p.raiz).join(", ")}).open`;
 
 let activa = null;
+let pendiente = null;
 
 const textos = () => RECORRIDO_TEXTS[state.currentLang] || RECORRIDO_TEXTS.es;
 const estrecha = () => matchMedia("(max-width: 768px)").matches;
 const tactil = () => matchMedia("(pointer: coarse)").matches;
 const cajaEn = ({ x, y }, ancho, alto) => ({ left: x, top: y, right: x + ancho, bottom: y + alto, width: ancho });
 const cumple = ({ de, es }) => Boolean(document.querySelector(de)?.matches(es));
+const esPestana = (clave) => clave !== "buscador" && !PANELES[clave];
+const raizDe = (clave) => (clave === "buscador" ? null : PANELES[clave]?.raiz || `#mode-${clave}`);
+const enAncho = (el) => {
+  const r = el?.getBoundingClientRect();
+  return Boolean(r?.width && r.height && r.left >= -1 && r.right <= document.documentElement.clientWidth + 1);
+};
 
 function textoDelPaso(id) {
   const { pasos } = textos();
@@ -38,7 +45,7 @@ function escucha({ hecho, pulsa }, alHacer) {
   const oyente = new AbortController();
   const el = hecho && document.querySelector(hecho.de);
   const vigia = new MutationObserver(() => cumple(hecho) && alHacer());
-  if (el) vigia.observe(el, { attributes: true, attributeFilter: ["class"] });
+  if (el) vigia.observe(el, { attributes: true, attributeFilter: ["class", "style", "hidden"], childList: true });
   if (pulsa) document.addEventListener("click", (e) => e.target.closest?.(pulsa) && alHacer(), { capture: true, signal: oyente.signal });
   return () => {
     oyente.abort();
@@ -49,14 +56,16 @@ function escucha({ hecho, pulsa }, alHacer) {
 function aguarda(raiz, listo, alAcabar) {
   const reloj = setTimeout(alAcabar, ESPERA_APARICION);
   const vigia = new MutationObserver(() => listo() && alAcabar());
-  if (raiz) vigia.observe(raiz, { attributes: true, attributeFilter: ["class"], childList: true, subtree: true });
+  if (raiz) vigia.observe(raiz, { attributes: true, attributeFilter: ["class", "style", "hidden"], childList: true, subtree: true });
   return () => {
     clearTimeout(reloj);
     vigia.disconnect();
   };
 }
 
-function creaGuia(tab) {
+function creaGuia(clave) {
+  const raizSel = raizDe(clave);
+  const pestana = esPestana(clave) ? clave : state.activeTab;
   const oyentes = new AbortController();
   const caja = creaNodo("section", "voidy-guia");
   const globo = creaNodo("div", "voidy-globo");
@@ -86,17 +95,19 @@ function creaGuia(tab) {
   }
 
   function apartaPanel(el) {
-    const panel = encimaDe(el)?.closest(PANELES_ABIERTOS);
-    if (!panel) return false;
-    oye(panel, "transitionend", ajusta);
-    panel.classList.remove("open", "gp-open");
-    return true;
+    const r = el.getBoundingClientRect();
+    const pila = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const tapan = new Set(pila.map((otro) => otro.closest(PANELES_ABIERTOS)).filter((panel) => panel && !panel.contains(el)));
+    for (const panel of tapan) {
+      oye(panel, "transitionend", ajusta);
+      panel.classList.remove("open", "gp-open");
+    }
+    return tapan.size > 0;
   }
 
   function seVe(senal) {
     const el = document.querySelector(senal);
-    const r = el?.getBoundingClientRect();
-    if (!r?.width || r.left < 0 || r.right > document.documentElement.clientWidth) return false;
+    if (!enAncho(el)) return false;
     if (!alcanza(el)) el.scrollIntoView({ block: "center" });
     return alcanza(el) || apartaPanel(el);
   }
@@ -115,10 +126,10 @@ function creaGuia(tab) {
     const zona = r && { left: r.left, right: r.right, top: r.top, bottom: r.bottom + (actual.hueco || 0) };
     const fuera = (p, w, h) => !zona || !seTocan(cajaEn(p, w, h), zona);
     const puestos = sitiosJunto(r, { ancho: document.documentElement.clientWidth, techo: MARGEN, suelo: limites.bottom }).filter((p) => fuera(p, LADO, LADO));
-    for (const limpio of [true, false]) {
+    for (const [junto, limpio] of [[true, true], [true, false], [false, true], [false, false]]) {
       const libre = (p) => fuera(p, ancho, alto) && (!limpio || huecoLibre(p, ancho, alto, debajo, REJILLA));
       for (const voidy of puestos) {
-        if (limpio && !sePuedeTocar(voidy, debajo)) continue;
+        if (voidy.junto !== junto || ((junto || limpio) && !sePuedeTocar(voidy, debajo))) continue;
         const bocadillo = sitioDelBocadillo({ voidy: cajaEn(voidy, LADO, LADO), ancho, alto, limites, libre });
         if (bocadillo) return { voidy, bocadillo };
       }
@@ -172,7 +183,8 @@ function creaGuia(tab) {
     clearTimeout(reloj);
     escribe();
     vigilaTamano.disconnect();
-    for (const el of document.querySelectorAll([`#mode-${tab}`, actual.senal].filter(Boolean).join())) vigilaTamano.observe(el);
+    const observado = [raizSel, actual.senal].filter(Boolean).join();
+    if (observado) for (const el of document.querySelectorAll(observado)) vigilaTamano.observe(el);
     coloca();
     const el = estrecha() && blanco();
     if (el && seTocan(el.getBoundingClientRect(), globo.getBoundingClientRect())) el.scrollIntoView({ block: "center" });
@@ -205,8 +217,9 @@ function creaGuia(tab) {
     if (activa === guia) activa = null;
     actor.corta();
     const casa = dondePasea();
-    if (!menosMovimiento()) await actor.salta(casa || { x: actor.donde().x, y: innerHeight + LADO }, !casa, false);
+    if (actual && !menosMovimiento()) await actor.salta(casa || { x: actor.donde().x, y: innerHeight + LADO }, !casa, false);
     actor.quieto();
+    actor.apaga();
     caja.remove();
     if (!activa) document.body.classList.remove("voidy-guiando");
   }
@@ -222,8 +235,9 @@ function creaGuia(tab) {
     ajusta();
   });
   const oye = (donde, evento, fn, capture = false) => donde.addEventListener(evento, fn, { signal: oyentes.signal, passive: true, capture });
-  oye(document, "vs:tab", (e) => e.detail.mode !== tab && cierra());
+  oye(document, "vs:tab", (e) => e.detail.mode !== pestana && cierra());
   oye(document, "scroll", ajusta, true);
+  oye(caja, "click", (e) => e.stopPropagation());
   oye(globalThis, "resize", ajusta);
   oye(globalThis, "keydown", (e) => e.key === "Escape" && !e.defaultPrevented && cierra());
 
@@ -249,12 +263,13 @@ function creaGuia(tab) {
   return guia;
 }
 
-function recorre(guia, tab) {
-  const recorrido = creaRecorrido(RECORRIDOS[tab], {
+function recorre(guia, clave) {
+  const raizSel = raizDe(clave);
+  const recorrido = creaRecorrido(RECORRIDOS[clave], {
     seVe: guia.seVe,
     cumple,
     escucha,
-    aguarda: (listo, alAcabar) => aguarda(document.querySelector(`#mode-${tab}`), listo, alAcabar),
+    aguarda: (listo, alAcabar) => aguarda(raizSel && document.querySelector(raizSel), listo, alAcabar),
     celebra: guia.celebra,
     acaba: guia.cierra,
     pinta: ({ id, senal, hueco }, cuenta) => guia.dice({
@@ -272,14 +287,94 @@ function recorre(guia, tab) {
   recorrido.sigue();
 }
 
-export function ensenaPestana(tab) {
+function cancelaPendiente() {
+  pendiente?.();
+  pendiente = null;
+}
+
+function arranca(clave) {
   activa?.cierra();
-  activa = creaGuia(tab);
-  recorre(activa, tab);
+  activa = creaGuia(clave);
+  recorre(activa, clave);
+}
+
+function esperaYArranca(clave, tabEsperada) {
+  const primero = RECORRIDOS[clave]?.[0];
+  const listo = () => Boolean(primero && enAncho(document.querySelector(primero.senal)));
+  if (!primero || listo()) {
+    arranca(clave);
+    return;
+  }
+  const oyente = new AbortController();
+  const raizSel = raizDe(clave);
+  let suelta = null;
+  const para = () => {
+    oyente.abort();
+    suelta?.();
+    suelta = null;
+    if (pendiente === para) pendiente = null;
+  };
+  pendiente = para;
+  document.addEventListener("vs:tab", (e) => e.detail.mode !== tabEsperada && para(), { signal: oyente.signal, passive: true });
+  suelta = aguarda(raizSel && document.querySelector(raizSel), listo, () => {
+    if (pendiente !== para) return;
+    para();
+    arranca(clave);
+  });
+}
+
+async function abreYArranca(clave, panel) {
+  const nodo = document.querySelector(panel.raiz);
+  if (!nodo) return;
+  const tabInicial = state.activeTab;
+  const oyente = new AbortController();
+  let vivo = true;
+  const para = () => {
+    vivo = false;
+    oyente.abort();
+    if (pendiente === para) pendiente = null;
+  };
+  pendiente = para;
+  document.addEventListener("vs:tab", (e) => e.detail.mode !== tabInicial && para(), { signal: oyente.signal, passive: true });
+  await new Promise((sigue) => setTimeout(sigue));
+  if (!vivo) return;
+  const animaciones = [];
+  for (const otro of Object.values(PANELES)) {
+    if (otro === panel || (otro.lado !== panel.lado && !estrecha())) continue;
+    const el = document.querySelector(otro.raiz);
+    if (!el?.matches(otro.abierto)) continue;
+    el.classList.remove("open", "gp-open");
+    animaciones.push(...(el.getAnimations?.() || []));
+  }
+  if (!nodo.matches(panel.abierto)) {
+    document.querySelector(panel.boton)?.click();
+    animaciones.push(...(nodo.getAnimations?.() || []));
+  }
+  if (animaciones.length) await Promise.allSettled(animaciones.map((a) => a.finished));
+  if (!vivo || state.activeTab !== tabInicial) return;
+  para();
+  esperaYArranca(clave, tabInicial);
+}
+
+export function ensenaPestana(clave) {
+  if (!RECORRIDOS[clave]) return;
+  cancelaPendiente();
+  activa?.cierra();
+  const panel = PANELES[clave];
+  if (panel) {
+    abreYArranca(clave, panel);
+    return;
+  }
+  if (esPestana(clave) && state.activeTab !== clave) {
+    globalThis.navegarA?.({ tab: clave });
+    esperaYArranca(clave, clave);
+    return;
+  }
+  arranca(clave);
 }
 
 export function daBienvenida(tab, alResponder) {
-  if (activa) return;
+  if (activa || pendiente) return;
   const guia = creaGuia(tab);
   activa = guia;
   guia.alCerrar(alResponder);

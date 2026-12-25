@@ -6,7 +6,7 @@ import { ARROZAL_AJUSTE_TEXTS } from "../assets/arrozal_ajuste_texts.js";
 import { RECORRIDO_TEXTS } from "../assets/recorrido_texts.js";
 import { iconoObjeto } from "../utils/iconos_items.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
-import { RECORRIDOS, completaRecorrido, pideRecorrido, pideRopa } from "../utils/recorrido.js";
+import { RECORRIDOS, completaRecorrido, destinoRecorrido, pideRecorrido, pideRopa } from "../utils/recorrido.js";
 import { iconoReliquia, preparaPreguntas, textosPreguntas } from "../services/preguntas.service.js";
 import { creaNodo, rotulaBoton } from "./ui_ventana.js";
 import { aplicaDatosLFG } from "./ui_lfg.js";
@@ -162,10 +162,28 @@ function recordRecent(r) {
 
 const textosRecorrido = () => RECORRIDO_TEXTS[state.currentLang] || RECORRIDO_TEXTS.es;
 
-function recorridoItem() {
-  const { pide, pideOtra, clase } = textosRecorrido();
-  const id = RECORRIDOS[state.activeTab] ? state.activeTab : Object.keys(RECORRIDOS)[0];
-  return { kind: "recorrido", id, label: id === state.activeTab ? pide : plantilla(pideOtra, { n: tabLabel(id) }), clase };
+function recorridoItem(id) {
+  const { pide, pideOtra, pidePanel, paneles, clase } = textosRecorrido();
+  let label;
+  if (paneles[id]) {
+    label = plantilla(pidePanel, { n: paneles[id] });
+  } else {
+    const nombre = tabLabel(id);
+    if (!nombre) return null;
+    label = id === state.activeTab ? pide : plantilla(pideOtra, { n: nombre });
+  }
+  return { kind: "recorrido", id, label, clase };
+}
+
+function recorridoItems(palabra) {
+  const pestanas = TABS.filter((id) => RECORRIDOS[id]);
+  const paneles = Object.keys(RECORRIDOS).filter((id) => !TABS.includes(id));
+  const orden = [
+    ...(pestanas.includes(state.activeTab) ? [state.activeTab] : []),
+    ...pestanas.filter((id) => id !== state.activeTab),
+    ...paneles,
+  ];
+  return orden.map(recorridoItem).filter(Boolean).map((item, i) => (i === 0 && palabra ? { ...item, texto: palabra } : item));
 }
 
 const textosRopa = () => ARROZAL_AJUSTE_TEXTS[state.currentLang] || ARROZAL_AJUSTE_TEXTS.es;
@@ -185,12 +203,11 @@ async function abreRopa() {
   }
 }
 
-async function empiezaRecorrido(tab) {
+async function empiezaRecorrido(id) {
   close();
-  if (state.activeTab !== tab) globalThis.navegarA?.({ tab });
   try {
     const { ensenaPestana } = await import("./ui_voidy_guia.js");
-    ensenaPestana(tab);
+    ensenaPestana(id);
   } catch (error) {
     console.warn("[voidy]", error);
   }
@@ -223,8 +240,16 @@ function compute(query) {
     ...take(setIndex()),
     ...take(rivenIndex()),
   ];
+  const destino = destinoRecorrido(q);
+  if (destino) {
+    const item = recorridoItem(destino);
+    if (item) return { grupos: [{ items: [item] }, { items: hoy }] };
+  }
   const palabra = completaRecorrido(q);
-  if (palabra || pideRecorrido(q)) return { grupos: [{ items: [{ ...recorridoItem(), texto: palabra }] }, { items: hoy }] };
+  if (palabra || pideRecorrido(q)) {
+    const items = recorridoItems(palabra);
+    if (items.length) return { grupos: [{ items }, { items: hoy }] };
+  }
   if (pideRopa(q)) return { grupos: [{ items: [ropaItem()] }, { items: hoy }] };
   const { pregunta, humor, grupos, reserva } = motor ? gruposDePregunta(motor, q) : { pregunta: false, grupos: [] };
   const primeros = pregunta ? 0 : NOMBRES_DELANTE;
