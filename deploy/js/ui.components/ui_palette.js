@@ -66,7 +66,7 @@ const BLOCKING_MODAL = [
   '[aria-modal="true"]',
 ].join(",");
 
-function esEditable(el) {
+export function esEditable(el) {
   if (!(el instanceof Element)) return false;
   if (el instanceof HTMLElement && el.isContentEditable) return true;
   return Boolean(el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));

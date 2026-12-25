@@ -22,11 +22,11 @@ export const ADVERSARIOS_TEXTS = {
     precios: { glast: "40 Holollaves Corruptas", eleanor: "10 Células cardíacas vivas", termia: "100 puntos", dogdays: "120 perlas por pieza", stardays: "12 Bonos de deuda de adelantos" },
     precioBaro: "{c} créditos y {d} ducados",
     ayudas: {
-      lich: "El arma se ve sobre la larva antes de rematarla. Si no es esta, déjala ir.",
-      hermana: "El arma se ve sobre la Candidata antes de rematarla. Si no es esta, déjala ir.",
+      lich: "El arma se ve sobre la larva antes de rematarla.",
+      hermana: "El arma se ve sobre la Candidata antes de rematarla.",
       glast: "Las Holollaves salen en las Tormentas del Vacío de Railjack.",
       eleanor: "Cada Coda vencido da de 10 a 15 células.",
-      invasion: "Se junta por piezas: cada invasión que la ofrece da una. Haz tres misiones del bando que la da y cobra al acabar la invasión.",
+      invasion: "Cada invasión da una pieza: tres misiones con el bando que la ofrece. Se cobra cuando acaba.",
     },
     enInvasion: "En una invasión ahora",
     cuandoQuieras: "Cuando quieras",
@@ -40,22 +40,22 @@ export const ADVERSARIOS_TEXTS = {
       lich: {
         titulo: "¿Cómo saco un Lich de Kuva?",
         lineas: [
-          "En una misión Grineer de nivel 20 o más, mata hasta que parpadeen las luces. Mata entonces unos 15 enemigos en medio minuto y saldrá la larva.",
-          "Mira el arma que lleva encima. Si la quieres, remátala con el Parazon.",
+          "En una misión Grineer de nivel 20 o más, mata hasta que parpadeen las luces. Unos 15 enemigos más en medio minuto y sale la larva.",
+          "Lleva el arma a la vista. Se consigue rematándola con el Parazon.",
         ],
         bloques: [
           { titulo: "Nodos rápidos", filas: [{ n: "Cassini (Saturno), nivel 21-23", v: "Captura" }, { n: "Telesto (Saturno), nivel 22-24", v: "Exterminio" }] },
           { titulo: "Antes necesitas", filas: [{ n: "The War Within, Rango de Maestría 5 y un Railjack" }, { n: "No tener otro adversario activo" }] },
-          { titulo: "Si no es el arma que buscas", filas: [{ n: "Ignora la larva y completa la misión. Esa arma no repite hasta que pasen las demás. Si abandonas, no cuenta." }] },
+          { titulo: "Si no es el arma que buscas", filas: [{ n: "Ignora la larva y completa la misión: esa arma no repite hasta que pasen las demás. Abandonar no cuenta." }] },
           { titulo: "Dónde no sale", filas: [{ n: "Fisuras, sorties, invasiones, misiones de historia, Sectores Oscuros y Urano" }] },
         ],
-        nota: "En Captura, las luces parpadean después de capturar al objetivo. Los nodos son los que suele recomendar la comunidad.",
+        nota: "En Captura, las luces parpadean después de capturar al objetivo.",
       },
       hermana: {
         titulo: "¿Cómo saco una Hermana de Parvos?",
         lineas: [
-          "Lleva una Corona Granum Zenith a una Nave Corpus de nivel 10 o más y ponla en el tributo de la Mano Dorada.",
-          "Llega al rango 1 en el Vacío Granum (25 bajas, y 25 más por cada compañero). Al salir aparece la Candidata, y se remata con el Parazon.",
+          "Pon una Corona Granum Zenith en el tributo de la Mano Dorada, en una Nave Corpus de nivel 10 o más.",
+          "Llega al rango 1 en el Vacío Granum: 25 bajas, y 25 más por compañero. Al salir aparece la Candidata; remátala con el Parazon.",
         ],
         bloques: [
           { titulo: "Coronas Zenith", filas: [{ n: "Las suelta el Tesorero, uno por misión, en Naves Corpus de nivel 30 o más" }, { n: "Psamathe y Larissa", v: "Neptuno" }, { n: "Acheron, Cypress e Hydra", v: "Plutón" }, { n: "Cualquier Nave Corpus del Camino de Acero" }] },
@@ -69,23 +69,23 @@ export const ADVERSARIOS_TEXTS = {
       coda: {
         titulo: "¿Cómo saco un Tecnocito Coda?",
         lineas: [
-          "En Höllvania, mata Techrot en Exterminio, Hell-Scrub o Legacyte Harvest hasta que suelten un Mixtape. Al hackearlo aparece tu Coda.",
-          "Vencerlo da de 10 a 15 Células cardíacas vivas. Con 10 compras un arma a Eleanor, que cambia de tanda cada 4 días.",
+          "En Höllvania, mata Techrot en Exterminio, Hell-Scrub o Legacyte Harvest hasta que suelten un Mixtape. Hackéalo y aparece tu Coda.",
+          "Vencerlo da de 10 a 15 Células cardíacas vivas. Eleanor vende cada arma por 10 y cambia de tanda cada 4 días.",
         ],
         bloques: [
           { titulo: "Antes necesitas", filas: [{ n: "The Hex y no tener otro adversario activo" }, { n: "Rango de Maestría 17 para las armas" }] },
-          { titulo: "En qué se diferencia", filas: [{ n: "No hay murmullos, mods Requiem ni progenitor. Se vence con un Antivirus, y el elemento es el del arma que compras." }] },
+          { titulo: "En qué se diferencia", filas: [{ n: "Sin murmullos, mods Requiem ni progenitor. Se vence con un Antivirus y el elemento viene con el arma." }] },
         ],
       },
       progenitor: {
         titulo: "¿Qué elemento da cada warframe progenitor?",
-        lineas: ["Con Liches y Hermanas, el elemento lo decide el warframe con el que rematas la larva o a la Candidata. Las versiones Prime y Umbra dan el mismo."],
+        lineas: ["El elemento lo pone el warframe con el que rematas a la larva o a la Candidata. Prime y Umbra dan el mismo."],
         bloques: [],
         nota: "Los Coda no tienen progenitor. En Ergo Glast y Eleanor, el elemento viene con el arma.",
       },
       valencia: {
         titulo: "¿Cómo subo el bonus con la fusión de valencia?",
-        lineas: ["Fusiona dos copias de la misma arma. El bonus más alto de las dos se multiplica por 1,1, hasta un máximo del 60 %."],
+        lineas: ["Fusiona dos copias de la misma arma. El bonus más alto se multiplica por 1,1, hasta el 60 %."],
         bloques: [
           { filas: [{ n: "Con cuánto sale el arma", v: "25-60 %" }, { n: "Fusiones para ir de 25 a 60 %", v: "9" }, { n: "Desde 58 % o más", v: "pasa a 60 %" }] },
           { titulo: "Al fusionar", filas: [{ n: "Eliges el elemento de una de las dos" }, { n: "Se guardan las Formas y el catalizador del arma que conservas" }] },
@@ -94,7 +94,7 @@ export const ADVERSARIOS_TEXTS = {
       },
       requiem: {
         titulo: "¿Dónde consigo los mods Requiem?",
-        lineas: ["Son 8 mods para el Parazon: Lohk, Xata, Jahu, Vome, Ris, Fass, Netra y Khra. Tres de ellos, en su orden, vencen a tu Lich o Hermana.", "Salen de la reliquia Requiem Eterna, todos con la misma probabilidad. No hace falta refinarla."],
+        lineas: ["Hay 8: Lohk, Xata, Jahu, Vome, Ris, Fass, Netra y Khra. Tres de ellos, en su orden, vencen a tu Lich o Hermana.", "Salen de la reliquia Requiem Eterna, todos con la misma probabilidad y sin refinarla."],
         bloques: [
           { titulo: "Reliquia Requiem Eterna", filas: [{ n: "Inundación de Kuva", v: "100 %" }, { n: "Sifón de Kuva", v: "50 %" }, { n: "Cada esbirro o sabueso", v: "5 %" }] },
           { titulo: "Abrirla", filas: [{ n: "En las fisuras Requiem de la Fortaleza Kuva" }] },
@@ -104,18 +104,18 @@ export const ADVERSARIOS_TEXTS = {
       },
       murmullos: {
         titulo: "¿Cómo subo los murmullos?",
-        lineas: ["Mata y remata esbirros (Lich) o sabuesos (Hermana) en los nodos que controla. Los murmullos dicen qué Requiem lleva, pero no el orden."],
+        lineas: ["Remata esbirros (Lich) o sabuesos (Hermana) en los nodos que controla. Los murmullos revelan los Requiem, no su orden."],
         bloques: [
           { titulo: "Cuánto da", filas: [{ n: "Lich: los tres Requiem", v: "unos 180 esbirros" }, { n: "Hermana: cada Requiem", v: "6 o 7 sabuesos" }, { n: "Un intento fallido con el Parazon también suma" }] },
           { titulo: "Dónde está un Lich según su nivel", filas: [{ n: "Tierra, Marte, Ceres, Sedna y Fortaleza Kuva", v: "del 1 al 5" }] },
           { titulo: "Dónde está una Hermana según su nivel", filas: [{ n: "Venus, Fobos, Júpiter, Neptuno y Plutón", v: "del 1 al 5" }] },
-          { titulo: "Truco habitual", filas: [{ n: "Captura, Exterminio o Rescate en sus nodos: acaban pronto y los esbirros salen igual" }, { n: "Si aparece la Hermana, remata al sabueso antes de quitarle a ella la primera barra" }] },
+          { titulo: "Truco habitual", filas: [{ n: "Captura, Exterminio o Rescate en sus nodos: son cortas y dan los mismos esbirros" }, { n: "Si aparece la Hermana, remata al sabueso antes de quitarle a ella la primera barra" }] },
         ],
-        nota: "Los esbirros y sabuesos por Requiem son cálculos de la comunidad.",
+        nota: "Cantidades calculadas por la comunidad.",
       },
       orden: {
         titulo: "¿Cómo averiguo el orden de los Requiem?",
-        lineas: ["Consigue primero los tres con murmullos: así solo quedan 6 órdenes. Luego prueba con el Parazon cada vez que aparezca."],
+        lineas: ["Con los tres Requiem conocidos quedan 6 órdenes. Se prueban con el Parazon cada vez que aparece."],
         bloques: [
           { titulo: "Paso a paso", filas: [
             { n: "1. Pon los tres mods y ataca. Si el primero falla, cámbialo de sitio." },
@@ -128,7 +128,7 @@ export const ADVERSARIOS_TEXTS = {
       },
       oull: {
         titulo: "¿Qué hace el mod Oull?",
-        lineas: ["Es un comodín: acierta en cualquier hueco de la combinación Requiem. Solo puedes llevar uno."],
+        lineas: ["Es un comodín: acierta en cualquier hueco. Solo puedes llevar uno."],
         bloques: [
           { titulo: "De dónde sale", filas: [{ n: "Al completar la combinación, si el Lich o la Hermana huye", v: "25 %" }, { n: "Transmutando 4 mods Requiem, con suerte" }] },
           { titulo: "Truco habitual", filas: [{ n: "Ponlo en el hueco que aún no conoces" }] },
@@ -137,7 +137,7 @@ export const ADVERSARIOS_TEXTS = {
       },
       antivirus: {
         titulo: "¿Cómo encuentro el Antivirus correcto?",
-        lineas: ["Solo uno de los 8 Antivirus vence a tu Coda. Puedes probar 3 a la vez, así que lo encuentras en 3 encuentros como mucho."],
+        lineas: ["Solo uno de los 8 vence a tu Coda. Se prueban 3 a la vez: 3 encuentros como mucho."],
         bloques: [
           { titulo: "Dónde salen", filas: [{ n: "Contratos de Antivirus en Höllvania Central Mall" }, { n: "Transmutando 4 que te sobren" }] },
           { titulo: "Desinfección: tiene que llegar al 100 %", filas: [{ n: "Cada misión en sus nodos, hasta el 95 %", v: "+5 %" }, { n: "Cada remate con el Antivirus correcto", v: "+5 %" }, { n: "Cada mod de Potencia que lleves con él", v: "+10 o 15 %" }] },
@@ -147,15 +147,15 @@ export const ADVERSARIOS_TEXTS = {
       },
       final: {
         titulo: "¿Vencer o convertir al adversario?",
-        lineas: ["Si lo vences, te da el arma. Si lo conviertes, queda de aliado y te quedas sin ella.", "En los Coda, el premio son las Células cardíacas vivas para comprar el arma."],
+        lineas: ["Vencido, te da el arma. Convertido, queda de aliado y no hay arma.", "Los Coda dan Células cardíacas vivas para comprarla."],
         bloques: [
           { titulo: "Combate final, en Railjack", filas: [{ n: "Lich: Saturno Próxima", v: "Intrínsecos 5" }, { n: "Hermana: Neptuno Próxima", v: "Intrínsecos 3" }, { n: "Coda: Tierra Próxima", v: "Intrínsecos 5" }] },
         ],
         nota: "Antes tienes que acertar los tres Requiem, o llegar al 100 % de desinfección con un Coda.",
       },
-      wraith: { titulo: "¿Cómo consigo las armas Wraith?", lineas: ["Unas se farmean cuando quieras. Otras dependen de una invasión, de un evento o de lo que traiga Baro."] },
-      vandal: { titulo: "¿Cómo consigo las armas Vandal?", lineas: ["Unas se farmean cuando quieras. Otras dependen de una invasión, de un evento o de lo que traiga Baro."] },
-      invasiones: { titulo: "¿Qué armas dan las invasiones?", lineas: ["Se juntan por piezas: cada invasión que las ofrece da una. Haz tres misiones del bando que la da y cobra al acabar la invasión."], nota: "Las invasiones activas se ven en el mapa estelar del juego." },
+      wraith: { titulo: "¿Cómo consigo las armas Wraith?", lineas: ["Unas salen siempre. Otras dependen de una invasión, un evento o Baro."] },
+      vandal: { titulo: "¿Cómo consigo las armas Vandal?", lineas: ["Unas salen siempre. Otras dependen de una invasión, un evento o Baro."] },
+      invasiones: { titulo: "¿Qué armas dan las invasiones?", lineas: ["Cada invasión da una pieza: tres misiones con el bando que la ofrece. Se cobra cuando acaba."], nota: "Las invasiones activas se ven en el mapa estelar del juego." },
     },
   },
   en: {
@@ -181,11 +181,11 @@ export const ADVERSARIOS_TEXTS = {
     precios: { glast: "40 Corrupted Holokeys", eleanor: "10 Live Heartcells", termia: "100 points", dogdays: "120 pearls per part", stardays: "12 Advances Debt-Bonds" },
     precioBaro: "{c} credits and {d} ducats",
     ayudas: {
-      lich: "The weapon shows above the larvling before you finish it. If it isn't this one, let it go.",
-      hermana: "The weapon shows above the Candidate before you finish her. If it isn't this one, let her go.",
+      lich: "The weapon shows above the larvling before you finish it.",
+      hermana: "The weapon shows above the Candidate before you finish her.",
       glast: "Holokeys drop in Railjack Void Storms.",
       eleanor: "Each Coda you vanquish gives 10 to 15 heartcells.",
-      invasion: "You collect it in parts: each invasion that offers it gives a single part. Run three missions for the side that gives it and get paid when the invasion ends.",
+      invasion: "Each invasion gives one part: three missions for the side that offers it. It pays out when the invasion ends.",
     },
     enInvasion: "In an invasion now",
     cuandoQuieras: "Any time",
@@ -199,22 +199,22 @@ export const ADVERSARIOS_TEXTS = {
       lich: {
         titulo: "How do I get a Kuva Lich?",
         lineas: [
-          "In a Grineer mission of level 20 or higher, kill until the lights flicker. Then kill about 15 enemies in half a minute and the larvling appears.",
-          "Check the weapon shown above it. If you want it, finish the larvling with your Parazon.",
+          "In a Grineer mission of level 20 or higher, kill until the lights flicker. About 15 more kills in half a minute and the larvling appears.",
+          "Its weapon is shown above it. Finish it with your Parazon to get that one.",
         ],
         bloques: [
           { titulo: "Fast nodes", filas: [{ n: "Cassini (Saturn), level 21-23", v: "Capture" }, { n: "Telesto (Saturn), level 22-24", v: "Exterminate" }] },
           { titulo: "You need first", filas: [{ n: "The War Within, Mastery Rank 5 and a Railjack" }, { n: "No other active adversary" }] },
-          { titulo: "If it isn't the weapon you want", filas: [{ n: "Ignore the larvling and complete the mission. That weapon won't repeat until the others have come up. Aborting doesn't count." }] },
+          { titulo: "If it isn't the weapon you want", filas: [{ n: "Ignore the larvling and complete the mission: that weapon won't repeat until the others have come up. Aborting doesn't count." }] },
           { titulo: "Where it won't appear", filas: [{ n: "Fissures, sorties, invasions, quests, Dark Sectors and Uranus" }] },
         ],
-        nota: "In Capture, the lights flicker after you capture the target. These nodes are the community's usual picks.",
+        nota: "In Capture, the lights flicker after you capture the target.",
       },
       hermana: {
         titulo: "How do I get a Sister of Parvos?",
         lineas: [
-          "Take a Zenith Granum Crown to a Corpus Ship of level 10 or higher and place it in the Golden Hand tribute.",
-          "Reach rank 1 in the Granum Void (25 kills, plus 25 for each teammate). The Candidate appears when you leave. Finish her with your Parazon.",
+          "Place a Zenith Granum Crown in the Golden Hand tribute, on a Corpus Ship of level 10 or higher.",
+          "Reach rank 1 in the Granum Void: 25 kills, plus 25 per teammate. The Candidate appears when you leave; finish her with your Parazon.",
         ],
         bloques: [
           { titulo: "Zenith crowns", filas: [{ n: "The Treasurer drops them, one per mission, in Corpus Ships of level 30 or higher" }, { n: "Psamathe and Larissa", v: "Neptune" }, { n: "Acheron, Cypress and Hydra", v: "Pluto" }, { n: "Any Corpus Ship in Steel Path" }] },
@@ -229,22 +229,22 @@ export const ADVERSARIOS_TEXTS = {
         titulo: "How do I get a Technocyte Coda?",
         lineas: [
           "In Höllvania, kill Techrot in Exterminate, Hell-Scrub or Legacyte Harvest until they drop a Mixtape. Hack it and your Coda appears.",
-          "Vanquishing it gives 10 to 15 Live Heartcells. With 10 you buy a weapon from Eleanor, whose stock changes every 4 days.",
+          "Vanquishing it gives 10 to 15 Live Heartcells. Eleanor sells each weapon for 10 and changes stock every 4 days.",
         ],
         bloques: [
           { titulo: "You need first", filas: [{ n: "The Hex and no other active adversary" }, { n: "Mastery Rank 17 for the weapons" }] },
-          { titulo: "How it differs", filas: [{ n: "No murmurs, Requiem mods or progenitor. You beat it with an Antivirus, and the element comes with the weapon you buy." }] },
+          { titulo: "How it differs", filas: [{ n: "No murmurs, Requiem mods or progenitor. You beat it with an Antivirus and the element comes with the weapon." }] },
         ],
       },
       progenitor: {
         titulo: "Which element does each progenitor warframe give?",
-        lineas: ["For Liches and Sisters, the warframe you use to finish the larvling or the Candidate sets the element. Prime and Umbra versions give the same one."],
+        lineas: ["The warframe you use to finish the larvling or the Candidate sets the element. Prime and Umbra give the same one."],
         bloques: [],
         nota: "Codas have no progenitor. At Ergo Glast and Eleanor, the element comes with the weapon.",
       },
       valencia: {
         titulo: "How do I raise the bonus with valence fusion?",
-        lineas: ["Fuse two copies of the same weapon. The higher bonus of the two is multiplied by 1.1, up to 60%."],
+        lineas: ["Fuse two copies of the same weapon. The higher bonus is multiplied by 1.1, up to 60%."],
         bloques: [
           { filas: [{ n: "Bonus the weapon comes with", v: "25-60%" }, { n: "Fusions to go from 25 to 60%", v: "9" }, { n: "From 58% or more", v: "goes to 60%" }] },
           { titulo: "When you fuse", filas: [{ n: "You pick the element of one of the two" }, { n: "The weapon you keep holds its Forma and catalyst" }] },
@@ -253,7 +253,7 @@ export const ADVERSARIOS_TEXTS = {
       },
       requiem: {
         titulo: "Where do I get Requiem mods?",
-        lineas: ["They are 8 Parazon mods: Lohk, Xata, Jahu, Vome, Ris, Fass, Netra and Khra. Three of them, in the right order, beat your Lich or Sister.", "They come from the Requiem Eterna relic, all with the same chance. There is no need to refine it."],
+        lineas: ["There are 8: Lohk, Xata, Jahu, Vome, Ris, Fass, Netra and Khra. Three of them, in the right order, beat your Lich or Sister.", "They come from the Requiem Eterna relic, all with the same chance and without refining it."],
         bloques: [
           { titulo: "Requiem Eterna relic", filas: [{ n: "Kuva Flood", v: "100%" }, { n: "Kuva Siphon", v: "50%" }, { n: "Each thrall or hound", v: "5%" }] },
           { titulo: "Open it", filas: [{ n: "In Requiem fissures on the Kuva Fortress" }] },
@@ -263,18 +263,18 @@ export const ADVERSARIOS_TEXTS = {
       },
       murmullos: {
         titulo: "How do I raise murmurs?",
-        lineas: ["Kill and finish thralls (Lich) or hounds (Sister) in the nodes it controls. Murmurs tell you which Requiem mods it needs, not the order."],
+        lineas: ["Finish thralls (Lich) or hounds (Sister) in the nodes it controls. Murmurs reveal the Requiem mods, not their order."],
         bloques: [
           { titulo: "How much you get", filas: [{ n: "Lich: all three Requiem mods", v: "about 180 thralls" }, { n: "Sister: each Requiem mod", v: "6 or 7 hounds" }, { n: "A failed try with the Parazon also counts" }] },
           { titulo: "Where a Lich is, by level", filas: [{ n: "Earth, Mars, Ceres, Sedna and Kuva Fortress", v: "1 to 5" }] },
           { titulo: "Where a Sister is, by level", filas: [{ n: "Venus, Phobos, Jupiter, Neptune and Pluto", v: "1 to 5" }] },
-          { titulo: "Usual trick", filas: [{ n: "Capture, Exterminate or Rescue in its nodes: they end fast and thralls still appear" }, { n: "If the Sister shows up, finish the hound before you take her first health bar" }] },
+          { titulo: "Usual trick", filas: [{ n: "Capture, Exterminate or Rescue in its nodes: they're short and give the same thralls" }, { n: "If the Sister shows up, finish the hound before you take her first health bar" }] },
         ],
-        nota: "Thralls and hounds per Requiem mod are community estimates.",
+        nota: "Community estimates.",
       },
       orden: {
         titulo: "How do I find the Requiem order?",
-        lineas: ["Get all three from murmurs first, so only 6 orders are left. Then try with your Parazon each time it appears."],
+        lineas: ["With all three Requiem mods known, 6 orders are left. Try one with your Parazon each time it appears."],
         bloques: [
           { titulo: "Step by step", filas: [
             { n: "1. Equip the three mods and strike. If the first one fails, move it to another slot." },
@@ -287,7 +287,7 @@ export const ADVERSARIOS_TEXTS = {
       },
       oull: {
         titulo: "What does the Oull mod do?",
-        lineas: ["It is a wildcard: it is right in any slot of the Requiem combination. You can only equip one."],
+        lineas: ["It's a wildcard: it works in any slot. You can only equip one."],
         bloques: [
           { titulo: "Where it comes from", filas: [{ n: "Completing the combination, if the Lich or Sister flees", v: "25%" }, { n: "Transmuting 4 Requiem mods, with luck" }] },
           { titulo: "Usual trick", filas: [{ n: "Put it in the slot you don't know yet" }] },
@@ -296,7 +296,7 @@ export const ADVERSARIOS_TEXTS = {
       },
       antivirus: {
         titulo: "How do I find the right Antivirus?",
-        lineas: ["Only one of the 8 Antivirus mods beats your Coda. You can try 3 at once, so you find it in 3 encounters at most."],
+        lineas: ["Only one of the 8 beats your Coda. You can try 3 at once: 3 encounters at most."],
         bloques: [
           { titulo: "Where they drop", filas: [{ n: "Antivirus bounties in Höllvania Central Mall" }, { n: "Transmuting 4 spare ones" }] },
           { titulo: "Disinfection: it has to reach 100%", filas: [{ n: "Each mission in its nodes, up to 95%", v: "+5%" }, { n: "Each finisher with the right Antivirus", v: "+5%" }, { n: "Each Potency mod equipped with it", v: "+10 or 15%" }] },
@@ -306,15 +306,15 @@ export const ADVERSARIOS_TEXTS = {
       },
       final: {
         titulo: "Vanquish or convert the adversary?",
-        lineas: ["Vanquish it and you get the weapon. Convert it and it becomes an ally, but you don't get the weapon.", "With Codas, the reward is the Live Heartcells you need to buy a weapon."],
+        lineas: ["Vanquish it and you get the weapon. Convert it and you get an ally, but no weapon.", "Codas give Live Heartcells to buy one."],
         bloques: [
           { titulo: "Final fight, in Railjack", filas: [{ n: "Lich: Saturn Proxima", v: "Intrinsics 5" }, { n: "Sister: Neptune Proxima", v: "Intrinsics 3" }, { n: "Coda: Earth Proxima", v: "Intrinsics 5" }] },
         ],
         nota: "First you need the three Requiem mods in order, or 100% disinfection with a Coda.",
       },
-      wraith: { titulo: "How do I get Wraith weapons?", lineas: ["Some can be farmed any time. Others depend on an invasion, an event or what Baro brings."] },
-      vandal: { titulo: "How do I get Vandal weapons?", lineas: ["Some can be farmed any time. Others depend on an invasion, an event or what Baro brings."] },
-      invasiones: { titulo: "Which weapons do invasions give?", lineas: ["You collect them in parts: each invasion that offers one gives a single part. Run three missions for the side that gives it and get paid when the invasion ends."], nota: "You can see active invasions on the in-game star chart." },
+      wraith: { titulo: "How do I get Wraith weapons?", lineas: ["Some are always available. Others depend on an invasion, an event or Baro."] },
+      vandal: { titulo: "How do I get Vandal weapons?", lineas: ["Some are always available. Others depend on an invasion, an event or Baro."] },
+      invasiones: { titulo: "Which weapons do invasions give?", lineas: ["Each invasion gives one part: three missions for the side that offers it. It pays out when the invasion ends."], nota: "You can see active invasions on the in-game star chart." },
     },
   },
 };

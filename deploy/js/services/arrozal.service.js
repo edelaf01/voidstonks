@@ -1,29 +1,39 @@
-import { partidaNueva } from "../utils/arrozal/motor.js";
-import { abrePartida } from "../utils/arrozal/partida.js";
+import { partidaNueva, VERSION_PARTIDA } from "../utils/arrozal/motor.js";
+import { abrePartida, versionPartida } from "../utils/arrozal/partida.js";
 import { leeFacciones } from "../utils/arrozal/piezas.js";
 import { guardaPref, leePref } from "./ui_prefs.service.js";
 
 export const CLAVE_ARROZAL = "vs_arrozal";
 const CLAVE_ROTA = "vs_arrozal_rota";
+const CLAVE_V3 = "vs_arrozal_v3";
 
-export function cargaArrozal(ahora = Date.now()) {
-  const texto = leePref(CLAVE_ARROZAL);
-  if (!texto) return { partida: partidaNueva(ahora), rota: false };
-  const partida = abrePartida(texto);
-  if (partida) return { partida, rota: false };
-  guardaPref(CLAVE_ROTA, texto);
-  return { partida: partidaNueva(ahora), rota: true };
-}
-
-export function guardaArrozal(partida) {
+function guardaClave(clave, valor) {
   try {
-    localStorage.setItem(CLAVE_ARROZAL, JSON.stringify(partida));
+    localStorage.setItem(clave, valor);
     return true;
   } catch (error) {
     console.warn("[arrozal] no se pudo guardar", error);
     return false;
   }
 }
+
+export function cargaArrozal(ahora = Date.now()) {
+  const texto = leePref(CLAVE_ARROZAL);
+  if (!texto) return { partida: partidaNueva(ahora), rota: false, futura: null, sinCopia: false };
+  const version = versionPartida(texto);
+  const partida = abrePartida(texto);
+  if (partida) {
+    if (version !== null && version < VERSION_PARTIDA && leePref(CLAVE_V3) === null && !guardaClave(CLAVE_V3, texto)) {
+      return { partida: partidaNueva(ahora), rota: false, futura: texto, sinCopia: true };
+    }
+    return { partida, rota: false, futura: null, sinCopia: false };
+  }
+  const futura = (version ?? 0) > VERSION_PARTIDA ? texto : null;
+  if (!futura) guardaPref(CLAVE_ROTA, texto);
+  return { partida: partidaNueva(ahora), rota: !futura, futura, sinCopia: false };
+}
+
+export const guardaArrozal = (partida) => guardaClave(CLAVE_ARROZAL, JSON.stringify(partida));
 
 let piezas = null;
 

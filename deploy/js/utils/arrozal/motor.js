@@ -1,7 +1,10 @@
-import { asoma, efecto, fuerzaPasivas, monedaDe, multiplicadorGranja, nivelDe, oferta, premioMolino, ritmoVoidy, topeAusencia } from "./mejoras.js";
+import { campoDe, compraEdificio, compraUnica, edificiosNuevos, porEdificio, produccionEdificios } from "./edificios.js";
+import { asoma, efecto, entradasAlbum, fuerzaPasivas, luzDelLoto, monedaDe, nivelDe, oferta, ritmoVoidy, topeAusencia } from "./mejoras.js";
+import { NUMEROS } from "./numeros.js";
 import {
   CULTIVOS,
   DESBLOQUEOS_ROPA,
+  FISURA,
   MEJORAS,
   MINUTO_ARROZAL,
   ORDEN_CULTIVOS,
@@ -15,9 +18,8 @@ import {
   REGLAS,
 } from "./reglas.js";
 
-export const VERSION_PARTIDA = 3;
+export const VERSION_PARTIDA = 4;
 const CORTES_RECIENTES = 12;
-const PACTOS = Object.entries(MEJORAS).filter(([, m]) => m.pacto).map(([id, m]) => [id, m.pacto]);
 
 const mapas = new Map();
 
@@ -46,11 +48,10 @@ const PASAN = {
   }),
 };
 
-function pasivasDe({ parcelas }, { fuerza, polo, propio }) {
+export function pasivasDe({ parcelas }, fuerza, base = null) {
   const campo = parcelas.map(() => ({ bono: 0, vel: 0, prima: 0, ayudas: [] }));
   const mapa = mapaDe(parcelas.length);
   const cultivo = (j) => parcelas[j].c;
-  const base = parcelas.map(({ c, polo: conPolo }) => CULTIVOS[c].pago * (conPolo ? polo : 1) * propio[c]);
   const apunta = (i, de, tipo, valor) => {
     campo[i][tipo] += valor;
     campo[i].ayudas.push({ de, c: cultivo(de), valor });
@@ -66,7 +67,7 @@ function pasivasDe({ parcelas }, { fuerza, polo, propio }) {
       otras: ajenas(mapa.lado[i]),
       esquina: ajenas(mapa.esquina[i]),
       fila: ajenas(mapa.fila[i]),
-      vale: (j) => base[j] / base[i],
+      vale: (j) => (base ? base[j] / base[i] : 1),
       da: (j, tipo = "bono") => apunta(j, i, tipo, n),
       toma: (j, veces = 1) => apunta(i, j, "bono", n * veces),
       resta: (j) => apunta(j, i, "bono", -REGLAS.quema),
@@ -87,57 +88,66 @@ function pasivasDe({ parcelas }, { fuerza, polo, propio }) {
   return campo;
 }
 
-export const desbloqueados = (vida) => ORDEN_CULTIVOS.filter((c) => vida >= CULTIVOS[c].vida);
-export const siguienteCultivo = (vida) => ORDEN_CULTIVOS.find((c) => vida < CULTIVOS[c].vida) ?? null;
+function calidadCampo(e) {
+  const campo = pasivasDe(e, fuerzaPasivas(e));
+  const v = e.parcelas.length ? e.parcelas.reduce((s, p, i) => s + (p.viva ? (1 + campo[i].bono) * (1 + campo[i].vel) : 0), 0) / e.parcelas.length : 0;
+  return NUMEROS.campo.tablero + NUMEROS.campo.peso * (v - NUMEROS.campo.tablero);
+}
 
-const tasaTipica = (e) => REGLAS.granoMinuto * e.parcelas.length * REGLAS.campoTipico * efecto(e, "riego") * multiplicadorGranja(e);
+export const porEdificios = (e) => produccionEdificios(e, luzDelLoto(e), campoDe(e, () => calidadCampo(e), efecto(e, "polaridad"))) * efecto(e, "ofrenda");
+
+export function sumaria(e, c, veces = 1) {
+  if (!Object.hasOwn(NUMEROS.edificios.base, c) || !Number.isFinite(veces) || veces < 1) return 0;
+  const otro = { ...e, edificios: { ...e.edificios, [c]: (e.edificios[c] ?? 0) + Math.floor(veces) } };
+  const luz = luzDelLoto(e);
+  const bono = campoDe(e, () => calidadCampo(e), efecto(e, "polaridad"));
+  const mult = efecto(e, "ofrenda");
+  return (produccionEdificios(otro, luz, bono) - produccionEdificios(e, luz, bono)) * mult;
+}
+
+export const produccion = (e) => Math.max(porEdificios(e), e.previo?.porMinuto ?? 0);
+
+export function mideFaccion(e, c) {
+  const por = porEdificio(e);
+  const total = Object.values(por).reduce((s, x) => s + x, 0);
+  return total ? (produccion(e) * (por[c] ?? 0)) / total : 0;
+}
+
+export const valorToque = (e) => (1 + produccion(e) * REGLAS.toqueParte) * efecto(e, "toque");
+
+export const desbloqueados = (e) => ORDEN_CULTIVOS.filter((c) => c === "G" || e.maximos[c] > 0 || e.previo?.cultivos.includes(c));
+export const siguienteCultivo = (e) => NUMEROS.orden.find((c) => !e.maximos[c]) ?? null;
 
 export function premioVisita(e) {
   const { paleta, especial } = e.visita;
-  return tasaTipica(e) * REGLAS.visitaPremioMinutos * PALETAS_VISITA[paleta].premio * (especial ? 2 : 1) * efecto(e, "campana") * efecto(e, "regalos");
+  return produccion(e) * REGLAS.visitaPremioMinutos * PALETAS_VISITA[paleta].premio * (especial ? 2 : 1) * efecto(e, "campana") * efecto(e, "regalos");
 }
 
 const tamanoPedido = (e) => Math.min(1, ((e.pedidos + 1) / REGLAS.pedidoArranque) ** 2);
 
-export const premioPedido = (e) => tasaTipica(e) * REGLAS.pedidoPremioMinutos * tamanoPedido(e) * efecto(e, "trato");
+export const premioPedido = (e) => produccion(e) * REGLAS.pedidoPremioMinutos * tamanoPedido(e) * efecto(e, "trato");
 
 function contexto(e) {
   const replanta = nivelDe(e, "resiembra") > 0;
-  const pacto = 1 + efecto(e, "alianza");
-  const propio = Object.fromEntries(ORDEN_CULTIVOS.map((c) => [c, 1]));
-  for (const [id, par] of PACTOS) if (nivelDe(e, id)) for (const c of par) propio[c] *= pacto;
-  const ctx = {
-    mult: multiplicadorGranja(e),
+  const fuerza = fuerzaPasivas(e);
+  return {
     vel: efecto(e, "riego"),
     ritmo: replanta ? ritmoVoidy(e) : Infinity,
-    fuerza: fuerzaPasivas(e),
+    fuerza,
     oro: efecto(e, "oro"),
-    polo: 1 + efecto(e, "polaridad"),
     toque: efecto(e, "toque"),
-    propio,
     replanta,
+    campo: pasivasDe(e, fuerza),
   };
-  ctx.campo = pasivasDe(e, ctx);
-  return ctx;
 }
 
-const goteoDe = (c) => (CULTIVOS[c].min < REGLAS.goteoDesde ? 0 : REGLAS.goteo);
 const tarda = (e, i, ctx) => (CULTIVOS[e.parcelas[i].c].min * MINUTO_ARROZAL) / (ctx.vel * (1 + ctx.campo[i].vel));
-
-function planton(e, i, ctx) {
-  const { c, polo } = e.parcelas[i];
-  const { min, pago } = CULTIVOS[c];
-  return min * pago * REGLAS.granoMinuto * (1 + ctx.campo[i].bono) * (polo ? ctx.polo : 1) * ctx.propio[c] * ctx.mult;
-}
-
-const enParcela = (e, i, ctx) => planton(e, i, ctx) * (e.parcelas[i].oro ? REGLAS.oroMultiplica : 1);
 
 export function miraCampo(e) {
   const ctx = contexto(e);
-  return e.parcelas.map(({ c, viva, lista }, i) => ({
+  return e.parcelas.map(({ lista }, i) => ({
     prima: ctx.campo[i].prima,
     ayudas: ctx.campo[i].ayudas,
-    dara: viva ? enParcela(e, i, ctx) * (1 - goteoDe(c)) : 0,
     falta: Math.max(0, lista - e.t),
   }));
 }
@@ -148,58 +158,39 @@ function conCambios(e, cambios) {
   return { ...e, parcelas };
 }
 
-function esperaDeCola(tiempos, ritmo) {
-  const cortes = (espera) => tiempos.reduce((n, d) => n + 1 / (d + espera), 0);
-  if (ritmo === Infinity || cortes(0) <= 1 / ritmo) return 0;
-  let [bajo, alto] = [0, ritmo * tiempos.length];
-  for (let k = 0; k < 30; k++) {
-    const medio = (bajo + alto) / 2;
-    if (cortes(medio) > 1 / ritmo) bajo = medio;
-    else alto = medio;
-  }
-  return alto;
-}
-
-function rinde(e, ctx) {
-  const vivas = e.parcelas.flatMap((p, i) => (p.viva ? [i] : []));
-  const tiempos = vivas.map((i) => tarda(e, i, ctx));
-  const espera = esperaDeCola(tiempos, ctx.ritmo);
-  const oro = ctx.oro ? 1 + (REGLAS.oroMultiplica - 1) / ctx.oro : 1;
-  return vivas.reduce((suma, i, k) => suma + (planton(e, i, ctx) * oro * MINUTO_ARROZAL) / (tiempos[k] + espera), 0);
-}
-
 export function comparaCultivos(e, i) {
-  return desbloqueados(e.vida).map((c) => {
+  const antes = porEdificios(e);
+  return desbloqueados(e).map((c) => {
     const otro = conCambios(e, [[i, c]]);
-    const ctx = contexto(otro);
-    return { c, tarda: tarda(otro, i, ctx), dara: planton(otro, i, ctx) * (1 - goteoDe(c)) };
+    return { c, tarda: tarda(otro, i, contexto(otro)), cambio: porEdificios(otro) - antes };
   });
 }
 
 export function previa(e, i, c) {
   const otro = conCambios(e, [[i, c]]);
-  const [antes, luego] = [contexto(e), contexto(otro)];
-  const cambia = (j) => luego.campo[j].prima - antes.campo[j].prima;
+  const fuerza = fuerzaPasivas(e);
+  const [antes, luego] = [pasivasDe(e, fuerza), pasivasDe(otro, fuerza)];
+  const cambia = (j) => luego[j].prima - antes[j].prima;
   return {
-    cambio: rinde(otro, luego) - rinde(e, antes),
-    ayudas: luego.campo.map((p) => p.ayudas),
+    cambio: porEdificios(otro) - porEdificios(e),
+    ayudas: luego.map((p) => p.ayudas),
     parcelas: e.parcelas.map((_, j) => ({
-      prima: j === i ? luego.campo[j].prima : cambia(j),
-      toca: j !== i && (luego.campo[j].ayudas.some(({ de }) => de === i) || luego.campo[i].ayudas.some(({ de }) => de === j) || Math.abs(cambia(j)) > 1e-9),
+      prima: j === i ? luego[j].prima : cambia(j),
+      toca: j !== i && (luego[j].ayudas.some(({ de }) => de === i) || luego[i].ayudas.some(({ de }) => de === j) || Math.abs(cambia(j)) > 1e-9),
     })),
   };
 }
 
 function siembra(e, i, t, ctx) {
   const p = e.parcelas[i];
-  Object.assign(p, { viva: true, ini: t, lista: t + tarda(e, i, ctx), gota: 0 });
+  Object.assign(p, { viva: true, ini: t, lista: t + tarda(e, i, ctx) });
   p.oro = ctx.oro > 0 && ++e.siembras % ctx.oro === 0;
 }
 
 function mudaCampo(e, ctx, muda) {
   const antes = ctx.campo;
   muda();
-  ctx.campo = pasivasDe(e, ctx);
+  ctx.campo = pasivasDe(e, ctx.fuerza);
   e.parcelas.forEach((p, i) => {
     const r = (1 + antes[i].vel) / (1 + ctx.campo[i].vel);
     if (!p.viva || p.lista <= e.t || r === 1) return;
@@ -208,15 +199,7 @@ function mudaCampo(e, ctx, muda) {
   });
 }
 
-const parcelaVacia = (c, t) => ({ c, viva: false, ini: t, lista: t, gota: 0, polo: false, oro: false });
-
-export function entradasAlbum(e) {
-  let total = 0;
-  for (const cuenta of Object.values(e.album ?? {})) {
-    for (const n of cuenta) if (n > 0) total++;
-  }
-  return total;
-}
+const parcelaVacia = (c, t) => ({ c, viva: false, ini: t, lista: t, polo: false, oro: false });
 
 export function progresoRopa(e, id) {
   const regla = DESBLOQUEOS_ROPA[id];
@@ -247,7 +230,6 @@ export function partidaNueva(ahora) {
     version: VERSION_PARTIDA,
     t: ahora,
     libre: ahora,
-    molino: ahora,
     grano: 0,
     vida: 0,
     rango: 0,
@@ -255,6 +237,8 @@ export function partidaNueva(ahora) {
     puntos: 0,
     sellos: 0,
     mejoras: {},
+    ...edificiosNuevos(),
+    previo: null,
     mano: "G",
     parcelas: Array.from({ length: PARCELAS_INICIO }, () => parcelaVacia("G", ahora)),
     siembras: 0,
@@ -266,24 +250,26 @@ export function partidaNueva(ahora) {
     album: {},
     ropa: ["cabeza_paja"],
     pistas: [],
+    logros: [],
+    fisura: { falta: FISURA.primeraMs, cerradas: 0, ultima: null, efectos: [], reliquias: 0, abierta: null, pagado: 0, cupo: 0 },
   };
 }
 
+const apagaFisura = ({ fisura }) => Object.assign(fisura, { efectos: [], abierta: null, pagado: 0 });
+
 export function pedidoNuevo(e) {
   if (e.vida < REGLAS.pedidosDesde) return null;
-  const hay = desbloqueados(e.vida);
+  const hay = desbloqueados(e);
   const parejas = PAREJAS_PEDIDO.filter((par) => par.every((c) => hay.includes(c)));
+  if (!parejas.length) return null;
   const lados = [...parejas[e.pedidos % parejas.length]];
   return { lados, elegido: null, lleva: 0, meta: Math.max(1, Math.round(REGLAS.pedidoMinutosParcela * e.parcelas.length * tamanoPedido(e))) };
 }
 
-function suma(e, valor, res) {
+export function suma(e, valor, res) {
   res.grano += valor;
-  const antes = desbloqueados(e.vida).length;
   e.grano += valor;
   e.vida += valor;
-  const ahora = desbloqueados(e.vida);
-  if (ahora.length > antes) res.nuevos.push(...ahora.slice(antes));
   e.pedido ??= pedidoNuevo(e);
 }
 
@@ -302,26 +288,17 @@ function entrega(e, c, res) {
 
 export const avanceDe = (e, p) => (p.lista > p.ini ? Math.min(1, Math.max(0, (e.t - p.ini) / (p.lista - p.ini))) : 1);
 
-function gotea(e, i, res, ctx) {
-  const p = e.parcelas[i];
-  const parte = avanceDe(e, p);
-  if (!p.viva || !goteoDe(p.c) || parte <= p.gota) return;
-  suma(e, enParcela(e, i, ctx) * goteoDe(p.c) * (parte - p.gota), res);
-  p.gota = parte;
-}
-
-function corta(e, i, t, res, ctx, aMano = 1) {
-  gotea(e, i, res, ctx);
+function corta(e, i, t, res, ctx) {
   const p = e.parcelas[i];
   const { c, oro } = p;
-  const valor = enParcela(e, i, ctx) * (1 - goteoDe(c)) * aMano;
+  const valor = oro ? (produccion(e) * CULTIVOS[c].min * REGLAS.oroParte) / e.parcelas.length : 0;
   e.cosechas ??= {};
   e.cosechas[c] = (e.cosechas[c] ?? 0) + 1;
   res.cortes.push({ i, c, valor, ayuda: ctx.campo[i].prima > 0, oro });
   if (res.cortes.length > CORTES_RECIENTES) res.cortes.shift();
   if (ctx.replanta) siembra(e, i, t, ctx);
   else p.viva = false;
-  suma(e, valor, res);
+  if (valor) suma(e, valor, res);
   entrega(e, c, res);
 }
 
@@ -331,8 +308,11 @@ function citaVisita(e, t, azar) {
   e.proximaVisita = t + (espera * MINUTO_ARROZAL) / efecto(e, "farolillos");
 }
 
+const atrae = ({ parcelas }, c) => parcelas.filter((p) => p.viva && p.c === c).length / parcelas.length >= REGLAS.atraeParte;
+
 function llegaVisita(e, facciones, azar) {
-  const c = facciones[Math.floor(azar() * facciones.length)];
+  const bolsa = facciones.flatMap((c) => Array(atrae(e, c) ? REGLAS.atraeVeces : 1).fill(c));
+  const c = bolsa[Math.floor(azar() * bolsa.length)];
   let tirada = azar();
   let paleta = PALETAS_VISITA.findIndex((p) => (tirada -= p.azar) < 0);
   if (paleta < 0) paleta = 0;
@@ -344,7 +324,6 @@ function llegaVisita(e, facciones, azar) {
 function desplaza(e, ms) {
   e.t += ms;
   e.libre += ms;
-  e.molino += ms;
   if (e.proximaVisita !== null) e.proximaVisita += ms;
   for (const p of e.parcelas) {
     p.ini += ms;
@@ -352,7 +331,7 @@ function desplaza(e, ms) {
   }
 }
 
-const resumenVacio = () => ({ ms: 0, grano: 0, nuevos: [], pedidos: [], cortes: [], ropa: [], topado: false });
+export const resumenVacio = () => ({ ms: 0, grano: 0, pedidos: [], cortes: [], ropa: [], topado: false });
 
 export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   const res = resumenVacio();
@@ -361,32 +340,27 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   res.ms = fin - e.t;
   res.topado = fin < ahora;
   const ctx = contexto(e);
-  const giro = premioMolino(e, ctx.mult);
   const { parcelas } = e;
   if (ctx.replanta && parcelas.some((p) => !p.viva)) mudaCampo(e, ctx, () => parcelas.forEach((p, i) => p.viva || siembra(e, i, e.t, ctx)));
   for (;;) {
     let i = 0;
     for (let j = 1; j < parcelas.length; j++) if (parcelas[j].lista < parcelas[i].lista) i = j;
     const corte = ctx.ritmo < Infinity ? Math.max(e.t, parcelas[i].lista, e.libre) : Infinity;
-    const muele = giro ? Math.max(e.t, e.molino + REGLAS.molinoMs) : Infinity;
     const visita = e.proximaVisita === null ? Infinity : Math.max(e.t, e.proximaVisita);
-    const t = Math.min(corte, muele, visita);
+    const t = Math.min(corte, visita);
     if (!(t <= fin)) break;
     e.t = t;
     if (t === visita) {
-      const facciones = desbloqueados(e.vida).filter((c) => visitan.includes(c));
+      const facciones = desbloqueados(e).filter((c) => visitan.includes(c));
       if (facciones.length) llegaVisita(e, facciones, azar);
       else e.proximaVisita = null;
-    } else if (t === muele) {
-      e.molino = t;
-      suma(e, giro, res);
     } else {
       corta(e, i, t, res, ctx);
       e.libre = t + ctx.ritmo;
     }
   }
   e.t = fin;
-  parcelas.forEach((_, i) => gotea(e, i, res, ctx));
+  if (res.ms > 0) suma(e, (produccion(e) * res.ms) / MINUTO_ARROZAL, res);
   if (!e.visita && e.proximaVisita === null && visitan.length && e.vida >= REGLAS.visitasDesde) citaVisita(e, fin, azar);
   if (res.topado) desplaza(e, ahora - fin);
   res.ropa.push(...desbloqueaRopa(e));
@@ -394,8 +368,9 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
 }
 
 export function repara(e, ahora) {
-  Object.assign(e, { t: ahora, libre: ahora, molino: ahora, visita: null, proximaVisita: null, pedido: null });
-  for (const p of e.parcelas) Object.assign(p, { ini: ahora, lista: ahora, gota: 1 });
+  Object.assign(e, { t: ahora, libre: ahora, visita: null, proximaVisita: null, pedido: null });
+  for (const p of e.parcelas) Object.assign(p, { ini: ahora, lista: ahora });
+  apagaFisura(e);
 }
 
 export function toca(e, i) {
@@ -403,26 +378,27 @@ export function toca(e, i) {
   if (!p) return null;
   const res = resumenVacio();
   const ctx = contexto(e);
+  const valor = valorToque(e);
   if (!p.viva) {
     mudaCampo(e, ctx, () => siembra(e, i, e.t, ctx));
-    return res;
-  }
-  if (p.lista <= e.t) {
-    mudaCampo(e, ctx, () => corta(e, i, e.t, res, ctx, ctx.toque));
+  } else if (p.lista <= e.t) {
+    mudaCampo(e, ctx, () => corta(e, i, e.t, res, ctx));
     res.ropa.push(...desbloqueaRopa(e));
-    return res;
-  }
-  if (CULTIVOS[p.c].min < REGLAS.toqueCorto) {
+  } else if (CULTIVOS[p.c].min < REGLAS.toqueCorto) {
     p.lista = Math.max(e.t, p.lista - REGLAS.toqueMs * ctx.toque);
-    return res;
   }
-  const valor = ((REGLAS.granoMinuto * REGLAS.toqueMs) / MINUTO_ARROZAL) * ctx.toque * ctx.mult;
   res.cortes.push({ i, c: p.c, valor, ayuda: false, oro: false });
   suma(e, valor, res);
   return res;
 }
 
 export function compra(e, id, veces = 1) {
+  if (NUMEROS.orden.includes(id)) {
+    const total = compraEdificio(e, id, veces);
+    if (total) e.pedido ??= pedidoNuevo(e);
+    return total;
+  }
+  if (!Object.hasOwn(MEJORAS, id)) return veces > 0 && compraUnica(e, id) ? 1 : 0;
   if (!asoma(e, id)) return 0;
   const { veces: total, coste } = oferta(e, id, veces);
   const moneda = monedaDe(id);
@@ -430,6 +406,7 @@ export function compra(e, id, veces = 1) {
   e[moneda] -= coste;
   if (id === "parcela") {
     for (let k = 0; k < total; k++) e.parcelas.push(parcelaVacia(e.mano, e.t));
+    e.terrenos.casa = e.parcelas.length;
     return total;
   }
   if (id === "rango") {
@@ -437,7 +414,6 @@ export function compra(e, id, veces = 1) {
     return total;
   }
   if (id === "voidy" && !nivelDe(e, id)) e.libre = e.t;
-  if (id === "molino" && !nivelDe(e, id)) e.molino = e.t;
   e.mejoras[id] = nivelDe(e, id) + total;
   return total;
 }
@@ -445,12 +421,12 @@ export function compra(e, id, veces = 1) {
 export function plantaEn(e, cambios) {
   const res = resumenVacio();
   const ctx = contexto(e);
-  const hay = desbloqueados(e.vida);
+  const hay = desbloqueados(e);
   mudaCampo(e, ctx, () => {
     for (const [i, c] of cambios) {
       const p = e.parcelas[i];
       if (!p || !hay.includes(c) || (p.viva && p.c === c)) continue;
-      if (p.viva && p.lista <= e.t) corta(e, i, e.t, res, ctx, ctx.toque);
+      if (p.viva && p.lista <= e.t) corta(e, i, e.t, res, ctx);
       p.c = c;
       e.mano = c;
       siembra(e, i, e.t, ctx);
@@ -461,12 +437,11 @@ export function plantaEn(e, cambios) {
 }
 
 export function mezcla(e) {
-  const hay = desbloqueados(e.vida);
+  const hay = desbloqueados(e);
   const parejas = hay.length > 1 ? hay.flatMap((a) => hay.filter((b) => b !== a).map((b) => [a, b])) : [[hay[0], hay[0]]];
   const prueba = (par) => {
     const cambios = e.parcelas.map((_, i) => [i, par[(POSICIONES[i][0] + POSICIONES[i][1]) % 2]]);
-    const otro = conCambios(e, cambios);
-    return { cambios, da: rinde(otro, contexto(otro)) };
+    return { cambios, da: calidadCampo(conCambios(e, cambios)) };
   };
   return parejas.map(prueba).reduce((a, b) => (b.da > a.da ? b : a)).cambios;
 }
@@ -498,15 +473,10 @@ export function ponForma(e, i) {
   const p = e.parcelas[i];
   if (e.rango < RANGO_MAXIMO || !admiteForma(e, i)) return false;
   e.rango = efecto(e, "recuerdo");
-  e.grano = 0;
   e.formas++;
   e.puntos++;
   p.polo = true;
+  apagaFisura(e);
   desbloqueaRopa(e);
   return true;
-}
-
-export function mideCampo(e) {
-  const ctx = contexto(e);
-  return (ctx.ritmo < Infinity ? rinde(e, ctx) : 0) + (premioMolino(e, ctx.mult) * MINUTO_ARROZAL) / REGLAS.molinoMs;
 }

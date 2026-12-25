@@ -1,0 +1,140 @@
+import { NUMEROS } from "./numeros.js";
+
+const { orden, edificios, niveles, manos, cuadrillas, pactos, abonos, rango, forma, campo, terrenos } = NUMEROS;
+const { base, sube, asoma } = edificios;
+const INDICE = Object.fromEntries(orden.map((c, i) => [c, i]));
+const PARES = pactos.pares.map((par) => par.map((c) => INDICE[c]));
+const POR_NIVEL = [1, ...niveles.pide].map((_, i) => niveles.mult ** i);
+const POR_MANO = [0, ...manos.mult.reduce((a, x) => (a.push((a.at(-1) ?? manos.porOtro) * x), a), [])];
+const INDICE_CUADRILLA = INDICE[cuadrillas.edificio];
+const INDICE_APOYO = INDICE[manos.edificio];
+const LOG_SUBE = Math.log(sube);
+
+const cero = () => Object.fromEntries(orden.map((c) => [c, 0]));
+const asomaUno = (e, c) => c === orden[0] || Boolean(e.edificios[c]) || e.vida >= base[c].coste * asoma;
+const costeDe = (p0, k) => (k === 1 ? p0 : p0 * ((sube ** k - 1) / (sube - 1)));
+const sumaEdificios = (e) => Object.values(porEdificio(e)).reduce((s, x) => s + x, 0);
+
+export function edificiosNuevos() {
+  return {
+    edificios: cero(),
+    niveles: cero(),
+    maximos: cero(),
+    manos: 0,
+    cuadrillas: {},
+    pactos: {},
+    abonos: 0,
+    terrenos: { casa: campo.parcelas },
+  };
+}
+
+export const cuentaEdificios = (e) => orden.reduce((s, c) => s + (e.edificios[c] ?? 0), 0);
+
+export function porEdificio(e) {
+  const unidades = orden.map((c) => e.edificios[c] ?? 0);
+  const jefas = unidades[INDICE_CUADRILLA] * cuadrillas.porUnidad;
+  const p = new Array(orden.length);
+  let multCuadrillas = 1;
+  let vecinos = 0;
+  for (let i = 0; i < orden.length; i++) {
+    const c = orden[i];
+    vecinos += unidades[i];
+    p[i] = base[c].porMinuto * POR_NIVEL[e.niveles[c] ?? 0];
+    if (i === INDICE_CUADRILLA || !e.cuadrillas[c]) continue;
+    p[i] *= 1 + jefas / i;
+    multCuadrillas *= cuadrillas.mult;
+  }
+  p[INDICE_CUADRILLA] *= multCuadrillas;
+  p[INDICE_APOYO] += POR_MANO[e.manos] * (vecinos - unidades[INDICE_APOYO]);
+  for (let i = 0; i < PARES.length; i++) {
+    const [menor, mayor] = PARES[i];
+    for (let grado = e.pactos[i] ?? 0; grado > 0; grado--) {
+      p[menor] *= 1 + pactos.alMenor * unidades[mayor];
+      p[mayor] *= 1 + pactos.alMayor * unidades[menor];
+    }
+  }
+  return Object.fromEntries(orden.map((c, i) => [c, p[i] * unidades[i]]));
+}
+
+export function aporta(e, c) {
+  if (!Object.hasOwn(base, c)) return 0;
+  return sumaEdificios({ ...e, edificios: { ...e.edificios, [c]: (e.edificios[c] ?? 0) + 1 } }) - sumaEdificios(e);
+}
+
+export const general = (e, luz = 0) => (1 + rango.suma * e.rango + forma.suma * e.formas) * (1 + abonos.suma) ** e.abonos * (1 + luz);
+
+export function campoDe(e, calidad, polo = forma.polo) {
+  const abiertos = Object.keys(e.terrenos).filter((t) => Object.hasOwn(terrenos, t) && e.terrenos[t] > 0);
+  const total = abiertos.reduce((s, t) => s + e.terrenos[t], 0);
+  if (!total) return 0;
+  const multPolo = 1 + (polo * Math.min(e.formas, total)) / total;
+  return abiertos.reduce((s, t) => s + terrenos[t].parte * (e.terrenos[t] / campo.tope) * calidad(t, e.terrenos[t]), 0) * multPolo;
+}
+
+export const produccionEdificios = (e, luz = 0, bonoCampo = 0) => sumaEdificios(e) * general(e, luz) * (1 + bonoCampo);
+
+export function ofertaEdificio(e, c, veces = 1) {
+  if (!Object.hasOwn(base, c)) return { veces: 0, coste: 0 };
+  const p0 = base[c].coste * sube ** (e.edificios[c] ?? 0);
+  if (veces !== Infinity) {
+    const k = Number.isFinite(veces) ? Math.max(0, Math.floor(veces)) : 0;
+    return { veces: k, coste: k ? costeDe(p0, k) : 0 };
+  }
+  if (!(e.grano >= p0) || !Number.isFinite(p0)) return { veces: 1, coste: p0 };
+  const saldo = Math.min(e.grano, Number.MAX_VALUE);
+  let k = Math.max(1, Math.floor(Math.log1p((saldo / p0) * (sube - 1)) / LOG_SUBE));
+  while (k > 1 && costeDe(p0, k) > saldo) k--;
+  while (costeDe(p0, k + 1) <= saldo) k++;
+  return { veces: k, coste: costeDe(p0, k) };
+}
+
+export function asomaEdificio(e, c) {
+  for (const x of orden) {
+    if (!asomaUno(e, x)) return false;
+    if (x === c) return true;
+  }
+  return false;
+}
+
+export function compraEdificio(e, c, veces = 1) {
+  if (!asomaEdificio(e, c)) return 0;
+  const { veces: total, coste } = ofertaEdificio(e, c, veces);
+  if (!total || !Number.isFinite(coste) || !(e.grano >= coste)) return 0;
+  e.grano -= coste;
+  e.edificios[c] = (e.edificios[c] ?? 0) + total;
+  e.maximos[c] = Math.max(e.maximos[c] ?? 0, e.edificios[c]);
+  return total;
+}
+
+export function unicas(e) {
+  const lista = [];
+  for (const c of orden) {
+    if (!asomaUno(e, c)) break;
+    const b = base[c];
+    const n = e.edificios[c] ?? 0;
+    const grado = e.niveles[c] ?? 0;
+    if (n >= (niveles.pide[grado] ?? Infinity)) lista.push({ id: `nivel_${c}_${grado}`, tipo: "nivel", c, grado, coste: b.coste * niveles.precio[grado] });
+    if (c !== cuadrillas.edificio && !e.cuadrillas[c] && n >= cuadrillas.pide) lista.push({ id: `cuadrilla_${c}`, tipo: "cuadrilla", c, coste: b.coste * cuadrillas.precio });
+  }
+  if ((e.edificios[manos.edificio] ?? 0) >= (manos.pide[e.manos] ?? Infinity)) lista.push({ id: `manos_${e.manos}`, tipo: "manos", grado: e.manos, coste: manos.precio[e.manos] });
+  pactos.pares.forEach(([a, b], i) => {
+    const grado = e.pactos[i] ?? 0;
+    if (Math.min(e.edificios[a] ?? 0, e.edificios[b] ?? 0) < (pactos.pide[grado] ?? Infinity)) return;
+    lista.push({ id: `pacto_${a}${b}_${grado}`, tipo: "pacto", par: [a, b], grado, coste: (base[a].coste * pactos.pesoMenor + base[b].coste) * pactos.precio[grado] });
+  });
+  const costeAbono = abonos.precio * abonos.sube ** e.abonos;
+  if (e.abonos < abonos.tope && e.vida >= costeAbono * abonos.asoma) lista.push({ id: `abono_${e.abonos}`, tipo: "abono", coste: costeAbono });
+  return lista;
+}
+
+export function compraUnica(e, id) {
+  const u = unicas(e).find((x) => x.id === id);
+  if (!u || !(e.grano >= u.coste)) return false;
+  e.grano -= u.coste;
+  if (u.tipo === "nivel") e.niveles[u.c] = u.grado + 1;
+  else if (u.tipo === "cuadrilla") e.cuadrillas[u.c] = 1;
+  else if (u.tipo === "manos") e.manos = u.grado + 1;
+  else if (u.tipo === "pacto") e.pactos[pactos.pares.findIndex(([a, b]) => a === u.par[0] && b === u.par[1])] = u.grado + 1;
+  else if (u.tipo === "abono") e.abonos++;
+  return true;
+}

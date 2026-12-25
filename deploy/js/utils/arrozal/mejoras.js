@@ -1,4 +1,5 @@
-import { CULTIVOS, HORA_ARROZAL, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, PARCELAS_INICIO, REGLAS } from "./reglas.js";
+import { NUMEROS } from "./numeros.js";
+import { HORA_ARROZAL, LUZ, MEJORAS, ORDEN_MEJORAS, PARCELAS_INICIO, REGLAS } from "./reglas.js";
 
 const HITOS = [10, 25, 50, 100];
 
@@ -14,49 +15,39 @@ export function nivelDe(e, id) {
 export const EFECTOS = {
   toque: (n) => 1 + 0.05 * n,
   voidy: (n) => (n ? 4 * 0.82 ** (n - 1) : 0),
-  abono: (n) => (1 + 0.08 * n) * 1.5 ** hitos(n),
   parcela: (n) => PARCELAS_INICIO + n,
-  rango: (n) => REGLAS.rangoMejora ** n,
+  rango: (n) => 1 + NUMEROS.rango.suma * n,
   riego: (n) => (1 + 0.02 * n) * 1.1 ** hitos(n),
-  molino: (n) => REGLAS.molinoMinuto * n * 1.5 ** hitos(n),
-  ...Object.fromEntries(ORDEN_CULTIVOS.map((c) => [`linea${c}`, (n) => (1 + 0.01 * n) * 1.15 ** hitos(n)])),
   farolillos: (n) => 1 + 0.4 * n,
   silo: (n) => REGLAS.ausenciaHoras * (n + 1),
   lindes: (n) => 1 + 0.15 * n,
   campana: (n) => 1 + 0.25 * n,
   trato: (n) => 1 + 0.1 * n,
-  ofrenda: (n) => 1 + 0.05 * n,
+  ofrenda: (n) => 1 + 0.01 * n,
   recuerdo: (n) => 5 * n,
   oro: (n) => (n ? 25 - 5 * n : 0),
-  polaridad: (n) => REGLAS.polo + 0.25 * n,
+  polaridad: (n) => NUMEROS.forma.polo + 0.05 * n,
   manos: (n) => 1 + 0.6 * n,
-  aspas: (n) => 1 + 0.5 * n,
   regalos: (n) => 1 + 0.5 * n,
   vecindad: (n) => 1 + 0.25 * n,
-  alianza: (n) => REGLAS.pacto + 0.2 * n,
-  ahorro: (n) => 1 - 0.15 * n,
 };
 
 export const efecto = (e, id) => EFECTOS[id](nivelDe(e, id));
 
-export function multiplicadorGranja(e) {
-  const lineas = ORDEN_CULTIVOS.reduce((m, c) => m * efecto(e, `linea${c}`), 1);
-  return efecto(e, "rango") * REGLAS.formaMejora ** e.formas * efecto(e, "abono") * efecto(e, "ofrenda") * lineas;
-}
+export const entradasAlbum = ({ album = {} }) => Object.values(album).flat().filter((n) => n > 0).length;
+export const luzDelLoto = (e) => LUZ.logro * e.logros.length + LUZ.casilla * entradasAlbum(e);
 
 export const fuerzaPasivas = (e) => efecto(e, "lindes") * efecto(e, "vecindad");
 export const ritmoVoidy = (e) => (nivelDe(e, "voidy") ? (efecto(e, "voidy") * 1000) / efecto(e, "manos") : Infinity);
 export const topeAusencia = (e) => efecto(e, "silo") * HORA_ARROZAL;
-export const premioMolino = (e, mult) => (efecto(e, "molino") * efecto(e, "aspas") * mult * REGLAS.molinoMs) / 60000;
 
 export const monedaDe = (id) => MEJORAS[id].moneda ?? "grano";
 
 function costeNivel(e, id, n) {
   const m = MEJORAS[id];
   if (m.moneda) return m.coste * (n + 1);
-  const encarece = id === "rango" ? REGLAS.formaEncarece ** e.formas : 1;
-  const rebaja = m.semilla ? efecto(e, "ahorro") : 1;
-  return Math.ceil(m.coste * m.sube ** n * encarece * rebaja);
+  const encarece = id === "rango" ? NUMEROS.rango.encareceForma ** e.formas : 1;
+  return Math.ceil(m.coste * m.sube ** n * encarece);
 }
 
 export function oferta(e, id, veces) {
@@ -75,8 +66,8 @@ export function oferta(e, id, veces) {
 }
 
 function requisitos(e, id) {
-  const { semilla, vida = 0, pide = {} } = MEJORAS[id];
-  return e.vida >= Math.max(vida, semilla ? CULTIVOS[semilla].vida : 0) && Object.entries(pide).every(([otra, n]) => nivelDe(e, otra) >= n);
+  const { vida = 0, pide = {} } = MEJORAS[id];
+  return e.vida >= vida && Object.entries(pide).every(([otra, n]) => nivelDe(e, otra) >= n);
 }
 
 export function asoma(e, id) {

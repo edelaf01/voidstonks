@@ -57,9 +57,8 @@ export async function farmeoDeRecurso(nombre, recursos, idioma, imagen) {
   const receta = datos.recetas[nombre];
   if (receta) bloques.push({ titulo: t.fabricarlo, filas: filasRecursos(receta, datos, recursos, idioma, imagen) });
   return {
-    lineas: [t.porque[nombre], modo !== "matar" && t.porque[modo]].filter(Boolean),
+    lineas: [t.porque[nombre], t.porque[modo]].filter(Boolean),
     bloques,
-    nota: [modo === "matar" && t.porque.matar, ayudas.length && t.notaAyudas, nodos.some((x) => x.extra) && t.notaExtra].filter(Boolean).join(" "),
   };
 }
 
