@@ -4,12 +4,10 @@ import { showToast, escapeHTML, showCustomConfirm, showCustomPrompt } from "./ui
 import { ClipboardService } from "../services/clipboard.service.js";
 import { copiaPorSeleccion, portapapeles } from "../utils/portapapeles.js";
 import { exposeGlobals } from "../utils/global_registry.js";
-import { squadTag } from "../utils/chat_link.js";
+import { armaMensajeLFG, squadSizeOf } from "../utils/chat_link.js";
 
 let lfgRafId = null;
 
-const SQUAD_SIZES = { icebind: 6 };
-const squadSizeOf = (act) => SQUAD_SIZES[act] || 4;
 const currentActivity = () => document.getElementById("lfgActivity")?.value || "";
 
 export function changeLFGCount(n) {
@@ -216,146 +214,91 @@ function createCheckbox(val, label, tip = "") {
   return `<label class="lfg-checkbox-wrapper"><input type="checkbox" class="lfg-role" value="${escapeHTML(val)}" onchange="generateLFGMessage()"> <span class="lfg-label" ${tooltip}>${escapeHTML(label)}</span></label>`;
 }
 
+function leeDatosLFG() {
+  const actEl = document.getElementById("lfgActivity");
+  if (!actEl) return null;
+  const optionsContainer = document.getElementById("lfg-dynamic-options");
+  const selects = {};
+  optionsContainer?.querySelectorAll("select").forEach((s) => {
+    selects[s.id] = s.value;
+  });
+  const roles = optionsContainer
+    ? Array.from(optionsContainer.querySelectorAll(".lfg-role:checked"), (c) => c.value)
+    : [];
+  return {
+    activity: actEl.value,
+    extra: document.getElementById("lfgExtra")?.value.trim() || "",
+    count: state?.lfgCount,
+    roles,
+    selects,
+    elite: Boolean(document.getElementById("lfg-eda-elite")?.checked),
+    eliteTemp: Boolean(document.getElementById("lfg-temp-elite")?.checked),
+  };
+}
+
 export function generateLFGMessage() {
   if (lfgRafId) cancelAnimationFrame(lfgRafId);
 
   lfgRafId = requestAnimationFrame(() => {
     lfgRafId = null;
 
-    const actEl = document.getElementById("lfgActivity");
-    const extraEl = document.getElementById("lfgExtra");
-
-    if (!actEl) return;
-
-    const act = actEl.value;
-    const extra = extraEl ? extraEl.value.trim() : "";
+    const datos = leeDatosLFG();
+    if (!datos) return;
 
     const t = TEXTS[state.currentLang];
-    const opts = t.lfgOpts || {};
-
     const falta = document.getElementById("lfg-radshare-falta");
-    if (falta) falta.textContent = extra ? "" : opts.radshareNeedRelic;
+    if (falta) falta.textContent = datos.extra ? "" : (t.lfgOpts || {}).radshareNeedRelic;
 
-    let activityName = opts[act] || act.toUpperCase();
-    let msg = `H ${activityName}`;
-
-    const optionsContainer = document.getElementById("lfg-dynamic-options");
-    const roleKeys = {
-      DPS: "dps",
-      Lures: "lure",
-      Support: "support",
-      Tank: "tank",
-      CC: "cc",
-      Nuke: "nuke",
-      Speed: "speed",
-      Pilot: "pilot",
-      Gunner: "gunner",
-    };
-    const roleTexts = t.lfgRoles || {};
-    const getRoles = () => {
-      if (!optionsContainer) return [];
-      return Array.from(
-        optionsContainer.querySelectorAll(".lfg-role:checked"),
-      ).map((c) => roleTexts[roleKeys[c.value]] || c.value);
-    };
-
-    if (act === "eidolon") {
-      const runsEl = document.getElementById("lfg-eidolon-runs");
-      const runs = runsEl ? runsEl.value : "3x3";
-
-      msg = `H ${activityName} ${runs}`;
-      const roles = getRoles();
-      if (roles.length > 0) msg += ` LF ${roles.join("/")}`;
-    } else if (act === "netra") {
-      msg = `H ${activityName}`;
-    } else if (act === "temporal") {
-      const eliteEl = document.getElementById("lfg-temp-elite");
-      const prefix = eliteEl?.checked
-        ? state.currentLang === "es"
-          ? "Élite "
-          : "Elite "
-        : "";
-      msg = `H ${prefix}${activityName}`;
-    } else if (act === "eda") {
-      const eliteEl = document.getElementById("lfg-eda-elite");
-      const prefix = eliteEl?.checked
-        ? state.currentLang === "es"
-          ? "Élite "
-          : "Elite "
-        : "";
-      msg = `H ${prefix}${activityName}`;
-    } else if (act === "profit") {
-      msg = `H ${activityName}`;
-      const roles = getRoles();
-      if (roles.length > 0) msg += ` LF ${roles.join("/")}`;
-    } else if (act === "arbi") {
-      const arbiTypeEl = document.getElementById("lfg-arbi-type");
-      if (arbiTypeEl) {
-        const arbiVal = arbiTypeEl.value;
-        const arbiLabel = roleTexts[arbiVal.toLowerCase()] || arbiVal;
-        msg = `H ${arbiLabel} ${activityName}`;
-      }
-    } else if (act === "circuit") {
-      const modeEl = document.getElementById("lfg-circuit-mode");
-      const prefix = modeEl?.value === "SP" ? "SP " : "";
-      msg = `H ${prefix}${activityName}`;
-    } else if (act === "eso" || act === "so") {
-      msg = `H ${activityName}`;
-      const roles = getRoles();
-      if (roles.length > 0) msg += ` LF ${roles.join("/")}`;
-    } else if (act === "isovault") {
-      const tierEl = document.getElementById("lfg-isovault-tier");
-      const tier = tierEl ? tierEl.value : "T3";
-      msg = `H ${tier} ${activityName}`;
-    } else if (act === "kuva") {
-      const typeEl = document.getElementById("lfg-kuva-type");
-      const type = typeEl ? typeEl.value : "Survival";
-      const kuvaMap = { Survival: roleTexts.kuvaSurvival, Flood: roleTexts.kuvaFlood, Siphon: roleTexts.kuvaSiphon };
-      msg = `H ${activityName} ${kuvaMap[type] || type}`;
-    } else if (act === "icebind" || act === "exploiter") {
-      const roles = getRoles();
-      if (roles.length > 0) msg += ` LF ${roles.join("/")}`;
-    } else if (act === "lich") {
-      const r = t.lfgRoles || {};
-      const type = document.getElementById("lfg-lich-type")?.value || "Lich";
-      const mode = document.getElementById("lfg-lich-mode")?.value || "murmur";
-      msg = `H ${r[type.toLowerCase()] || type} ${r[mode] || mode}`;
-    } else if (act === "cascade") {
-      const r = t.lfgRoles || {};
-      const sp = document.getElementById("lfg-cascade-mode")?.value === "SP" ? "SP " : "";
-      const pace = document.getElementById("lfg-cascade-pace")?.value || "levelcap";
-      msg = `H ${sp}${activityName} ${r[pace] || pace}`;
-      const roles = getRoles();
-      if (roles.length > 0) msg += ` LF ${roles.join("/")}`;
-    } else if (act === "spdisruption") {
-      const r = t.lfgRoles || {};
-      const pace = document.getElementById("lfg-disruption-pace")?.value || "rounds20";
-      msg = `H SP ${r.disruption || "Disruption"} ${r[pace] || pace}`;
-      const roles = getRoles();
-      if (roles.length > 0) msg += ` LF ${roles.join("/")}`;
-    } else if (act === "isleweaver") {
-      const sp = document.getElementById("lfg-isleweaver-mode")?.value === "SP" ? "SP " : "";
-      msg = `H ${sp}${activityName}`;
-    } else if (act === "perita") {
-      const boss = document.getElementById("lfg-perita-boss")?.value || "any";
-      msg = boss === "any" ? `H ${activityName}` : `H ${activityName} ${boss}`;
-    } else if (act === "railjack") {
-      const r = t.lfgRoles || {};
-      const sp = document.getElementById("lfg-railjack-mode")?.value === "SP" ? "SP " : "";
-      msg = `H ${sp}${r.voidstorm || "Void Storms"}`;
-      const roles = getRoles();
-      if (roles.length > 0) msg += ` LF ${roles.join("/")}`;
-    }
-
-    if (extra) msg += ` ${extra}`;
-
-    msg += ` ${squadTag(state?.lfgCount, squadSizeOf(act))}`;
-
+    const msg = armaMensajeLFG(datos, t);
     const box = document.getElementById("finalMessage");
     if (box && box.innerText !== msg) {
       box.innerText = msg;
     }
   });
+}
+
+export function aplicaDatosLFG(datos) {
+  if (!datos?.activity) return;
+  const actEl = document.getElementById("lfgActivity");
+  if (!actEl) return;
+
+  actEl.value = datos.activity;
+  state.lfgActivity = datos.activity;
+
+  const t = TEXTS[state.currentLang];
+  const selText = document.getElementById("lfgSelectedText");
+  if (selText) selText.innerText = t?.lfgOpts?.[datos.activity] || datos.activity;
+
+  updateLFGUI();
+
+  const extraEl = document.getElementById("lfgExtra");
+  if (extraEl) extraEl.value = datos.extra || "";
+
+  state.lfgCount = Math.max(1, Math.min(squadSizeOf(datos.activity) - 1, datos.count || 1));
+  const countEl = document.getElementById("lfgCountDisplay");
+  if (countEl) countEl.innerText = state.lfgCount;
+
+  for (const rVal of datos.roles || []) {
+    const chk = document.querySelector(`.lfg-role[value="${rVal}"]`);
+    if (chk) chk.checked = true;
+  }
+
+  for (const [id, value] of Object.entries(datos.selects || {})) {
+    const el = document.getElementById(id);
+    if (el) el.value = id === "lfg-arbi-type" && value === "Normal" ? "Casual" : value;
+  }
+
+  if (datos.elite !== undefined) {
+    const el = document.getElementById("lfg-eda-elite");
+    if (el) el.checked = datos.elite;
+  }
+  if (datos.eliteTemp !== undefined) {
+    const el = document.getElementById("lfg-temp-elite");
+    if (el) el.checked = datos.eliteTemp;
+  }
+
+  generateLFGMessage();
+  saveAppState();
 }
 
 export function toggleLfgDropdown() {
@@ -568,52 +511,20 @@ const loadLFGPreset = function (index) {
   const p = state.lfgPresets[index];
   if (!p) return;
 
-  document.getElementById("lfgActivity").value = p.activity;
-  state.lfgActivity = p.activity;
+  const selects = { ...(p.specificData?.selects || {}) };
+  if (p.specificData?.runs) selects["lfg-eidolon-runs"] = p.specificData.runs;
+  if (p.specificData?.arbiType) selects["lfg-arbi-type"] = p.specificData.arbiType;
 
-  const t = TEXTS[state.currentLang];
-  const actName = t.lfgOpts[p.activity] || p.activity;
-  document.getElementById("lfgSelectedText").innerText = actName;
+  aplicaDatosLFG({
+    activity: p.activity,
+    extra: p.extra,
+    count: p.count,
+    roles: p.roles,
+    selects,
+    elite: p.specificData?.elite,
+    eliteTemp: p.specificData?.eliteTemp,
+  });
 
-  updateLFGUI();
-
-  document.getElementById("lfgExtra").value = p.extra || "";
-
-  state.lfgCount = Math.max(1, Math.min(squadSizeOf(p.activity) - 1, p.count || 1));
-  document.getElementById("lfgCountDisplay").innerText = state.lfgCount;
-
-  if (p.roles && p.roles.length > 0) {
-    p.roles.forEach((rVal) => {
-      const chk = document.querySelector(`.lfg-role[value="${rVal}"]`);
-      if (chk) chk.checked = true;
-    });
-  }
-
-  if (p.specificData) {
-    Object.entries(p.specificData.selects || {}).forEach(([id, value]) => {
-      const el = document.getElementById(id);
-      if (el) el.value = id === "lfg-arbi-type" && value === "Normal" ? "Casual" : value;
-    });
-    if (p.specificData.runs) {
-      const el = document.getElementById("lfg-eidolon-runs");
-      if (el) el.value = p.specificData.runs;
-    }
-    if (p.specificData.arbiType) {
-      const el = document.getElementById("lfg-arbi-type");
-      if (el) el.value = p.specificData.arbiType === "Normal" ? "Casual" : p.specificData.arbiType;
-    }
-    if (p.specificData.elite !== undefined) {
-      const el = document.getElementById("lfg-eda-elite");
-      if (el) el.checked = p.specificData.elite;
-    }
-    if (p.specificData.eliteTemp !== undefined) {
-      const el = document.getElementById("lfg-temp-elite");
-      if (el) el.checked = p.specificData.eliteTemp;
-    }
-  }
-
-  generateLFGMessage();
-  saveAppState();
   showToast((TEXTS[state.currentLang]?.lfgPresets?.loaded || 'Preset "{name}" loaded')
     .replace("{name}", p.name));
 };

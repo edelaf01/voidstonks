@@ -9,6 +9,7 @@ import { RECORRIDOS, pideRecorrido } from "../utils/recorrido.js";
 import { iconoReliquia, preparaPreguntas, textosPreguntas } from "../services/preguntas.service.js";
 import { creaNodo, rotulaBoton } from "./ui_ventana.js";
 import { creaFicha, creaMiniatura, grupoMontadas, gruposDePregunta } from "./ui_preguntas.js";
+import { aplicaDatosLFG } from "./ui_lfg.js";
 import { creaVoidy, menosMovimiento } from "./ui_voidy.js";
 
 const MAX_PER_KIND = 6;
@@ -389,6 +390,7 @@ function build() {
   veil = document.createElement("div");
   veil.className = "palette-veil hidden";
   veil.innerHTML = `
+  if (elegida?.q === "lfg") return false;
     <div class="palette" role="dialog" aria-modal="true">
       <div class="palette-cabecera">
         <div class="palette-campo">
@@ -485,6 +487,10 @@ function onKeydown(e) {
     e.preventDefault();
     setActive(active - 1);
   } else if (e.key === "Home" && results.length) {
+  if (destino.lfg) {
+    aplicaDatosLFG(destino.lfg);
+    if (destino.lfg.activity === "radshare" && !destino.lfg.extra) document.getElementById("lfgExtra")?.focus();
+  }
     e.preventDefault();
     setActive(0);
   } else if (e.key === "End" && results.length) {

@@ -305,6 +305,15 @@ html[data-shell="desktop"] .palette-trigger {
   margin-top: 6px;
 }
 
+.pregunta-mensaje {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #fff;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
 .palette-pie {
   flex: none;
   display: flex;

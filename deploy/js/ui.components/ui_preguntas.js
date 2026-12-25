@@ -1,13 +1,17 @@
-import { claseDe, imagenDe, preguntaVisible, preguntasDe, respondePregunta, textosPreguntas, tieneRespuesta, tituloPregunta } from "../services/preguntas.service.js";
+import { TEXTS } from "../config.js";
+import { state } from "../state.js";
+import { ClipboardService } from "../services/clipboard.service.js";
+import { claseDe, imagenDe, mensajeDeLFG, preguntaVisible, preguntasDe, respondePregunta, textosPreguntas, tieneRespuesta, tituloPregunta } from "../services/preguntas.service.js";
 import { creaEnlazador } from "../services/enlaces.service.js";
 import { sugiere } from "../services/sugerencias.service.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
+import { showToast } from "./ui_components.js";
 import { creaNodo } from "./ui_ventana.js";
 
-const HUMOR = { no_existe: "panic", no_encontrado: "panic", palabras: "panic", sin_precio: "panic", muchos: "curious", falta_codigo: "curious" };
+const HUMOR = { no_existe: "panic", no_encontrado: "panic", palabras: "panic", sin_precio: "panic", muchos: "curious", falta_codigo: "curious", falta_reliquia: "curious", sin_actividad: "curious" };
 const DE_FARMEO = new Set(["donde", "como", "hay", "recursos"]);
 
-const itemPregunta = (q, o) => ({ kind: "pregunta", q, o, label: tituloPregunta(q, o), clase: claseDe(o), img: imagenDe(o) });
+const itemPregunta = (q, o) => ({ kind: "pregunta", q, o, label: (q === "lfg" && mensajeDeLFG(o)) || tituloPregunta(q, o), clase: claseDe(o), img: imagenDe(o) });
 
 export function creaMiniatura(src, reserva = "") {
   const caja = creaNodo("span", "palette-opt-thumb");
@@ -47,8 +51,12 @@ export function gruposDePregunta(motor, texto) {
   const grupos = montadas.length ? [grupoMontadas(montadas)] : [];
   const items = preguntas.map(({ q, o }) => itemPregunta(q, o));
   const cercanas = { rotulo: t.cerca, items: items.length ? items : parecidas(r) };
-  const avisa = r.pregunta && !grupos.length && (!items.length || r.motivo === "falta_codigo");
-  if (avisa) return { pregunta: true, humor: HUMOR[r.motivo], grupos: [{ aviso: [t.nose[r.motivo] || t.nose.no_encontrado, t.puedo], ...cercanas }] };
+  const avisoLfg = r.motivo === "falta_reliquia" || r.motivo === "sin_actividad";
+  const avisa = r.pregunta && !grupos.length && (!items.length || r.motivo === "falta_codigo" || avisoLfg);
+  if (avisa) {
+    const aviso = avisoLfg ? [t.nose[r.motivo]] : [t.nose[r.motivo] || t.nose.no_encontrado, t.puedo];
+    return { pregunta: true, humor: HUMOR[r.motivo], grupos: [{ aviso, ...(avisoLfg ? { items } : cercanas) }] };
+  }
   if (!items.length && !grupos.length) return { pregunta: false, grupos, reserva: cercanas };
   if (items.length) grupos.push({ rotulo: rotuloDe(r, t), items });
   return { pregunta: r.pregunta, humor: r.estado === "duda" && r.pregunta ? "curious" : "", grupos };
@@ -105,6 +113,21 @@ function botonFicha(clase, texto, alPulsar) {
   return boton;
 }
 
+function copiaMensaje(texto, boton) {
+  ClipboardService.copy(texto).then((via) => {
+    const t = TEXTS[state.currentLang] || TEXTS.en;
+    showToast(via === "queued" ? t.clipboard.queued : t.clipboard.copied);
+    if (boton.classList.contains("is-copied")) return;
+    const rotulo = boton.textContent;
+    boton.textContent = t.btnCopied;
+    boton.classList.add("is-copied");
+    setTimeout(() => {
+      boton.textContent = rotulo;
+      boton.classList.remove("is-copied");
+    }, 1500);
+  }).catch((err) => console.warn("[preguntas]", err));
+}
+
 function ponConEnlaces(nodo, trozos, abre) {
   nodo.append(...trozos.map((x) => {
     if (typeof x === "string") return x;
@@ -132,10 +155,17 @@ export function creaFicha({ alVolver, alAbrir, voidy }) {
 
   const enfoca = () => nodo.querySelector(".pregunta-titulo")?.focus({ preventScroll: true });
 
-  function pie(q, o, destino) {
+  function pie(q, o, destino, copiar) {
     const t = textosPreguntas();
     const caja = creaNodo("div", "pregunta-pie");
-    if (destino) caja.append(botonFicha("pregunta-boton is-principal", plantilla(t.abrir, { n: t.destinos[destino.tab] }), () => alAbrir(destino)));
+    if (copiar) {
+      const boton = botonFicha("pregunta-boton is-principal", (TEXTS[state.currentLang] || TEXTS.en).btnCopy, () => copiaMensaje(copiar, boton));
+      caja.append(boton);
+    }
+    if (destino) {
+      const clase = copiar ? "pregunta-boton" : "pregunta-boton is-principal";
+      caja.append(botonFicha(clase, plantilla(t.abrir, { n: t.destinos[destino.tab] }), () => alAbrir(destino)));
+    }
     for (const otra of preguntasDe(o).filter((x) => x !== q)) {
       caja.append(botonFicha("pregunta-boton", tituloPregunta(otra, o), () => abre(otra, o)));
     }
@@ -166,12 +196,15 @@ export function creaFicha({ alVolver, alAbrir, voidy }) {
       const alReliquia = (reliquia) => abre("donde", reliquia);
       const enlaza = creaEnlazador(q, o);
       const pon = (padre, texto, opciones) => ponConEnlaces(padre, enlaza(texto, opciones), abre);
+      const dicho = r.copiar
+        ? [creaNodo("div", "pregunta-dicho pregunta-mensaje", r.copiar)]
+        : r.lineas.length ? [creaDicho(r.lineas, pon)] : [];
       nodo.replaceChildren(
         cabecera(r.titulo, o, r.estado),
-        ...(r.lineas.length ? [creaDicho(r.lineas, pon)] : []),
+        ...dicho,
         ...r.bloques.map((b) => pintaBloque(b, alReliquia, pon)),
         ...(r.nota ? [pon(creaNodo("p", "pregunta-nota"), r.nota)] : []),
-        pie(q, o, r.destino),
+        pie(q, o, r.destino, r.copiar),
       );
       if (r.sinDato) voidy.anima("panic", 2);
       else voidy.anima(DE_FARMEO.has(q) ? "farmeo" : "point", 3);

@@ -22,7 +22,7 @@ export function sugiere(motor, texto, r = motor.entiende(texto)) {
     if (siempre || tieneRespuesta(q, o)) preguntas.push({ q, o });
   };
   if (r.estado === "ok" && r.pregunta) pon(preguntaVisible(r.tipo, r.objs[0]), r.objs[0], true);
-  const { tipo, objs } = r.tipo === "fisuras" ? r : motor.completa(texto);
+  const { tipo, objs } = r.tipo === "fisuras" || r.tipo === "lfg" ? r : motor.completa(texto);
   const todos = [...r.objs, ...objs.filter((o) => !r.objs.some((x) => x.n === o.n))];
   const pedida = r.objs.length ? r.tipo : tipo;
   if (r.pregunta && r.estado !== "ok") for (const o of r.objs.length ? r.objs : todos) pon(preguntaVisible(pedida, o), o);
