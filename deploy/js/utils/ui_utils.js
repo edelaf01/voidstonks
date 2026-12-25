@@ -1,6 +1,7 @@
 import { state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { getSlug } from "./slugs.utils.js";
+import { rutaIconoArcano } from "./iconos_items.js";
 import { CATULAST_RELICS } from "../assets/catulast_relics.js";
 
 const iconPathCache = new Map();
@@ -103,6 +104,9 @@ export function getItemIcon(itemName) {
 
     if (originalName === "silva & aegis prime") return "assets/relic_contents/silva__aegis_prime.webp";
     if (originalName === "kavasa prime" || originalName === "kavasa prime collar") return "assets/relic_contents/kavasa_prime_kubrow_collar.webp";
+
+    const arcano = rutaIconoArcano(originalName);
+    if (arcano) return arcano;
 
     const baseSlug = originalName
         .replace(" set", "")

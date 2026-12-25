@@ -4,6 +4,8 @@ html[data-shell="desktop"] {
   --ds-status: 26px;
   --ds-inv: 0px;
   --ds-fis: 0px;
+  --ds-riel: 80px;
+  --ds-riel-fis: var(--ds-riel);
   --ds-inv-ancho: clamp(280px, 22vw, 440px);
   --ds-fis-ancho: clamp(240px, 17vw, 360px);
   --ds-line: #23262d;
@@ -26,6 +28,7 @@ html[data-shell="desktop"].ds-sin-foco *::after {
 html[data-shell="desktop"] #void-traces-canvas,
 #ds-status,
 #ds-eelog,
+.ds-riel,
 .ds-tools {
   display: none;
 }
@@ -112,13 +115,16 @@ html[data-shell="desktop"] #void-traces-canvas,
 }
 
 @media (min-width: 900px) {
-  html[data-shell="desktop"]:has(body:is(.theme-relic, .theme-set, .theme-bounties, .theme-ducat) #inventory-container.open) {
+  html[data-shell="desktop"]:has(#inventory-container.open) {
     --ds-inv: var(--ds-inv-ancho);
   }
 
-  html[data-shell="desktop"]:has(body:is(.theme-relic, .theme-set, .theme-bounties) #best-missions-container.open),
-  html[data-shell="desktop"]:has(#ds-eelog.open) {
+  html[data-shell="desktop"]:has(:is(#best-missions-container, #goals-panel-container, #ds-eelog).open) {
     --ds-fis: var(--ds-fis-ancho);
+  }
+
+  html[data-shell="desktop"]:has(#ds-eelog.open) {
+    --ds-riel-fis: 0px;
   }
 
   html[data-shell="desktop"] body {
@@ -149,12 +155,12 @@ html[data-shell="desktop"] #void-traces-canvas,
     top: var(--ds-bar) !important;
     bottom: var(--ds-status) !important;
     left: 0 !important;
-    right: var(--ds-fis) !important;
+    right: calc(var(--ds-fis) + var(--ds-riel-fis)) !important;
     width: auto !important;
     max-width: none;
     align-self: stretch !important;
     display: grid !important;
-    grid-template-columns: var(--ds-side) var(--ds-inv) minmax(0, 1fr);
+    grid-template-columns: var(--ds-side) calc(var(--ds-inv) + var(--ds-riel)) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     border: none;
   }
@@ -166,13 +172,16 @@ html[data-shell="desktop"] #void-traces-canvas,
     background: var(--ds-chrome);
     border-bottom: none;
     border-right: 1px solid var(--ds-line);
-    overflow-y: auto;
+    overflow: hidden;
   }
 
   html[data-shell="desktop"] .card-top-bar .tabs {
     flex-direction: column;
     flex-grow: 0;
+    min-height: 0;
     padding: 8px 0;
+    overflow: hidden auto;
+    scrollbar-width: thin;
   }
 
   html[data-shell="desktop"] .card-top-bar .tab-btn {
@@ -193,15 +202,14 @@ html[data-shell="desktop"] #void-traces-canvas,
   html[data-shell="desktop"] .ds-tools {
     display: flex;
     flex-direction: column;
+    flex-shrink: 0;
     margin-top: auto;
     padding: 8px 0;
     border-top: 1px solid var(--ds-line);
   }
 
-  html[data-shell="desktop"] .ds-tools .gp-count {
-    position: static;
-    flex-shrink: 0;
-    margin-left: auto;
+  html[data-shell="desktop"] .ds-tools:empty {
+    display: none;
   }
 
   html[data-shell="desktop"] .ds-svg {
@@ -209,9 +217,6 @@ html[data-shell="desktop"] #void-traces-canvas,
     color: var(--wf-blue);
   }
 
-  html[data-shell="desktop"]:has(#inventory-container.open) #inv-toggle-btn,
-  html[data-shell="desktop"]:has(#best-missions-container.open) #mission-toggle-btn,
-  html[data-shell="desktop"]:has(#goals-panel-container.open) #goals-toggle-btn,
   html[data-shell="desktop"]:has(#ds-eelog.open) #ds-btn-eelog {
     color: #fff;
     background: var(--ds-panel);
@@ -311,7 +316,7 @@ html[data-shell="desktop"] #void-traces-canvas,
   }
 
   html[data-shell="desktop"] #mode-riven .index-controls {
-    flex-wrap: nowrap !important;
+    flex-wrap: var(--ds-riven-wrap, nowrap) !important;
   }
 
   html[data-shell="desktop"] #indexSearchInput {
@@ -326,7 +331,7 @@ html[data-shell="desktop"] #void-traces-canvas,
 
   html[data-shell="desktop"] #index-filters-bar {
     flex: 1 1 auto;
-    flex-wrap: nowrap;
+    flex-wrap: var(--ds-riven-wrap, nowrap);
     min-width: 0;
   }
 
@@ -349,7 +354,7 @@ html[data-shell="desktop"] #void-traces-canvas,
   }
 
   html[data-shell="desktop"] #riven-preview-panel .empty-showcase-container > div:has(> .showcase-card) {
-    flex-wrap: nowrap !important;
+    flex-wrap: var(--ds-riven-wrap, nowrap) !important;
     gap: 10px !important;
   }
 
@@ -441,11 +446,95 @@ html[data-shell="desktop"] #void-traces-canvas,
     border-left: 1px solid var(--ds-line) !important;
   }
 
-  html[data-shell="desktop"] :is(#inventory-container, #best-missions-container):not(.open),
-  html[data-shell="desktop"] body:not(:is(.theme-relic, .theme-set, .theme-bounties, .theme-ducat)) :is(#inventory-container, #inv-toggle-btn),
-  html[data-shell="desktop"] body:not(:is(.theme-relic, .theme-set, .theme-bounties)) :is(#best-missions-container, #mission-toggle-btn),
-  html[data-shell="desktop"]:has(#ds-eelog.open) #mission-toggle-btn {
+  html[data-shell="desktop"] #goals-panel-container {
+    top: var(--ds-bar);
+    right: 0;
+    bottom: var(--ds-status);
+    width: var(--ds-fis-ancho);
+    max-height: none;
+    box-sizing: border-box;
+    background: var(--ds-panel);
+    backdrop-filter: none;
+    border: none;
+    border-left: 1px solid var(--ds-line);
+    border-radius: 0;
+    box-shadow: none;
+    transition: none;
+  }
+
+  html[data-shell="desktop"] :is(#inventory-container, #best-missions-container, #goals-panel-container):not(.open),
+  html[data-shell="desktop"]:has(#ds-eelog.open) .ds-riel-fis {
     display: none !important;
+  }
+
+  html[data-shell="desktop"] .ds-riel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: fixed;
+    top: var(--ds-bar);
+    bottom: var(--ds-status);
+    width: var(--ds-riel);
+    box-sizing: border-box;
+    padding: 8px 0;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    background: var(--ds-chrome);
+    border: solid var(--ds-line);
+    border-width: 0 1px;
+    z-index: 20;
+  }
+
+  html[data-shell="desktop"] .ds-riel-inv {
+    --ds-lado: 3px;
+    left: calc(var(--ds-side) + var(--ds-inv));
+  }
+
+  html[data-shell="desktop"] .ds-riel-fis {
+    --ds-lado: -3px;
+    right: var(--ds-fis);
+  }
+
+  html[data-shell="desktop"] .ds-riel > button {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    position: relative;
+    padding: 8px 0;
+  }
+
+  html[data-shell="desktop"] .ds-riel > button:is(:hover, [aria-expanded="true"]) {
+    background: var(--ds-panel);
+  }
+
+  html[data-shell="desktop"] .ds-riel > button[aria-expanded="true"] {
+    box-shadow: inset var(--ds-lado) 0 var(--active-theme-color, var(--wf-blue));
+  }
+
+  html[data-shell="desktop"] .ds-riel .toggle-img {
+    width: 64px;
+    height: 64px;
+  }
+
+  html[data-shell="desktop"] .ds-riel .toggle-label {
+    position: static;
+    margin: 0;
+    transform: none;
+  }
+
+  html[data-shell="desktop"] .ds-riel > button[aria-expanded="true"] .toggle-label {
+    color: #fff;
+  }
+
+  html[data-shell="desktop"] .deeplink-back {
+    left: calc(var(--ds-side) + var(--ds-inv) + var(--ds-riel) + 12px);
+    bottom: calc(var(--ds-status) + 12px);
+  }
+
+  html[data-shell="desktop"] body:is(.theme-relic, .theme-lfg) .deeplink-back {
+    bottom: calc(var(--ds-status) + var(--footer-relic-h, 140px) + 12px);
   }
 
   html[data-shell="desktop"] #ds-eelog.open {
@@ -601,6 +690,12 @@ html[data-shell="desktop"] #void-traces-canvas,
   }
 }
 
+@media (min-width: 900px) and (max-width: 1600px) {
+  html[data-shell="desktop"]:has(:is(#inventory-container, #best-missions-container, #goals-panel-container, #ds-eelog).open) {
+    --ds-riven-wrap: wrap;
+  }
+}
+
 @media (min-width: 2200px) {
   html[data-shell="desktop"] {
     --ds-ancho: 1440px;
@@ -725,8 +820,13 @@ html[data-shell="desktop"] #void-traces-canvas,
 
 #ds-permisos .ds-permiso input:focus-visible,
 #ds-permisos button:focus-visible,
+.ds-riel > button:focus-visible,
 #ds-eelog .ds-eelog-cerrar:focus-visible,
 #ds-status .ds-link:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 60%, transparent);
   outline-offset: 2px;
+}
+
+.ds-riel > :is(#inv-toggle-btn, #mission-toggle-btn, #goals-toggle-btn):focus-visible {
+  outline-offset: -2px;
 }

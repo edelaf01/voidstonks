@@ -53,15 +53,15 @@ test("cada stat del riven en dos campos con rótulo: lo bueno que es el atributo
   ]);
 });
 
-test("el ciclo marca la tirada que gana y enseña las dos", () => {
+test("la comparación enseña las dos tiradas sin marcar ninguna", () => {
   const p = panelRivenComparacion({
-    arma: "Kuva Bramma", ganador: 1, rotulos: { mejor: "ES MEJOR" },
+    arma: "Kuva Bramma", rotulos: {},
     tiradas: [{ rotulo: "ACTUAL", precio: 85, score: 63, stats }, { rotulo: "NUEVO", precio: 120, score: 71, stats: stats.slice(0, 2) }],
   });
-  assert.equal(p.borde, "valor");
-  assert.deepEqual(p.bloques[1], { tipo: "chips", chips: [{ texto: "NUEVO ES MEJOR", tipo: "valor" }] });
+  assert.equal(p.borde, undefined);
+  assert.equal(p.bloques.some((b) => b.tipo === "chips"), false);
   const listas = p.bloques.filter((b) => b.tipo === "lista");
-  assert.deepEqual(listas.map((l) => l.filas[0][0]), [{ texto: "ACTUAL", tono: "gris" }, { texto: "NUEVO", tono: "verde" }]);
+  assert.deepEqual(listas.map((l) => l.filas[0][0]), [{ texto: "ACTUAL", tono: "gris" }, { texto: "NUEVO", tono: "gris" }]);
   assert.equal(listas[1].filas.length, 3);
   assert.deepEqual(["S+", "B", "F", "", null].map(tonoGrado), ["gradoS", "gradoB", "gradoF", "blanco", "blanco"]);
 });
@@ -90,7 +90,7 @@ test("el panel del riven va a la izquierda y no pasa de un cuarto de pantalla", 
   const p = panelRiven({ arma: "X", stats, rotulos: {} });
   assert.equal(p.anclaje, "izquierda");
   assert.equal(p.anchoMax, 0.25);
-  assert.equal(panelRivenComparacion({ arma: "X", ganador: 0, rotulos: { mejor: "" }, tiradas: [{ rotulo: "A", stats }, { rotulo: "B", stats }] }).anchoMax, 0.25);
+  assert.equal(panelRivenComparacion({ arma: "X", rotulos: {}, tiradas: [{ rotulo: "A", stats }, { rotulo: "B", stats }] }).anchoMax, 0.25);
 });
 
 test("en el splice el panel sube entre la rejilla y la carta de resultado, con el mismo contenido", () => {
@@ -132,7 +132,7 @@ test("con un objetivo elegido el panel dice qué falta, el botón queda activo a
 
 test("en la comparación cada carta lleva sus combinados y los botones juntan lo mejor de las dos", () => {
   const p = panelRivenComparacion({
-    arma: "Kuva Bramma", ganador: 0, rotulos: { mejor: "ES MEJOR" },
+    arma: "Kuva Bramma", rotulos: {},
     tiradas: [
       { rotulo: "ACTUAL", precio: 85, score: 63, stats, combinar: { ...META, objetivo: null, titulo: null, paso: null, opciones: [
         opcion(0, "Gas", "falta", { falta: "Heat" }), opcion(1, "Corrosivo", "otra"), opcion(6, "Orokin", "otra"), opcion(9, "Daño PD", "otra"),
@@ -141,7 +141,7 @@ test("en la comparación cada carta lleva sus combinados y los botones juntan lo
     ],
   });
   assert.equal(p.borde, "set");
-  assert.deepEqual(p.bloques[1], { tipo: "chips", chips: [{ texto: "ACTUAL ES MEJOR", tipo: "valor" }, { texto: "PUEDES COMBINAR", tipo: "set" }] });
+  assert.deepEqual(p.bloques[1], { tipo: "chips", chips: [{ texto: "PUEDES COMBINAR", tipo: "set" }] });
   const cabecera = (rotulo) => p.bloques.findIndex((b) => b.tipo === "lista" && b.filas[0][0].texto === rotulo);
   assert.deepEqual(p.bloques[cabecera("ACTUAL") + 1].filas, [COMBINAR.cerca], "la carta sin nada listo dice lo más cercano");
   assert.deepEqual(p.bloques[cabecera("NUEVO") + 1].filas, FILAS_GAS);
@@ -356,7 +356,7 @@ test("las stats del riven van en columnas fijas alineadas a la izquierda y la ti
   assert.deepEqual(lista.anchos, [7, 7.5]);
   assert.deepEqual(lista.filas[0], [{ texto: "", tono: "gris" }, { texto: "", tono: "gris" }, { texto: "TIRADA", tono: "gris" }]);
   assert.deepEqual(lista.filas[1], [{ texto: "-80% Prob. Crítica", tono: "rojo" }, { texto: "RUINOSA", tono: "gradoF" }, tiradaHecha]);
-  const c = panelRivenComparacion({ arma: "Torid", ganador: 0, rotulos: { mejor: "" }, tiradas: [{ rotulo: "A", precio: 10, score: 50, stats: sts }] });
+  const c = panelRivenComparacion({ arma: "Torid", rotulos: {}, tiradas: [{ rotulo: "A", precio: 10, score: 50, stats: sts }] });
   const ultimaLista = c.bloques.filter((b) => b.tipo === "lista").at(-1);
   assert.equal(ultimaLista.alinear, "izquierda");
   assert.deepEqual(ultimaLista.anchos, [7, 7.5]);

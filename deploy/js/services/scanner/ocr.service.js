@@ -314,8 +314,8 @@ export const OCRService = {
                 .replaceAll(/\?/g, "7").replaceAll("$", "S")
                 .replaceAll(/[^A-Z0-9]/g, "").replace(/^([A-Z]\d{1,2})(RELIC|RELIQUIA)S?$/, "$1"))
             .flatMap(w => {
-                const m = /^(LITH|MESO|NEO|AXI|REQUIEM|VANGUARD)([A-Z]\d{1,2})(?:(?:RELIC|RELIQUIA)S?)?$/.exec(w);
-                return m ? [m[1], m[2]] : [w];
+                const m = /^(?:(LITH|MESO|NEO|AXI|REQUIEM|VANGUARD)([A-Z]\d{1,2})|(REQUIEM)(ETERNA))(?:(?:RELIC|RELIQUIA)S?)?$/.exec(w);
+                return m ? [m[1] || m[3], m[2] || m[4]] : [w];
             })
             .filter(w => w.length > 0 && !this.RELIC_NOISE_TOKENS.has(w));
         const index = this._relicIndex();
@@ -354,7 +354,9 @@ export const OCRService = {
             }
             const isRequiem = tier === "REQUIEM";
             if (isRequiem) {
-                for (const c of [...cands.keys()]) addCand(this._romanizeRequiem(c));
+                for (const c of [...cands.keys()]) {
+                    if (c.length <= 4) addCand(this._romanizeRequiem(c));
+                }
             } else {
                 const DIGIT_AS_LETTER = { "0": "O", "1": "I", "2": "Z", "4": "A", "5": "S", "6": "G", "8": "B" };
                 for (const [c, pen] of [...cands]) {

@@ -98,24 +98,24 @@ export function panelRiven({ arma, valor = null, min = null, max = null, grado =
   };
 }
 
-export function panelRivenComparacion({ arma, ganador, tiradas, rotulos }) {
+export function panelRivenComparacion({ arma, tiradas, rotulos }) {
   const combinados = tiradas.map((tr) => tr.combinar);
   const chips = chipCombinar(combinados);
   const bloques = [
     { tipo: "titulo", texto: arma, tono: "cian" },
-    { tipo: "chips", chips: [{ texto: `${tiradas[ganador].rotulo} ${rotulos.mejor}`, tipo: "valor" }, ...chips] },
+    ...(chips.length ? [{ tipo: "chips", chips }] : []),
   ];
   tiradas.forEach((tr, i) => {
     bloques.push({ tipo: "separador" }, {
       ...LISTA_STATS,
       filas: [
-        [{ texto: tr.rotulo, tono: i === ganador ? "verde" : "gris" }, { texto: `~${tr.precio}`, tono: "oro", icono: "plat" }, { texto: `${tr.score}/100`, tono: "gris" }],
+        [{ texto: tr.rotulo, tono: "gris" }, { texto: `~${tr.precio}`, tono: "oro", icono: "plat" }, { texto: `${tr.score}/100`, tono: "gris" }],
         ...filasStats(tr.stats, i === 0 ? rotulos : {}),
       ],
     }, ...bloquesDeCarta(tr.combinar));
   });
   bloques.push(...selectorObjetivo(combinados));
-  return { ...POS_RIVEN, borde: chips.length ? "set" : "valor", bloques };
+  return { ...POS_RIVEN, ...(chips.length ? { borde: "set" } : {}), bloques };
 }
 
 export const MAX_RELIQUIAS = 6;

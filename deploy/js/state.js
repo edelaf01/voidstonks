@@ -83,7 +83,7 @@ export const state = new Proxy(rawState, {
     return true;
   }
 });
-const CLAVE_GUARDADO = "voidStonks_save";
+export const CLAVE_GUARDADO ="voidStonks_save";
 let saveTimer = null;
 let hayCambios = false;
 let guardadoIlegible = null;

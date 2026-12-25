@@ -35,8 +35,13 @@ import { renderEmptySetsShowcase } from "./ui_sets_showcase.js";
 import { renderSetsBridge, bridgeTargetFrom } from "./ui_sets_bridge.js";
 import { renderSetTracker, updateMacroTracker } from "./ui_set_tracker.js";
 import { setHistoryBlock } from "./ui_set_history.js";
+import { huellaDatos, mismaHuella } from "../../utils/inventory/huella_datos.js";
+import { getSetsBridgePrefs } from "../../services/inventory/farm_routes.service.js";
+import { getGoals } from "../../services/farms/goals.service.js";
 import { syncCtxHash } from "../../utils/deeplinks.js";
 let debounceTimer;
+let pintado = null;
+let ultimoCtx = "";
 globalThis.DEFAULT_WEAPON_SVG = DEFAULT_WEAPON_SVG;
 globalThis.DEFAULT_WEAPON_DATA_URL = DEFAULT_WEAPON_SVG;
 
@@ -92,6 +97,7 @@ export const SET_SEARCH_SYNONYMS = {
 // under ~500 each key fires another price batch against the API
 const SEARCH_DEBOUNCE_MS = 600;
 
+const MAX_EDAD_MS = 120000;
 const MAX_SET_CARDS = 12;
 const MAX_SINGLE_CARDS = 10;
 
@@ -127,6 +133,7 @@ function partsOfSet(setName) {
 
 export function handleSetTyping() {
   clearTimeout(debounceTimer);
+  pintado = null;
 
   const input = document.getElementById("setItemInput");
   const container = document.getElementById("setResults");
@@ -144,19 +151,37 @@ export function handleSetTyping() {
   debounceTimer = setTimeout(searchSet, SEARCH_DEBOUNCE_MS);
 }
 
-export function searchSet() {
+const huellaSet = (query) => huellaDatos(
+  query,
+  JSON.stringify([getSetsBridgePrefs(), getGoals()]),
+  Math.floor(Date.now() / MAX_EDAD_MS),
+);
+
+function anotaCtx(ctx) {
+  ultimoCtx = ctx;
+  syncCtxHash("set", ctx);
+}
+
+export function searchSet({ alEntrar = false } = {}) {
   const input = document.getElementById("setItemInput");
   const container = document.getElementById("setResults");
   if (!container) return;
 
   const query = (input?.value || "").trim();
+  const huella = huellaSet(query);
+  if (alEntrar && container.childElementCount && mismaHuella(pintado, huella)) {
+    syncCtxHash("set", ultimoCtx);
+    return;
+  }
+  pintado = null;
   setInputLoading(input, false);
   container.innerHTML = "";
 
   if (query.length < 2) {
-    syncCtxHash("set", "");
+    anotaCtx("");
     renderSetsBridge(container);
     renderEmptySetsShowcase(container, { append: true });
+    pintado = huella;
     return;
   }
 
@@ -181,12 +206,13 @@ export function searchSet() {
   }
 
   if (groups.size === 0 && singles.length === 0) {
-    syncCtxHash("set", "");
+    anotaCtx("");
     const empty = document.createElement("div");
     empty.className = "vs-empty set-search-empty";
     empty.textContent = t.setTab?.noResults || t.notFound;
     container.appendChild(empty);
     renderEmptySetsShowcase(container, { append: true });
+    pintado = huella;
     return;
   }
 
@@ -194,7 +220,7 @@ export function searchSet() {
     .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
     .slice(0, MAX_SET_CARDS);
 
-  syncCtxHash("set", rankedSets.length === 1 && singles.length === 0 ? rankedSets[0][0] : query);
+  anotaCtx(rankedSets.length === 1 && singles.length === 0 ? rankedSets[0][0] : query);
 
   renderSetsBridge(container);
 
@@ -215,6 +241,7 @@ export function searchSet() {
   }
 
   insertRelicTip(container, t);
+  pintado = huella;
 }
 
 // own tip, not data-tooltip: styles.css hides the global tooltip below 768px
@@ -418,7 +445,7 @@ function createSetCard(title, itemNames, parent, isSingle = false) {
             </div>
             <div class="chip-footer">
                 <span class="rarity-text ${rc}">${escapeHTML(rl)}</span>
-                <span class="status-badge ${stKey === "aya" || stKey === "catulast" ? `status-${stKey}` : stKey}" ${tooltipAttr}${stTitle ? ` title="${escapeHTML(stTitle)}"` : ""}>${escapeHTML(
+                <span class="status-badge ${["aya", "catulast", "palladino"].includes(stKey) ? `status-${stKey}` : stKey}" ${tooltipAttr}${stTitle ? ` title="${escapeHTML(stTitle)}"` : ""}>${escapeHTML(
           stTxt,
         )}</span>
             </div>`;

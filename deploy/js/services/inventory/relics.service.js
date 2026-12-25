@@ -143,8 +143,12 @@ function processRelicDatabase(rawData, activeDropsSet) {
 
         const isAya = state.activeResurgenceList.has(tierName.toUpperCase());
         const dropsInGame = activeDropsSet.has(`${tierName} Relic`);
+        const isRequiem = r.tier === "Requiem";
+        const isRequiemEterna = isRequiem && /^eterna(?:\s+relic)?$/i.test(rName.trim());
+        const isRequiemLegacy = isRequiem && /^(?:I{1,3}|IV)(?:\s+relic)?$/i.test(rName.trim());
         if (isAya) state.relicStatusDB[tierName] = "aya";
-        else if (r.tier === "Requiem" || dropsInGame) state.relicStatusDB[tierName] = "active";
+        else if (isRequiemEterna || dropsInGame) state.relicStatusDB[tierName] = "active";
+        else if (isRequiemLegacy) state.relicStatusDB[tierName] = "palladino";
         else state.relicStatusDB[tierName] = "vaulted";
     });
 
