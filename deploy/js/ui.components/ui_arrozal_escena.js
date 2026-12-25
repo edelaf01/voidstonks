@@ -4,7 +4,7 @@ import { cuentaEdificios } from "../utils/arrozal/edificios.js";
 import { hitos, nivelDe, oferta } from "../utils/arrozal/mejoras.js";
 import { avanceDe } from "../utils/arrozal/motor.js";
 import { cambiosDePaleta, fotogramasDe } from "../utils/arrozal/piezas.js";
-import { MEJORAS, ORDEN_CULTIVOS, POSICIONES } from "../utils/arrozal/reglas.js";
+import { MEJORAS, ORDEN_CULTIVOS, POSICIONES, TERRENO_INICIO } from "../utils/arrozal/reglas.js";
 import { ANCLAS_PADDY, CELDA_PIEZA, OFFSET_VOIDY, anclaDe, cuadroDePieza, piezasPuestas } from "../utils/voidy_ropa.js";
 
 const RUTA = "assets/arrozal/";
@@ -19,14 +19,22 @@ const CAMPO = { minimo: 104, maximo: 150 };
 const COLUMNA_MAXIMA = 120;
 const CAMINO = { alta: 30, baja: 25 };
 const MARCADOR = { izquierda: 230, derecha: 124, abajo: 48 };
-const LUA = 40;
+const ASTRO = 40;
 const LOSA = 16;
 const TROZO = 8;
 const MARCO = { normal: 0, lista: 1, vacia: 2 };
 const TORRE = { w: 32, h: 40, eje: 12 };
 const EDIFICIO = { w: 24, h: 32 };
 const FAROL = { w: 16, h: 24, colores: 3 };
-const HOJAS = ["arrozal_base", "cultivos", "iconos", "fondo", "lua", "molino_torre", "molino_rotor", "farol", "silo", "campana", "parcela_marco", "agua", "suelo", "adornos"];
+const HOJAS_COMUNES = ["arrozal_base", "cultivos", "iconos"];
+const HOJAS_ESCENARIO = ["fondo", "astro", "molino_torre", "molino_rotor", "farol", "silo", "campana", "parcela_marco", "agua", "suelo", "adornos"];
+const COLORES = {
+  casa: ["#1b1a3a", "#1f3b3a", "#2a2350"],
+  lua: ["#1b2847", "#222b40", "#181e2e"],
+  orbe: ["#15364a", "#203142", "#162432"],
+  deimos: ["#361321", "#29191b", "#1b1015"],
+  hollvania: ["#132620", "#232b2d", "#181e20"],
+};
 const PLANTA = { w: 20, h: 24 };
 const ICONO = 16;
 const ICONOS_FILA = 8;
@@ -70,6 +78,10 @@ function cargaImagen(src) {
 }
 
 const cargaHoja = (ruta) => cargaImagen(RUTA + ruta);
+const rutaHoja = (terreno, nombre) =>
+  terreno === TERRENO_INICIO
+    ? `${nombre === "astro" ? "lua" : nombre}.png`
+    : `escenarios/${terreno}/${nombre}.png`;
 
 function tinta(ctx, cambios) {
   if (!cambios.size) return;
@@ -145,19 +157,19 @@ function enFila(piezas, desde, hasta) {
 
 function repartoCielo(ancho, escala) {
   const derecha = Math.ceil(MARCADOR.derecha / escala);
-  const alta = ancho - derecha - Math.ceil(MARCADOR.izquierda / escala) >= LUA;
-  const lua = alta ? { x: ancho - derecha - LUA - 2, y: 3 } : { x: ancho - LUA + 2, y: Math.ceil(MARCADOR.abajo / escala) };
+  const alta = ancho - derecha - Math.ceil(MARCADOR.izquierda / escala) >= ASTRO;
+  const astro = alta ? { x: ancho - derecha - ASTRO - 2, y: 3 } : { x: ancho - ASTRO + 2, y: Math.ceil(MARCADOR.abajo / escala) };
   const farol = { tipo: "farol", w: FAROL.w };
   const silo = { tipo: "silo", w: EDIFICIO.w };
   const molino = { tipo: "molino", w: TORRE.w };
   const campana = { tipo: "campana", w: EDIFICIO.w };
   const piezas = alta
     ? [
-      ...enFila([farol, silo, farol, molino, farol, farol], 0, lua.x + 4),
-      ...enFila([campana, ...Array(ancho - lua.x - LUA > EDIFICIO.w + 2 * FAROL.w ? 2 : 1).fill(farol)], lua.x + LUA - 4, ancho),
+      ...enFila([farol, silo, farol, molino, farol, farol], 0, astro.x + 4),
+      ...enFila([campana, ...Array(ancho - astro.x - ASTRO > EDIFICIO.w + 2 * FAROL.w ? 2 : 1).fill(farol)], astro.x + ASTRO - 4, ancho),
     ]
-    : enFila([farol, silo, farol, molino, farol, campana], 0, lua.x + 4);
-  return { alta, lua, faroles: piezas.filter(({ tipo }) => tipo === "farol"), ...Object.fromEntries(piezas.map(({ tipo, x }) => [tipo, x])) };
+    : enFila([farol, silo, farol, molino, farol, campana], 0, astro.x + 4);
+  return { alta, astro, faroles: piezas.filter(({ tipo }) => tipo === "farol"), ...Object.fromEntries(piezas.map(({ tipo, x }) => [tipo, x])) };
 }
 
 const tramos = (largo) => {
@@ -170,9 +182,9 @@ function ponMarco(ctx, hoja, variante, x, y, w, h) {
   for (const [sy, dy, dh] of tramos(h)) for (const [sx, dx, dw] of tramos(w)) ctx.drawImage(hoja, sx, variante * 3 * TROZO + sy, dw, dh, x + dx, y + dy, dw, dh);
 }
 
-function componeParcelas({ agua, parcela_marco: marco }, { w, h }) {
+function componeParcelas({ agua, parcela_marco: marco }, { w, h }, cieloColor) {
   const ctx = lienzoDe(w * AGUAS, h * Object.keys(MARCO).length);
-  ctx.fillStyle = "#1b1a3a";
+  ctx.fillStyle = cieloColor;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   for (const variante of Object.values(MARCO)) {
     for (let k = 0; k < AGUAS; k++) {
@@ -188,16 +200,16 @@ function componeParcelas({ agua, parcela_marco: marco }, { w, h }) {
   return ctx.canvas;
 }
 
-function componeBase({ fondo, suelo, adornos, parcela_marco: marco }, ancho, { cielo, campo, alto }, { x0, libre }) {
+function componeBase({ fondo, suelo, adornos, parcela_marco: marco }, ancho, { cielo, campo, alto }, { x0, libre }, [cieloColor, campoColor, caminoColor]) {
   const ctx = lienzoDe(ancho, alto);
   const fin = cielo + campo;
   const cubre = (color, y, h) => {
     ctx.fillStyle = color;
     ctx.fillRect(0, y, ancho, h);
   };
-  cubre("#1b1a3a", 0, cielo);
-  cubre("#1f3b3a", cielo, campo);
-  cubre("#2a2350", fin, alto - fin);
+  cubre(cieloColor, 0, cielo);
+  cubre(campoColor, cielo, campo);
+  cubre(caminoColor, fin, alto - fin);
   if (fondo) ctx.drawImage(fondo, Math.floor((ancho - fondo.width) / 2), cielo - FONDO_ALTO);
   if (suelo) {
     for (let y = 0; y < campo; y += LOSA) {
@@ -229,11 +241,12 @@ function llenoSilo(e) {
   return e.grano >= coste ? 2 : e.grano * 3 >= coste ? 1 : 0;
 }
 
-export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
+export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos, alFallarEscenario }) {
   const ctx = canvas.getContext("2d");
   const ctxVoidy = capaVoidy.getContext("2d");
   const voidy = { x: 20, y: Infinity, meta: null, anim: "quieto", desde: 0, paseo: 0 };
-  const hojas = {};
+  const comunes = {};
+  const escenarios = new Map();
   const ropaImgs = {};
   const botes = new Map();
   let motas = [];
@@ -242,8 +255,14 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
   let cielo = null;
   let medida = null;
   let guardado = null;
+  let puesto = null;
+  let cargando = null;
+  let viaje = 0;
   let escala = 2;
   let ultimo = 0;
+
+  const terrenoActual = () => lee().donde ?? TERRENO_INICIO;
+  const escenarioActual = () => escenarios.get(puesto) ?? {};
 
   const cortando = (ahora) => voidy.anim === "corta" && ahora - voidy.desde < CORTE_MS;
 
@@ -264,17 +283,49 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
     }
   }
 
-  function pideHojas() {
-    for (const nombre of HOJAS.filter((n) => !hojas[n])) {
+  function pideComunes() {
+    for (const nombre of HOJAS_COMUNES.filter((n) => !comunes[n])) {
       cargaHoja(`${nombre}.png`)
         .then((img) => {
-          hojas[nombre] = img;
-          guardado = null;
-          dibuja();
+          comunes[nombre] = img;
+          if (medida) dibuja();
         })
         .catch((error) => console.warn("[arrozal]", error));
     }
     pideRopa();
+  }
+
+  function cargaEscenario() {
+    const destino = terrenoActual();
+    puesto ??= destino;
+    if (escenarios.has(destino)) {
+      viaje++;
+      cargando = null;
+      if (puesto !== destino) {
+        puesto = destino;
+        guardado = null;
+        if (medida) dibuja();
+      }
+      return;
+    }
+    if (cargando === destino) return;
+    cargando = destino;
+    const turno = ++viaje;
+    Promise.all(HOJAS_ESCENARIO.map((n) => cargaHoja(rutaHoja(destino, n)).then((img) => [n, img])))
+      .then((pares) => {
+        if (turno === viaje) cargando = null;
+        escenarios.set(destino, Object.fromEntries(pares));
+        if (turno !== viaje || terrenoActual() !== destino) return;
+        puesto = destino;
+        guardado = null;
+        if (medida) dibuja();
+      })
+      .catch((error) => {
+        if (turno === viaje) cargando = null;
+        console.warn("[arrozal]", error);
+        if (turno !== viaje || terrenoActual() !== destino) return;
+        alFallarEscenario?.();
+      });
   }
 
   const olvidaRopa = subscribe("voidyRopa", () => {
@@ -304,7 +355,8 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
     campo = repartoCampo(canvas.width, lee().parcelas.length, medida);
     guardado = null;
     voidy.y = Math.min(voidy.y, medida.alto - CELDA - 2);
-    pideHojas();
+    pideComunes();
+    cargaEscenario();
     return { escala, alto: medida.alto * escala, ...campo };
   }
 
@@ -315,11 +367,12 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
 
   function pintaIcono(nombre, x, y) {
     const k = iconos.indexOf(nombre);
-    if (hojas.iconos) ctx.drawImage(hojas.iconos, (k % ICONOS_FILA) * ICONO, Math.floor(k / ICONOS_FILA) * ICONO, ICONO, ICONO, Math.round(x), Math.round(y), ICONO, ICONO);
+    if (comunes.iconos) ctx.drawImage(comunes.iconos, (k % ICONOS_FILA) * ICONO, Math.floor(k / ICONOS_FILA) * ICONO, ICONO, ICONO, Math.round(x), Math.round(y), ICONO, ICONO);
   }
 
   const pieza = (nombre, columna, fila, w, h, x, y) => {
-    if (hojas[nombre]) ctx.drawImage(hojas[nombre], columna * w, fila * h, w, h, x, y, w, h);
+    const hoja = escenarioActual()[nombre];
+    if (hoja) ctx.drawImage(hoja, columna * w, fila * h, w, h, x, y, w, h);
   };
 
   function pintaMolino(e, tiempo) {
@@ -331,7 +384,7 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
   }
 
   function pintaCielo(e, tiempo) {
-    pieza("lua", Math.floor((tiempo * 3) / 1000) % 4, 0, LUA, LUA, cielo.lua.x, cielo.lua.y);
+    pieza("astro", Math.floor((tiempo * 3) / 1000) % 4, 0, ASTRO, ASTRO, cielo.astro.x, cielo.astro.y);
     const suelo = medida.cielo - EDIFICIO.h + 1;
     if (nivelDe(e, "silo")) pieza("silo", 0, llenoSilo(e), EDIFICIO.w, EDIFICIO.h, cielo.silo, suelo);
     if (nivelDe(e, "campana")) pieza("campana", intruso && !intruso.fuera ? Math.floor((tiempo * 5) / 1000) % 4 : 0, 0, EDIFICIO.w, EDIFICIO.h, cielo.campana, suelo);
@@ -347,13 +400,13 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
   }
 
   function pintaPlanta(c, fase, x, y, hundida, vaiven) {
-    if (!hojas.cultivos) return;
+    if (!comunes.cultivos) return;
     const sx = fase * PLANTA.w;
     const sy = ORDEN_CULTIVOS.indexOf(c) * PLANTA.h;
     const alto = PLANTA.h - hundida;
     const copa = 11;
-    ctx.drawImage(hojas.cultivos, sx, sy, PLANTA.w, copa, x + vaiven, y + hundida, PLANTA.w, copa);
-    if (alto > copa) ctx.drawImage(hojas.cultivos, sx, sy + copa, PLANTA.w, alto - copa, x, y + hundida + copa, PLANTA.w, alto - copa);
+    ctx.drawImage(comunes.cultivos, sx, sy, PLANTA.w, copa, x + vaiven, y + hundida, PLANTA.w, copa);
+    if (alto > copa) ctx.drawImage(comunes.cultivos, sx, sy + copa, PLANTA.w, alto - copa, x, y + hundida + copa, PLANTA.w, alto - copa);
   }
 
   function pintaSuelo({ i, p, caja: { x, y, w, h }, lista }, tiempo) {
@@ -440,7 +493,7 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
 
   function pintaVoidy(ahora) {
     ctxVoidy.clearRect(0, 0, capaVoidy.width, capaVoidy.height);
-    if (!hojas.arrozal_base) return;
+    if (!comunes.arrozal_base) return;
     const { fila, fps } = VOIDY[voidy.anim];
     const columna = quieta() ? 0 : Math.floor(((ahora - voidy.desde) * fps) / 1000) % 6;
     const espejo = voidy.anim === "anda" && voidy.meta && voidy.meta.x < voidy.x;
@@ -450,7 +503,7 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
     ctxVoidy.translate(Math.round(voidy.x) + (espejo ? CELDA : 0), Math.round(voidy.y));
     if (espejo) ctxVoidy.scale(-1, 1);
     for (const pieza of puestas) if (pieza.capa === "detras") pintaPieza(pieza, dx, dy, ahora);
-    ctxVoidy.drawImage(hojas.arrozal_base, columna * CELDA, fila * CELDA, CELDA, CELDA, 0, 0, CELDA, CELDA);
+    ctxVoidy.drawImage(comunes.arrozal_base, columna * CELDA, fila * CELDA, CELDA, CELDA, 0, 0, CELDA, CELDA);
     for (const pieza of puestas) if (pieza.capa === "delante") pintaPieza(pieza, dx, dy, ahora);
     ctxVoidy.restore();
   }
@@ -484,7 +537,17 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
     const ahora = performance.now();
     const tiempo = quieta() ? 0 : ahora;
     const e = lee();
-    guardado ??= { base: componeBase(hojas, canvas.width, medida, campo), parcelas: componeParcelas(hojas, campo.cajas[0]) };
+    const listo = puesto ?? terrenoActual();
+    if (!guardado || guardado.escenario !== listo || guardado.total !== campo.cajas.length) {
+      const escenario = escenarios.get(listo) ?? {};
+      const colores = COLORES[listo] ?? COLORES[TERRENO_INICIO];
+      guardado = {
+        escenario: listo,
+        total: campo.cajas.length,
+        base: componeBase(escenario, canvas.width, medida, campo, colores),
+        parcelas: componeParcelas(escenario, campo.cajas[0], colores[0]),
+      };
+    }
     ctx.drawImage(guardado.base, 0, 0);
     pintaCielo(e, tiempo);
     if (campo.libre) {
@@ -554,6 +617,7 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
 
   return {
     mide,
+    cargaEscenario,
     cuadro() {
       const ahora = performance.now();
       const dt = Math.min(0.3, (ahora - ultimo) / 1000);

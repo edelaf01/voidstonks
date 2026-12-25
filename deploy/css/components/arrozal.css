@@ -484,6 +484,55 @@ body.theme-arrozal {
   justify-content: space-between;
 }
 
+.arz-terrenos {
+  min-width: 0;
+}
+
+.arz-terrenos .arz-icono {
+  --lado: 16px;
+}
+
+.arz-terreno-icono {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+.arz-terreno-abre {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  max-width: 100%;
+  color: var(--label-color);
+  background: var(--wf-card);
+  border-color: var(--wf-border-box);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.arz-terreno-abre.arz-puede {
+  color: var(--wf-uncommon);
+  background: color-mix(in srgb, var(--active-theme-color) 18%, var(--wf-card));
+  border-color: var(--active-theme-color);
+  cursor: pointer;
+  opacity: 1;
+}
+
+.arz-terreno-abre.arz-puede:active {
+  transform: translateY(1px);
+}
+
+.arz-terreno-coste {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .arz-mejoras {
   display: flex;
   flex-direction: column;
@@ -1431,7 +1480,8 @@ body.theme-arrozal {
     animation: none;
   }
 
-  .arz-edificio-fila.arz-puede:active {
+  .arz-edificio-fila.arz-puede:active,
+  .arz-terreno-abre.arz-puede:active {
     transform: none;
   }
 

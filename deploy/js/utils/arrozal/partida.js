@@ -2,7 +2,7 @@ import { ventajasFisura } from "./fisuras.js";
 import { desbloqueados, desbloqueaRopa, partidaNueva, pedidoNuevo, VERSION_PARTIDA } from "./motor.js";
 import { desbloqueadosV3, desdeV3, VIDA_V3 } from "./mudanza_v3.js";
 import { NUMEROS } from "./numeros.js";
-import { CULTIVOS, DESBLOQUEOS_ROPA, EFECTOS_FISURA, FISURA, LOGROS, MEJORAS, MINUTO_ARROZAL, ORDEN_CULTIVOS, ORDEN_MEJORAS, ORDEN_ROPA, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, RANGO_MAXIMO } from "./reglas.js";
+import { CULTIVOS, DESBLOQUEOS_ROPA, EFECTOS_FISURA, FISURA, LOGROS, MEJORAS, MINUTO_ARROZAL, ORDEN_CULTIVOS, ORDEN_MEJORAS, ORDEN_ROPA, ORDEN_TERRENOS, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, RANGO_MAXIMO, TERRENO_INICIO } from "./reglas.js";
 
 const VIDA_V1 = { G: 0, C: 250, I: 2000, O: 15000, S: 250000, N: 1.5e6, M: 6e6, R: 2e7, L: 2e7 };
 const ANCHO_V1 = { 4: 2, 6: 3, 9: 3, 12: 4, 16: 4 };
@@ -135,15 +135,42 @@ const MUDANZAS = {
   3: desdeV3,
 };
 
+function campoValido(lista) {
+  if (!Array.isArray(lista) || !numero(lista.length, PARCELAS_INICIO, POSICIONES.length)) return null;
+  const parcelas = lista.map(parcelaValida);
+  return parcelas.includes(null) ? null : parcelas;
+}
+
+function camposValidos(v) {
+  const dondePedido = v.donde == null ? TERRENO_INICIO : Object.hasOwn(NUMEROS.terrenos, v.donde) ? v.donde : null;
+  const campos = {};
+  if (v.guardados && typeof v.guardados === "object") {
+    for (const t of ORDEN_TERRENOS) {
+      if (t === dondePedido || !Object.hasOwn(v.guardados, t)) continue;
+      const c = campoValido(v.guardados[t]);
+      if (c) campos[t] = c;
+    }
+  }
+  if (dondePedido) {
+    const actual = campoValido(v.parcelas);
+    if (actual) campos[dondePedido] = actual;
+  }
+  if (!Object.keys(campos).length) return null;
+  campos[TERRENO_INICIO] ??= partidaNueva(v.t).parcelas;
+  const donde = dondePedido && campos[dondePedido] ? dondePedido : TERRENO_INICIO;
+  const guardados = Object.fromEntries(ORDEN_TERRENOS.filter((t) => t !== donde && campos[t]).map((t) => [t, campos[t]]));
+  const terrenos = Object.fromEntries(ORDEN_TERRENOS.filter((t) => campos[t]).map((t) => [t, campos[t].length]));
+  return { donde, parcelas: campos[donde], guardados, terrenos };
+}
+
 function valida(cruda) {
   if (!cruda || typeof cruda !== "object") return null;
   const v = Object.hasOwn(MUDANZAS, cruda.version) ? MUDANZAS[cruda.version](cruda) : cruda;
   if (!v || v.version !== VERSION_PARTIDA) return null;
   if (![v.t, v.grano, v.vida].every((n) => numero(n))) return null;
-  if (!entero(v.rango, 0, RANGO_MAXIMO) || !entero(v.formas) || !Array.isArray(v.parcelas)) return null;
-  if (!numero(v.parcelas.length, PARCELAS_INICIO, POSICIONES.length)) return null;
-  const parcelas = v.parcelas.map(parcelaValida);
-  if (parcelas.includes(null)) return null;
+  if (!entero(v.rango, 0, RANGO_MAXIMO) || !entero(v.formas)) return null;
+  const campos = camposValidos(v);
+  if (!campos) return null;
   const e = {
     ...partidaNueva(v.t),
     libre: numero(v.libre) ? Math.min(v.libre, v.t + 5000) : v.t,
@@ -153,8 +180,7 @@ function valida(cruda) {
     formas: v.formas,
     puntos: entero(v.puntos) ? v.puntos : 0,
     sellos: entero(v.sellos) ? v.sellos : 0,
-    parcelas,
-    terrenos: { casa: parcelas.length },
+    ...campos,
     manos: entero(v.manos, 0, NUMEROS.manos.pide.length) ? v.manos : 0,
     abonos: entero(v.abonos, 0, NUMEROS.abonos.tope) ? v.abonos : 0,
     previo: previoValido(v.previo),
