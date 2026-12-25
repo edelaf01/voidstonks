@@ -1,23 +1,20 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8" />
-  <title>El escáner de inventario de Warframe que funciona desde el navegador | VoidStonks</title>
+  <title>The Warframe inventory scanner that works in your browser | VoidStonks</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description"
-    content="VoidStonks incluye el único escáner de Warframe que lee tu inventario y tus recompensas desde el navegador, sin instalar nada y procesando todo en tu dispositivo. Cómo funciona y por qué es distinto." />
-  <meta name="keywords"
-    content="Warframe, escáner inventario, scanner, OCR, reliquias, prime, riven scanner, sin instalar, navegador, consola, VoidStonks" />
+  <meta name="description" content="Read your Warframe inventory, rewards and rivens from the browser, with nothing to install. Lee tu inventario y tus recompensas de Warframe desde el navegador, sin instalar nada." />
+  <meta name="keywords" content="Warframe, escáner inventario, scanner, reliquias, prime, riven scanner, sin instalar, navegador, consola, VoidStonks" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://voidstonks.com/scanner.html" />
   <link rel="icon" type="image/png" href="https://wiki.warframe.com/images/VoidTraces.png" />
 
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://voidstonks.com/scanner.html" />
-  <meta property="og:title" content="El escáner de Warframe que funciona desde el navegador | VoidStonks" />
-  <meta property="og:description"
-    content="Lee tu inventario y tus recompensas de Warframe desde el navegador, sin instalar nada. Cómo funciona el escáner de VoidStonks." />
+  <meta property="og:title" content="The Warframe scanner that works in your browser | VoidStonks" />
+  <meta property="og:description" content="Read your Warframe inventory and rewards from the browser, with nothing to install. How the VoidStonks scanner works." />
   <meta property="og:image" content="https://wiki.warframe.com/images/VoidProjectionsIcon.png" />
 
   <meta name="google-adsense-account" content="ca-pub-4559331797280612" />
@@ -26,241 +23,193 @@
   {
     "@context": "https://schema.org",
     "@type": "Article",
-    "headline": "El escáner de inventario de Warframe que funciona desde el navegador",
-    "description": "Cómo funciona el escáner de VoidStonks: lee inventario, recompensas y rivens de Warframe desde el navegador, sin instalar nada y procesando localmente.",
+    "headline": "The Warframe inventory scanner that works in your browser",
+    "description": "How the VoidStonks scanner works: it reads your Warframe inventory, rewards and rivens from the browser, with nothing to install and everything processed on your device.",
     "publisher": { "@type": "Organization", "name": "VoidStonks" },
     "mainEntityOfPage": "https://voidstonks.com/scanner.html",
-    "inLanguage": "es"
+    "inLanguage": ["en", "es"]
   }
   </script>
 
-  <style>
-    :root { --bg:#0b0e13; --panel:#12171f; --border:rgba(0,229,255,0.18); --text:#d7e2ea; --muted:#8ea0ad; --accent:#00e5ff; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:radial-gradient(1200px 600px at 50% -10%,#101821,var(--bg)); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.68; padding:40px 16px 80px; }
-    .wrap { max-width:880px; margin:0 auto; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:32px clamp(18px,4vw,44px); }
-    a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-    h1 { font-size:1.7rem; margin:0 0 4px; color:#fff; line-height:1.25; }
-    h2 { font-size:1.3rem; margin:40px 0 10px; color:var(--accent); border-bottom:1px solid var(--border); padding-bottom:6px; }
-    h3 { font-size:1.05rem; margin:22px 0 6px; color:#fff; }
-    p,li { color:var(--text); } .muted { color:var(--muted); font-size:0.9rem; } ul { padding-left:20px; }
-    li { margin:4px 0; }
-    .lead { font-size:1.05rem; color:#e7eef4; }
-    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; flex-wrap:wrap; }
-    .back { font-size:0.9rem; }
-    .lang-toggle { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
-    .lang-toggle button { background:transparent; color:var(--muted); border:0; padding:6px 14px; font:inherit; font-size:0.85rem; cursor:pointer; transition:background .15s,color .15s; }
-    .lang-toggle button.active { background:var(--accent); color:#04121a; font-weight:700; }
-    .toc { background:rgba(0,0,0,0.25); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin:18px 0 8px; }
-    .toc ul { margin:6px 0 0; } .toc li { margin:2px 0; }
-    .callout { background:rgba(0,229,255,0.06); border-left:3px solid var(--accent); border-radius:0 8px 8px 0; padding:12px 16px; margin:16px 0; }
-    .device { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:16px 0; }
-    .device div { background:rgba(0,0,0,0.22); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
-    .device h3 { margin-top:0; }
-    .related { margin-top:28px; padding-top:16px; border-top:1px solid var(--border); font-size:0.95rem; }
-    [data-lang] { display:none; } [data-lang].show { display:block; }
-  </style>
+  <link rel="stylesheet" href="about/about.css" />
 </head>
 
-<body data-title-es="El escáner de inventario de Warframe que funciona desde el navegador | VoidStonks" data-title-en="The Warframe inventory scanner that works in your browser | VoidStonks">
-  <div class="wrap">
-    <div class="topbar">
-      <a class="back" href="index.html">&larr; VoidStonks</a>
-      <div class="lang-toggle" role="group" aria-label="Language">
-        <button type="button" data-set-lang="en">EN</button>
-        <button type="button" data-set-lang="es">ES</button>
+<body data-title-en="The Warframe inventory scanner that works in your browser | VoidStonks" data-title-es="El escáner de inventario de Warframe que funciona desde el navegador | VoidStonks">
+  <a class="skip-link" href="#main-content"><span data-lang="en" class="show">Skip to content</span><span data-lang="es">Saltar al contenido</span></a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="VoidStonks">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">VOIDSTONKS</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+        <a href="/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+        <a href="/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+        <a href="/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <a class="btn btn-sm btn-primary header-cta" href="/"><span data-lang="en" class="show">Use in browser</span><span data-lang="es">Usar en el navegador</span></a>
       </div>
     </div>
+  </header>
+
+  <main id="main-content">
+    <section data-lang="en" class="show">
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">The inventory scanner that works in your browser</h1>
+          <p class="page-hero-sub">It reads your inventory, rewards and rivens from the browser. There is nothing to install and your images never leave your device.</p>
+        </div>
+      </div>
+
+      <div class="container doc doc-with-toc">
+        <nav class="doc-toc" aria-label="Contents">
+          <strong>Contents</strong>
+          <ul>
+            <li><a href="#g-what">What the scanner does</a></li>
+            <li><a href="#g-different">What you need to use it</a></li>
+            <li><a href="#g-how">How reading works</a></li>
+            <li><a href="#g-devices">On PC and mobile</a></li>
+            <li><a href="#g-console">If you play on console</a></li>
+            <li><a href="#g-privacy">Privacy</a></li>
+          </ul>
+        </nav>
+
+        <article class="doc-body">
+          <h2 id="g-what">What the scanner does</h2>
+          <p>It recognises what is on the Warframe screen and shows its price. These are its main uses:</p>
+          <ul>
+            <li><strong>Inventory</strong>: on the sell screen it reads the name and quantity of each Prime part and prices them all in bulk, without typing anything.</li>
+            <li><strong>Fissure rewards</strong>: on the reward screen at the end of a relic mission, it reads the options and tells you which one is worth more platinum.</li>
+            <li><strong>Rivens</strong>: on the reroll screen it reads the weapon and the stats and passes them straight to the appraiser.</li>
+          </ul>
+          <p>It also reads relics, your squad, the ducat kiosk, the foundry, arcanes and trades.</p>
+
+          <h2 id="g-different">What you need to use it</h2>
+          <p>Just a browser, on any operating system. You don't need an account.</p>
+
+          <h2 id="g-how">How reading works</h2>
+          <p>The scanner finds the items on screen by itself, with nothing to calibrate. It reads the screen several times and keeps the most common result. Keep it still for a few seconds for better accuracy.</p>
+
+          <h2 id="g-devices">On PC and mobile</h2>
+          <div class="device-grid">
+            <div class="device">
+              <h3>On PC</h3>
+              <p>When you open the scanner, the browser asks you to share the Warframe window or screen. The scanner reads it while you play, on the same display or another one.</p>
+            </div>
+            <div class="device">
+              <h3>On mobile</h3>
+              <p>Point your phone's camera at the reward screen at the end of a fissure (on your TV or monitor), or upload a photo, and see prices for what dropped.</p>
+            </div>
+          </div>
+          <p>Desktop app: optional; it shows the prices over the game. You can download it from <a href="/releases.html">Releases</a>.</p>
+
+          <h2 id="g-console">If you play on console</h2>
+          <p>If you play on PlayStation, Xbox or Switch, point your phone at the reward screen to see prices. Inventory and rivens are only read on PC.</p>
+
+          <h2 id="g-privacy">Privacy</h2>
+          <p>The scanner processes images on your own device. Your screenshots and your screen video are not uploaded to any server or stored in the cloud. Closing the scanner frees the memory it uses. The details are in the <a href="/privacy.html">Privacy Policy</a>.</p>
+
+          <p class="doc-note">Keep reading: <a href="/riven-appraisal.html">how rivens are priced</a> · <a href="/guide.html">user guide</a> · <a href="/">open VoidStonks</a>.</p>
+        </article>
+      </div>
+    </section>
 
     <section data-lang="es">
-      <h1>El escáner de inventario que funciona desde el navegador</h1>
-      <p class="lead">La mayoría de herramientas de Warframe que «leen tu pantalla» son programas que
-        tienes que descargar e instalar en un PC. VoidStonks incluye algo que, hasta donde sabemos,
-        no existe en ningún otro sitio: un escáner que lee tu inventario, tus recompensas y tus rivens
-        <strong>directamente desde el navegador</strong>, sin instalar nada y sin subir tus imágenes a
-        ningún servidor.</p>
-
-      <div class="toc">
-        <strong>Contenido</strong>
-        <ul>
-          <li><a href="#e-que">Qué hace el escáner</a></li>
-          <li><a href="#e-distinto">Por qué es distinto</a></li>
-          <li><a href="#e-como">Cómo funciona la lectura</a></li>
-          <li><a href="#e-dispositivos">En PC y en móvil</a></li>
-          <li><a href="#e-consola">Versión móvil para jugadores de consola</a></li>
-          <li><a href="#e-privacidad">Privacidad: todo local</a></li>
-        </ul>
-      </div>
-
-      <h2 id="e-que">Qué hace el escáner</h2>
-      <p>El escáner de VoidStonks reconoce lo que aparece en la pantalla de Warframe y lo convierte en
-        datos con precio. Tiene tres usos principales:</p>
-      <ul>
-        <li><strong>Inventario</strong>: en la pantalla de venta detecta la rejilla de objetos, lee el
-          nombre y la cantidad de cada pieza Prime y te la tasa en lote, sin teclear nada.</li>
-        <li><strong>Recompensas de Fisura</strong>: en la pantalla de selección de recompensa, al
-          final de una misión de reliquia, lee las opciones y te dice al instante cuál vale más
-          platino.</li>
-        <li><strong>Rivens</strong>: en la pantalla de ciclar lee el arma y las estadísticas del mod y
-          las mete directamente en el tasador.</li>
-      </ul>
-
-      <h2 id="e-distinto">Por qué es distinto</h2>
-      <p>Lo habitual en Warframe es usar overlays o apps de escritorio que hay que instalar, que solo
-        funcionan en PC y que a veces requieren permisos delicados. El escáner de VoidStonks rompe con
-        eso:</p>
-      <ul>
-        <li><strong>No se instala nada</strong>: es una web. Abres la página y ya está.</li>
-        <li><strong>Funciona en el navegador</strong>, así que no depende de tu sistema operativo.</li>
-        <li><strong>No necesitas cuenta ni login.</strong></li>
-        <li>El reconocimiento de imagen <strong>corre en tu dispositivo</strong>, no en un servidor.</li>
-      </ul>
-      <div class="callout">
-        <p style="margin:0;">No conocemos otro escáner de Warframe que funcione íntegramente desde el
-          navegador. Si tú conoces alguno, nos encantaría saberlo, pero esa es justo la razón por la
-          que existe esta herramienta.</p>
-      </div>
-
-      <h2 id="e-como">Cómo funciona la lectura</h2>
-      <p>Por dentro, el escáner combina visión por computador para localizar la rejilla de objetos y
-        reconocimiento óptico de caracteres (OCR) para leer los textos. Como un solo fotograma puede
-        leer mal un dígito pequeño o un nombre borroso, el escáner <strong>lee varios fotogramas
-        seguidos y se queda con el valor más frecuente</strong> por objeto. Por eso conviene mantener
-        la misma pantalla quieta unos segundos: cuantas más lecturas coincidan, más fiable es el
-        resultado.</p>
-      <p>Para el inventario, además, detecta la rejilla automáticamente por cada fotograma, sin que
-        tengas que calibrar nada a mano.</p>
-
-      <h2 id="e-dispositivos">En PC y en móvil</h2>
-      <div class="device">
-        <div>
-          <h3>🖥️ En PC</h3>
-          <p>Al abrir el escáner, el navegador te pide compartir la ventana o la pantalla de Warframe.
-            El escáner analiza ese vídeo en tiempo real mientras juegas en la misma máquina o en otra
-            pantalla.</p>
-        </div>
-        <div>
-          <h3>📱 En móvil</h3>
-          <p>Apuntas con la cámara del teléfono a la pantalla de recompensas del final de una fisura (en
-            tu TV o monitor), o subes una foto, y ves los precios de lo que te ha tocado. Ideal si
-            juegas en consola y llevas el móvil al lado.</p>
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">El escáner de inventario que funciona desde el navegador</h1>
+          <p class="page-hero-sub">Lee tu inventario, tus recompensas y tus rivens desde el navegador. No hay que instalar nada y tus imágenes no salen de tu equipo.</p>
         </div>
       </div>
 
-      <h2 id="e-consola">Versión móvil para jugadores de consola</h2>
-      <p>Los jugadores de consola son quienes menos herramientas tienen: no pueden instalar overlays
-        ni apps de escritorio junto al juego. Para ellos está el escáner del móvil, que
-        <strong>lee la pantalla de recompensas</strong> de las fisuras: apuntas el teléfono a la TV y
-        consultas precios sin moverte del sofá y sin tocar un PC, juegues en PlayStation, Xbox o Switch.
-        El inventario y los rivens no se leen con el móvil: para eso hace falta el escáner de PC.</p>
+      <div class="container doc doc-with-toc">
+        <nav class="doc-toc" aria-label="Contenido">
+          <strong>Contenido</strong>
+          <ul>
+            <li><a href="#e-que">Qué hace el escáner</a></li>
+            <li><a href="#e-distinto">Qué necesitas para usarlo</a></li>
+            <li><a href="#e-como">Cómo funciona la lectura</a></li>
+            <li><a href="#e-dispositivos">En PC y en móvil</a></li>
+            <li><a href="#e-consola">Si juegas en consola</a></li>
+            <li><a href="#e-privacidad">Privacidad</a></li>
+          </ul>
+        </nav>
 
-      <h2 id="e-privacidad">Privacidad: todo local</h2>
-      <p>El escáner procesa las imágenes <strong>en tu propio dispositivo</strong>. Tus capturas y el
-        vídeo de tu pantalla <strong>no se suben a ningún servidor</strong> ni se guardan en la nube.
-        Las librerías de visión solo se cargan cuando abres el escáner, y al cerrarlo se libera la
-        memoria que usan. Puedes leer los detalles en la
-        <a href="privacy.html">Política de Privacidad</a>.</p>
+        <article class="doc-body">
+          <h2 id="e-que">Qué hace el escáner</h2>
+          <p>Reconoce lo que aparece en la pantalla de Warframe y te muestra su precio. Estos son sus usos principales:</p>
+          <ul>
+            <li><strong>Inventario</strong>: en la pantalla de venta lee el nombre y la cantidad de cada pieza Prime y las tasa todas en lote, sin teclear nada.</li>
+            <li><strong>Recompensas de fisura</strong>: en la pantalla de recompensas, al final de una misión de reliquia, lee las opciones y te dice cuál vale más platino.</li>
+            <li><strong>Rivens</strong>: en la pantalla de ciclar lee el arma y los stats y los pasa directamente al tasador.</li>
+          </ul>
+          <p>También lee reliquias, la escuadra, el kiosco de ducados, la fundición, los arcanos y los comercios.</p>
 
-      <p class="related">Sigue leyendo: <a href="riven-appraisal.html">cómo se tasa un
-        riven</a> · <a href="guide.html">guía de uso completa</a> ·
-        <a href="index.html">abrir VoidStonks</a>.</p>
-      <p class="muted" style="margin-top:28px;">VoidStonks no está afiliado ni respaldado por Digital
-        Extremes. Warframe™ es una marca registrada de Digital Extremes Ltd.</p>
+          <h2 id="e-distinto">Qué necesitas para usarlo</h2>
+          <p>Solo un navegador, en cualquier sistema operativo. No hace falta cuenta.</p>
+
+          <h2 id="e-como">Cómo funciona la lectura</h2>
+          <p>El escáner encuentra solo los objetos de la pantalla, sin que tengas que calibrar nada. Lee la pantalla varias veces y se queda con lo que más se repite. Mantenla quieta unos segundos para que acierte más.</p>
+
+          <h2 id="e-dispositivos">En PC y en móvil</h2>
+          <div class="device-grid">
+            <div class="device">
+              <h3>En PC</h3>
+              <p>Al abrir el escáner, el navegador te pide compartir la ventana o la pantalla de Warframe. El escáner la lee mientras juegas, en la misma pantalla o en otra.</p>
+            </div>
+            <div class="device">
+              <h3>En móvil</h3>
+              <p>Apunta con la cámara del teléfono a la pantalla de recompensas del final de una fisura (en tu tele o monitor), o sube una foto, y verás los precios de lo que ha salido.</p>
+            </div>
+          </div>
+          <p>App de escritorio: opcional; muestra los precios encima del juego. Puedes descargarla en <a href="/releases.html">Versiones</a>.</p>
+
+          <h2 id="e-consola">Si juegas en consola</h2>
+          <p>Si juegas en PlayStation, Xbox o Switch, apunta con el móvil a la pantalla de recompensas para ver los precios. El inventario y los rivens solo se leen en PC.</p>
+
+          <h2 id="e-privacidad">Privacidad</h2>
+          <p>El escáner procesa las imágenes en tu propio dispositivo. Tus capturas y el vídeo de tu pantalla no se suben a ningún servidor ni se guardan en la nube. Al cerrar el escáner se libera la memoria que usa. Los detalles están en la <a href="/privacy.html">Política de Privacidad</a>.</p>
+
+          <p class="doc-note">Sigue leyendo: <a href="/riven-appraisal.html">cómo se calculan los rivens</a> · <a href="/guide.html">guía de uso</a> · <a href="/">abrir VoidStonks</a>.</p>
+        </article>
+      </div>
     </section>
+  </main>
 
-    <section data-lang="en">
-      <h1>The inventory scanner that works in your browser</h1>
-      <p class="lead">Most Warframe tools that «read your screen» are programs you have to download and
-        install on a PC. VoidStonks includes something that, as far as we know, does not exist
-        anywhere else: a scanner that reads your inventory, your rewards and your rivens
-        <strong>straight from the browser</strong>, with nothing to install and without uploading your
-        images to any server.</p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <a class="brand" href="/" aria-label="VoidStonks">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">VOIDSTONKS</span>
+        </a>
 
-      <div class="toc">
-        <strong>Contents</strong>
-        <ul>
-          <li><a href="#g-what">What the scanner does</a></li>
-          <li><a href="#g-different">Why it is different</a></li>
-          <li><a href="#g-how">How reading works</a></li>
-          <li><a href="#g-devices">On PC and mobile</a></li>
-          <li><a href="#g-console">Mobile version for console players</a></li>
-          <li><a href="#g-privacy">Privacy: everything local</a></li>
-        </ul>
+        <nav class="footer-links" aria-label="Footer links">
+          <a href="/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+          <a href="/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+          <a href="/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+          <a href="/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+          <a href="/riven-appraisal.html"><span data-lang="en" class="show">How rivens are priced</span><span data-lang="es">Cómo se calculan los rivens</span></a>
+          <a href="/scanner.html"><span data-lang="en" class="show">Browser scanner</span><span data-lang="es">Escáner web</span></a>
+          <a href="/privacy.html"><span data-lang="en" class="show">Privacy</span><span data-lang="es">Privacidad</span></a>
+          <a href="/terms.html"><span data-lang="en" class="show">Terms</span><span data-lang="es">Términos</span></a>
+          <a href="/contact.html"><span data-lang="en" class="show">Contact</span><span data-lang="es">Contacto</span></a>
+          <a href="https://github.com/edelaf01/voidstonks" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
       </div>
 
-      <h2 id="g-what">What the scanner does</h2>
-      <p>The VoidStonks scanner recognises what appears on the Warframe screen and turns it into priced
-        data. It has three main uses:</p>
-      <ul>
-        <li><strong>Inventory</strong>: on the sell screen it detects the item grid, reads the name and
-          quantity of each Prime part and prices it in bulk, without typing anything.</li>
-        <li><strong>Fissure rewards</strong>: on the reward selection screen at the end of a relic
-          mission, it reads the options and tells you instantly which one is worth more platinum.</li>
-        <li><strong>Rivens</strong>: on the reroll screen it reads the weapon and the mod's stats and
-          feeds them straight into the appraiser.</li>
-      </ul>
-
-      <h2 id="g-different">Why it is different</h2>
-      <p>The usual approach in Warframe is overlays or desktop apps you have to install, that only work
-        on PC and sometimes need sensitive permissions. The VoidStonks scanner breaks with that:</p>
-      <ul>
-        <li><strong>Nothing to install</strong>: it is a website. Open the page and you are ready.</li>
-        <li><strong>It works in the browser</strong>, so it does not depend on your operating
-          system.</li>
-        <li><strong>No account or login needed.</strong></li>
-        <li>Image recognition <strong>runs on your device</strong>, not on a server.</li>
-      </ul>
-      <div class="callout">
-        <p style="margin:0;">We do not know of any other Warframe scanner that runs entirely from the
-          browser. If you know one, we would love to hear about it, but that is precisely why this
-          tool exists.</p>
-      </div>
-
-      <h2 id="g-how">How reading works</h2>
-      <p>Under the hood, the scanner combines computer vision to locate the item grid with optical
-        character recognition (OCR) to read the text. Because a single frame can misread a small digit
-        or a blurry name, the scanner <strong>reads several frames in a row and keeps the most frequent
-        value</strong> per item. That is why it helps to keep the same screen steady for a few seconds:
-        the more readings agree, the more reliable the result.</p>
-      <p>For the inventory it also detects the grid automatically on every frame, with no manual
-        calibration.</p>
-
-      <h2 id="g-devices">On PC and mobile</h2>
-      <div class="device">
-        <div>
-          <h3>🖥️ On PC</h3>
-          <p>When you open the scanner, the browser asks you to share the Warframe window or screen.
-            The scanner analyses that video in real time while you play on the same machine or another
-            display.</p>
-        </div>
-        <div>
-          <h3>📱 On mobile</h3>
-          <p>Point your phone's camera at the reward screen at the end of a fissure (on your TV or
-            monitor), or upload a photo, and see prices for what dropped. Ideal if you play on console
-            with your phone next to you.</p>
-        </div>
-      </div>
-
-      <h2 id="g-console">Mobile version for console players</h2>
-      <p>Console players have the fewest tools: they cannot install overlays or desktop apps alongside
-        the game. The mobile scanner is there for them, and it <strong>reads the reward screen</strong>
-        of fissures: point your phone at the TV and check prices without leaving the couch and without
-        touching a PC, whether you play on PlayStation, Xbox or Switch. It does not read your inventory
-        or rivens: those need the PC scanner.</p>
-
-      <h2 id="g-privacy">Privacy: everything local</h2>
-      <p>The scanner processes images <strong>on your own device</strong>. Your screenshots and your
-        screen video <strong>are not uploaded to any server</strong> nor stored in the cloud. The
-        vision libraries only load when you open the scanner, and closing it frees the memory they use.
-        You can read the details in the <a href="privacy.html">Privacy Policy</a>.</p>
-
-      <p class="related">Keep reading: <a href="riven-appraisal.html">how a riven is
-        appraised</a> · <a href="guide.html">full user guide</a> ·
-        <a href="index.html">open VoidStonks</a>.</p>
-      <p class="muted" style="margin-top:28px;">VoidStonks is not affiliated with or endorsed by
-        Digital Extremes. Warframe™ is a trademark of Digital Extremes Ltd.</p>
-    </section>
-  </div>
+      <p class="footer-disclaimer"><span data-lang="en" class="show">VoidStonks is not affiliated with, endorsed or sponsored by Digital Extremes Ltd. Warframe™ is a trademark of Digital Extremes Ltd.</span><span data-lang="es">VoidStonks no está afiliado, respaldado ni patrocinado por Digital Extremes Ltd. Warframe™ es una marca registrada de Digital Extremes Ltd.</span></p>
+    </div>
+  </footer>
 
   <script src="js/static_lang.js"></script>
 </body>

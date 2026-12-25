@@ -41,7 +41,9 @@
       x.classList.toggle("show", x.getAttribute("data-lang") === l);
     });
     document.querySelectorAll("[data-set-lang]").forEach(function (b) {
-      b.classList.toggle("active", b.getAttribute("data-set-lang") === l);
+      let activo = b.getAttribute("data-set-lang") === l;
+      b.classList.toggle("active", activo);
+      b.setAttribute("aria-pressed", String(activo));
     });
   }
 

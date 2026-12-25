@@ -3,9 +3,9 @@
 
 <head>
   <meta charset="UTF-8" />
-  <title>User Guide / Guía de Uso - VoidStonks (Warframe)</title>
+  <title>User guide - VoidStonks (Warframe)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="User guide for VoidStonks: how the Relic, Prime Set, Riven, Vosfor tabs and the inventory scanner work in this Warframe tool. Guía de uso." />
+  <meta name="description" content="User guide for VoidStonks: how the Relic, Prime Set, Riven and Vosfor tabs and the scanner work in this Warframe tool. Guía de uso." />
   <meta name="keywords" content="Warframe guide, Riven price, relic farming, Vosfor, prime parts, VoidStonks" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://voidstonks.com/guide.html" />
@@ -13,277 +13,335 @@
 
   <meta name="google-adsense-account" content="ca-pub-4559331797280612" />
 
-  <style>
-    :root { --bg:#0b0e13; --panel:#12171f; --border:rgba(0,229,255,0.18); --text:#d7e2ea; --muted:#8ea0ad; --accent:#00e5ff; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:radial-gradient(1200px 600px at 50% -10%,#101821,var(--bg)); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.65; padding:40px 16px 80px; }
-    .wrap { max-width:880px; margin:0 auto; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:32px clamp(18px,4vw,44px); }
-    a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-    h1 { font-size:1.7rem; margin:0 0 4px; color:#fff; }
-    h2 { font-size:1.3rem; margin:40px 0 10px; color:var(--accent); border-bottom:1px solid var(--border); padding-bottom:6px; }
-    h3 { font-size:1.05rem; margin:22px 0 6px; color:#fff; }
-    p,li { color:var(--text); } .muted { color:var(--muted); font-size:0.9rem; } ul { padding-left:20px; }
-    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; flex-wrap:wrap; }
-    .back { font-size:0.9rem; }
-    .lang-toggle { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
-    .lang-toggle button { background:transparent; color:var(--muted); border:0; padding:6px 14px; font:inherit; font-size:0.85rem; cursor:pointer; transition:background .15s,color .15s; }
-    .lang-toggle button.active { background:var(--accent); color:#04121a; font-weight:700; }
-    .toc { background:rgba(0,0,0,0.25); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin:18px 0 8px; }
-    .toc ul { margin:6px 0 0; } .toc li { margin:2px 0; }
-    [data-lang] { display:none; } [data-lang].show { display:block; }
-  </style>
+  <link rel="stylesheet" href="about/about.css" />
 </head>
 
-<body>
-  <div class="wrap">
-    <div class="topbar">
-      <a class="back" href="index.html">&larr; VoidStonks</a>
-      <div class="lang-toggle" role="group" aria-label="Language">
-        <button type="button" data-set-lang="en">EN</button>
-        <button type="button" data-set-lang="es">ES</button>
+<body data-title-en="User guide - VoidStonks (Warframe)" data-title-es="Guía de uso - VoidStonks (Warframe)">
+  <a class="skip-link" href="#main-content"><span data-lang="en" class="show">Skip to content</span><span data-lang="es">Saltar al contenido</span></a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="VoidStonks">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">VOIDSTONKS</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+        <a href="/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+        <a href="/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+        <a href="/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <a class="btn btn-sm btn-primary header-cta" href="/"><span data-lang="en" class="show">Use in browser</span><span data-lang="es">Usar en el navegador</span></a>
       </div>
     </div>
+  </header>
 
-    <section data-lang="en">
-      <h1>VoidStonks User Guide</h1>
-      <p class="muted">What each part of the app does, tab by tab, plus the inventory scanner.</p>
-
-      <div class="toc">
-        <strong>Contents</strong>
-        <ul>
-          <li><a href="#g-context">General</a></li>
-          <li><a href="#g-relic">1. Relic tab</a></li>
-          <li><a href="#g-set">2. Prime Set tab</a></li>
-          <li><a href="#g-riven">3. Riven tab</a></li>
-          <li><a href="#g-farms">4. Farms and LFG tabs</a></li>
-          <li><a href="#g-vosfor">5. Vosfor tab</a></li>
-          <li><a href="#g-orders">6. Orders tab</a></li>
-          <li><a href="#g-ducat">7. Ducats tab</a></li>
-          <li><a href="#g-tools">8. Tools tab</a></li>
-          <li><a href="#g-scanner">9. Inventory scanner</a></li>
-        </ul>
+  <main id="main-content">
+    <section data-lang="en" class="show">
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">VoidStonks user guide</h1>
+          <p class="page-hero-sub">What each part of the app does, tab by tab, plus the scanner.</p>
+        </div>
       </div>
 
-      <h2 id="g-context">General</h2>
-      <h3>Navigation</h3>
-      <p>The row of icons at the top switches between the tabs: Relic, Set, Riven, Farms, LFG, Vosfor, Orders, Ducats and Tools. On mobile only four fit; the rest sit behind the "More" button, which lists each one with a short description. Each tab has its own colour. The app stores your current tab, language and saved items locally in the browser. You do not need an account: signing in to warframe.market is optional and only used by the Orders tab in the desktop app.</p>
-      <h3>Language</h3>
-      <p>The selector in the header switches the interface between Spanish and English. These information pages have a separate EN/ES button at the top.</p>
-      <h3>Prices</h3>
-      <p>Prices come from Warframe.market. For most of the app (relics, sets, inventory) the shown price is the average of the three cheapest current sell listings, so it is not thrown off by a single lowball order, but it does follow live listings. Two tabs go further: the Vosfor tab weighs each arcane by how much it actually trades, so an arcane with a dead market barely counts, and the Riven tab uses historical sale data and archived Warframe.market listings. All values are estimates; always verify live prices on Warframe.market before trading.</p>
-      <h3>Data</h3>
-      <p>Your settings and your inventory are saved in your browser. To look up prices, the app sends the names of the items, but not how many you have. The scanner processes the screen locally on your device. Details are in the <a href="privacy.html">Privacy Policy</a>.</p>
+      <div class="container doc doc-with-toc">
+        <nav class="doc-toc" aria-label="Contents">
+          <strong>Contents</strong>
+          <ul>
+            <li><a href="#g-context">General</a></li>
+            <li><a href="#g-relic">1. Relic tab</a></li>
+            <li><a href="#g-set">2. Prime Set tab</a></li>
+            <li><a href="#g-riven">3. Riven tab</a></li>
+            <li><a href="#g-farms">4. Farms and LFG tabs</a></li>
+            <li><a href="#g-vosfor">5. Vosfor tab</a></li>
+            <li><a href="#g-orders">6. Orders tab</a></li>
+            <li><a href="#g-ducat">7. Ducats tab</a></li>
+            <li><a href="#g-tools">8. Tools tab</a></li>
+            <li><a href="#g-scanner">9. Scanner</a></li>
+          </ul>
+        </nav>
 
-      <h2 id="g-relic">1. Relic tab</h2>
-      <h3>Search a relic</h3>
-      <p>Type a relic name (for example "Meso F2") to list its six possible rewards, each with its current market value and drop rarity (Common, Uncommon, Rare).</p>
-      <h3>Profitability</h3>
-      <p>The tab shows the expected value of running the relic, so you can compare relics before spending Void Traces to refine them. Rewards with low liquidity are flagged so one rare that does not sell does not inflate the relic's value.</p>
-      <h3>Suggested routes</h3>
-      <p>Below the search box you get your half-finished Prime sets, with the exact relic to crack for each missing part and which fissure to run it in. Click a relic and its contents open right there, without switching tabs.</p>
-      <p><strong>It needs to know what you own first.</strong> Scan your inventory with the live scanner or add the relics and parts by hand from the inventory panel. Until then there is nothing to cross-reference and the panel comes up empty.</p>
-      <p>Each route shows what you gain by finishing it, the estimated platinum per hour, and which <strong>refinement</strong> makes it cheapest. That last one matters: refining raises the odds of rare parts but <em>lowers</em> those of commons, so a set that only needs commons is faster cracked intact, and you save 100 Void Traces per relic.</p>
-      <p>Filters narrow by name, relic era, parts left, platinum per hour and minimum gain. Picking an era does two things: it keeps routes you can advance with that era, and it makes the recommended relic be one of them, since the same part drops from several eras. If a filter empties the list, the panel says which one it was and how many routes are behind it.</p>
-      <p>Closing the set fastest and earning the most platinum are different questions, so a relic holding something expensive gets a second tag: refining it is worth <em>this much</em> extra platinum, at <em>this many</em> traces. It only shows up when the gain justifies the traces.</p>
-      <p>The switch at the top flips to the <strong>by relic</strong> view: of the ones you already own, which get you closer to more sets in a single crack. A relic with three rewards you need beats one with a single useful drop, because almost any result helps. It has its own filters: one search box covering relic, set and part name, plus era, sort order and "only ones I can crack now".</p>
-      <p>The refinement and squad selectors match the numbers to how you actually play. Cracking in a squad of four raises each part's odds a lot (four relics get opened and the group keeps the best reward), so solo estimates are much longer.</p>
-      <h3>Inventory panel</h3>
-      <p>The Relic, Set, Farms and Ducats tabs share an inventory panel where you store the parts you own. The app uses it to track what you still need and to price your parts in bulk. Suggested routes are there too, so you can check them while going through your parts.</p>
+        <article class="doc-body">
+          <h2 id="g-context">General</h2>
+          <h3>Navigation</h3>
+          <p>The row of icons at the top switches between the tabs: Relic, Set, Riven, Farms, LFG, Vosfor, Orders, Ducats and Tools. On mobile only four fit; the rest sit behind the "More" button, which lists each one with a short description. The app stores your current tab, language and saved items in the browser. You do not need an account: signing in to warframe.market is optional and only used by the Orders tab in the desktop app.</p>
+          <h3>Search</h3>
+          <p>Press Ctrl+K to jump to a tab, relic, set or riven weapon.</p>
+          <h3>What to do today</h3>
+          <p>Gathers what to sell, what to farm and what ends soon.</p>
+          <h3>Language</h3>
+          <p>The selector in the header switches the interface between Spanish and English. These information pages have their own EN/ES button at the top.</p>
+          <h3>Prices</h3>
+          <p>Prices come from Warframe.market. For relics, sets and inventory you see a middle price among the cheapest offers from online sellers, so one odd offer does not skew it. They update twice a day; arcane prices, once. These are asking prices: check Warframe.market before trading.</p>
+          <h3>Data</h3>
+          <p>Your settings and your inventory are saved in your browser. To look up prices, the app sends the names of the items, but not how many you have. The scanner processes the screen on your device. Details are in the <a href="/privacy.html">Privacy Policy</a>.</p>
+          <h3>Desktop app</h3>
+          <p>Optional. It shows the data over the game and lets you use Orders. You can download it from <a href="/releases.html">Releases</a>.</p>
 
-      <h2 id="g-set">2. Prime Set tab</h2>
-      <h3>Search a set</h3>
-      <p>Enter a Warframe or weapon name (for example "Mesa Prime") to list every part in the set, the price of each part, and the price of the complete set. The full set usually sells for more than the sum of its parts, which is the information needed to decide between selling parts or selling the set.</p>
-      <h3>Set tracker</h3>
-      <p>Mark the parts you already have to see your completion progress and which parts are left to farm. The header also shows the full set's price and how many complete sets you can already build.</p>
-      <h3>Your half-finished sets</h3>
-      <p>Above the results there is a strip with your unfinished sets, sorted by how little they need. It is there for what you were not looking for: you go to check a weapon and notice a warframe is one part away. Click one and it searches it. It has its own search box and era filter, independent from the search above.</p>
+          <h2 id="g-relic">1. Relic tab</h2>
+          <h3>Search a relic</h3>
+          <p>Type a relic name (for example "Meso F2") to list its six possible rewards, each with its price and drop rarity (Common, Uncommon, Rare).</p>
+          <h3>Profitability</h3>
+          <p>The tab shows how much platinum opening the relic gives on average, so you can compare before spending Void Traces. Rewards that rarely sell are marked.</p>
+          <h3>Suggested routes</h3>
+          <p>Below the search box you get your half-finished Prime sets, with the exact relic to crack for each missing part and which fissure to run it in. Click a relic and its contents open right there, without switching tabs.</p>
+          <p>The app needs to know what you own first. Scan your inventory or add the relics and parts by hand from the inventory panel. Until then the panel comes up empty.</p>
+          <p>Each route shows what you gain by finishing it, the estimated platinum per hour, and which refinement makes it cheapest. Refining raises the odds of rare parts but lowers those of commons, so a set that only needs commons is faster cracked intact, and you save 100 Void Traces per relic.</p>
+          <p>Filters narrow by name, relic era, parts left, platinum per hour and minimum gain. Picking an era keeps the routes you can advance with it and makes the recommended relic one of that era, since the same part drops from several. If a filter empties the list, the panel says which one it was and how many routes are behind it.</p>
+          <p>A relic holding something expensive gets a second tag: how much extra platinum refining it gives, and how many traces it costs. It only shows up when the gain justifies the traces.</p>
+          <p>The switch at the top flips to the "by relic" view: of the ones you already own, which get you closer to more sets in a single crack. A relic with three rewards you need beats one with a single useful drop, because almost any result helps. It has its own filters: one search box covering relic, set and part name, plus era, sort order and "only ones I can crack now".</p>
+          <p>The refinement and squad selectors match the numbers to how you play. Cracking in a squad of four raises each part's odds a lot (four relics get opened and each player picks one of the four rewards), so solo estimates are much longer.</p>
+          <h3>Inventory panel</h3>
+          <p>The Relic, Set, Farms and Ducats tabs share an inventory panel where you store the parts you own. The app uses it to track what you still need and to price your parts in bulk. Suggested routes are there too, so you can check them while going through your parts.</p>
 
-      <h2 id="g-riven">3. Riven tab</h2>
-      <h3>Riven appraiser</h3>
-      <p>Enter the weapon and the Riven's stats (positives and negative) to get an estimated platinum range. The estimate uses historical market data for that weapon (Warframe.market riven listings are frozen as of October 2026) and a trained model. The result is placed on the weapon's price curve rather than reduced to a single number. For the full methodology, see <a href="riven-appraisal.html">how a Riven is appraised</a>.</p>
-      <h3>Meta stats and grade</h3>
-      <p>The tab shows which stats the community values for each weapon and grades your roll against them. Mid-tier positives also affect the price, so the grade reflects a continuous value, not only good or bad.</p>
-      <h3>History and market flag</h3>
-      <p>It shows price history and a badge indicating whether historical asks were inflated, below the median, or illiquid.</p>
-      <h3>Riven scanner</h3>
-      <p>Instead of typing stats, the scanner can read the weapon and stats from the in-game Riven screen (see the scanner section).</p>
+          <h2 id="g-set">2. Prime Set tab</h2>
+          <h3>Search a set</h3>
+          <p>Type a warframe or weapon (for example "Mesa Prime") to see the price of each part and of the full set, and decide whether to sell the parts or the set.</p>
+          <h3>Set tracker</h3>
+          <p>Mark the parts you already have to see your progress and which parts are left to farm. The header also shows the full set's price and how many complete sets you can already build.</p>
+          <h3>Your half-finished sets</h3>
+          <p>Above the results there is a strip with your unfinished sets, sorted by how little they need. You may go to check a weapon and notice a warframe is one part away. Click one to search it. The strip has its own search box and era filter, independent from the search above.</p>
 
-      <h2 id="g-farms">4. Farms and LFG tabs</h2>
-      <h3>Farms</h3>
-      <p>The tab has five sections:</p>
-      <ul>
-        <li><strong>Goals</strong>: the sets you want to finish and what to do next for each one.</li>
-        <li><strong>Bounties</strong>: the active bounties with their rewards, and alarms for the rotations you are waiting for.</li>
-        <li><strong>Weapon rotation</strong>: the adversary weapons on sale right now and their bonus.</li>
-        <li><strong>Traders</strong>: what Baro Ki'Teer and Varzia bring.</li>
-        <li><strong>Weekly</strong>: the weekly vendors, with a checklist to tick off the ones you have visited.</li>
-      </ul>
-      <p>Fissures and arbitration have their own side panel, with filters and alarms.</p>
-      <h3>LFG</h3>
-      <p>Provides ready-made "looking for group" messages to post a recruiting message quickly.</p>
+          <h2 id="g-riven">3. Riven tab</h2>
+          <h3>Riven appraiser</h3>
+          <p>Pick the weapon and type the riven's stats to see its estimated value and a price range. It uses Warframe.market listings, collected every week, and the sale medians published by Digital Extremes. Treat it as guidance: two nearly identical rivens can sell for very different prices. More in <a href="/riven-appraisal.html">how rivens are priced</a>.</p>
+          <h3>Wanted stats</h3>
+          <p>For each weapon you see which stats are most wanted and how much they change the asking price. "Few listings" means fewer than 5 sellers have that stat, so it gets no rating. "Provisional" means it is the only combined stat on the weapon with enough listings, so there is nothing to compare it with.</p>
+          <h3>History and market label</h3>
+          <p>The tab shows the weapon's price history. Next to the price, a label sums up its market: "Meta weapon · sells", "Normal market", "Quiet market", "Overpriced · heavy supply" or "Not enough sales".</p>
+          <h3>Stats and reroll cost</h3>
+          <p>Once a riven is priced, you can see which of its stats raise the price and how much kuva it takes on average to get another one, with and without a lock. The figures are approximate: the game does not confirm every probability.</p>
+          <h3>Riven scanner</h3>
+          <p>Instead of typing the stats, you can have the scanner read the weapon and stats from the game's riven screen (see the scanner section).</p>
 
-      <h2 id="g-vosfor">5. Vosfor tab</h2>
-      <h3>Loid packs and expected value</h3>
-      <p>Each Loid pack costs 200 Vosfor and gives 3 random arcanes. The tab shows the expected platinum per pack (its EV), which is the average value of a pull weighted by rarity odds. Each arcane is valued at its realizable price, weighted by liquidity, not at its raw listing, so arcanes with a dead market barely count toward the EV.</p>
-      <h3>Sell or dissolve verdict</h3>
-      <p>For each arcane the tab compares three options for the same set of copies: rank it to maximum and sell once (one trade), sell the copies individually at rank 0 (many trades), or dissolve it for Vosfor. It favours guaranteed value over dissolving into random packs, and it penalises selling many low-value copies because each one is a separate trade. If dissolving has a higher average value but sacrifices a solid guaranteed sale, it shows a gamble warning.</p>
-      <h3>Other arcanes</h3>
-      <p>Arcanes that do not come from a Loid pack (for example La Cathédrale, Jade Shadows or the Tektolyst Artifact) are grouped separately at the bottom, so the pack comparison stays clean.</p>
-      <h3>Target simulator</h3>
-      <p>Estimates how much Vosfor you need and the probability of pulling a specific arcane, to compare grinding packs against buying it directly.</p>
+          <h2 id="g-farms">4. Farms and LFG tabs</h2>
+          <h3>Farms</h3>
+          <p>The tab has five sections:</p>
+          <ul>
+            <li><strong>Goals</strong>: the sets you want to finish and what to do next for each one.</li>
+            <li><strong>Bounties</strong>: the active bounties with their rewards, and alarms for the rotations you are waiting for.</li>
+            <li><strong>Weapon rotation</strong>: the adversary weapons on sale right now and their bonus.</li>
+            <li><strong>Traders</strong>: what Baro Ki'Teer and Varzia bring.</li>
+            <li><strong>Weekly</strong>: the weekly vendors, with a checklist to tick off the ones you have visited.</li>
+          </ul>
+          <p>Fissures and arbitration have their own side panel, with filters and alarms.</p>
+          <h3>LFG</h3>
+          <p>Build a recruitment message with the activity and roles, copy it and paste it in chat. You can save the ones you use most, trade messages included.</p>
 
-      <h2 id="g-orders">6. Orders tab</h2>
-      <h3>On the website</h3>
-      <p>The tab is under construction. It will open when warframe.market offers a safe way to sign in from other apps.</p>
-      <h3>In the desktop app</h3>
-      <p>Sign in with your warframe.market account to see your buy and sell orders next to the market price. You can change the price or quantity, mark an order as sold, hide it or delete it. You can also list the complete sets you have in your inventory, review your prices and get a warning when someone sells for less than you.</p>
+          <h2 id="g-vosfor">5. Vosfor tab</h2>
+          <h3>Loid packs</h3>
+          <p>Each Loid pack costs 200 Vosfor and gives 3 random arcanes. The tab shows the average platinum per pack. Arcanes that barely sell add very little.</p>
+          <h3>Sell or dissolve</h3>
+          <p>For each arcane it compares three options: rank it up and sell it, sell the copies one by one, or dissolve them. It prefers the safe option with fewer trades. If dissolving gives more on average but depends on luck, it is marked as a gamble.</p>
+          <h3>Other arcanes</h3>
+          <p>Arcanes that do not come from a Loid pack (for example La Cathédrale, Jade Shadows or the Tektolyst Artifact) are grouped separately at the bottom.</p>
+          <h3>Target simulator</h3>
+          <p>Estimates how much Vosfor you need and the probability of pulling a specific arcane, to compare opening packs against buying it directly.</p>
 
-      <h2 id="g-ducat">7. Ducats tab</h2>
-      <h3>Trade or sell</h3>
-      <p>Compares, part by part, the ducat value against the platinum value of your Prime parts: what to take to Baro Ki'Teer and what is worth selling on the market instead. It needs to know what you own, so add parts from the Set tab or scan your inventory first.</p>
-      <h3>How the list is split</h3>
-      <p>A part goes to "Trade for ducats" when its ducats are worth more than selling it, and to "Better to sell" when they are not. The ratio column shows the ducats you get for every platinum you give up. The list starts sorted by it, and you can sort by the other columns too.</p>
-      <p>You can also show only the parts you own, and keep the ones you need for your sets out of the trade list.</p>
+          <h2 id="g-orders">6. Orders tab</h2>
+          <h3>On the website</h3>
+          <p>The tab is under construction. It will open when warframe.market offers a safe way to sign in from other apps.</p>
+          <h3>In the desktop app</h3>
+          <p>Sign in with your warframe.market account to see your buy and sell orders next to the market price. You can change the price or quantity, mark an order as sold, hide it or delete it. You can also list the complete sets you have in your inventory, review your prices and get a warning when someone sells for less than you.</p>
 
-      <h2 id="g-tools">8. Tools tab</h2>
-      <h3>Melee Duplicate</h3>
-      <p>Tells you which mods get a melee weapon to 100% critical chance, or as close as possible, using as few as it can. That way Melee Duplicate triggers as often as possible. Pick the weapon, or type its base critical chance, and add your riven, your combo and your other bonuses.</p>
-      <p>You get the mods to use, your final critical chance, how many of your hits are duplicated and other options with more or fewer mods. It also warns you if you go too far: from 200% on, Melee Duplicate does not trigger.</p>
+          <h2 id="g-ducat">7. Ducats tab</h2>
+          <h3>Trade or sell</h3>
+          <p>Compares, part by part, the ducat value against the platinum value of your Prime parts: what to take to Baro Ki'Teer and what is worth selling on the market instead. It needs to know what you own, so add parts from the Set tab or scan your inventory first.</p>
+          <h3>How the list is split</h3>
+          <p>A part goes to "Trade for ducats" when its ducats are worth more than selling it, and to "Better to sell" when they are not. The ratio column shows the ducats you get for every platinum you give up. The list starts sorted by it, and you can sort by the other columns too.</p>
+          <p>You can also show only the parts you own, and keep the ones you need for your sets out of the trade list.</p>
 
-      <h2 id="g-scanner">9. Inventory scanner</h2>
-      <h3>Starting a scan</h3>
-      <p>Open the scanner and share the Warframe window when the browser asks. Processing is done locally on your device. On the Sell/Inventory screen the scanner detects the item grid automatically.</p>
-      <h3>How reading works</h3>
-      <p>The scanner reads each item's name and quantity. A single frame can misread a small digit, so it reads several frames and keeps the most frequent value per item. Keep the same screen steady for a few seconds for an accurate result.</p>
-      <h3>Syncing and failed reads</h3>
-      <p>With auto-sync on, closing the reward window matches your counts to what the game shows. When it cannot read a card's "N Owned" tag, that part is flagged <strong>UNREAD</strong> and left alone: whatever you had saved stays. The two numbers on each card come from different places: "in game" is what the OCR read, "saved" is what the app holds.</p>
-      <h3>Riven scanning</h3>
-      <p>On the Riven reroll screen the scanner reads the weapon and stats directly into the appraiser.</p>
-      <p class="muted">The scanner only needs to be open while pricing. Closing it frees the memory used by the vision libraries. Read more about <a href="scanner.html">the scanner that runs in the browser</a>.</p>
+          <h2 id="g-tools">8. Tools tab</h2>
+          <h3>Melee Duplicate</h3>
+          <p>Tells you which mods get a melee weapon to 100% critical chance, or as close as possible, using as few as it can. That way Melee Duplicate triggers as often as possible. Pick the weapon, or type its base critical chance, and add your riven, your combo and your other bonuses.</p>
+          <p>You get the mods to use, your final critical chance, how many of your hits are duplicated and other options with more or fewer mods. It also warns you if you go too far: from 200% on, Melee Duplicate does not trigger.</p>
 
-      <p class="muted" style="margin-top:36px;">VoidStonks is not affiliated with or endorsed by Digital Extremes. Warframe™ is a trademark of Digital Extremes Ltd.</p>
+          <h2 id="g-scanner">9. Scanner</h2>
+          <h3>Starting a scan</h3>
+          <p>Open the scanner and share the Warframe window when the browser asks. Everything is read on your device. On the Sell/Inventory screen the scanner finds the items by itself.</p>
+          <h3>How reading works</h3>
+          <p>Keep the screen still for a few seconds: the scanner reads it several times and keeps the most common result.</p>
+          <h3>Classic or precise reader</h3>
+          <p>Precise is more accurate, especially on rewards, but takes a few seconds to load the first time. Classic starts right away.</p>
+          <h3>Syncing and failed reads</h3>
+          <p>With auto-sync on, closing the reward window matches your counts to what the game shows. If it cannot read how many you own, the part shows "TAG NOT READ" and your saved count does not change. "In game" is what it read and "saved" is what the app holds.</p>
+          <h3>Riven scanning</h3>
+          <p>On the riven reroll screen the scanner passes the weapon and stats straight to the appraiser.</p>
+          <p class="doc-note">Close the scanner when you are not using it to free memory. Read more about the <a href="/scanner.html">browser scanner</a>.</p>
+        </article>
+      </div>
     </section>
 
     <section data-lang="es">
-      <h1>Guía de Uso de VoidStonks</h1>
-      <p class="muted">Qué hace cada parte de la app, pestaña por pestaña, más el escáner de inventario.</p>
-
-      <div class="toc">
-        <strong>Contenido</strong>
-        <ul>
-          <li><a href="#e-context">General</a></li>
-          <li><a href="#e-relic">1. Pestaña Reliquia</a></li>
-          <li><a href="#e-set">2. Pestaña Set Prime</a></li>
-          <li><a href="#e-riven">3. Pestaña Riven</a></li>
-          <li><a href="#e-farms">4. Pestañas Farms y LFG</a></li>
-          <li><a href="#e-vosfor">5. Pestaña Vosfor</a></li>
-          <li><a href="#e-orders">6. Pestaña Órdenes</a></li>
-          <li><a href="#e-ducat">7. Pestaña Ducados</a></li>
-          <li><a href="#e-tools">8. Pestaña Herramientas</a></li>
-          <li><a href="#e-scanner">9. Escáner de inventario</a></li>
-        </ul>
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">Guía de uso de VoidStonks</h1>
+          <p class="page-hero-sub">Qué hace cada parte de la app, pestaña por pestaña, y el escáner.</p>
+        </div>
       </div>
 
-      <h2 id="e-context">General</h2>
-      <h3>Navegación</h3>
-      <p>La fila de iconos de arriba cambia entre las pestañas: Reliquia, Set, Riven, Farms, LFG, Vosfor, Órdenes, Ducados y Herramientas. En móvil solo caben cuatro; el resto está detrás del botón «Más», que las lista con una línea explicando cada una. Cada pestaña tiene su propio color. La app guarda localmente en el navegador tu pestaña actual, el idioma y los objetos guardados. No necesitas cuenta: iniciar sesión en warframe.market es opcional y solo lo usa la pestaña Órdenes en la app de escritorio.</p>
-      <h3>Idioma</h3>
-      <p>El selector de la cabecera cambia la interfaz entre español e inglés. Estas páginas de información tienen un botón EN/ES aparte, arriba.</p>
-      <h3>Precios</h3>
-      <p>Los precios vienen de Warframe.market. En la mayoría de la app (reliquias, sets, inventario) el precio mostrado es la media de los tres listings de venta más baratos, así que no se descuadra por una sola orden tirada, pero sí sigue los listings en vivo. Dos pestañas van más allá: la de Vosfor pondera cada arcano por cuánto se comercia de verdad, de modo que un arcano con mercado muerto apenas cuenta, y la de Riven usa historial de ventas y anuncios archivados de Warframe.market. Todos los valores son estimaciones; verifica siempre los precios en vivo en Warframe.market antes de comerciar.</p>
-      <h3>Datos</h3>
-      <p>Tus ajustes y tu inventario se guardan en tu navegador. Para consultar precios, la app envía los nombres de los objetos, pero no cuántos tienes. El escáner procesa la pantalla localmente en tu dispositivo. Los detalles están en la <a href="privacy.html">Política de Privacidad</a>.</p>
+      <div class="container doc doc-with-toc">
+        <nav class="doc-toc" aria-label="Contenido">
+          <strong>Contenido</strong>
+          <ul>
+            <li><a href="#e-context">General</a></li>
+            <li><a href="#e-relic">1. Pestaña Reliquia</a></li>
+            <li><a href="#e-set">2. Pestaña Set Prime</a></li>
+            <li><a href="#e-riven">3. Pestaña Riven</a></li>
+            <li><a href="#e-farms">4. Pestañas Farms y LFG</a></li>
+            <li><a href="#e-vosfor">5. Pestaña Vosfor</a></li>
+            <li><a href="#e-orders">6. Pestaña Órdenes</a></li>
+            <li><a href="#e-ducat">7. Pestaña Ducados</a></li>
+            <li><a href="#e-tools">8. Pestaña Herramientas</a></li>
+            <li><a href="#e-scanner">9. Escáner</a></li>
+          </ul>
+        </nav>
 
-      <h2 id="e-relic">1. Pestaña Reliquia</h2>
-      <h3>Buscar una reliquia</h3>
-      <p>Escribe el nombre de una reliquia (por ejemplo "Meso F2") para listar sus seis recompensas posibles, cada una con su valor de mercado actual y su rareza de drop (Común, Poco común, Raro).</p>
-      <h3>Rentabilidad</h3>
-      <p>La pestaña muestra el valor esperado de correr la reliquia, para comparar reliquias antes de gastar Vestigios del Vacío en refinarlas. Las recompensas con poca liquidez se marcan, para que un raro que no se vende no infle el valor de la reliquia.</p>
-      <h3>Rutas aconsejadas</h3>
-      <p>Debajo del buscador tienes tus sets Prime a medias, con la reliquia concreta que abrir para cada pieza que falta y en qué fisura. Pulsa una reliquia y su contenido se despliega ahí mismo, sin cambiar de pestaña.</p>
-      <p><strong>Antes necesita saber qué tienes.</strong> Escanea tu inventario con el escáner en vivo o añade las reliquias y las piezas a mano desde el panel de inventario. Hasta entonces no hay nada que cruzar y el panel sale vacío.</p>
-      <p>Cada ruta indica cuánto ganas al cerrarla, el platino por hora estimado y con qué <strong>refinamiento</strong> sale más barata. Ese último dato importa: refinar sube la probabilidad de las piezas raras pero <em>baja</em> la de las comunes, así que a un set al que solo le faltan comunes le sale mejor abrir en intacta, y además te ahorras 100 Vestigios del Vacío por reliquia.</p>
-      <p>Los filtros acotan por nombre, era de la reliquia, piezas restantes, platino por hora y ganancia mínima. Elegir una era hace dos cosas: deja las rutas que puedes avanzar con esa era y hace que la reliquia recomendada sea de ella, porque una misma pieza cae de varias. Si algún filtro deja la lista vacía, el panel dice cuál es y cuántas rutas hay detrás.</p>
-      <p>Cerrar el set antes y sacar más platino son preguntas distintas, así que una reliquia con algo caro dentro lleva una segunda etiqueta: refinarla renta <em>tanto</em> platino de más, a <em>tantos</em> vestigios. Solo aparece cuando la ganancia justifica el gasto.</p>
-      <p>El conmutador de arriba cambia a la vista <strong>por reliquia</strong>: de las que ya tienes, cuáles te acercan a más sets de una sola apertura. Una reliquia con tres recompensas que te sirven vale más que una con una sola, porque casi cualquier resultado te aporta. Tiene sus propios filtros: una búsqueda que mira a la vez reliquia, set y pieza, más era, orden y «solo las que puedo abrir ahora».</p>
-      <p>Los selectores de refinamiento y escuadra ajustan los cálculos a cómo juegas de verdad. Abrir en escuadra de cuatro sube mucho la probabilidad de cada pieza (se abren cuatro reliquias y el grupo se queda con la mejor recompensa), así que en solitario los tiempos estimados se disparan.</p>
-      <h3>Panel de inventario</h3>
-      <p>Las pestañas Reliquia, Set, Farms y Ducados comparten un panel de inventario donde guardas las piezas que tienes. La app lo usa para saber qué te falta y para tasar tus piezas en lote. Las rutas aconsejadas también están ahí, para consultarlas mientras repasas tus piezas.</p>
+        <article class="doc-body">
+          <h2 id="e-context">General</h2>
+          <h3>Navegación</h3>
+          <p>La fila de iconos de arriba cambia entre las pestañas: Reliquia, Set, Riven, Farms, LFG, Vosfor, Órdenes, Ducados y Herramientas. En móvil solo caben cuatro; el resto está detrás del botón «Más», que las lista con una línea explicando cada una. La app guarda en el navegador tu pestaña actual, el idioma y los objetos guardados. No necesitas cuenta: iniciar sesión en warframe.market es opcional y solo lo usa la pestaña Órdenes en la app de escritorio.</p>
+          <h3>Buscar</h3>
+          <p>Pulsa Ctrl+K para ir a una pestaña, reliquia, set o arma de riven.</p>
+          <h3>Qué hacer hoy</h3>
+          <p>Reúne qué vender, qué farmear y qué termina pronto.</p>
+          <h3>Idioma</h3>
+          <p>El selector de la cabecera cambia la interfaz entre español e inglés. Estas páginas de información tienen su propio botón EN/ES, arriba.</p>
+          <h3>Precios</h3>
+          <p>Los precios vienen de Warframe.market. En reliquias, sets e inventario ves un precio intermedio entre las ofertas más baratas de vendedores conectados, para que una sola oferta rara no lo descuadre. Se actualizan dos veces al día; los de los arcanos, una. Son precios pedidos: compruébalos en Warframe.market antes de comerciar.</p>
+          <h3>Datos</h3>
+          <p>Tus ajustes y tu inventario se guardan en tu navegador. Para consultar precios, la app envía los nombres de los objetos, pero no cuántos tienes. El escáner procesa la pantalla en tu dispositivo. Los detalles están en la <a href="/privacy.html">Política de Privacidad</a>.</p>
+          <h3>App de escritorio</h3>
+          <p>Es opcional. Muestra los datos encima del juego y permite usar Órdenes. Puedes descargarla en <a href="/releases.html">Versiones</a>.</p>
 
-      <h2 id="e-set">2. Pestaña Set Prime</h2>
-      <h3>Buscar un set</h3>
-      <p>Introduce el nombre de un Warframe o arma (por ejemplo "Mesa Prime") para listar cada pieza del set, el precio de cada una y el precio del set completo. El set completo suele venderse por más que la suma de sus piezas, que es la información necesaria para decidir entre vender piezas o vender el set.</p>
-      <h3>Seguidor de sets</h3>
-      <p>Marca las piezas que ya tienes para ver tu progreso de completado y qué piezas faltan por farmear. La cabecera muestra además el precio del set entero y cuántos completos te salen ya con lo que tienes.</p>
-      <h3>Los tienes a medias</h3>
-      <p>Sobre los resultados aparece una tira con tus sets sin terminar, ordenados por lo que menos les queda. Sirve para encontrar de rebote lo que no ibas buscando: vas a mirar un arma y ves que a un warframe le falta una sola pieza. Pulsa uno y lo busca. Tiene su propio buscador y filtro por era, independientes de la búsqueda de arriba.</p>
+          <h2 id="e-relic">1. Pestaña Reliquia</h2>
+          <h3>Buscar una reliquia</h3>
+          <p>Escribe el nombre de una reliquia (por ejemplo «Meso F2») para listar sus seis recompensas posibles, cada una con su precio y su rareza (Común, Poco común, Raro).</p>
+          <h3>Rentabilidad</h3>
+          <p>La pestaña muestra cuánto platino da de media abrir la reliquia, para comparar antes de gastar Vestigios del Vacío. Las recompensas que apenas se venden salen marcadas.</p>
+          <h3>Rutas aconsejadas</h3>
+          <p>Debajo del buscador tienes tus sets Prime a medias, con la reliquia concreta que abrir para cada pieza que falta y en qué fisura. Pulsa una reliquia y su contenido se despliega ahí mismo, sin cambiar de pestaña.</p>
+          <p>Antes la app necesita saber qué tienes. Escanea tu inventario o añade las reliquias y las piezas a mano desde el panel de inventario. Hasta entonces el panel sale vacío.</p>
+          <p>Cada ruta indica cuánto ganas al cerrarla, el platino por hora estimado y con qué refinamiento sale más barata. Refinar sube la probabilidad de las piezas raras pero baja la de las comunes, así que a un set al que solo le faltan comunes le sale mejor abrir en intacta, y además te ahorras 100 Vestigios del Vacío por reliquia.</p>
+          <p>Los filtros acotan por nombre, era de la reliquia, piezas restantes, platino por hora y ganancia mínima. Al elegir una era quedan las rutas que puedes avanzar con ella, y la reliquia recomendada pasa a ser de esa era, porque una misma pieza cae de varias. Si algún filtro deja la lista vacía, el panel dice cuál es y cuántas rutas hay detrás.</p>
+          <p>Una reliquia con algo caro dentro lleva una segunda etiqueta: cuánto platino de más da refinarla y cuántos vestigios cuesta. Solo aparece cuando la ganancia justifica el gasto.</p>
+          <p>El conmutador de arriba cambia a la vista «por reliquia»: de las que ya tienes, cuáles te acercan a más sets de una sola apertura. Una reliquia con tres recompensas que te sirven vale más que una con una sola, porque casi cualquier resultado te aporta. Tiene sus propios filtros: una búsqueda que mira a la vez reliquia, set y pieza, más era, orden y «solo las que puedo abrir ahora».</p>
+          <p>Los selectores de refinamiento y escuadra ajustan los cálculos a cómo juegas. Abrir en escuadra de cuatro sube mucho la probabilidad de cada pieza (se abren cuatro reliquias y cada jugador elige una de las cuatro recompensas), así que en solitario los tiempos estimados son mucho más largos.</p>
+          <h3>Panel de inventario</h3>
+          <p>Las pestañas Reliquia, Set, Farms y Ducados comparten un panel de inventario donde guardas las piezas que tienes. La app lo usa para saber qué te falta y para tasar tus piezas en lote. Las rutas aconsejadas también están ahí, para consultarlas mientras repasas tus piezas.</p>
 
-      <h2 id="e-riven">3. Pestaña Riven</h2>
-      <h3>Tasador de Rivens</h3>
-      <p>Introduce el arma y las estadísticas del Riven (positivos y negativo) para obtener un rango estimado en platino. La estimación usa el historial de mercado de esa arma (los anuncios de rivens de Warframe.market están congelados desde octubre de 2026) y un modelo entrenado. El resultado se sitúa sobre la curva de precios del arma en vez de reducirse a un único número. Para la metodología completa, mira <a href="riven-appraisal.html">cómo se tasa un Riven</a>.</p>
-      <h3>Estadísticas meta y grado</h3>
-      <p>La pestaña muestra qué stats valora la comunidad para cada arma y puntúa tu roll frente a ellas. Los positivos de gama media también afectan al precio, así que el grado refleja un valor continuo, no solo bueno o malo.</p>
-      <h3>Historial e indicador de mercado</h3>
-      <p>Muestra historial de precios y una insignia que indica si los anuncios históricos estaban inflados, por debajo de la mediana o ilíquidos.</p>
-      <h3>Escáner de Riven</h3>
-      <p>En lugar de teclear las stats, el escáner puede leer el arma y las stats desde la pantalla de Riven del juego (ver la sección del escáner).</p>
+          <h2 id="e-set">2. Pestaña Set Prime</h2>
+          <h3>Buscar un set</h3>
+          <p>Escribe un warframe o un arma (por ejemplo «Mesa Prime») para ver el precio de cada pieza y el del set completo, y decidir si te conviene vender las piezas sueltas o el set.</p>
+          <h3>Seguidor de sets</h3>
+          <p>Marca las piezas que ya tienes para ver tu progreso y qué piezas faltan por farmear. La cabecera muestra además el precio del set entero y cuántos completos te salen ya con lo que tienes.</p>
+          <h3>Los tienes a medias</h3>
+          <p>Sobre los resultados aparece una tira con tus sets sin terminar, ordenados por lo que menos les queda. Puede que vayas a mirar un arma y veas que a un warframe le falta una sola pieza. Pulsa uno para buscarlo. La tira tiene su propio buscador y filtro por era, independientes de la búsqueda de arriba.</p>
 
-      <h2 id="e-farms">4. Pestañas Farms y LFG</h2>
-      <h3>Farms</h3>
-      <p>La pestaña tiene cinco secciones:</p>
-      <ul>
-        <li><strong>Metas</strong>: los sets que quieres terminar y el siguiente paso de cada uno.</li>
-        <li><strong>Contratos</strong>: los contratos activos con sus recompensas, y alarmas para las rotaciones que esperas.</li>
-        <li><strong>Armas en rotación</strong>: las armas de adversario que están a la venta ahora y su bonus.</li>
-        <li><strong>Vendedores</strong>: lo que traen Baro Ki'Teer y Varzia.</li>
-        <li><strong>Semanales</strong>: los vendedores semanales, con una lista para marcar los que ya has visitado.</li>
-      </ul>
-      <p>Las fisuras y la arbitración tienen su propio panel lateral, con filtros y alarmas.</p>
-      <h3>LFG</h3>
-      <p>Ofrece mensajes de "busco grupo" ya hechos para publicar un anuncio de reclutamiento rápido.</p>
+          <h2 id="e-riven">3. Pestaña Riven</h2>
+          <h3>Tasador de rivens</h3>
+          <p>Elige el arma y escribe los stats del riven para ver su valor estimado y un rango de precio. Se calcula con los anuncios de Warframe.market, que se recogen cada semana, y con las medianas de venta que publica Digital Extremes. Es una orientación: dos rivens casi iguales pueden venderse a precios muy distintos. Más detalles en <a href="/riven-appraisal.html">cómo se calculan los rivens</a>.</p>
+          <h3>Stats buscados</h3>
+          <p>Para cada arma verás qué stats se buscan más y cuánto cambian el precio pedido. «Pocos anuncios» significa que hay menos de 5 vendedores con ese stat y no se le pone nota. «Provisional» significa que es el único stat combinado del arma con anuncios suficientes y no se puede comparar con otros.</p>
+          <h3>Historial y aviso de mercado</h3>
+          <p>La pestaña muestra el historial de precios del arma. Junto al precio, un aviso resume cómo está su mercado: «Arma meta · se vende», «Mercado normal», «Mercado dormido», «Sobreprecio · mucha oferta» o «Sin ventas suficientes».</p>
+          <h3>Stats y coste de ciclar</h3>
+          <p>Con un riven tasado ves qué stats suyos suben el precio y cuánta kuva cuesta de media sacar otro, con bloqueo y sin él. Las cifras son aproximadas: el juego no confirma todas las probabilidades.</p>
+          <h3>Escáner de rivens</h3>
+          <p>En lugar de teclear los stats, puedes dejar que el escáner lea el arma y los stats desde la pantalla de rivens del juego (ver la sección del escáner).</p>
 
-      <h2 id="e-vosfor">5. Pestaña Vosfor</h2>
-      <h3>Packs de Loid y valor esperado</h3>
-      <p>Cada pack de Loid cuesta 200 Vosfor y da 3 arcanos al azar. La pestaña muestra el platino esperado por pack (su EV), que es el valor medio de una tirada ponderado por las probabilidades de rareza. Cada arcano se valora a su precio realizable, ponderado por liquidez, y no a su listing crudo, de modo que los arcanos con mercado muerto apenas cuentan para el EV.</p>
-      <h3>Veredicto de vender o disolver</h3>
-      <p>Para cada arcano la pestaña compara tres opciones para el mismo conjunto de copias: subirlo a rango máximo y venderlo una vez (un trade), vender las copias sueltas a rango 0 (muchos trades), o disolverlo por Vosfor. Prioriza el valor garantizado frente a disolver en packs aleatorios, y penaliza vender muchas copias de poco valor porque cada una es un trade aparte. Si disolver tiene un valor medio mayor pero sacrifica una venta segura buena, muestra un aviso de apuesta.</p>
-      <h3>Otros arcanos</h3>
-      <p>Los arcanos que no vienen de un pack de Loid (por ejemplo La Cathédrale, Sombras de Jade o el Artefacto Tektolisto) se agrupan aparte al final, para que la comparación de packs quede limpia.</p>
-      <h3>Simulador de objetivo</h3>
-      <p>Estima cuánto Vosfor necesitas y la probabilidad de sacar un arcano concreto, para comparar grindear packs con comprarlo directamente.</p>
+          <h2 id="e-farms">4. Pestañas Farms y LFG</h2>
+          <h3>Farms</h3>
+          <p>La pestaña tiene cinco secciones:</p>
+          <ul>
+            <li><strong>Metas</strong>: los sets que quieres terminar y el siguiente paso de cada uno.</li>
+            <li><strong>Contratos</strong>: los contratos activos con sus recompensas, y alarmas para las rotaciones que esperas.</li>
+            <li><strong>Armas en rotación</strong>: las armas de adversario que están a la venta ahora y su bonus.</li>
+            <li><strong>Vendedores</strong>: lo que traen Baro Ki'Teer y Varzia.</li>
+            <li><strong>Semanales</strong>: los vendedores semanales, con una lista para marcar los que ya has visitado.</li>
+          </ul>
+          <p>Las fisuras y la arbitración tienen su propio panel lateral, con filtros y alarmas.</p>
+          <h3>LFG</h3>
+          <p>Prepara el mensaje de reclutamiento con la actividad y los roles, cópialo y pégalo en el chat. Puedes guardar los que más uses, también los de comercio.</p>
 
-      <h2 id="e-orders">6. Pestaña Órdenes</h2>
-      <h3>En la web</h3>
-      <p>La pestaña está en construcción. Se abrirá cuando warframe.market ofrezca una forma segura de iniciar sesión desde otras apps.</p>
-      <h3>En la app de escritorio</h3>
-      <p>Inicia sesión con tu cuenta de warframe.market para ver tus órdenes de compra y venta junto al precio del mercado. Puedes cambiar el precio o la cantidad, marcar una orden como vendida, ocultarla o borrarla. También puedes publicar los sets completos que tienes en el inventario, revisar tus precios y recibir un aviso cuando alguien vende más barato que tú.</p>
+          <h2 id="e-vosfor">5. Pestaña Vosfor</h2>
+          <h3>Packs de Loid</h3>
+          <p>Cada pack de Loid cuesta 200 Vosfor y da 3 arcanos al azar. La pestaña muestra cuánto platino sale de media por pack. Los arcanos que casi no se venden apenas suman.</p>
+          <h3>Vender o disolver</h3>
+          <p>Para cada arcano compara tres opciones: subirlo al máximo y venderlo, vender las copias sueltas o disolverlas. Prefiere lo seguro y con menos intercambios. Si disolver da más de media pero depende de la suerte, sale como «Apuesta».</p>
+          <h3>Otros arcanos</h3>
+          <p>Los arcanos que no vienen de un pack de Loid (por ejemplo La Cathédrale, Sombras de Jade o el Artefacto Tektolisto) se agrupan aparte al final.</p>
+          <h3>Simulador de objetivo</h3>
+          <p>Estima cuánto Vosfor necesitas y la probabilidad de sacar un arcano concreto, para comparar abrir packs con comprarlo directamente.</p>
 
-      <h2 id="e-ducat">7. Pestaña Ducados</h2>
-      <h3>Cambiar o vender</h3>
-      <p>Compara, pieza a pieza, el valor en ducados frente al valor en platino de tus partes Prime: qué conviene llevarle a Baro Ki'Teer y qué sale más a cuenta vender en el mercado. Necesita saber qué tienes, así que primero añade piezas desde la pestaña Set o escanea tu inventario.</p>
-      <h3>Cómo se reparte la lista</h3>
-      <p>Una pieza va a «Cambiar por ducados» cuando sus ducados valen más que venderla, y a «Mejor vender» cuando no. La columna de ratio muestra los ducados que sacas por cada platino al que renuncias. La lista sale ordenada por ella, y también puedes ordenar por las otras columnas.</p>
-      <p>También puedes ver solo las piezas que tienes y dejar fuera del cambio las que necesitas para tus sets.</p>
+          <h2 id="e-orders">6. Pestaña Órdenes</h2>
+          <h3>En la web</h3>
+          <p>La pestaña está en construcción. Se abrirá cuando warframe.market ofrezca una forma segura de iniciar sesión desde otras apps.</p>
+          <h3>En la app de escritorio</h3>
+          <p>Inicia sesión con tu cuenta de warframe.market para ver tus órdenes de compra y venta junto al precio del mercado. Puedes cambiar el precio o la cantidad, marcar una orden como vendida, ocultarla o borrarla. También puedes publicar los sets completos que tienes en el inventario, revisar tus precios y recibir un aviso cuando alguien vende más barato que tú.</p>
 
-      <h2 id="e-tools">8. Pestaña Herramientas</h2>
-      <h3>Melee Duplicate</h3>
-      <p>Te dice qué mods llevan un arma cuerpo a cuerpo al 100 % de probabilidad crítica, o lo más cerca posible, usando los menos que pueda. Así Melee Duplicate salta lo más posible. Elige el arma, o escribe su probabilidad crítica base, y añade tu riven, tu combo y tus otros bonos.</p>
-      <p>Verás qué mods usar, tu probabilidad crítica final, cuántos de tus golpes se duplican y otras opciones con más o menos mods. También avisa si te pasas: a partir del 200 %, Melee Duplicate no salta.</p>
+          <h2 id="e-ducat">7. Pestaña Ducados</h2>
+          <h3>Cambiar o vender</h3>
+          <p>Compara, pieza a pieza, el valor en ducados frente al valor en platino de tus piezas Prime: qué conviene llevarle a Baro Ki'Teer y qué sale más a cuenta vender en el mercado. Necesita saber qué tienes, así que primero añade piezas desde la pestaña Set o escanea tu inventario.</p>
+          <h3>Cómo se reparte la lista</h3>
+          <p>Una pieza va a «Cambiar por ducados» cuando sus ducados valen más que venderla, y a «Mejor vender» cuando no. La columna de ratio muestra los ducados que sacas por cada platino al que renuncias. La lista sale ordenada por ella, y también puedes ordenar por las otras columnas.</p>
+          <p>También puedes ver solo las piezas que tienes y dejar fuera del cambio las que necesitas para tus sets.</p>
 
-      <h2 id="e-scanner">9. Escáner de inventario</h2>
-      <h3>Iniciar un escaneo</h3>
-      <p>Abre el escáner y comparte la ventana de Warframe cuando el navegador lo pida. El procesado se hace localmente en tu dispositivo. En la pantalla de Venta/Inventario el escáner detecta la rejilla de objetos automáticamente.</p>
-      <h3>Cómo funciona la lectura</h3>
-      <p>El escáner lee el nombre y la cantidad de cada objeto. Un solo frame puede leer mal un dígito pequeño, así que lee varios frames y se queda con el valor más frecuente por objeto. Mantén la misma pantalla quieta unos segundos para un resultado preciso.</p>
-      <h3>Sincronización y lecturas fallidas</h3>
-      <p>Con la sincronización automática puesta, al cerrar la ventana de recompensas la app iguala tus cantidades a lo que dice el juego. Cuando no consigue leer la etiqueta «N Owned» de una tarjeta, esa pieza sale marcada como <strong>SIN LEER</strong> y no se toca: se queda lo que ya tenías guardado. Los dos números de cada tarjeta vienen de sitios distintos: «en juego» es lo leído por OCR y «guardadas» lo que tiene la app.</p>
-      <h3>Escaneo de Riven</h3>
-      <p>En la pantalla de ciclar un riven el escáner lee el arma y las stats directamente en el tasador.</p>
-      <p class="muted">El escáner solo necesita estar abierto mientras tasas. Al cerrarlo se libera la memoria que usan las librerías de visión. Lee más sobre <a href="scanner.html">el escáner que funciona en el navegador</a>.</p>
+          <h2 id="e-tools">8. Pestaña Herramientas</h2>
+          <h3>Melee Duplicate</h3>
+          <p>Te dice qué mods llevan un arma cuerpo a cuerpo al 100 % de probabilidad crítica, o lo más cerca posible, usando los menos que pueda. Así Melee Duplicate salta lo más posible. Elige el arma, o escribe su probabilidad crítica base, y añade tu riven, tu combo y tus otros bonos.</p>
+          <p>Verás qué mods usar, tu probabilidad crítica final, cuántos de tus golpes se duplican y otras opciones con más o menos mods. También avisa si te pasas: a partir del 200 %, Melee Duplicate no salta.</p>
 
-      <p class="muted" style="margin-top:36px;">VoidStonks no está afiliado ni respaldado por Digital Extremes. Warframe™ es una marca registrada de Digital Extremes Ltd.</p>
+          <h2 id="e-scanner">9. Escáner</h2>
+          <h3>Iniciar un escaneo</h3>
+          <p>Abre el escáner y comparte la ventana de Warframe cuando el navegador lo pida. Todo se lee en tu dispositivo. En la pantalla de Venta/Inventario el escáner encuentra los objetos solo.</p>
+          <h3>Cómo funciona la lectura</h3>
+          <p>Mantén la pantalla quieta unos segundos: el escáner la lee varias veces y se queda con lo que más se repite.</p>
+          <h3>Lector clásico o preciso</h3>
+          <p>El preciso acierta más, sobre todo en las recompensas, pero tarda unos segundos en cargar la primera vez. El clásico arranca enseguida.</p>
+          <h3>Sincronización y lecturas fallidas</h3>
+          <p>Con la sincronización automática puesta, al cerrar la ventana de recompensas la app iguala tus cantidades a lo que dice el juego. Si no puede leer cuántas tienes, la pieza sale como «ETIQUETA NO LEÍDA» y tu cantidad guardada no cambia. «En juego» es lo que ha leído y «guardadas» lo que tiene la app.</p>
+          <h3>Escaneo de rivens</h3>
+          <p>En la pantalla de ciclar un riven, el escáner pasa el arma y los stats directamente al tasador.</p>
+          <p class="doc-note">Cierra el escáner cuando no lo uses para liberar memoria. Lee más sobre el <a href="/scanner.html">escáner web</a>.</p>
+        </article>
+      </div>
     </section>
-  </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <a class="brand" href="/" aria-label="VoidStonks">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">VOIDSTONKS</span>
+        </a>
+
+        <nav class="footer-links" aria-label="Footer links">
+          <a href="/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+          <a href="/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+          <a href="/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+          <a href="/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+          <a href="/riven-appraisal.html"><span data-lang="en" class="show">How rivens are priced</span><span data-lang="es">Cómo se calculan los rivens</span></a>
+          <a href="/scanner.html"><span data-lang="en" class="show">Browser scanner</span><span data-lang="es">Escáner web</span></a>
+          <a href="/privacy.html"><span data-lang="en" class="show">Privacy</span><span data-lang="es">Privacidad</span></a>
+          <a href="/terms.html"><span data-lang="en" class="show">Terms</span><span data-lang="es">Términos</span></a>
+          <a href="/contact.html"><span data-lang="en" class="show">Contact</span><span data-lang="es">Contacto</span></a>
+          <a href="https://github.com/edelaf01/voidstonks" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+      </div>
+
+      <p class="footer-disclaimer"><span data-lang="en" class="show">VoidStonks is not affiliated with, endorsed or sponsored by Digital Extremes Ltd. Warframe™ is a trademark of Digital Extremes Ltd.</span><span data-lang="es">VoidStonks no está afiliado, respaldado ni patrocinado por Digital Extremes Ltd. Warframe™ es una marca registrada de Digital Extremes Ltd.</span></p>
+    </div>
+  </footer>
 
   <script src="js/static_lang.js"></script>
 </body>

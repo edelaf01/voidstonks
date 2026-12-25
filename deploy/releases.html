@@ -20,29 +20,6 @@
   <meta name="twitter:description" content="Download VoidStonks desktop builds for Windows and Linux and read release notes." />
   <link rel="stylesheet" href="about/about.css" />
   <style>
-    .releases-hero {
-      padding: clamp(44px, 7vw, 76px) 0 clamp(32px, 5vw, 48px);
-      background: radial-gradient(1200px 560px at 50% -10%, #122130 0%, var(--bg) 70%);
-      border-bottom: 1px solid var(--border);
-      text-align: center;
-    }
-    .releases-hero-title {
-      margin: 0 auto 14px;
-      font-size: clamp(2rem, 4.4vw, 3rem);
-      font-weight: 900;
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-      background: linear-gradient(180deg, #ffffff 0%, #d3f6ff 58%, var(--accent) 100%);
-      background-clip: text;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .releases-hero-sub {
-      margin: 0 auto;
-      max-width: 62ch;
-      color: var(--text);
-      font-size: clamp(0.98rem, 1.4vw, 1.08rem);
-    }
     .releases-section {
       padding: clamp(32px, 5vw, 56px) 0 clamp(56px, 8vw, 96px);
     }
@@ -50,7 +27,7 @@
       max-width: 900px;
     }
     .release-latest {
-      background: linear-gradient(180deg, rgba(18, 28, 40, 0.96) 0%, var(--panel) 100%);
+      background: var(--panel);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
       padding: clamp(22px, 4vw, 34px);
@@ -91,9 +68,9 @@
       border: 1px solid var(--border-strong);
     }
     .release-badge-pre {
-      background: rgba(162, 53, 226, 0.2);
+      background: color-mix(in srgb, var(--wf-riven) 20%, transparent);
       color: #e6c6ff;
-      border: 1px solid rgba(162, 53, 226, 0.55);
+      border: 1px solid color-mix(in srgb, var(--wf-riven) 55%, transparent);
     }
     .release-version {
       margin: 0;
@@ -124,6 +101,7 @@
       margin-top: 18px;
       color: var(--text);
       font-size: 0.95rem;
+      overflow-wrap: anywhere;
     }
     .release-notes h3,
     .release-notes h4 {
@@ -164,7 +142,7 @@
       border: 1px solid var(--border);
       border-radius: 4px;
       padding: 1px 6px;
-      color: #e6f7ff;
+      color: var(--text-strong);
     }
     .release-notes pre {
       margin: 0 0 12px;
@@ -263,11 +241,11 @@
   </header>
 
   <main id="main-content">
-    <section class="releases-hero" aria-labelledby="releases-title">
+    <section class="page-hero" aria-labelledby="releases-title">
       <div class="container">
         <p class="eyebrow eyebrow-gold" data-i18n="heroEyebrow">Desktop app</p>
-        <h1 id="releases-title" class="releases-hero-title" data-i18n="heroTitle">Desktop Releases</h1>
-        <p class="releases-hero-sub" data-i18n="heroSubtitle">Download the latest VoidStonks desktop builds for Windows (.exe) and Linux (.AppImage, .deb, .rpm), or review previous versions and release notes.</p>
+        <h1 id="releases-title" class="page-hero-title" data-i18n="heroTitle">Desktop Releases</h1>
+        <p class="page-hero-sub" data-i18n="heroSubtitle">Download the latest VoidStonks desktop builds for Windows (.exe) and Linux (.AppImage, .deb, .rpm), or review previous versions and release notes.</p>
       </div>
     </section>
 
