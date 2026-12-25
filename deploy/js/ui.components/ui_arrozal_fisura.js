@@ -144,7 +144,7 @@ export function creaFisura({ raiz, campo, marcador, lee, nombreDe, di, quieta, a
         grietas.children[i].remove();
         sitios.splice(i, 1);
       }
-      if (res.nuevos.length || !lee().fisura.abierta) alCambiar(res);
+      if (!lee().fisura.abierta) alCambiar(res);
     } else cuenta(res);
     pintaGrietas();
     if (conFoco) enfoca();
@@ -159,7 +159,6 @@ export function creaFisura({ raiz, campo, marcador, lee, nombreDe, di, quieta, a
     const res = siega(lee());
     if (!res) return;
     apuntaGrano(res);
-    if (res.nuevos.length) alCambiar(res);
   }
 
   function aprieta(hace) {
@@ -279,7 +278,7 @@ export function creaFisura({ raiz, campo, marcador, lee, nombreDe, di, quieta, a
       const antes = fisura.efectos.length;
       sostiene(ms);
       const res = pasaFisura(lee(), ms, { sinPrisa: sinPrisa() });
-      if (res.nuevos.length || fisura.efectos.length !== antes) alCambiar(res);
+      if (fisura.efectos.length !== antes) alCambiar(res);
       cuentaGanado();
     },
     pinta() {

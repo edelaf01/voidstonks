@@ -79,8 +79,7 @@ body.theme-arrozal {
 }
 
 .arz-falta,
-.arz-prima,
-.arz-dara {
+.arz-prima {
   position: absolute;
   font-size: 0.75rem;
   font-weight: 800;
@@ -93,8 +92,7 @@ body.theme-arrozal {
 }
 
 .arz-falta:empty,
-.arz-prima:empty,
-.arz-dara:empty {
+.arz-prima:empty {
   display: none;
 }
 
@@ -107,12 +105,6 @@ body.theme-arrozal {
   top: 2px;
   right: 2px;
   color: #b8f044;
-}
-
-.arz-dara {
-  right: 2px;
-  bottom: calc(var(--escala) * 6px - 2px);
-  color: #ffd166;
 }
 
 .arz-prima::before {
@@ -138,8 +130,7 @@ body.theme-arrozal {
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
-.arz-ensayo .arz-falta,
-.arz-ensayo .arz-dara {
+.arz-ensayo .arz-falta {
   display: none;
 }
 
@@ -502,6 +493,292 @@ body.theme-arrozal {
   overflow-y: auto;
 }
 
+.arz-edificios {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 220px);
+  padding: 2px;
+  overflow-y: auto;
+}
+
+.arz-unicas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.arz-bloque-titulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--label-color);
+}
+
+.arz-unicas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 46px);
+  gap: 6px;
+}
+
+.arz-unica-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  background: var(--wf-card);
+  border: 2px solid var(--wf-border-box);
+  border-radius: var(--radius-ctl);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.arz-unica-btn.arz-puede {
+  background: #26331f;
+  border-color: var(--active-theme-color);
+}
+
+.arz-unica-btn.arz-apagada {
+  opacity: 0.52;
+}
+
+.arz-unica-btn.arz-seleccionada {
+  border-color: #ffd166;
+  opacity: 1;
+}
+
+.arz-unica-btn.arz-unica-pareja > .arz-planta + .arz-planta {
+  margin-left: -4px;
+}
+
+.arz-unica-umbral {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff4c8;
+  text-shadow: 0 1px 2px #12111c;
+  font-variant-numeric: tabular-nums;
+}
+
+.arz-unica-detalle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--wf-input-bg);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-ctl);
+  font-size: 0.8rem;
+}
+
+.arz-unica-detalle-txt {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.arz-unica-detalle-txt > strong {
+  font-size: 0.85rem;
+  color: var(--wf-uncommon);
+}
+
+.arz-unica-detalle-txt > span {
+  font-size: 0.78rem;
+  line-height: 1.25;
+  color: var(--label-color);
+}
+
+.arz-unica-comprar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--label-color);
+  white-space: nowrap;
+  background: var(--wf-card);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-ctl);
+  cursor: default;
+  touch-action: manipulation;
+}
+
+.arz-unica-comprar.arz-puede {
+  font-weight: 800;
+  color: #12111c;
+  background: var(--active-theme-color);
+  border-color: var(--active-theme-color);
+  cursor: pointer;
+}
+
+.arz-unica-precio {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.arz-unica-precio > .arz-icono {
+  --lado: 16px;
+}
+
+.arz-previo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  background: var(--wf-card);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-ctl);
+}
+
+.arz-previo-texto {
+  font-size: 0.8rem;
+  color: var(--wf-uncommon);
+  font-variant-numeric: tabular-nums;
+}
+
+.arz-edificios-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.arz-edificio-fila {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 68px;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--wf-uncommon);
+  text-align: left;
+  background: var(--wf-card);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-ctl);
+  cursor: default;
+  touch-action: manipulation;
+}
+
+.arz-edificio-fila.arz-puede {
+  background: #26331f;
+  border-color: var(--active-theme-color);
+  cursor: pointer;
+}
+
+.arz-edificio-fila.arz-puede:active {
+  transform: translateY(1px);
+}
+
+.arz-edificio-fila.arz-apagada {
+  opacity: 0.6;
+}
+
+.arz-edificio-fila.arz-edificio-silueta {
+  grid-template-columns: 44px minmax(0, 1fr);
+  opacity: 0.62;
+  background: var(--wf-input-bg);
+}
+
+.arz-edificio-silueta .arz-planta {
+  filter: brightness(0) invert(0.4);
+}
+
+.arz-edificio-dibujo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 48px;
+}
+
+.arz-edificio-dibujo > .arz-planta {
+  width: 40px;
+  height: 48px;
+  background-position: -120px calc(var(--fila) * -48px);
+  background-size: 160px 432px;
+}
+
+.arz-edificio-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.arz-edificio-nombre {
+  font-size: 0.94rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--wf-uncommon);
+}
+
+.arz-edificio-precio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #ffd166;
+  font-variant-numeric: tabular-nums;
+}
+
+.arz-edificio-precio > .arz-icono {
+  --lado: 16px;
+}
+
+.arz-edificio-fila.arz-apagada .arz-edificio-precio {
+  color: var(--label-color);
+}
+
+.arz-edificio-stats {
+  font-size: 0.76rem;
+  color: var(--label-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.arz-edificio-nota {
+  font-size: 0.74rem;
+  line-height: 1.25;
+  color: var(--label-color);
+}
+
+.arz-edificio-nota:empty {
+  display: none;
+}
+
+.arz-edificio-cant {
+  padding-left: 4px;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff4c8;
+  font-variant-numeric: tabular-nums;
+}
+
+.arz-edificio-fila.arz-apagada .arz-edificio-cant {
+  color: var(--wf-uncommon);
+}
+
 .arz-mejora {
   position: relative;
   display: grid;
@@ -660,10 +937,6 @@ body.theme-arrozal {
   justify-content: center;
 }
 
-.arz-dibujo > :first-child:nth-last-child(3) ~ .arz-planta {
-  margin-left: -10px;
-}
-
 .arz-oculta .arz-dibujo {
   filter: brightness(0) drop-shadow(0 0 1px var(--label-color));
 }
@@ -738,13 +1011,6 @@ body.theme-arrozal {
   height: 32px;
   background-repeat: no-repeat;
   image-rendering: pixelated;
-}
-
-.arz-edificio-molino {
-  width: 32px;
-  height: 44px;
-  background-image: url("../../assets/arrozal/molino_rotor.png"), url("../../assets/arrozal/molino_torre.png");
-  background-position: 0 0, 0 4px;
 }
 
 .arz-edificio-silo {
@@ -1165,12 +1431,28 @@ body.theme-arrozal {
     animation: none;
   }
 
+  .arz-edificio-fila.arz-puede:active {
+    transform: none;
+  }
+
   .arz-acaba > .arz-fisura-borde {
     position: absolute;
     inset: calc((1 - var(--queda)) * 28px);
     display: block;
     border: 3px solid #fff4c8;
     border-radius: 50%;
+  }
+}
+
+@media (pointer: coarse) {
+  .arz-chip,
+  .arz-boton,
+  .arz-grupo {
+    min-height: 40px;
+  }
+
+  .arz-cantidades > .arz-grupo {
+    min-width: 44px;
   }
 }
 
@@ -1233,6 +1515,25 @@ body.theme-arrozal {
     flex-direction: row;
     max-height: none;
     overflow: auto hidden;
+  }
+
+  .arz-edificios {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .arz-edificio-cant {
+    font-size: 1.4rem;
+  }
+
+  .arz-chip,
+  .arz-boton,
+  .arz-grupo {
+    min-height: 40px;
+  }
+
+  .arz-cantidades > .arz-grupo {
+    min-width: 44px;
   }
 
   .arz-mejora {

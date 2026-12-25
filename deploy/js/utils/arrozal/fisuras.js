@@ -1,11 +1,18 @@
+import { porEdificio } from "./edificios.js";
 import { nivelDe } from "./mejoras.js";
-import { mideCampo, mideFaccion, resumenVacio, suma } from "./motor.js";
+import { mideFaccion, produccion, resumenVacio, suma } from "./motor.js";
 import { EFECTO_SEGURO, EFECTOS_FISURA, FISURA, MEJORAS_FISURA, MINUTO_ARROZAL } from "./reglas.js";
 
 export const hayFisuras = (e) => e.vida >= FISURA.desde && nivelDe(e, "resiembra") > 0 && nivelDe(e, "voidy") > 0;
 export const fisuraFija = (e) => e.fisura.cerradas === 0;
 
-const faccionesVivas = (e) => [...new Set(e.parcelas.filter((p) => p.viva).map((p) => p.c))];
+const faccionesActivas = (e) => Object.entries(porEdificio(e)).filter(([, da]) => da > 0);
+
+function sorteaFaccion(e, azar) {
+  const hay = faccionesActivas(e);
+  let tirada = azar() * hay.reduce((s, [, da]) => s + da, 0);
+  return (hay.find(([, da]) => (tirada -= da) < 0) ?? hay.at(-1) ?? [null])[0];
+}
 
 export function ventajasFisura(cerradas) {
   const ganadas = Object.values(MEJORAS_FISURA).filter((m) => cerradas >= m.cerradas);
@@ -22,7 +29,7 @@ export function esperaFisura(e, azar) {
 }
 
 export function produccionAhora(e) {
-  let porMinuto = mideCampo(e);
+  let porMinuto = produccion(e);
   let todo = 1;
   for (const { id, c } of e.fisura.efectos) {
     const { mult = 1, faccion } = EFECTOS_FISURA[id];
@@ -32,9 +39,9 @@ export function produccionAhora(e) {
   return porMinuto * todo;
 }
 
-export const botinEntero = (e) => (mideCampo(e) * EFECTOS_FISURA.botin.minutos) / EFECTOS_FISURA.botin.parte;
+export const botinEntero = (e) => (produccion(e) * EFECTOS_FISURA.botin.minutos) / EFECTOS_FISURA.botin.parte;
 
-const puedeDarse = (e, { faccion, guarda }) => (!faccion || faccionesVivas(e).length > 1) && (!guarda || e.fisura.reliquias < FISURA.bolsillo);
+const puedeDarse = (e, { faccion, guarda }) => (!faccion || faccionesActivas(e).length > 1) && (!guarda || e.fisura.reliquias < FISURA.bolsillo);
 
 export function sorteaEfecto(e, azar, { deReliquia = false } = {}) {
   const tabla = Object.entries(EFECTOS_FISURA).filter(([, { guarda }]) => !deReliquia || !guarda);
@@ -45,7 +52,7 @@ export function sorteaEfecto(e, azar, { deReliquia = false } = {}) {
 }
 
 function pagaMinutos(e, minutos, res, tope = Infinity) {
-  const normal = mideCampo(e);
+  const normal = produccion(e);
   if (!normal) return;
   const paga = Math.min((minutos * produccionAhora(e)) / normal, FISURA.topeMinutos - e.fisura.pagado);
   e.fisura.pagado += paga;
@@ -60,8 +67,7 @@ function activa(e, id, azar) {
     ya.queda = Math.min(ya.queda + entera, FISURA.acumula * entera);
     return ya;
   }
-  const hay = faccion ? faccionesVivas(e) : [];
-  const nuevo = { id, c: hay[Math.floor(azar() * hay.length)] ?? null, queda: entera };
+  const nuevo = { id, c: faccion ? sorteaFaccion(e, azar) : null, queda: entera };
   e.fisura.efectos.push(nuevo);
   return nuevo;
 }
@@ -134,7 +140,7 @@ function gastaEfectos(e, ms, res) {
   f.cupo = Math.min(FISURA.toquesSeguidos, f.cupo + (ms * FISURA.toquesSegundo) / 1000);
   for (let resto = ms; resto > 0 && f.efectos.length; ) {
     const tramo = Math.min(resto, ...f.efectos.map((x) => x.queda));
-    suma(e, ((produccionAhora(e) - mideCampo(e)) * tramo) / MINUTO_ARROZAL, res);
+    suma(e, ((produccionAhora(e) - produccion(e)) * tramo) / MINUTO_ARROZAL, res);
     for (const x of f.efectos) x.queda -= tramo;
     f.efectos = f.efectos.filter((x) => x.queda > 0);
     resto -= tramo;

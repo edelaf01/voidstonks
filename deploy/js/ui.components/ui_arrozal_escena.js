@@ -1,5 +1,6 @@
 import { leeRopaVoidy } from "../services/voidy_ropa.service.js";
 import { subscribe } from "../store/state.store.js";
+import { cuentaEdificios } from "../utils/arrozal/edificios.js";
 import { hitos, nivelDe, oferta } from "../utils/arrozal/mejoras.js";
 import { avanceDe } from "../utils/arrozal/motor.js";
 import { cambiosDePaleta, fotogramasDe } from "../utils/arrozal/piezas.js";
@@ -322,10 +323,10 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
   };
 
   function pintaMolino(e, tiempo) {
-    const nivel = nivelDe(e, "molino");
-    if (!nivel) return;
+    const total = cuentaEdificios(e);
+    if (total < 10) return;
     const y = medida.cielo - TORRE.h + 1;
-    pieza("molino_torre", 0, Math.min(4, hitos(nivel)), TORRE.w, TORRE.h, cielo.molino, y);
+    pieza("molino_torre", 0, Math.min(4, hitos(total)), TORRE.w, TORRE.h, cielo.molino, y);
     pieza("molino_rotor", Math.floor((tiempo * 12) / 1000) % 8, 0, TORRE.w, TORRE.w, cielo.molino, y + TORRE.eje - TORRE.w / 2);
   }
 
@@ -402,7 +403,7 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
     if (!p.viva) return;
     pon("#12111c", x + 3, y + h - 6, w - 6, 3);
     pon(TINTES[p.c], x + 4, y + h - 5, Math.round((w - 8) * parte), 2);
-    for (let k = 0; k < Math.min(5, hitos(nivelDe(e, `linea${p.c}`))); k++) {
+    for (let k = 0; k < Math.min(5, e.niveles[p.c] ?? 0); k++) {
       pon("#12111c", x + 3 + k * 4, y - 2, 4, 4);
       pon(TINTES[p.c], x + 4 + k * 4, y - 1, 2, 2);
     }

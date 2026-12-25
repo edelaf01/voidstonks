@@ -2,16 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { cumple, daLogros, MEDIDAS, tramoDeLuz } from "../deploy/js/utils/arrozal/logros.js";
 import { luzDelLoto } from "../deploy/js/utils/arrozal/mejoras.js";
-import { avanza, mideCampo, partidaNueva, plantaEn } from "../deploy/js/utils/arrozal/motor.js";
+import { avanza, compra, partidaNueva, plantaEn, produccion } from "../deploy/js/utils/arrozal/motor.js";
 import { abrePartida } from "../deploy/js/utils/arrozal/partida.js";
-import { CULTIVOS, LOGROS, LUZ, MINUTO_ARROZAL } from "../deploy/js/utils/arrozal/reglas.js";
+import { LOGROS, LUZ, MINUTO_ARROZAL } from "../deploy/js/utils/arrozal/reglas.js";
 import { ARROZAL_LOGROS_TEXTS } from "../deploy/js/assets/arrozal_logros_texts.js";
 
 const T0 = 1_800_000_000_000;
 
 function plantada() {
   const e = partidaNueva(T0);
-  Object.assign(e, { vida: CULTIVOS.O.vida, grano: 500, mejoras: { ...e.mejoras, resiembra: 1, voidy: 2 } });
+  Object.assign(e, { vida: 1e4, grano: 500, mejoras: { ...e.mejoras, resiembra: 1, voidy: 2 } });
+  compra(e, "G", 1);
+  compra(e, "C", 1);
   plantaEn(e, [[0, "G"], [1, "C"], [2, "G"], [3, "G"]]);
   avanza(e, T0 + MINUTO_ARROZAL);
   return e;
@@ -29,11 +31,11 @@ test("un logro llega al cumplir su meta, una sola vez", () => {
 
 test("la Luz del Loto sube la producción por logro y por casilla del álbum", () => {
   const e = plantada();
-  const antes = mideCampo(e);
+  const antes = produccion(e);
   e.logros = ["grano1", "hoz1"];
   e.album.G = [3, 0, 1, 0];
   assert.ok(Math.abs(luzDelLoto(e) - (2 * LUZ.logro + 2 * LUZ.casilla)) < 1e-12);
-  assert.ok(Math.abs(mideCampo(e) / antes - 1 - luzDelLoto(e)) < 1e-9);
+  assert.ok(Math.abs(produccion(e) / antes - 1 - luzDelLoto(e)) < 1e-9);
   assert.equal(tramoDeLuz(e), 0);
   e.logros = Object.keys(LOGROS);
   assert.equal(tramoDeLuz(e), 3);
@@ -44,9 +46,9 @@ test("una partida sin logros abre sin perder nada y los guardados vuelven sin re
   assert.deepEqual(logros, []);
   const abierta = abrePartida(JSON.stringify(vieja));
   assert.deepEqual(abierta, { ...vieja, logros: [] });
-  const produce = mideCampo(abierta);
+  const produce = produccion(abierta);
   daLogros(abierta);
-  assert.ok(mideCampo(abierta) > produce);
+  assert.ok(produccion(abierta) > produce);
   const conBasura = { ...abierta, logros: [...abierta.logros, ...abierta.logros, "inventado"] };
   assert.deepEqual(abrePartida(JSON.stringify(conBasura)).logros, abierta.logros);
 });

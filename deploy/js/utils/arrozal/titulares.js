@@ -1,8 +1,8 @@
 import { cumple } from "./logros.js";
-import { mideCampo, resumenVacio, suma } from "./motor.js";
+import { produccion, resumenVacio, suma } from "./motor.js";
 import { TITULAR } from "./reglas.js";
 
-export const premioTitular = (e) => mideCampo(e) * TITULAR.minutos;
+export const premioTitular = (e) => produccion(e) * TITULAR.minutos;
 
 export function sorteaTitular(e, titulares, anterior, azar = Math.random) {
   const valen = titulares.filter((fila) => fila !== anterior && cumple(e, fila.pide));

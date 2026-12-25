@@ -1,4 +1,6 @@
-import { asoma, efecto, EFECTOS, hitos, monedaDe, multiplicadorGranja, nivelDe, oferta, siguienteHito, siguienteOculta } from "../utils/arrozal/mejoras.js";
+import { cuentaEdificios } from "../utils/arrozal/edificios.js";
+import { asoma, efecto, EFECTOS, hitos, monedaDe, nivelDe, oferta, siguienteHito, siguienteOculta } from "../utils/arrozal/mejoras.js";
+import { NUMEROS } from "../utils/arrozal/numeros.js";
 import { GRUPOS_MEJORA, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, RANGO_MAXIMO } from "../utils/arrozal/reglas.js";
 import { fmtNumero } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
@@ -10,15 +12,15 @@ export const ICONOS = [
   "oro", "polaridad", "manos", "aspas", "regalos", "vecindad", "alianza", "ahorro",
   ...ORDEN_CULTIVOS.map((c) => `pasiva${c}`),
 ];
-const EDIFICIOS = new Set(["molino", "farolillos", "silo", "campana"]);
+const EDIFICIOS = new Set(["farolillos", "silo", "campana"]);
 const ICONO_MONEDA = { grano: "grano", sellos: "sello", puntos: "forma" };
-const CANTIDADES = [1, 10, Infinity];
+const CANTIDADES = [1, 10, 100, Infinity];
 const HITOS_BARRA = [0, 10, 25, 50, 100];
-const LINEAS = ORDEN_CULTIVOS.map((c) => `linea${c}`);
-const CON_HITOS = new Set(["abono", "riego", "molino", ...LINEAS]);
+const CON_HITOS = new Set(["riego"]);
 const SIN_CIFRA = new Set(["resiembra", "arrastre", "mezcla"]);
-const PARTES = new Set(["polaridad", "alianza"]);
+const PARTES = new Set(["polaridad"]);
 const CUENTAS = new Set(["parcela", "recuerdo"]);
+const EDIFICIOS_TAB = "edificios";
 const VESTIDOR = "vestidor";
 
 const cifra = (n) => fmtNumero(n, { maximumFractionDigits: 2 });
@@ -86,21 +88,16 @@ export const por = (v) => `×${v >= 10000 ? grano(v) : cifra(v)}`;
 export const parte = (v, decimales = 1) => fmtNumero(v, { style: "percent", maximumFractionDigits: decimales, signDisplay: "exceptZero" });
 
 function dibujo(id) {
-  const { semilla, pacto } = MEJORAS[id] ?? {};
   const caja = creaNodo("span", "arz-dibujo");
-  if (semilla) caja.append(planta(semilla));
-  else if (pacto) caja.append(...pacto.map(planta));
-  else caja.append(EDIFICIOS.has(id) ? creaNodo("span", `arz-edificio arz-edificio-${id}`) : icono(id));
+  caja.append(EDIFICIOS.has(id) ? creaNodo("span", `arz-edificio arz-edificio-${id}`) : icono(id));
   return caja;
 }
 
 function valor(e, id, n, t) {
   const v = EFECTOS[id](n);
   if (id === "voidy") return n ? plantilla(t.segundos, { n: cifra(v / efecto(e, "manos")) }) : "";
-  if (id === "molino") return n ? plantilla(t.porMinuto, { n: grano(v * efecto(e, "aspas") * multiplicadorGranja(e)) }) : "";
   if (id === "oro") return n ? plantilla(t.cada, { n: v }) : "";
   if (id === "silo") return plantilla(t.horas, { n: v });
-  if (id === "ahorro") return fmtNumero(v - 1, { style: "percent" });
   if (PARTES.has(id)) return parte(v);
   if (CUENTAS.has(id)) return cifra(v);
   return por(v);
@@ -109,11 +106,12 @@ function valor(e, id, n, t) {
 const paso = (ahora, luego) => (ahora && luego && ahora !== luego ? `${ahora} → ${luego}` : ahora || luego);
 const acabada = (e, id) => nivelDe(e, id) >= MEJORAS[id].tope;
 const unica = (id) => MEJORAS[id].tope === 1 && MEJORAS[id].grupo !== "forma";
-const hayCantidad = (e) => Object.values(e.mejoras).reduce((s, n) => s + n, e.rango) >= 10;
+const hayCantidad = (e) => Object.values(e.mejoras).reduce((s, n) => s + n, e.rango + cuentaEdificios(e)) >= 10;
 const abiertos = (e) => GRUPOS_MEJORA.filter((g) => (g === "forma" ? e.formas > 0 : ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && asoma(e, id))));
-const pestanasDe = (e, conVestidor) => {
+const pestanasDe = (e, conEdificios, conVestidor) => {
   const lista = abiertos(e);
-  return conVestidor ? [...(lista.length ? lista : ["campo"]), VESTIDOR] : lista;
+  const base = conEdificios ? [EDIFICIOS_TAB, ...lista] : (lista.length ? lista : ["campo"]);
+  return conVestidor ? [...base, VESTIDOR] : base;
 };
 
 function puede(e, id, cuantas = 1) {
@@ -126,8 +124,8 @@ function visibles(e, grupo) {
   return e.rango >= RANGO_MAXIMO ? ids.map((id) => (id === "rango" ? "forma" : id)) : ids;
 }
 
-export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor }) {
-  let grupo = "campo";
+export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor, edificios }) {
+  let grupo = edificios ? EDIFICIOS_TAB : "campo";
   let cantidad = 1;
   let firma = "";
   let cartas = [];
@@ -164,10 +162,6 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
       escribe(efectos, rotulo);
       return;
     }
-    if (MEJORAS[id].pacto) {
-      escribe(efectos, `${rotulo} ${valor(e, "alianza", nivelDe(e, "alianza"), t)}`);
-      return;
-    }
     const n = nivelDe(e, id);
     escribe(efectos, `${rotulo} ${paso(valor(e, id, n, t), llenaYa ? "" : valor(e, id, n + veces, t))}`);
   }
@@ -176,7 +170,7 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
     const t = textos();
     const { id, b } = carta;
     if (id === "forma") {
-      escribe(carta.efectos, t.mejoras.forma.efecto);
+      escribe(carta.efectos, plantilla(t.mejoras.forma.efecto, { p: parte(NUMEROS.forma.suma, 0) }));
       b.classList.add("arz-puede");
       return;
     }
@@ -213,9 +207,10 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
   function pinta(e) {
     const t = textos();
     const esVestidor = grupo === VESTIDOR;
+    const esEdificios = grupo === EDIFICIOS_TAB;
     const cabeza = creaNodo("div", "arz-tienda-cabeza");
     const pestanas = creaNodo("div", "arz-grupos");
-    marcas = pestanasDe(e, Boolean(vestidor)).map((g) => {
+    marcas = pestanasDe(e, Boolean(edificios), Boolean(vestidor)).map((g) => {
       const b = boton("arz-grupo", `grupo-${g}`, () => {
         grupo = g;
         if (g === VESTIDOR) {
@@ -238,9 +233,8 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
       vestidor.actualiza();
       return;
     }
-    const mejoras = creaNodo("div", "arz-mejoras");
     if (hayCantidad(e)) {
-      const cuantas = creaNodo("div", "arz-grupos");
+      const cuantas = creaNodo("div", "arz-grupos arz-cantidades");
       cuantas.setAttribute("role", "group");
       cuantas.setAttribute("aria-label", t.cantidad);
       cuantas.append(...CANTIDADES.map((n) => {
@@ -253,6 +247,16 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
       }));
       cabeza.append(cuantas);
     }
+    if (esEdificios && edificios) {
+      cartas = [];
+      sombra = null;
+      const [x, y] = [edificios.nodo.scrollLeft, edificios.nodo.scrollTop];
+      rehaz(host, cabeza, edificios.nodo);
+      edificios.nodo.scrollLeft = x;
+      edificios.nodo.scrollTop = y;
+      return;
+    }
+    const mejoras = creaNodo("div", "arz-mejoras");
     cartas = visibles(e, grupo).map(creaCarta);
     sombra = silueta(e);
     mejoras.append(...cartas.map(({ b }) => b));
@@ -266,27 +270,38 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
 
   function actualiza() {
     const e = lee();
-    const pestanas = pestanasDe(e, Boolean(vestidor));
+    const pestanas = pestanasDe(e, Boolean(edificios), Boolean(vestidor));
     if (!pestanas.includes(grupo)) {
-      grupo = "campo";
+      grupo = edificios ? EDIFICIOS_TAB : "campo";
       vestidor?.pausa();
     }
     const esVestidor = grupo === VESTIDOR;
+    const esEdificios = grupo === EDIFICIOS_TAB;
     const nueva = esVestidor
       ? [grupo, pestanas].join("|")
-      : [grupo, cantidad, pestanas, hayCantidad(e), visibles(e, grupo), siguienteOculta(e, grupo)].join("|");
+      : esEdificios
+        ? [grupo, cantidad, pestanas, hayCantidad(e)].join("|")
+        : [grupo, cantidad, pestanas, hayCantidad(e), visibles(e, grupo), siguienteOculta(e, grupo)].join("|");
     if (nueva !== firma) {
       firma = nueva;
       pinta(e);
     }
     if (esVestidor) vestidor?.actualiza();
+    else if (esEdificios) edificios?.actualiza(cantidad);
     else {
       for (const carta of cartas) actualizaCarta(e, carta);
       if (sombra) llena(sombra.avance, e.vida / (MEJORAS[sombra.id].coste * 0.5));
     }
     for (const { g, b } of marcas) {
-      const hay = g === VESTIDOR ? novedadRopa : ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && puede(e, id));
-      b.classList.toggle("arz-hay", g !== grupo && hay);
+      const hay =
+        g === grupo
+          ? false
+          : g === VESTIDOR
+            ? novedadRopa
+            : g === EDIFICIOS_TAB
+              ? Boolean(edificios?.hay())
+              : ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && puede(e, id));
+      b.classList.toggle("arz-hay", hay);
     }
   }
 
@@ -307,6 +322,7 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, vestidor
     traduce() {
       firma = "";
       host.setAttribute("aria-label", textos().tienda);
+      edificios?.traduce();
       vestidor?.traduce();
       actualiza();
     },

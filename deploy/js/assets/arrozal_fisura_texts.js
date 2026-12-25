@@ -13,7 +13,7 @@ export const ARROZAL_FISURA_TEXTS = {
     efectos: {
       botin: { nombre: "Botín", hecho: "Botín +{n}" },
       sobrecarga: { nombre: "Sobrecarga", hecho: "Sobrecarga ×{m}, {s} s" },
-      estirpe: { nombre: "Estirpe", hecho: "Estirpe: {c} ×{m}, {s} s" },
+      estirpe: { nombre: "Estirpe", hecho: "Estirpe: edificios {c} ×{m}, {s} s" },
       siega: { nombre: "Siega", hecho: "Siega: toca el campo, {s} s" },
       cadena: { nombre: "Cadena", hecho: "Cadena de fisuras" },
       tormenta: { nombre: "Tormenta", hecho: "Tormenta de fisuras" },
@@ -39,7 +39,7 @@ export const ARROZAL_FISURA_TEXTS = {
     efectos: {
       botin: { nombre: "Loot", hecho: "Loot +{n}" },
       sobrecarga: { nombre: "Overload", hecho: "Overload ×{m}, {s} s" },
-      estirpe: { nombre: "Lineage", hecho: "Lineage: {c} ×{m}, {s} s" },
+      estirpe: { nombre: "Lineage", hecho: "Lineage: {c} buildings ×{m}, {s} s" },
       siega: { nombre: "Reaping", hecho: "Reaping: tap the field, {s} s" },
       cadena: { nombre: "Chain", hecho: "Fissure chain" },
       tormenta: { nombre: "Storm", hecho: "Fissure storm" },

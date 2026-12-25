@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
-import { CULTIVOS, HORA_ARROZAL, MEJORAS, MINUTO_ARROZAL, ORDEN_MEJORAS, PASIVAS, POSICIONES, RANGO_MAXIMO } from "../deploy/js/utils/arrozal/reglas.js";
+import { CULTIVOS, HORA_ARROZAL, MEJORAS, MINUTO_ARROZAL, ORDEN_MEJORAS, PASIVAS, POSICIONES, RANGO_MAXIMO, REGLAS } from "../deploy/js/utils/arrozal/reglas.js";
+import { NUMEROS } from "../deploy/js/utils/arrozal/numeros.js";
+import { ofertaEdificio, porEdificio, unicas } from "../deploy/js/utils/arrozal/edificios.js";
 import { asoma, EFECTOS, hitos, nivelDe, oferta, siguienteHito, siguienteOculta, topeAusencia } from "../deploy/js/utils/arrozal/mejoras.js";
-import { avanza, compra, eligePedido, golpeaVisita, mapaDe, mezcla, mideCampo, miraCampo, partidaNueva, plantaEn, ponForma, previa, repara, toca } from "../deploy/js/utils/arrozal/motor.js";
+import { avanza, compra, eligePedido, golpeaVisita, mapaDe, mezcla, miraCampo, partidaNueva, plantaEn, ponForma, porEdificios, previa, produccion, repara, sumaria, toca, VERSION_PARTIDA } from "../deploy/js/utils/arrozal/motor.js";
+import { produccionV3 } from "../deploy/js/utils/arrozal/mudanza_v3.js";
 import { abrePartida } from "../deploy/js/utils/arrozal/partida.js";
 import { cambiosDePaleta, fotogramasDe, leeFacciones } from "../deploy/js/utils/arrozal/piezas.js";
 import { creaPulso } from "../deploy/js/utils/arrozal/pulso.js";
@@ -14,23 +17,77 @@ const T0 = 1_800_000_000_000;
 const ARTE = new URL("../deploy/assets/arrozal/facciones/", import.meta.url);
 const jsonArte = JSON.parse(readFileSync(new URL("facciones.json", ARTE), "utf8"));
 
-function avanzada(vida = CULTIVOS.O.vida) {
+function avanzada(hasta = "O") {
   const e = partidaNueva(T0);
-  Object.assign(e, { vida, grano: vida, mejoras: { resiembra: 1, voidy: 5, abono: 10 } });
+  const abiertas = NUMEROS.orden.slice(0, NUMEROS.orden.indexOf(hasta) + 1);
+  const vida = Math.max(REGLAS.pedidosDesde, NUMEROS.edificios.base[hasta].coste * 5);
+  Object.assign(e, { vida, grano: vida, mejoras: { resiembra: 1, voidy: 5 } });
+  for (const c of abiertas) {
+    e.edificios[c] = 5;
+    e.maximos[c] = 5;
+  }
   return e;
+}
+
+function memoria(inicial = [], { falla = false } = {}) {
+  const datos = new Map(inicial);
+  globalThis.localStorage = {
+    getItem: (k) => datos.get(k) ?? null,
+    setItem: (k, v) => {
+      if (falla) throw new Error("sin espacio");
+      datos.set(k, String(v));
+    },
+    removeItem: (k) => datos.delete(k),
+  };
+  return datos;
+}
+
+function partidaV3() {
+  const parcelas = POSICIONES.slice(0, 9).map(([x, y], i) => ({
+    c: (x + y) % 2 ? "C" : "G",
+    viva: true,
+    ini: T0,
+    lista: T0 + 1000,
+    gota: 0,
+    polo: i < 2,
+    oro: false,
+  }));
+  return {
+    version: 3,
+    t: T0,
+    libre: T0,
+    molino: T0,
+    grano: 50000,
+    vida: 200000,
+    rango: 12,
+    formas: 2,
+    puntos: 1,
+    sellos: 3,
+    mejoras: { resiembra: 1, voidy: 5, abono: 10, molino: 10, lineaG: 10, pactoGC: 1, lindes: 2, vecindad: 1, aspas: 2, alianza: 1, ahorro: 1 },
+    mano: "C",
+    parcelas,
+    siembras: 50,
+    cosechas: { G: 40, C: 10 },
+    pedido: null,
+    pedidos: 2,
+    visita: null,
+    proximaVisita: null,
+    album: { G: [1, 0, 0, 0] },
+    pistas: ["semilla"],
+    logros: ["grano1"],
+  };
 }
 
 test("tocar planta, acelera y cosecha; luego se replanta y Voidy sigue solo", () => {
   const e = partidaNueva(T0);
   assert.equal(avanza(e, T0 + MINUTO_ARROZAL).grano, 0);
-  toca(e, 0);
+  assert.equal(toca(e, 0).grano, 1);
   const { lista } = e.parcelas[0];
   toca(e, 0);
   assert.ok(e.parcelas[0].viva && e.parcelas[0].lista < lista);
   avanza(e, lista);
-  const { dara } = miraCampo(e)[0];
-  assert.ok(Math.abs(toca(e, 0).grano - dara) < 1e-9 && dara > 0);
-  assert.equal(e.parcelas[0].viva, false);
+  assert.equal(toca(e, 0).grano, 1);
+  assert.deepEqual([e.parcelas[0].viva, e.cosechas.G], [false, 1]);
   const junta = (coste) => {
     for (let vuelta = 0; e.grano < coste; vuelta++) {
       assert.ok(vuelta < 200);
@@ -45,15 +102,73 @@ test("tocar planta, acelera y cosecha; luego se replanta y Voidy sigue solo", ()
   assert.ok(e.parcelas.every((p) => p.viva));
   junta(MEJORAS.voidy.coste);
   assert.equal(compra(e, "voidy"), 1);
+  const cosechas = e.cosechas.G ?? 0;
+  avanza(e, e.t + MINUTO_ARROZAL);
+  assert.ok(e.cosechas.G > cosechas);
+  junta(NUMEROS.edificios.base.G.coste);
+  assert.equal(compra(e, "G"), 1);
   assert.ok(avanza(e, e.t + MINUTO_ARROZAL).grano > 0);
 });
 
-test("mirar a cada rato da casi lo mismo que volver al final", () => {
+test("precio creciente y compra en lote de un edificio", () => {
+  const e = partidaNueva(T0);
+  const { coste: base, porMinuto } = NUMEROS.edificios.base.G;
+  const { sube } = NUMEROS.edificios;
+  e.grano = 1000;
+  e.vida = 1000;
+  assert.equal(ofertaEdificio(e, "G", 1).coste, base);
+  assert.equal(compra(e, "G", 1), 1);
+  const p1 = base * sube;
+  assert.ok(Math.abs(ofertaEdificio(e, "G", 1).coste - p1) < 1e-9);
+  const coste5 = p1 * ((sube ** 5 - 1) / (sube - 1));
+  assert.ok(Math.abs(ofertaEdificio(e, "G", 5).coste - coste5) < 1e-9);
+  assert.ok(ofertaEdificio(e, "G", 5).coste > 5 * p1);
+  const antes = porEdificios(e);
+  const delta = sumaria(e, "G", 5);
+  assert.equal(compra(e, "G", 5), 5);
+  assert.equal(e.edificios.G, 6);
+  assert.ok(Math.abs(porEdificios(e) - antes - delta) < 1e-9);
+  const lote = ofertaEdificio(e, "G", 3);
+  e.grano = lote.coste + 1;
+  const max = ofertaEdificio(e, "G", Infinity);
+  assert.equal(max.veces, 3);
+  assert.equal(compra(e, "G", Infinity), 3);
+  assert.equal(e.edificios.G, 9);
+  assert.ok(e.grano < ofertaEdificio(e, "G", 1).coste);
+  assert.ok(Math.abs(porEdificio(e).G - 9 * porMinuto) < 1e-9);
+  assert.equal(produccion(e), porEdificios(e));
+});
+
+test("una mejora única aparece al cumplir su requisito y al comprarla sube la producción", () => {
+  const e = partidaNueva(T0);
+  e.grano = 1000;
+  e.vida = 1000;
+  assert.equal(unicas(e).some(({ id }) => id === "nivel_G_0"), false);
+  assert.equal(compra(e, "G", NUMEROS.niveles.pide[0]), NUMEROS.niveles.pide[0]);
+  const mejora = unicas(e).find(({ id }) => id === "nivel_G_0");
+  assert.ok(mejora);
+  assert.equal(mejora.coste, NUMEROS.edificios.base.G.coste * NUMEROS.niveles.precio[0]);
+  const antes = produccion(e);
+  const granoAntes = e.grano;
+  assert.equal(compra(e, "nivel_G_0"), 1);
+  assert.equal(e.grano, granoAntes - mejora.coste);
+  assert.equal(unicas(e).some(({ id }) => id === "nivel_G_0"), false);
+  assert.ok(Math.abs(produccion(e) - antes * NUMEROS.niveles.mult) < 1e-9);
+});
+
+test("avanzar una hora de golpe o en 60 pasos da casi lo mismo", () => {
   const [a, b] = [avanzada(), avanzada()];
-  for (const e of [a, b]) plantaEn(e, mezcla(e));
-  for (let s = 1; s <= 2400; s++) avanza(a, T0 + s * 1000);
-  avanza(b, T0 + 2400 * 1000);
-  assert.ok(Math.abs(a.vida - b.vida) < 0.02 * (b.vida - CULTIVOS.O.vida));
+  const inicio = a.vida;
+  for (const e of [a, b]) {
+    e.mejoras.oro = 1;
+    plantaEn(e, mezcla(e));
+  }
+  for (let m = 1; m <= 60; m++) avanza(a, T0 + m * MINUTO_ARROZAL);
+  avanza(b, T0 + HORA_ARROZAL);
+  const ganado = b.vida - inicio;
+  assert.ok(ganado > 0);
+  assert.ok(Math.abs(a.vida - b.vida) < 0.01 * ganado);
+  assert.ok(Math.abs(a.grano - b.grano) < 0.01 * ganado);
 });
 
 test("la ausencia tiene tope y un reloj atrasado no da ni quita", () => {
@@ -68,27 +183,28 @@ test("la ausencia tiene tope y un reloj atrasado no da ni quita", () => {
 });
 
 function sembrado(filas, mejoras = {}) {
-  const e = avanzada(CULTIVOS.L.vida);
+  const e = avanzada("L");
   Object.assign(e.mejoras, mejoras);
   const letras = filas.split("/");
   const total = letras.join("").length;
   const base = e.parcelas[0];
   e.parcelas = POSICIONES.slice(0, total).map(([x, y]) => ({ ...base, c: letras[y][x], viva: true }));
+  e.terrenos.casa = total;
   const mira = miraCampo(e);
   const prima = (x, y) => Math.round(1000 * mira[POSICIONES.findIndex(([a, b]) => a === x && b === y)].prima) / 1000;
   return { e, mira, prima };
 }
 
 const PASAN = {
-  "Grineer acelera a las vecinas de otra facción": ["CGG/CCC/CCC", { "0,0": 0.15 + 0.18 / 1.1, "1,0": 0, "2,2": 0 }],
-  "Corpus cobra más junto a quien más paga": ["CL/CC", { "0,0": 0.18 * (2 / 1.1) - 0.1, "1,1": 0.18 * (2 / 1.1) - 0.1, "0,1": 0 }],
-  "Infestados rinden por cada infestado pegado": ["III/III/III", { "0,0": 0.3, "1,0": 0.45, "1,1": 0.6 }],
-  "Corrupto copia la mejor ayuda de al lado": ["OI/II", { "0,0": 0.15, "1,0": 0.15, "1,1": 0.3 }],
-  "Sentient cuenta facciones, no parcelas": ["ISI/SSO/IIO", { "1,0": 0.2, "1,1": 0.4 }],
-  "Narmer ayuda solo si está rodeado de iguales": ["SNSG/SSSN/SSSS", { "0,0": 0.45, "3,2": 0.2, "0,2": 0 }],
-  "Murmur ayuda en diagonal": ["CCC/CMC/CCC", { "0,0": 0.25, "2,2": 0.25, "1,1": 0 }],
-  "Techrot ayuda a toda su fila": ["RCCC/CCCC/CCCC", { "3,0": 0.15, "3,1": 0, "0,0": 0 }],
-  "Scaldra gana lo que quema a las vecinas": ["LR/RR", { "0,0": 0.3 + 0.15, "1,0": -0.1, "1,1": 0 }],
+  "Grineer acelera a las vecinas de otra facción": ["CGG/CCC/CCC", { "0,0": PASIVAS.G + PASIVAS.C, "1,0": 0, "2,2": 0 }],
+  "Corpus gana comisión de cada vecina distinta": ["CL/CC", { "0,0": PASIVAS.C - REGLAS.quema, "1,1": PASIVAS.C - REGLAS.quema, "0,1": 0 }],
+  "Infestados rinden por cada infestado pegado": ["III/III/III", { "0,0": 2 * PASIVAS.I, "1,0": 3 * PASIVAS.I, "1,1": 4 * PASIVAS.I }],
+  "Corrupto copia la mejor ayuda de al lado": ["OI/II", { "0,0": PASIVAS.I, "1,0": PASIVAS.I, "1,1": 2 * PASIVAS.I }],
+  "Sentient cuenta facciones, no parcelas": ["ISI/SSO/IIO", { "1,0": PASIVAS.S, "1,1": 2 * PASIVAS.S }],
+  "Narmer ayuda solo si está rodeado de iguales": ["SNSG/SSSN/SSSS", { "0,0": PASIVAS.N + PASIVAS.S, "3,2": PASIVAS.S, "0,2": 0 }],
+  "Murmur ayuda en diagonal": ["CCC/CMC/CCC", { "0,0": PASIVAS.M, "2,2": PASIVAS.M, "1,1": 0 }],
+  "Techrot ayuda a toda su fila": ["RCCC/CCCC/CCCC", { "3,0": PASIVAS.R, "3,1": 0, "0,0": 0 }],
+  "Scaldra gana lo que quema a las vecinas": ["LR/RR", { "0,0": 2 * PASIVAS.L + PASIVAS.R, "1,0": -REGLAS.quema, "1,1": 0 }],
 };
 for (const [nombre, [filas, primas]] of Object.entries(PASAN)) {
   test(`pasiva: ${nombre}`, () => {
@@ -109,11 +225,11 @@ test("los bordes no dan la vuelta y las parcelas vacías no ayudan", () => {
 });
 
 test("pensar el campo gana a alternar, alternar a repetir, y las mejoras suben las pasivas", () => {
-  const rinde = (filas, mejoras) => mideCampo(sembrado(filas, { voidy: 9, ...mejoras }).e);
+  const rinde = (filas, mejoras) => porEdificios(sembrado(filas, mejoras).e);
   const iguales = Object.keys(CULTIVOS).map((c) => rinde(Array(4).fill(c.repeat(4)).join("/")));
-  const { e } = sembrado("RRRR/RRRR/RRRR/RRRR", { voidy: 9 });
+  const { e } = sembrado("RRRR/RRRR/RRRR/RRRR");
   plantaEn(e, mezcla(e));
-  const alterna = mideCampo(e);
+  const alterna = porEdificios(e);
   assert.ok(alterna > Math.max(...iguales));
   assert.ok(rinde("OLOR/MGMR/OLOR/MOMR") > alterna);
   const { prima } = sembrado("GR/RR", { lindes: 2, vecindad: 1 });
@@ -123,13 +239,13 @@ test("pensar el campo gana a alternar, alternar a repetir, y las mejoras suben l
 test("la previa dice a quién toca y cuánto cambia, sin plantar", () => {
   const { e } = sembrado("RRR/RRR/RRR");
   const copia = structuredClone(e);
-  const antes = mideCampo(e);
+  const antes = porEdificios(e);
   const { cambio, parcelas, ayudas } = previa(e, 3, "G");
   assert.deepEqual(e, copia);
   assert.deepEqual(parcelas.flatMap(({ toca: si }, i) => (si ? [i] : [])), [1, 2, 5, 7]);
   assert.ok(ayudas[1].some(({ de, c }) => de === 3 && c === "G"));
   plantaEn(e, [[3, "G"]]);
-  assert.ok(Math.abs(mideCampo(e) - antes - cambio) < 1e-6 * antes);
+  assert.ok(Math.abs(porEdificios(e) - antes - cambio) < 1e-6 * antes);
 });
 
 test("al cambiar una vecina, lo que ya crecía conserva su avance", () => {
@@ -144,22 +260,23 @@ test("al cambiar una vecina, lo que ya crecía conserva su avance", () => {
   assert.equal(e.parcelas[3].lista, lista);
 });
 
-test("cambiar de cultivo cobra antes lo que ya estaba maduro", () => {
+test("cambiar de cultivo cosecha antes lo que ya estaba maduro", () => {
   const e = avanzada();
   avanza(e, T0 + 1);
   e.t = e.parcelas[0].lista;
-  assert.ok(plantaEn(e, [[0, "C"], [1, "S"]]).grano > 0);
+  const res = plantaEn(e, [[0, "C"], [1, "S"]]);
+  assert.deepEqual([res.cortes.length, e.cosechas.G], [1, 1]);
   assert.deepEqual([e.parcelas[0].c, e.parcelas[1].c, e.mano], ["C", "G", "C"]);
 });
 
 test("los precios suben, el máximo gasta lo que hay y nada baja al subir de nivel", () => {
   const e = avanzada();
   assert.ok(oferta(e, "toque", 10).coste > 10 * oferta(e, "toque", 1).coste);
-  const { veces, coste } = oferta(e, "abono", Infinity);
-  assert.ok(veces > 1 && coste <= e.grano && oferta(e, "abono", veces + 1).coste > e.grano);
-  assert.equal(compra(e, "abono", Infinity), veces);
-  assert.equal(nivelDe(e, "abono"), 10 + veces);
-  const bajan = new Set(["voidy", "oro", "ahorro"]);
+  const { veces, coste } = oferta(e, "riego", Infinity);
+  assert.ok(veces > 1 && coste <= e.grano && oferta(e, "riego", veces + 1).coste > e.grano);
+  assert.equal(compra(e, "riego", Infinity), veces);
+  assert.equal(nivelDe(e, "riego"), veces);
+  const bajan = new Set(["voidy", "oro"]);
   for (const id of ORDEN_MEJORAS.filter((m) => EFECTOS[m] && !bajan.has(m))) {
     for (let n = 1; n <= MEJORAS[id].tope; n++) assert.ok(EFECTOS[id](n) > EFECTOS[id](n - 1), `${id} ${n}`);
   }
@@ -191,7 +308,9 @@ test("solo visitan las facciones abiertas y se van a golpes", () => {
   avanza(e, T0 + 1000, { visitan: ["S"], azar });
   avanza(e, T0 + HORA_ARROZAL, { visitan: ["S"], azar });
   assert.equal(e.visita, null);
-  e.vida = CULTIVOS.S.vida;
+  e.vida = NUMEROS.edificios.base.S.coste;
+  e.grano = e.vida;
+  assert.equal(compra(e, "S"), 1);
   for (let k = 1; k <= 2; k++) avanza(e, e.t + HORA_ARROZAL, { visitan: ["S"], azar });
   assert.equal(e.visita.c, "S");
   const { golpes, paleta } = e.visita;
@@ -200,14 +319,18 @@ test("solo visitan las facciones abiertas y se van a golpes", () => {
   assert.equal(e.album.S[paleta], 1);
 });
 
-test("la Forma pide el rango máximo y conserva semillas y mejoras", () => {
+test("la Forma pide el rango máximo y conserva grano y edificios", () => {
   const e = avanzada();
   assert.equal(ponForma(e, 0), false);
   e.grano = 1e12;
   assert.equal(compra(e, "rango", RANGO_MAXIMO), RANGO_MAXIMO);
-  const { vida } = e;
+  const { grano, vida } = e;
+  const edificios = structuredClone(e.edificios);
+  const mejoras = structuredClone(e.mejoras);
   assert.ok(ponForma(e, 0));
-  assert.deepEqual([e.rango, e.grano, e.formas, e.puntos, e.vida, e.parcelas[0].polo, e.mejoras.abono], [0, 0, 1, 1, vida, true, 10]);
+  assert.deepEqual([e.rango, e.grano, e.formas, e.puntos, e.vida, e.parcelas[0].polo], [0, grano, 1, 1, vida, true]);
+  assert.deepEqual(e.edificios, edificios);
+  assert.deepEqual(e.mejoras, mejoras);
 });
 
 test("una segunda Forma en la misma parcela se rechaza sin gastar nada", () => {
@@ -239,21 +362,59 @@ test("una partida guardada vuelve igual y una dañada se aparta", () => {
   for (const mala of ["{", "null", "[]", JSON.stringify({ ...e, version: 99 }), JSON.stringify({ ...e, vida: "x" }), JSON.stringify({ ...e, parcelas: [] })]) {
     assert.equal(abrePartida(mala), null);
   }
-  const datos = new Map([[CLAVE_ARROZAL, "{roto"]]);
-  globalThis.localStorage = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, String(v)), removeItem: (k) => datos.delete(k) };
+  const datos = memoria([[CLAVE_ARROZAL, "{roto"]]);
   const { partida, rota } = cargaArrozal(T0);
   assert.ok(rota);
   assert.equal(datos.get("vs_arrozal_rota"), "{roto");
   assert.ok(guardaArrozal(partida));
-  assert.deepEqual(cargaArrozal(T0), { partida, rota: false, futura: null });
+  assert.deepEqual(cargaArrozal(T0), { partida, rota: false, futura: null, sinCopia: false });
 });
 
 test("una partida de una versión más nueva ni se pisa ni se aparta", () => {
-  const texto = JSON.stringify({ version: 4, t: T0, edificios: { granja: 3 } });
-  const datos = new Map([[CLAVE_ARROZAL, texto]]);
-  globalThis.localStorage = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, String(v)), removeItem: (k) => datos.delete(k) };
-  const { rota, futura } = cargaArrozal(T0);
-  assert.deepEqual([rota, futura], [false, texto]);
+  const texto = JSON.stringify({ version: VERSION_PARTIDA + 1, t: T0, edificios: { granja: 3 } });
+  const datos = memoria([[CLAVE_ARROZAL, texto]]);
+  const { rota, futura, sinCopia } = cargaArrozal(T0);
+  assert.deepEqual([rota, futura, sinCopia], [false, texto, false]);
+  assert.deepEqual([...datos], [[CLAVE_ARROZAL, texto]]);
+});
+
+test("conversión v3 a v4 conserva grano, formas y producción con ida y vuelta idéntica", () => {
+  const vieja = partidaV3();
+  const antes = produccionV3(vieja);
+  const minimoMolino = 10 * 1.5 * 2 * (1 + 0.08 * 10) * 1.5 * 1.08 ** vieja.rango * 1.25 ** vieja.formas;
+  const e = abrePartida(JSON.stringify(vieja));
+  assert.ok(e && antes > minimoMolino);
+  assert.deepEqual([e.version, e.grano, e.vida, e.formas, e.rango, e.puntos], [VERSION_PARTIDA, vieja.grano, vieja.vida, vieja.formas, vieja.rango, vieja.puntos + 6]);
+  assert.ok(produccion(e) >= antes);
+  assert.equal(e.mejoras.abono, undefined);
+  assert.equal(e.mejoras.molino, undefined);
+  assert.equal(e.mejoras.pactoGC, undefined);
+  assert.equal(e.mejoras.aspas, undefined);
+  assert.equal(e.mejoras.alianza, undefined);
+  assert.equal(e.mejoras.ahorro, undefined);
+  assert.deepEqual(abrePartida(JSON.stringify(e)), e);
+  assert.ok(avanza(structuredClone(e), T0 + MINUTO_ARROZAL).grano >= antes - 1e-9);
+});
+
+test("al cargar una partida v3 se crea copia en vs_arrozal_v3 y nunca se pisa", () => {
+  const texto = JSON.stringify(partidaV3());
+  const datos = memoria([[CLAVE_ARROZAL, texto]]);
+  const res = cargaArrozal(T0);
+  assert.deepEqual([res.rota, res.futura, res.sinCopia, res.partida.version], [false, null, false, VERSION_PARTIDA]);
+  assert.equal(datos.get("vs_arrozal_v3"), texto);
+  const otra = JSON.stringify({ ...partidaV3(), grano: 1234 });
+  datos.set(CLAVE_ARROZAL, otra);
+  const res2 = cargaArrozal(T0);
+  assert.equal(res2.partida.grano, 1234);
+  assert.equal(datos.get("vs_arrozal_v3"), texto);
+});
+
+test("sin espacio no se convierte la partida v3 ni se pisa el original", () => {
+  const texto = JSON.stringify(partidaV3());
+  const datos = memoria([[CLAVE_ARROZAL, texto]], { falla: true });
+  const { partida, rota, futura, sinCopia } = cargaArrozal(T0);
+  assert.deepEqual([rota, futura, sinCopia], [false, texto, true]);
+  assert.deepEqual([partida.grano, partida.vida], [0, 0]);
   assert.deepEqual([...datos], [[CLAVE_ARROZAL, texto]]);
 });
 
@@ -265,7 +426,7 @@ test("la partida antigua de rango 10 y seis parcelas carga y arranca sola", () =
     vistas: [], brotes: 0, fragmentos: 0, fragmentados: 0, pedido: null, pedidos: 4, visita: null, proximaVisita: null, album: { G: [3, 0, 0, 0] },
   };
   const e = abrePartida(JSON.stringify(vieja));
-  assert.deepEqual([e.version, e.grano, e.rango, e.parcelas.length, e.sellos, e.album.G[0], e.mejoras.campana], [3, 1234, 10, 6, 7, 3, 1]);
+  assert.deepEqual([e.version, e.grano, e.rango, e.parcelas.length, e.sellos, e.album.G[0], e.mejoras.campana], [VERSION_PARTIDA, 1234, 10, 6, 7, 3, 1]);
   assert.ok(e.vida >= vieja.vida);
   let quieto = 0;
   let peor = 0;
@@ -277,23 +438,21 @@ test("la partida antigua de rango 10 y seis parcelas carga y arranca sola", () =
 });
 
 test("la partida del plan de cuatro cultivos conserva lo ganado", () => {
-  const { resiembra: _, ...mejoras } = avanzada().mejoras;
   const parcela = (plan, polo) => ({ plan, paso: 1, c: "G", ini: T0, lista: T0, perdido: 0, dado: 0, hist: [], polo });
-  const vieja = { ...avanzada(), version: 2, mano: "*", formas: 1, mejoras: { ...mejoras, alternar: 1, racha: 2, constancia: 1, cuaderno: 1 }, parcelas: [parcela(["C", "I"], "C"), parcela(null, null), parcela(null, null), parcela(["C"], null)] };
+  const vieja = {
+    ...partidaNueva(T0),
+    version: 2,
+    vida: 60000,
+    grano: 60000,
+    mano: "*",
+    formas: 1,
+    mejoras: { voidy: 5, abono: 10, alternar: 1, racha: 2, constancia: 1, cuaderno: 1 },
+    parcelas: [parcela(["C", "I"], "C"), parcela(null, null), parcela(null, null), parcela(["C"], null)],
+  };
   const e = abrePartida(JSON.stringify(vieja));
-  assert.deepEqual([e.grano - vieja.grano, e.mejoras.resiembra, e.mejoras.lindes, e.mejoras.vecindad, e.mejoras.mezcla, e.mejoras.abono], [220, 1, 2, 1, 1, 10]);
+  assert.deepEqual([e.grano - vieja.grano, e.mejoras.resiembra, e.mejoras.lindes, e.mejoras.vecindad, e.mejoras.mezcla], [220, 1, 2, 1, 1]);
   assert.deepEqual([e.parcelas[0].c, e.parcelas[0].polo, e.parcelas[1].polo, e.parcelas[3].c], ["C", true, false, "C"]);
   assert.ok(avanza(e, T0 + MINUTO_ARROZAL).grano > 0);
-});
-
-test("la partida anterior a las pasivas carga entera", () => {
-  const { e } = sembrado("LRLR/RLRL/LRLR/RLRL", { lindes: 4, vecindad: 1, mezcla: 1, pactoMR: 1 });
-  Object.assign(e, { rango: 12, formas: 2, puntos: 1, sellos: 3, pistas: ["semilla", "lindes"] });
-  e.pedido = null;
-  avanza(e, T0 + MINUTO_ARROZAL);
-  const leida = abrePartida(JSON.stringify(e));
-  assert.deepEqual(leida, e);
-  assert.ok(avanza(leida, T0 + HORA_ARROZAL).grano > 0);
 });
 
 test("un fallo no para el latido y al volver recupera el tiempo", () => {

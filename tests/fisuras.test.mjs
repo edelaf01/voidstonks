@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { abreReliquia, cierraFisura, esperaFisura, hayFisuras, pasaFisura, produccionAhora, siega, sorteaEfecto, ventajasFisura } from "../deploy/js/utils/arrozal/fisuras.js";
-import { avanza, compra, mideCampo, mideFaccion, partidaNueva, plantaEn, ponForma, repara } from "../deploy/js/utils/arrozal/motor.js";
+import { avanza, compra, mideFaccion, partidaNueva, plantaEn, ponForma, produccion, repara } from "../deploy/js/utils/arrozal/motor.js";
+import { NUMEROS } from "../deploy/js/utils/arrozal/numeros.js";
 import { abrePartida } from "../deploy/js/utils/arrozal/partida.js";
-import { CULTIVOS, EFECTOS_FISURA, FISURA, HORA_ARROZAL, MEJORAS_FISURA, MINUTO_ARROZAL, RANGO_MAXIMO } from "../deploy/js/utils/arrozal/reglas.js";
+import { EFECTOS_FISURA, FISURA, HORA_ARROZAL, MEJORAS_FISURA, MINUTO_ARROZAL, RANGO_MAXIMO } from "../deploy/js/utils/arrozal/reglas.js";
 import { ARROZAL_FISURA_TEXTS } from "../deploy/js/assets/arrozal_fisura_texts.js";
 
 const T0 = 1_800_000_000_000;
@@ -12,7 +13,9 @@ const tirando = (...tiradas) => () => tiradas.shift() ?? 0.5;
 
 function campo() {
   const e = partidaNueva(T0);
-  Object.assign(e, { vida: CULTIVOS.I.vida, grano: 1e9, mejoras: { resiembra: 1, voidy: 5, abono: 10 } });
+  Object.assign(e, { vida: 1e9, grano: 1e9, abonos: 10, mejoras: { resiembra: 1, voidy: 5 } });
+  compra(e, "G", 2);
+  compra(e, "C", 2);
   plantaEn(e, [[0, "G"], [1, "C"], [2, "C"], [3, "G"]]);
   avanza(e, T0 + MINUTO_ARROZAL);
   return e;
@@ -47,7 +50,7 @@ test("la primera fisura sale a los 45 segundos, espera y da Sobrecarga", () => {
   assert.equal(hayFisuras(e), false);
   pasaRato(e, MINUTO_ARROZAL);
   assert.equal(e.fisura.falta, FISURA.primeraMs);
-  e.vida = CULTIVOS.I.vida;
+  e.vida = FISURA.desde;
   pasaRato(e, FISURA.primeraMs);
   assert.ok(e.fisura.abierta);
   pasaRato(e, MINUTO_ARROZAL);
@@ -80,13 +83,33 @@ test("el efecto anterior sale cinco veces menos y uno que no cabe es Sobrecarga"
   const antes = cuenta("botin");
   e.fisura.ultima = "botin";
   assert.ok(cuenta("botin") < antes / 3);
-  plantaEn(e, [[1, "G"], [2, "G"]]);
+  e.edificios.C = 0;
   assert.equal(cuenta("estirpe"), 0);
+});
+
+test("Estirpe solo elige facciones con edificios productivos y no se da con una sola", () => {
+  const e = partidaNueva(T0);
+  Object.assign(e, { vida: 1e9, grano: 1e9, mejoras: { resiembra: 1, voidy: 5 } });
+  compra(e, "G", 1);
+  compra(e, "C", 1);
+  e.maximos.I = 1;
+  plantaEn(e, [[0, "G"], [1, "C"], [2, "I"], [3, "I"]]);
+  const elegidas = [];
+  for (let k = 0; k < 200; k++) {
+    e.fisura.efectos = [];
+    elegidas.push(conEfecto(e, "estirpe", (k + 0.5) / 200).fisura.c);
+  }
+  assert.ok(elegidas.every((c) => c === "G" || c === "C"));
+  const { G, C } = NUMEROS.edificios.base;
+  const pesoG = G.porMinuto / (G.porMinuto + C.porMinuto);
+  assert.ok(Math.abs(elegidas.filter((c) => c === "G").length / 200 - pesoG) < 0.01);
+  e.edificios.C = 0;
+  assert.equal(conEfecto(e, "estirpe", 0).fisura.id, "sobrecarga");
 });
 
 test("el Botín da ocho minutos o el 15 % de lo guardado, lo que sea menos", () => {
   const e = campo();
-  const porMinuto = mideCampo(e);
+  const porMinuto = produccion(e);
   casi(conEfecto(e, "botin").grano, porMinuto * 8);
   e.grano = 10;
   casi(conEfecto(e, "botin").grano, 1.5);
@@ -94,7 +117,7 @@ test("el Botín da ocho minutos o el 15 % de lo guardado, lo que sea menos", () 
 
 test("Sobrecarga y Estirpe pagan de continuo y se multiplican entre sí", () => {
   const e = campo();
-  const porMinuto = mideCampo(e);
+  const porMinuto = produccion(e);
   conEfecto(e, "sobrecarga");
   casi(pasaRato(e, 10000), (porMinuto * 6) / 6);
   casi(pasaRato(e, 2 * MINUTO_ARROZAL), (porMinuto * 6 * 67) / 60);
@@ -112,14 +135,14 @@ test("repetir un efecto suma tiempo hasta el doble y ninguna fisura paga más de
   const e = campo();
   for (let k = 0; k < 4; k++) conEfecto(e, "sobrecarga");
   assert.deepEqual(e.fisura.efectos.map(({ queda }) => queda), [2 * EFECTOS_FISURA.sobrecarga.dura]);
-  const porMinuto = mideCampo(e);
+  const porMinuto = produccion(e);
   e.fisura.efectos = [{ id: "sobrecarga", c: null, queda: 1000 }, { id: "sobrecarga", c: null, queda: 1000 }];
   casi(conEfecto(e, "botin").grano, porMinuto * FISURA.topeMinutos);
 });
 
 test("la Siega paga seis toques por segundo como mucho", () => {
   const e = campo();
-  const porMinuto = mideCampo(e);
+  const porMinuto = produccion(e);
   assert.equal(siega(e), null);
   conEfecto(e, "siega");
   let pagados = 0;
@@ -137,7 +160,7 @@ test("la Siega paga seis toques por segundo como mucho", () => {
 
 test("la Cadena paga más en cada grieta y se corta si una se escapa", () => {
   const e = campo();
-  const porMinuto = mideCampo(e);
+  const porMinuto = produccion(e);
   const cita = conEfecto(e, "cadena") && e.fisura.falta;
   const pagos = EFECTOS_FISURA.cadena.oleadas.map(() => cierraFisura(e).grano / porMinuto);
   pagos.forEach((n, i) => casi(n, EFECTOS_FISURA.cadena.oleadas[i]));
@@ -150,7 +173,7 @@ test("la Cadena paga más en cada grieta y se corta si una se escapa", () => {
 
 test("la Tormenta da medio minuto por cada una de sus veinte grietas", () => {
   const e = campo();
-  const porMinuto = mideCampo(e);
+  const porMinuto = produccion(e);
   conEfecto(e, "tormenta");
   let grano = 0;
   for (let res = cierraFisura(e); res; res = cierraFisura(e)) grano += res.grano;

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { cobraTitular, premioTitular, sorteaTitular } from "../deploy/js/utils/arrozal/titulares.js";
 import { MEDIDAS } from "../deploy/js/utils/arrozal/logros.js";
-import { mideCampo, partidaNueva, plantaEn } from "../deploy/js/utils/arrozal/motor.js";
+import { compra, partidaNueva, plantaEn, produccion } from "../deploy/js/utils/arrozal/motor.js";
 import { TITULAR } from "../deploy/js/utils/arrozal/reglas.js";
 import { ARROZAL_TITULARES } from "../deploy/js/assets/arrozal_titulares_texts.js";
 
@@ -21,12 +21,13 @@ test("solo salen titulares que tocan, sin repetir el anterior", () => {
 
 test("uno de cada cincuenta lleva premio y paga dos minutos de campo", () => {
   const e = partidaNueva(T0);
-  e.mejoras = { ...e.mejoras, resiembra: 1, voidy: 2 };
+  Object.assign(e, { vida: 100, grano: 100, mejoras: { ...e.mejoras, resiembra: 1, voidy: 2 } });
+  compra(e, "G", 1);
   plantaEn(e, [[0, "G"]]);
   assert.ok(sorteaTitular(e, ARROZAL_TITULARES, null, tirando(0, TITULAR.premiado / 2)).premiado);
   assert.ok(!sorteaTitular(e, ARROZAL_TITULARES, null, tirando(0, TITULAR.premiado)).premiado);
   const { grano } = e;
-  const premio = mideCampo(e) * TITULAR.minutos;
+  const premio = produccion(e) * TITULAR.minutos;
   assert.ok(premio > 0);
   assert.ok(Math.abs(cobraTitular(e).grano - premio) < 1e-9);
   assert.ok(Math.abs(e.grano - grano - premio) < 1e-9);
@@ -41,7 +42,9 @@ test("los titulares son cortos, están en dos idiomas y piden medidas que existe
 
 test("lo que anuncia premioTitular coincide con lo que paga cobraTitular", () => {
   const e = partidaNueva(T0);
-  e.mejoras = { ...e.mejoras, resiembra: 1, voidy: 3, abono: 4 };
+  Object.assign(e, { vida: 1000, grano: 1000, abonos: 4, mejoras: { ...e.mejoras, resiembra: 1, voidy: 3 } });
+  compra(e, "G", 2);
+  compra(e, "C", 1);
   plantaEn(e, [[0, "G"], [1, "C"]]);
   const anunciado = premioTitular(e);
   const antes = e.grano;
