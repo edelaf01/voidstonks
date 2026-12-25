@@ -6,6 +6,7 @@ let responder = async () => ({ ok: true, status: 200, json: async () => [] });
 globalThis.fetch = async (url) => { peticiones.push(String(url)); return responder(); };
 
 const R = await import("../deploy/js/repositories/riven.repository.js");
+const { state } = await import("../deploy/js/state.js");
 
 const ultima = () => peticiones.at(-1);
 const reset = () => { peticiones.length = 0; };
@@ -21,12 +22,22 @@ test("cada consulta va al worker que le toca", async () => {
   assert.ok(ultima().startsWith(R.RIVEN_API_BASE), ultima());
 });
 
-test("el historial pide el arma por su slug de riven, no por su nombre", async () => {
+test("el historial pide el arma por el nombre que guarda el worker", async () => {
   reset();
   responder = async () => ({ ok: true, status: 200, json: async () => [] });
-  await R.fetchWeaponHistory("Braton Prime");
-  assert.ok(!ultima().includes("Braton Prime"), ultima());
-  assert.match(ultima(), /weapon=\S+/);
+  state.allRivenNames = ["Braton", "Braton Prime", "Tenet Grigori", "Cobra & Crane", "Cobra & Crane Prime", "Mk1-Braton", "Ax-52"];
+  const casos = {
+    "Tenet Grigori": "Tenet Grigori",
+    "Braton Prime": "Braton",
+    "Mk1-Braton": "Braton",
+    "Cobra & Crane Prime": "Cobra & Crane",
+    "Ax-52": "Ax-52",
+  };
+  for (const [arma, pedida] of Object.entries(casos)) {
+    await R.fetchWeaponHistory(arma);
+    assert.equal(new URL(ultima()).searchParams.get("weapon"), pedida, arma);
+  }
+  state.allRivenNames = [];
 });
 
 test("el historial devuelve un array venga en el formato que venga", async () => {

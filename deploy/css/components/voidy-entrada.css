@@ -1,0 +1,117 @@
+:root {
+  --z-header: 100;
+  --wf-blue: var(--accent);
+  --active-theme-color: var(--accent);
+}
+
+.voidy-saludo,
+.voidy-panel {
+  position: absolute;
+  color: var(--text);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.voidy-saludo {
+  width: max-content;
+  max-width: 190px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  visibility: hidden;
+}
+
+.voidy-saludo.is-abierto {
+  visibility: visible;
+  background: var(--wf-card);
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.voidy-panel {
+  width: min(320px, 100vw - 16px);
+  max-height: calc(100dvh - 90px);
+  padding: 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--wf-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  pointer-events: auto;
+}
+
+.voidy-panel[hidden] {
+  display: none;
+}
+
+.voidy-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-strong);
+}
+
+.voidy-que {
+  margin: 4px 0 0;
+}
+
+.voidy-rotulo {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.voidy-duda {
+  border-bottom: 1px solid var(--border);
+}
+
+.voidy-duda summary {
+  padding: 8px 0;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.voidy-respuesta {
+  margin: 0 0 10px;
+}
+
+.voidy-sitios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.voidy-sitio {
+  padding: 5px 10px;
+  border: 1px solid var(--wf-border-ctl);
+  border-radius: var(--radius-ctl);
+}
+
+.voidy-texto {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.voidy-texto:hover {
+  color: var(--accent);
+}
+
+.voidy-vuelve {
+  padding: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .hero-ctas {
+    margin-bottom: 76px;
+  }
+}

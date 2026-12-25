@@ -10,7 +10,7 @@ globalThis.addEventListener = () => { };
 globalThis.document = { querySelector() { return null; } };
 
 const { evaluarCombinaciones, UMBRAL_COMBINAR } = await import("../deploy/js/utils/rivens/riven_cycling.js");
-const { consejoCicloHtml } = await import("../deploy/js/ui.components/rivens/ui_riven_cycling.js");
+const { costesCicloHtml } = await import("../deploy/js/ui.components/rivens/ui_riven_cycling.js");
 
 const typeIdx = 0;
 
@@ -76,7 +76,7 @@ test("un riven que ya tiene un stat fundido no puede combinar", () => {
     assert.deepEqual(res, []);
 });
 
-test("el consejo de ciclo enseña las probabilidades si hay pesos y la lista si no", () => {
+test("el bloque de ciclar enseña las probabilidades si hay pesos y la lista si no", () => {
     const stats = [
         { name: "Critical Chance", value: -120, isPositive: false },
         { name: "Multishot", value: 120, isPositive: true },
@@ -85,14 +85,15 @@ test("el consejo de ciclo enseña las probabilidades si hay pesos y la lista si 
     ];
     const pesos = { "Critical Chance": 0.9, "Multishot": 0.8, "Fire Rate": 0.6, "Zoom": 0, "Damage": 0.7 };
     const args = { stats, rolls: 0, tipo: "Rifle", buscados: ["Critical Chance", "Multishot"], negOk: [], isEs: true, pesos };
-    const html1 = consejoCicloHtml(args);
-    assert.ok(html1.includes("Si combinas:"));
-    assert.match(html1, /\d+% de /);
+    const html1 = costesCicloHtml(args);
+    assert.ok(html1.includes("Se puede hacer:"));
+    assert.match(html1, /\d+% de (que|sacar)/);
     assert.ok(!/mejora la tirada|empeora la tirada/.test(html1));
     
     args.pesos = null;
-    const html2 = consejoCicloHtml(args);
-    assert.ok(html2.includes("Este riven puede fundir:"));
+    const html2 = costesCicloHtml(args);
+    assert.ok(html2.includes("Se puede hacer:"));
+    assert.doesNotMatch(html2, /\d+% de (que|sacar)/);
 });
 
 test("fundir un negativo inofensivo con un positivo bueno empeora la tirada", () => {

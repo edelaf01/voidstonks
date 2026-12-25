@@ -60,6 +60,7 @@ import { initDataFreshness } from "./ui.components/ui_data_freshness.js";
 import { initHoy } from "./ui.components/ui_hoy.js";
 import { aplicarHashInicial } from "./utils/deeplinks.js";
 import { initFarmLinks } from "./utils/farm_links.js";
+import { iniciaArrozal } from "./ui.components/ui_arrozal_ajuste.js";
 
 let escanerVivo = null;
 const cargaEscaner = () => (escanerVivo ||= import("./scanner/live_scanner.js"));
@@ -71,6 +72,7 @@ let appLoaded = false;
 
 document.addEventListener("DOMContentLoaded", async () => {
   initFooterVisibility();
+  iniciaArrozal();
   const { domValues } = loadAppState();
   appLoaded = true;
   hydrateDOM(domValues);
@@ -186,12 +188,12 @@ async function loadAsyncData() {
       manualRelicUpdate();
     }
     renderSetTracker();
-    if (state.activeTab !== "inventory" && state.currentInvView === "parts" && document.getElementById("inventory-container")?.classList.contains("open")) renderPrimeInventory();
+    if (state.activeTab !== "inventory") renderPrimeInventory();
 
     await armasDeRiven;
     refreshActiveTab();
     aplicarHashInicial();
-    renderFarmRoutes().catch((e) => console.warn("[rutas] tras cargar datos:", e));
+    if (state.activeTab !== "relic") renderFarmRoutes().catch((e) => console.warn("[rutas] tras cargar datos:", e));
     globalThis.renderGoalsPanel?.();
 
     warmupPrices().catch(console.error);

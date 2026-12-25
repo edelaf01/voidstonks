@@ -12,36 +12,47 @@
 
   <meta name="google-adsense-account" content="ca-pub-4559331797280612" />
 
-  <style>
-    :root { --bg:#0b0e13; --panel:#12171f; --border:rgba(0,229,255,0.18); --text:#d7e2ea; --muted:#8ea0ad; --accent:#00e5ff; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:radial-gradient(1200px 600px at 50% -10%,#101821,var(--bg)); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.6; padding:40px 16px 80px; }
-    .wrap { max-width:820px; margin:0 auto; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:32px clamp(18px,4vw,44px); }
-    a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-    h1 { font-size:1.6rem; margin:0 0 4px; color:#fff; } h2 { font-size:1.15rem; margin:34px 0 8px; color:var(--accent); }
-    p,li { color:var(--text); } .muted { color:var(--muted); font-size:0.9rem; } ul { padding-left:20px; }
-    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; flex-wrap:wrap; }
-    .back { font-size:0.9rem; }
-    .lang-toggle { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
-    .lang-toggle button { background:transparent; color:var(--muted); border:0; padding:6px 14px; font:inherit; font-size:0.85rem; cursor:pointer; transition:background .15s,color .15s; }
-    .lang-toggle button.active { background:var(--accent); color:#04121a; font-weight:700; }
-    [data-lang] { display:none; } [data-lang].show { display:block; }
-  </style>
+  <link rel="stylesheet" href="about/about.css" />
 </head>
 
-<body>
-  <div class="wrap">
-    <div class="topbar">
-      <a class="back" href="index.html">&larr; VoidStonks</a>
-      <div class="lang-toggle" role="group" aria-label="Language">
-        <button type="button" data-set-lang="en">EN</button>
-        <button type="button" data-set-lang="es">ES</button>
+<body data-title-en="Terms of Service - VoidStonks" data-title-es="Términos de Servicio - VoidStonks">
+  <a class="skip-link" href="#main-content"><span data-lang="en" class="show">Skip to content</span><span data-lang="es">Saltar al contenido</span></a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="VoidStonks">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">VOIDSTONKS</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+        <a href="/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+        <a href="/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+        <a href="/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <a class="btn btn-sm btn-primary header-cta" href="/"><span data-lang="en" class="show">Use in browser</span><span data-lang="es">Usar en el navegador</span></a>
       </div>
     </div>
+  </header>
 
-    <section data-lang="en">
-      <h1>Terms of Service</h1>
-      <p class="muted">Last updated: July 2026</p>
+  <main id="main-content">
+    <section data-lang="en" class="show">
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">Terms of Service</h1>
+          <p class="page-hero-sub">Last updated: July 2026</p>
+        </div>
+      </div>
+
+      <div class="container doc">
+      <article class="doc-body">
       <p>By using <a href="https://voidstonks.com/">voidstonks.com</a> ("the Service") you agree to these terms. If you do not agree, please do not use the Service.</p>
 
       <h2>1. The service</h2>
@@ -64,11 +75,20 @@
 
       <h2>7. Contact</h2>
       <p>For questions about these terms, write to <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>.</p>
+      </article>
+      </div>
     </section>
 
     <section data-lang="es">
-      <h1>Términos de Servicio</h1>
-      <p class="muted">Última actualización: julio de 2026</p>
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">Términos de Servicio</h1>
+          <p class="page-hero-sub">Última actualización: julio de 2026</p>
+        </div>
+      </div>
+
+      <div class="container doc">
+      <article class="doc-body">
       <p>Al usar <a href="https://voidstonks.com/">voidstonks.com</a> ("el Servicio") aceptas estos términos. Si no estás de acuerdo, por favor no uses el Servicio.</p>
 
       <h2>1. El servicio</h2>
@@ -91,8 +111,36 @@
 
       <h2>7. Contacto</h2>
       <p>Para dudas sobre estos términos, escribe a <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>.</p>
+      </article>
+      </div>
     </section>
-  </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <a class="brand" href="/" aria-label="VoidStonks">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">VOIDSTONKS</span>
+        </a>
+
+        <nav class="footer-links" aria-label="Footer links">
+          <a href="/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+          <a href="/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+          <a href="/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+          <a href="/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+          <a href="/riven-appraisal.html"><span data-lang="en" class="show">How rivens are priced</span><span data-lang="es">Cómo se calculan los rivens</span></a>
+          <a href="/scanner.html"><span data-lang="en" class="show">Browser scanner</span><span data-lang="es">Escáner web</span></a>
+          <a href="/privacy.html"><span data-lang="en" class="show">Privacy</span><span data-lang="es">Privacidad</span></a>
+          <a href="/terms.html"><span data-lang="en" class="show">Terms</span><span data-lang="es">Términos</span></a>
+          <a href="/contact.html"><span data-lang="en" class="show">Contact</span><span data-lang="es">Contacto</span></a>
+          <a href="https://github.com/edelaf01/voidstonks" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+      </div>
+
+      <p class="footer-disclaimer"><span data-lang="en" class="show">VoidStonks is not affiliated with, endorsed or sponsored by Digital Extremes Ltd. Warframe™ is a trademark of Digital Extremes Ltd.</span><span data-lang="es">VoidStonks no está afiliado, respaldado ni patrocinado por Digital Extremes Ltd. Warframe™ es una marca registrada de Digital Extremes Ltd.</span></p>
+    </div>
+  </footer>
 
   <script src="js/static_lang.js"></script>
 </body>

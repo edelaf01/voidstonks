@@ -39,7 +39,7 @@ globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
 
 const { state } = await import("../deploy/js/state.js");
 const { RIVEN_SPLICED_BASE_STATS } = await import("../deploy/js/config.js");
-const { renderRivenIndexList, toggleRivenIndexDetails } = await import("../deploy/js/ui.components/rivens/ui_rivens.js");
+const { lichSourceOf, renderRivenIndexList, toggleRivenIndexDetails } = await import("../deploy/js/ui.components/rivens/ui_rivens.js");
 const { renderMetaStats } = await import("../deploy/js/ui.components/rivens/ui_riven_meta_stats.js");
 
 state.currentLang = "en";
@@ -165,6 +165,13 @@ test("ningún atributo fusionado aparece en las secciones negativas", () => {
   }
   assert.ok(!allNeg.includes("Viral"), "Viral no debe aparecer en negativas");
   assert.ok(!allNeg.includes("Status Damage"), "Status Damage no debe aparecer en negativas");
+});
+
+test("la ficha distingue las Tenet de Ergo Glast de las de las Hermanas", () => {
+  assert.equal(lichSourceOf("Tenet Grigori"), "glast");
+  assert.equal(lichSourceOf("Tenet Envoy"), "tenet");
+  assert.equal(lichSourceOf("Dual Coda Torxica"), "coda");
+  assert.equal(lichSourceOf("Braton Prime"), null);
 });
 
 test("el panel de meta-stats desduplica Heavy Attack Efficiency en las mejores negativas", () => {

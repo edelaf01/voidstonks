@@ -8,6 +8,8 @@ test("parseRelicName normaliza y exige que la reliquia exista", () => {
   state.relicsDatabase = { "Axi A1 Relic": {} };
   assert.equal(parseRelicName("axi a1"), "Axi A1");
   assert.equal(parseRelicName("Lith Z9"), null);
+  state.relicsDatabase = { "Requiem ETERNA": {} };
+  assert.equal(parseRelicName("Requiem Eterna Relic"), "Requiem ETERNA");
 });
 
 test("resolveWeaponName ignora mayúsculas", () => {

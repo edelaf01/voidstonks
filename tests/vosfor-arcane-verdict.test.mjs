@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { arcaneVerdict, ARC_STATS } from "../deploy/js/services/vosfor.service.js";
+import { arcaneVerdict, computePackEV, sellSimVerdict, ARC_STATS, FAILED_STATS } from "../deploy/js/services/vosfor.service.js";
 
 const ARCANES = { raro: { vosfor: 24, maxRank: 5, rarity: "RARE" } };
 ARC_STATS.set("raro", { pe: 6, v: 10, vm: 2, bb: 0, pem: 0, bbm: 0, rm: 0 });
@@ -43,6 +43,19 @@ test("sin pack todavía el veredicto queda pendiente", () => {
   assert.equal(v.netDissolveAdj, 0);
 });
 
+test("un Vosfor desconocido no cuenta como 0", () => {
+  const sinDato = { vosfor: null, maxRank: 5, rarity: "RARE" };
+  const arcanos = { ...ARCANES, nuevo: sinDato };
+  ARC_STATS.set("nuevo", { pe: 40, v: 30, vm: 10, bb: 12, pem: 0, bbm: 0, rm: 0 });
+  const v = arcaneVerdict("nuevo", arcanos, GASTO_REAL);
+  assert.deepEqual([v.bestAction, v.dissolvePlat, v.dissolvePlat21, v.netDissolveAdj, v.sell], ["nodata", null, null, null, 40]);
+  const r = sellSimVerdict(sinDato, ARC_STATS.get("nuevo"), { isMax: false, qty: 3, liqRate: 0.3 });
+  assert.deepEqual([r.verdict, r.totalVosfor, r.dissolveValue], ["nodata", null, null]);
+  assert.equal(computePackEV({ items: ["raro", "nuevo"], rolls: [{ RARE: 1 }] }, arcanos).evVosfor, 24);
+});
+
 test("sin stats no hay veredicto", () => {
   assert.deepEqual(arcaneVerdict("sin_datos", { sin_datos: { vosfor: 24 } }, GASTO_REAL), {});
+  FAILED_STATS.add("sin_precio");
+  assert.equal(arcaneVerdict("sin_precio", { sin_precio: { vosfor: null } }, GASTO_REAL).bestAction, "nodata", "pedido y sin respuesta: no sigue cargando");
 });

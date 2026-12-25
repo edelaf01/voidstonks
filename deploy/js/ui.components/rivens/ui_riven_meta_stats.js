@@ -5,10 +5,11 @@ import { getRivenTooltip, getRivenMetricName, fechaWfmRivens } from "../../utils
 import { getLocalizedStatName, CANT_BE_NEGATIVE } from "../../utils/rivens/riven_stat_display.js";
 import { extractFamilyName } from "../../utils/rivens/riven_family.js";
 import { nivelVolatilidad, etiquetaVolatilidad, textoExtraPorCiclar } from "../../utils/rivens/riven_metrics.js";
-import { tablaCicloHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
+import { objetivoDelArma, tablaCicloHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
 import {
   calculateHybridTiers,
   gradeWeaponStats,
+  sameWeaponName,
   STAT_TIER_TOP,
   STAT_TIER_MID,
 } from "../../utils/rivens/riven_logic.js";
@@ -21,6 +22,12 @@ import {
 } from "../../utils/rivens/riven_weights.js";
 import { renderCuriosidadesArma } from "./ui_riven_curiosidades.js";
 import { tipoDeArma, claveStat, esFusionado } from "../../utils/rivens/riven_cycling.js";
+import {
+  combinadosPermitidos,
+  datosCombinadosArma,
+  esIncarnonDistancia,
+  clasificarCombinados,
+} from "../../utils/rivens/riven_combinados.js";
 
 export function etiquetaNivelStat(nivel, isEs) {
   if (nivel === "top") return "TOP";
@@ -86,11 +93,26 @@ export function nivelesDeStats(meta, weaponName, weaponType) {
   const mid = _unicos((meta.midPos || []).filter(allow));
 
   const _yaArriba = new Set([...(meta.pos || []), ...(meta.midPos || [])].map(_vistaClave));
-  const _trash = [...(meta.pos_tier?.trash || meta.pos?.worst || meta.rawPos?.worst || []),
-    ...(_grado?.meh || []).filter(s => esFusionado(s, _tipoIdx))];
+  const _trash = [...(meta.pos_tier?.trash || meta.pos?.worst || meta.rawPos?.worst || [])];
   const worstPos = _unicos(_trash
     .filter(allow)
     .filter(s => !_yaArriba.has(_vistaClave(s))));
+
+  const _combCandidatos = _unicos([
+    ...combinadosPermitidos(_tipoIdx),
+    ...best.filter(s => esFusionado(s, _tipoIdx)),
+    ...mid.filter(s => esFusionado(s, _tipoIdx)),
+    ...worstPos.filter(s => esFusionado(s, _tipoIdx)),
+  ]).filter(allow);
+  const _comb = clasificarCombinados({
+    stats: _combCandidatos,
+    datosArma: datosCombinadosArma(state.rivenCombinados, weaponName || meta.name),
+    esIncarnon: esIncarnonDistancia(weaponName || meta.name, weaponType || meta.t),
+    tipoIdx: _tipoIdx,
+  });
+  const bestPos = [...best.filter(s => !esFusionado(s, _tipoIdx)), ..._comb.best];
+  const midPos = [...mid.filter(s => !esFusionado(s, _tipoIdx)), ..._comb.mid];
+  const mehPos = [...worstPos.filter(s => !esFusionado(s, _tipoIdx)), ..._comb.meh];
 
   const _dw = { ...Object.fromEntries(Object.entries(meta.dynamic_weights || {}).filter(([k]) => !esFusionado(k, _tipoIdx))), ..._fusionados };
   const _dataWantedNames = Object.keys(_dw).filter(k => parseFloat(_dw[k]) >= 0.5);
@@ -119,13 +141,48 @@ export function nivelesDeStats(meta, weaponName, weaponType) {
     .filter(allow)
     .filter(s => !goodNegSet.has(_vistaClave(s)) && !harmlessSet.has(_vistaClave(s)) && !CANT_BE_NEGATIVE.test(s));
 
-  return { best, mid, meh: worstPos, bestNeg: harmlessAll, midNeg, worstNeg, allow, allowNeg, fusionados: _fusionados };
+  return {
+    best: bestPos,
+    mid: midPos,
+    meh: mehPos,
+    pocos: _comb.pocos,
+    provisionales: _comb.provisionales,
+    bestNeg: harmlessAll,
+    midNeg,
+    worstNeg,
+    allow,
+    allowNeg,
+    fusionados: _fusionados,
+    pesos: _grado?.pesos ?? null,
+  };
+}
+
+export function avisoHistorialHtml(isEs) {
+  return `<span class="tas-hist"><span class="gsc-hist-loading"></span>${TEXTS[isEs ? "es" : "en"].rivenHistorialCargando}</span>`;
+}
+
+function estadoHistorial(weaponName) {
+  const historial = state.currentWeaponHistory;
+  if (!sameWeaponName(historial?.weaponName, weaponName)) return "";
+  if (historial.loading) return "cargando";
+  return historial.data?.length ? "listo" : "";
+}
+
+function pintaConAbiertos(el, html, mismaFamilia) {
+  const abiertos = new Set(mismaFamilia
+    ? [...el.querySelectorAll("details[open] > summary")].map((s) => s.textContent) : []);
+  el.innerHTML = html;
+  if (!abiertos.size) return;
+  el.querySelectorAll("details > summary").forEach((s) => {
+    if (abiertos.has(s.textContent)) s.parentElement.open = true;
+  });
 }
 
 export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-container") {
   const container = document.getElementById(targetId);
   if (!container) return;
 
+  renderCuriosidadesArma(weaponName);
   const metaRaw = getMetaStats(weaponName, weaponType);
   const cicloFuera = targetId === "meta-stats-container" ? document.getElementById("riven-ciclo-container") : null;
   if (!metaRaw) {
@@ -136,15 +193,18 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
     return;
   }
   const meta = metaConPesosDeFamilia(metaRaw, weaponName);
-  renderCuriosidadesArma(weaponName);
   const niveles = nivelesDeStats(meta, weaponName, weaponType);
 
   const _finos = state.rivenStatWeights ? "f" : "nf";
+  const _combKey = state.rivenCombinados ? `c_${state.rivenCombinados.fecha || "1"}` : "nc";
   const _fam = extractFamilyName(String(weaponName || "")) || weaponName;
-  const cacheKey = `${_fam}_${weaponType}_${state.currentLang}_${meta._genericRecs ? "gen" : "real"}_${_finos}_${state.rivenNivelTirada ? "r" : "nr"}_${meta.wfm_fecha || ""}`;
+  const historial = estadoHistorial(weaponName);
+  const cacheKey = `${weaponName}_${weaponType}_${state.currentLang}_${meta._genericRecs ? "gen" : "real"}_${_finos}_${state.rivenNivelTirada ? "r" : "nr"}_${_combKey}_${meta.wfm_fecha || ""}_${historial}`;
   if (container.dataset.lastRenderedKey === cacheKey) return;
+  const mismaFamilia = container.dataset.familia === _fam;
 
   const isEs = state.currentLang === "es";
+  const t = TEXTS[state.currentLang] || TEXTS.en;
 
   const getWeightText = (stat, fallbackVal) => {
     if (meta.dynamic_weights && meta.dynamic_weights[stat] !== undefined) {
@@ -174,9 +234,12 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
     ? "La maldición menos dañina de esta arma: es la que menos resta al precio de todo el grupo."
     : "This weapon's least harmful curse: it costs less value than any other in the group.";
 
+  const _provisionales = new Set(niveles.provisionales || []);
+  const _badgeProv = `<span class="riven-stat-provisional" data-tooltip="${escapeHTML(t.rivenStatProvisionalTip)}">${escapeHTML(t.rivenProvisional)}</span>`;
+
   const bestPosHtml = niveles.best.map(s => `
     <span ${_mejores.has(s) ? `data-tooltip="${_tipTop}" style="cursor:help; ` : "style=\""}background: rgba(0, 255, 120, ${_mejores.has(s) ? "0.28" : "0.15"}); border: 1px solid rgba(0, 255, 120, ${_mejores.has(s) ? "0.85" : "0.45"}); color: #00ff78; text-shadow: 0 0 6px rgba(0, 255, 120, 0.5); box-shadow: 0 0 ${_mejores.has(s) ? "12px rgba(0,255,120,0.4)" : "8px rgba(0, 255, 120, 0.15)"}; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: bold;">
-      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${etiquetaNivelStat(_mejores.has(s) ? "top" : "best", isEs)}</span>+ ${getLocalizedStatName(s)}
+      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${etiquetaNivelStat(_mejores.has(s) ? "top" : "best", isEs)}</span>+ ${getLocalizedStatName(s)}${_provisionales.has(s) ? _badgeProv : ""}
     </span>
   `).join("");
 
@@ -190,6 +253,10 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
     <span style="background: rgba(148, 163, 184, 0.08); border: 1px solid rgba(148, 163, 184, 0.18); color: #94a3b8; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: 500;">
       + ${getLocalizedStatName(s)}
     </span>
+  `).join("") : "";
+
+  const fewPosHtml = (niveles.pocos || []).length > 0 ? niveles.pocos.map(s => `
+    <span class="riven-stat-pill-pocos">+ ${escapeHTML(getLocalizedStatName(s))}</span>
   `).join("") : "";
 
   const harmlessAll = niveles.bestNeg;
@@ -223,8 +290,10 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
   const hasOfficial = (meta.official_median !== undefined && meta.official_median !== null && meta.official_median > 0) ||
     (meta.official_avg_price !== undefined && meta.official_avg_price !== null && meta.official_avg_price > 0);
 
-  const cicloHtml = tablaCicloHtml({ tipo: weaponType || meta.t, buscados: niveles.best, negOk: harmlessAll, isEs });
-  if (cicloFuera) cicloFuera.innerHTML = cicloHtml;
+  const tipoCiclo = weaponType || meta.t;
+  const arma = { niveles, pesos: niveles.pesos, generico: !!meta._genericRecs };
+  const cicloHtml = tablaCicloHtml({ ...objetivoDelArma(arma, weaponName, tipoDeArma(tipoCiclo)), tipo: tipoCiclo, isEs });
+  if (cicloFuera) pintaConAbiertos(cicloFuera, cicloHtml, mismaFamilia);
 
   const wfmAvgVal = meta.wfm_avg_price || meta.wfm_avg || 0;
   if (hasOfficial || wfmAvgVal || meta.popularity_pct) {
@@ -294,7 +363,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
         ${priceRows}
         ${groupHeader(isEs ? "¿SE VENDE FÁCIL?" : "DOES IT SELL?")}
         ${demandRows}
-        ${groupHeader(isEs ? "¿MERECE LA PENA CICLARLO?" : "WORTH REROLLING?")}
+        ${groupHeader(isEs ? "CICLADO FRENTE A SIN CICLAR" : "REROLLED VS UNROLLED")}
         ${rerollRows}
       </div>
     `;
@@ -316,7 +385,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
 
       tierEstimatesHtml = `
         <div style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed rgba(255,255,255,0.15);">
-          <div style="font-size:11px; color:#888; margin-bottom:6px; text-transform:uppercase; font-weight:800; letter-spacing:0.05em; cursor:help;" data-tooltip="${tierTip}">${isEs ? "VALOR ESTIMADO (plat)" : "ESTIMATED VALUE (plat)"} ${info}</div>
+          <div style="font-size:11px; color:#888; margin-bottom:6px; text-transform:uppercase; font-weight:800; letter-spacing:0.05em; cursor:help;" data-tooltip="${tierTip}">${isEs ? "VALOR ESTIMADO (plat)" : "ESTIMATED VALUE (plat)"} ${info}${historial === "cargando" ? avisoHistorialHtml(isEs) : ""}</div>
           <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
             ${tierCard(isEs ? "BASURA" : "TRASH", tiers.trash, "#f2f2f7", "rgba(255,255,255,0.03)")}
             ${tierCard(isEs ? "BUENO" : "GOOD", tiers.goodReroll, "#00e5ff", "rgba(0,229,255,0.03)")}
@@ -327,7 +396,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
     }
   }
 
-  container.innerHTML = `
+  pintaConAbiertos(container, `
       <div style="background: rgba(255,255,255,0.015); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 12px; box-shadow: inset 0 0 15px rgba(0,0,0,0.2);">
           ${tierEstimatesHtml}
           <div style="font-size: 10px; color: #94a3b8; margin-bottom: 10px; text-transform: uppercase; font-weight: 800; letter-spacing: 0.05em; border-bottom: 1px dashed rgba(255,255,255,0.08); padding-bottom: 6px;">
@@ -357,6 +426,13 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
                 <div>${worstPosHtml}</div>
               </details>
             ` : ""}
+
+            ${fewPosHtml ? `
+              <details class="guia-plegable">
+                <summary data-tooltip="${escapeHTML(t.rivenFewListingsTip)}"><span class="guia-punto guia-punto-pocos"></span>${escapeHTML(t.rivenFewListings)}<span class="guia-n">${niveles.pocos.length}</span></summary>
+                <div>${fewPosHtml}</div>
+              </details>
+            ` : ""}
           </div>
           
           <!-- Negatives Section -->
@@ -377,7 +453,7 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
             ${worstNegHtml ? `
               <div style="font-size: 9px; color: #ef4444; font-weight: 700; text-transform: uppercase; margin-top: 6px; margin-bottom: 4px; display: flex; align-items: center; gap: 4px;">
                 <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ef4444;"></span>
-                ${isEs ? "PEORES NEGATIVOS (¡EVITAR - PENALIZAN PRECIO!)" : "WORST NEGATIVES (AVOID - RUINS VALUE!)"}
+                ${isEs ? "PEORES NEGATIVOS (BAJAN EL PRECIO)" : "WORST NEGATIVES (LOWER THE PRICE)"}
               </div>
               <div>${worstNegHtml}</div>
             ` : ""}
@@ -386,13 +462,13 @@ export function renderMetaStats(weaponName, weaponType, targetId = "meta-stats-c
           ${extraHtml}
           ${cicloFuera ? "" : cicloHtml}
       </div>
-    `;
+    `, mismaFamilia);
   container.style.display = "block";
   container.dataset.lastRenderedKey = cacheKey;
+  container.dataset.familia = _fam;
 }
 
-export function refreshCurrentRivenMetaStats() {
-  let name = document.getElementById("rivenWeaponInput")?.value.trim();
+export function refreshCurrentRivenMetaStats(name = document.getElementById("rivenWeaponInput")?.value.trim()) {
   if (name && state.weaponMap) {
     const matchedKey = Object.keys(state.weaponMap).find(k => k.toLowerCase() === name.toLowerCase());
     if (matchedKey) {

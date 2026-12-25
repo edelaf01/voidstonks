@@ -16,6 +16,7 @@ REPO = AQUI.parent
 JSON_DIR = REPO / "deploy/assets/json"
 ICONOS = REPO / "deploy/assets/relic_contents"
 RIVENS_SERVICE = REPO / "deploy/js/services/rivens/rivens.service.js"
+MARCOS_ARCANOS = AQUI / "marcos_arcanos"
 ESTADO = AQUI / "contenido_pendiente.json"
 VENDEDORES = AQUI / "vendedores.json"
 NOVEDADES_VENDEDORES = AQUI / "novedades_vendedores.json"
@@ -46,6 +47,7 @@ PALABRAS_COMUNES = {
     "Clan", "Foundry", "Codex", "Arsenal", "Orbiter", "Relay", "Relays", "Hub", "Hubs",
     "In", "On", "At", "From", "With", "For", "And", "Or",
 }
+DE_ADVERSARIO = re.compile(r"(Dual )?(Kuva|Tenet|Coda) ")
 FORMATOS = [{"indent": 1, "ensure_ascii": False}, {"separators": (",", ":"), "ensure_ascii": False}]
 
 SIMULAR = "--simular" in sys.argv
@@ -159,8 +161,21 @@ def icono(nombre):
     return f"weapons/{slug(nombre)}.webp" if (ICONOS / f"{slug(nombre)}.webp").exists() else None
 
 
-def crea_icono(item):
-    destino = ICONOS / f"{slug(item['name'])}.webp"
+def enmarca_arcano(simbolo, rareza):
+    from PIL import Image
+    ruta = MARCOS_ARCANOS / f"{str(rareza).lower()}.webp"
+    if not ruta.exists():
+        return simbolo
+    marco = Image.open(ruta).convert("RGBA")
+    lienzo = Image.new("RGBA", (128, 128))
+    lienzo.alpha_composite(marco, (0, (128 - marco.height) // 2))
+    lienzo.alpha_composite(simbolo.resize((96, 96), Image.LANCZOS), (16, 16))
+    _, arriba, _, abajo = lienzo.getchannel("A").getbbox()
+    return lienzo.crop((0, arriba, 128, abajo))
+
+
+def crea_icono(item, fichero=None, arcano=False):
+    destino = ICONOS / f"{fichero or slug(item['name'])}.webp"
     if destino.exists():
         return
     nombre = item.get("imageName")
@@ -178,6 +193,8 @@ def crea_icono(item):
         return
     from PIL import Image
     im = Image.open(io.BytesIO(crudo)).convert("RGBA")
+    if arcano:
+        im = enmarca_arcano(im, item.get("rarity"))
     im.thumbnail((128, 128), Image.LANCZOS)
     im.save(destino, "WEBP", quality=90, method=6)
 
@@ -254,7 +271,7 @@ def sincroniza(fichero, cats, arma, reliquias_venta=None):
     for w in nuevos:
         crea_icono(w)
         tipo = "Melee" if w.get("category") == "Melee" and w.get("type") != "Zaw Component" else w.get("type")
-        comps = componentes(w.get("components"), arma)
+        comps = [] if arma and DE_ADVERSARIO.match(w["name"]) else componentes(w.get("components"), arma)
         en_venta = {r for c in comps for r in c.get("drops") or [] if r in reliquias_venta} if w.get("isPrime") else set()
         vistas |= en_venta
         if en_venta:
@@ -505,6 +522,13 @@ def sincroniza_arcanos():
         gen.main()
         nuevo = json.loads(gen.OUT.read_text(encoding="utf-8"))
     viejos = actual.get("arcanes", {})
+    slugs = {nombres[0]: s for s, nombres in nuevo["tradables"].items()}
+    for a in json.loads(descarga(gen.WFCD_ARCANES)):
+        if a["name"] in slugs:
+            crea_icono(a, slugs.pop(a["name"]), arcano=True)
+    for nombre, s in slugs.items():
+        if not (ICONOS / f"{s}.webp").exists():
+            log(f"  aviso: sin imagen para {nombre}")
     nuevo["arcanes"] = {k: {**v, **{c: x for c, x in viejos.get(k, {}).items() if c not in v}} for k, v in nuevo["arcanes"].items()}
     if set(nuevo["others"]) == set(actual.get("others", [])):
         nuevo["others"] = actual["others"]

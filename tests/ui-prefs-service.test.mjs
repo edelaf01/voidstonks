@@ -13,6 +13,18 @@ test("guardaPref y leePref leen y escriben en localStorage", () => {
   assert.equal(leePref("k"), "1");
 });
 
+test("lo anotado en la visita se recuerda, y sin almacén no falla", async () => {
+  const { anotaEnEstaVisita, yaEnEstaVisita } = await import("../deploy/js/services/ui_prefs.service.js");
+  const almacen = new Map();
+  globalThis.sessionStorage = { getItem: (k) => almacen.get(k) ?? null, setItem: (k, v) => almacen.set(k, v) };
+  assert.equal(yaEnEstaVisita("k"), false);
+  anotaEnEstaVisita("k");
+  assert.equal(yaEnEstaVisita("k"), true);
+  globalThis.sessionStorage = undefined;
+  assert.equal(yaEnEstaVisita("k"), false);
+  assert.doesNotThrow(() => anotaEnEstaVisita("k"));
+});
+
 test("si localStorage falla, leePref devuelve el valor de reserva y guardaPref no lanza", () => {
   globalThis.localStorage = {
     getItem: () => { throw new Error("x"); },

@@ -51,39 +51,39 @@
 
   const FEATURE_MEDIA = {
     scanner: [
-      { file: "scanner-inventory.jpg" },
-      { file: "relicrun.webp" },
-      { file: "liverelicrewards.jpg" },
-      { file: "mobile.webp" },
+      { file: "scanner-inventory.webp" },
+      { file: "relicrun-poster.webp", video: "/assets/about/relicrun.webm" },
+      { file: "liverelicrewards.webp" },
+      { file: "mobile-poster.webp", video: "/assets/about/mobile.webm" },
     ],
     rivens: [
-      { file: "tour-rivens-poster.jpg", video: "/assets/about/tour-rivens.webm" },
-      { file: "riven1.png" },
-      { file: "riven2.png" },
+      { file: "tour-rivens-poster.webp", video: "/assets/about/tour-rivens.webm" },
+      { file: "riven1.webp" },
+      { file: "riven2.webp" },
       { file: "riven-curiosities-poster.jpg", video: "/assets/about/riven-curiosities.webm" },
-      { file: "rivengrader1.jpg" },
-      { file: "rivengrader2.jpg" },
+      { file: "rivengrader1.webp" },
+      { file: "rivengrader2.webp" },
     ],
     relics: [
-      { file: "tour-primes-poster.jpg", video: "/assets/about/tour-primes.webm" },
-      { file: "setsrelics-poster.jpg", video: "/assets/about/setsrelics.webm" },
+      { file: "tour-primes-poster.webp", video: "/assets/about/tour-primes.webm" },
+      { file: "setsrelics-poster.webp", video: "/assets/about/setsrelics.webm" },
       { file: "sethistory.webp" },
       { file: "sellnow.webp" },
     ],
     inventory: [
-      { file: "tour-inventory-poster.jpg", video: "/assets/about/tour-inventory.webm" },
-      { file: "invmanagement.webp" },
-      { file: "invmanagement-relics.webp" },
+      { file: "tour-inventory-poster.webp", video: "/assets/about/tour-inventory.webm" },
+      { file: "invmanagement-poster.webp", video: "/assets/about/invmanagement.webm" },
+      { file: "invmanagement-relics-poster.webp", video: "/assets/about/invmanagement-relics.webm" },
     ],
     farms: [
-      { file: "tour-farms-poster.jpg", video: "/assets/about/tour-farms.webm" },
-      { file: "farmstab-alarms.webp" },
+      { file: "tour-farms-poster.webp", video: "/assets/about/tour-farms.webm" },
+      { file: "farmstab-alarms-poster.webp", video: "/assets/about/farmstab-alarms.webm" },
       { file: "farms-traders.webp" },
     ],
     tools: [
-      { file: "tour-lfg-poster.jpg", video: "/assets/about/tour-lfg.webm" },
-      { file: "vosfor.webp" },
-      { file: "ducats-poster.jpg", video: "/assets/about/ducats.webm" },
+      { file: "tour-lfg-poster.webp", video: "/assets/about/tour-lfg.webm" },
+      { file: "vosfor-poster.webp", video: "/assets/about/vosfor.webm" },
+      { file: "ducats-poster.webp", video: "/assets/about/ducats.webm" },
       { file: "lfg.webp" },
     ],
   };
@@ -122,12 +122,12 @@
       tabRelics: "Relics & sets",
       tabInventory: "Inventory",
       tabFarms: "Farms & traders",
-      tabTools: "Vosfor, ducats & LFG",
+      tabTools: "Vosfor, ducats, LFG & Melee Duplicate",
       carouselSelect: "Screenshots in this tab",
       carouselAria: "Screenshots",
       prevCapture: "Previous screenshot",
       nextCapture: "Next screenshot",
-      missingMediaHint: "Put this file in deploy/assets/about/ to see it locally:",
+      missingMediaHint: "Image not available.",
       modules: {
         scanner: {
           heading: "Screen scanner for PC and console",
@@ -149,10 +149,11 @@
           desc: "See which stats players actually want on a weapon and how high your numbers rolled. Prices are rough estimates built from Digital Extremes weekly trade stats and warframe.market listings.",
           bullets: [
             "Unrolled and rolled medians sit right next to live warframe.market listings for the weapon.",
-            "Each stat gets a roll grade, and you can check if locking a stat is worth the Kuva.",
+            "Each stat gets a roll grade, and you can see how much Kuva rerolling costs with and without a lock.",
             "While rerolling, the scanner reads the new roll so you can compare it with the old one before choosing.",
           ],
           slides: [
+            { label: "Tour", alt: "Video tour of this section", caption: "A quick look at this part of the app." },
             { label: "Weapon stats", alt: "Riven prices and wanted stats for a weapon", caption: "Median prices and which positives or harmless negatives matter on each weapon." },
             { label: "Roll estimate", alt: "Riven estimate with price range and stat grades", caption: "Estimated price range and stat grades next to similar listings." },
             { label: "Daily picks", alt: "Daily riven market curiosities", caption: "Daily look at weapons and stats moving on the riven market." },
@@ -169,6 +170,7 @@
             "Price history charts for prime sets, plus a Sell Now list for duplicate parts.",
           ],
           slides: [
+            { label: "Tour", alt: "Video tour of this section", caption: "A quick look at this part of the app." },
             { label: "Relics & sets", alt: "Relic drop odds and prime set progress", caption: "Drop odds and part prices, so you can see whether to crack a relic or sell it intact." },
             { label: "Price history", alt: "Saryn Prime set price history graph", caption: "Past set price charts so you can see vaulted price spikes and Prime Resurgence drops." },
             { label: "Sell now", alt: "Spare parts worth selling grouped by set", caption: "Extra prime parts grouped by set with a plat total." },
@@ -183,35 +185,38 @@
             "Your inventory updates after missions via the reward screen scanner, or automatically from EE.log on desktop.",
           ],
           slides: [
+            { label: "Tour", alt: "Video tour of this section", caption: "A quick look at this part of the app." },
             { label: "Prime parts", alt: "Prime parts list with prices and set trends", caption: "Owned prime parts with live prices and set trends." },
             { label: "Relic priority", alt: "Relics sorted by runs to finish a set", caption: "Relics ranked by plat per run or by the set you are closest to finishing." },
           ],
         },
         farms: {
           heading: "Active farms, rotations, Baro and alerts",
-          desc: "See what Void Fissures, bounties, Arbitrations, and Coda or Tenet rotations are up right now. Baro Ki'Teer and Varzia are in the same tab, with alerts when something you want pops up.",
+          desc: "See what Void Fissures, bounties, Arbitrations, and Coda or Tenet rotations are up right now. Baro Ki'Teer and Varzia are in the same tab, with alerts when something you want pops up. Goals tracks the sets you want to finish, and Weekly lets you tick off the vendors you have visited.",
           bullets: [
             "Live timers for active Void Fissures and Arbitrations.",
             "Baro Ki'Teer's stock and Varzia's Prime Resurgence rotation.",
             "Custom alerts ping you when a fast fissure or a weapon rotation you want appears.",
           ],
           slides: [
+            { label: "Tour", alt: "Video tour of this section", caption: "A quick look at this part of the app." },
             { label: "Farms & alerts", alt: "Weapon rotations, custom alerts and active bounties", caption: "Active fissures, bounties, and weapon rotations with custom alerts." },
             { label: "Traders", alt: "Varzia and Baro Ki'Teer in the traders tab", caption: "Varzia's Prime Resurgence schedule and Baro Ki'Teer's stock in one tab." },
           ],
         },
         tools: {
           heading: "Vosfor, ducats and LFG builder",
-          desc: "Three small tools for dissolving arcanes with Loid, picking parts for Baro ducats, and putting together recruitment chat messages from your phone or PC.",
+          desc: "For dissolving arcanes with Loid, picking parts to trade for Baro's ducats, writing recruitment messages and working out your Melee Duplicate mods.",
           bullets: [
             "Vosfor checks whether selling an arcane beats dissolving it, and ranks Loid's packs by average plat.",
             "Ducats sorts your prime parts by ducats per plat so you do not accidentally melt an expensive piece for Baro.",
-            "The LFG builder formats recruitment chat messages and sends them from your phone to PC with a 4-digit code.",
+            "The LFG builder writes the recruitment message for you to copy and paste into chat.",
           ],
           slides: [
+            { label: "Tour", alt: "Video tour of this section", caption: "A quick look at this part of the app." },
             { label: "Vosfor packs", alt: "Loid arcane packs and target arcane odds", caption: "Loid's arcane packs ranked by average plat, plus dissolve vs sell checks." },
             { label: "Ducats vs plat", alt: "Prime parts sorted by ducats against plat value", caption: "See which prime parts to turn into ducats for Baro and which to sell for plat." },
-            { label: "LFG builder", alt: "Building a recruitment message for an Eidolon hunt", caption: "Put together a recruitment chat message and grab it on PC with a 4-digit code." },
+            { label: "LFG builder", alt: "Building a recruitment message for an Eidolon hunt", caption: "Build a recruitment message and copy it into chat." },
           ],
         },
       },
@@ -238,7 +243,7 @@
       demoPrimeNoData: "No data",
       demoPrimePartKind: "Part",
       demoPrimeSetKind: "Set",
-      demoRivenTag: "WFM & DE trade data",
+      demoRivenTag: "Warframe.market and Digital Extremes data",
       demoRivenTitle: "Riven stat check",
       demoRivenSub: "Check unrolled and rolled medians for a weapon and test which stats players actually want on it.",
       demoRivenInputLabel: "Weapon",
@@ -266,7 +271,7 @@
       platUnit: "p",
       compareEyebrow: "Versions",
       compareTitle: "Web vs desktop",
-      compareLead: "Use voidstonks.com in any browser on PC, console or phone. The desktop app adds the in-game overlay, automatic screen scanning, EE.log reading and warframe.market login for your orders.",
+      compareLead: "Use voidstonks.com in any browser on PC, console or phone. The desktop app adds the in-game overlay, EE.log reading and warframe.market login for your orders.",
       cmpColFeature: "Feature",
       cmpColWeb: "Web (voidstonks.com)",
       cmpColDesktop: "Desktop app",
@@ -278,7 +283,7 @@
         { name: "Riven prices and roll check", note: "Wanted stats per weapon, roll grades, price estimates and daily picks", web: "yes", desktop: "yes" },
         { name: "Farms, traders, Vosfor and LFG", note: "Active fissures, bounties, Arbitrations, alerts, Loid packs and recruitment messages", web: "yes", desktop: "yes" },
         { name: "Manual inventory and browser or phone scanner", note: "Track parts and relics by hand, or scan via screen share or phone camera", web: "yes", desktop: "yes" },
-        { name: "Automatic screen OCR scanner", note: "Watches your screen for prime inventory pages, equipped relics and fissure rewards", web: "no", desktop: "yes" },
+        { name: "Automatic screen scanner", note: "Watches your screen for prime inventory pages, equipped relics and fissure rewards", web: "yes", desktop: "yes" },
         { name: "In-game HUD overlay", note: "Transparent click-through panels drawn on top of Warframe", web: "no", desktop: "yes" },
         { name: "warframe.market login and Orders", note: "On desktop, the app talks directly to warframe.market without VoidStonks servers so you can see and manage your orders. Under construction on web.", web: "wip", desktop: "yes" },
         { name: "Automatic EE.log reading", note: "Reads mission progress, equipped relics and end-of-mission rewards from EE.log", web: "no", desktop: "yes" },
@@ -286,16 +291,16 @@
       ],
       dlEyebrow: "Desktop app",
       dlTitle: "Use it as an overlay while you play",
-      dlDesc: "It has everything from the website, plus the in-game overlay and automatic screen scanning. You can also log in to warframe.market from the app to see and manage your orders. The app talks to warframe.market directly, so your login never goes through VoidStonks servers.",
+      dlDesc: "It has everything from the website, plus the in-game overlay. You can also log in to warframe.market from the app to see and manage your orders. The app talks to warframe.market directly, so your login never goes through VoidStonks servers.",
       dlBtn: "Download on GitHub",
       dlRepoBtn: "Source code on GitHub",
-      dlSourceNote: "Grab the Windows installer or the Linux AppImage from the GitHub releases page.",
+      dlSourceNote: "The releases page has the Windows installer and, for Linux, AppImage, .deb and .rpm files.",
       reqWinTitle: "Windows",
       reqWin1: "Windows 10 or 11 (64-bit) with the .exe installer",
       reqWin2: "Set Warframe to Borderless Fullscreen so the overlay shows on top of the game",
       reqWin3: "Finds EE.log automatically and copies chat messages while Warframe is in focus",
       reqLinuxTitle: "Linux (X11 / XWayland)",
-      reqLinux1: "AppImage build on GitHub releases",
+      reqLinux1: "AppImage, .deb or .rpm file",
       reqLinux2: "Needs X11 or XWayland to track the Warframe window and draw the overlay",
       reqLinux3: "Works with Warframe on Steam and Proton",
       storyEyebrow: "About",
@@ -327,7 +332,7 @@
         },
         {
           q: "Does it work on Linux and consoles?",
-          a: "Yes. On Linux there is an AppImage on the GitHub releases page. The overlay works with Steam and Proton under X11 or XWayland. If you play on console, open voidstonks.com in a browser and use your phone camera to scan fissure rewards.",
+          a: "Yes. On Linux there are AppImage, .deb and .rpm files on the GitHub releases page. The overlay works with Steam and Proton under X11 or XWayland. If you play on console, open voidstonks.com in a browser and use your phone camera to scan fissure rewards.",
         },
         {
           q: "Is VoidStonks made by Digital Extremes?",
@@ -378,12 +383,12 @@
       tabRelics: "Reliquias y sets",
       tabInventory: "Inventario",
       tabFarms: "Farms y mercaderes",
-      tabTools: "Vosfor, ducados y LFG",
+      tabTools: "Vosfor, ducados, LFG y Melee Duplicate",
       carouselSelect: "Capturas de esta pestaña",
       carouselAria: "Capturas",
       prevCapture: "Captura anterior",
       nextCapture: "Siguiente captura",
-      missingMediaHint: "Copia este archivo en deploy/assets/about/ para verlo en local:",
+      missingMediaHint: "Imagen no disponible.",
       modules: {
         scanner: {
           heading: "Escáner de pantalla para PC y consola",
@@ -405,11 +410,12 @@
           desc: "Comprueba qué stats busca la gente en cada arma y lo altos que han salido tus números. El precio es una estimación hecha con los datos semanales de Digital Extremes y anuncios de warframe.market.",
           bullets: [
             "Tienes las medianas sin ciclar y ciclado junto a los anuncios actuales de warframe.market.",
-            "Puntúa el rango de cada stat y te ayuda a ver si merece la pena gastar Kuva bloqueando alguna.",
+            "Puntúa el rango de cada stat y te dice cuánta Kuva cuesta ciclar con bloqueo y sin él.",
             "En la pantalla de ciclado lee la tirada nueva para compararla con la anterior antes de decidir.",
           ],
           slides: [
-            { label: "Stats del arma", alt: "Precios de riven y stats buscadas de un arma", caption: "Medianas de venta y qué positivas o negativas inofensivas importan en cada arma." },
+            { label: "Recorrido", alt: "Recorrido en vídeo por esta sección", caption: "Un recorrido rápido por esta parte de la app." },
+            { label: "Stats del arma", alt: "Precios de riven y stats buscadas de un arma", caption: "Precios medianos y qué positivos o negativos inofensivos importan en cada arma." },
             { label: "Estimación", alt: "Estimación de riven con rango de precio y notas por stat", caption: "Rango de precio estimado y nota por stat junto a anuncios parecidos." },
             { label: "Curiosidades", alt: "Curiosidades diarias del mercado de rivens", caption: "Repaso diario de armas y stats que se están moviendo en el mercado de rivens." },
             { label: "Lectura al ciclar", alt: "Riven leído en la pantalla de ciclado", caption: "Lee tu riven directo en la pantalla de ciclado y estima cuánto puede valer." },
@@ -425,6 +431,7 @@
             "Gráficas de historial por set y una lista de Vender ahora para tus piezas repetidas.",
           ],
           slides: [
+            { label: "Recorrido", alt: "Recorrido en vídeo por esta sección", caption: "Un recorrido rápido por esta parte de la app." },
             { label: "Reliquias y sets", alt: "Probabilidades de reliquia y progreso de sets prime", caption: "Probabilidades y precios de cada pieza para ver si renta abrir la reliquia o venderla intacta." },
             { label: "Historial", alt: "Gráfica histórica del set de Saryn Prime", caption: "Gráficas de precio para ver cuándo suben en bóveda y cuándo bajan con Resurgencia Prime." },
             { label: "Vender ahora", alt: "Piezas sobrantes para vender agrupadas por set", caption: "Tus piezas repetidas agrupadas por set con el total en platino." },
@@ -432,42 +439,45 @@
         },
         inventory: {
           heading: "Inventario prime y qué reliquias abrir",
-          desc: "Lleva la cuenta de tus piezas prime y reliquias con precios al día. Puedes ordenar tus reliquias por platino por run o por el set que tengas más cerca de terminar.",
+          desc: "Lleva la cuenta de tus piezas prime y reliquias con precios al día. Puedes ordenar tus reliquias por platino por misión o por el set que tengas más cerca de terminar.",
           bullets: [
             "Te suma cuánto valen tus piezas prime y marca si cada set está subiendo o bajando.",
             "Ordena tus reliquias por platino medio o por las runs que te quedan para cerrar un set.",
             "El inventario se actualiza al acabar la misión escaneando las recompensas, o de forma automática con EE.log en escritorio.",
           ],
           slides: [
+            { label: "Recorrido", alt: "Recorrido en vídeo por esta sección", caption: "Un recorrido rápido por esta parte de la app." },
             { label: "Piezas prime", alt: "Lista de piezas prime con precios y tendencias", caption: "Tus piezas prime con precio actual y tendencia de cada set." },
             { label: "Prioridad de reliquias", alt: "Reliquias ordenadas por runs para cerrar un set", caption: "Reliquias ordenadas por platino por run o por los sets que casi tienes completos." },
           ],
         },
         farms: {
           heading: "Farms activos, rotaciones, Baro y alarmas",
-          desc: "Mira qué fisuras, contratos, arbitración y rotaciones de armas Coda o Tenet hay ahora mismo. También tienes a Baro Ki'Teer y a Varzia en la misma pestaña, con alarmas para lo que estés buscando.",
+          desc: "Mira qué fisuras, contratos, arbitración y rotaciones de armas Coda o Tenet hay ahora mismo. También tienes a Baro Ki'Teer y a Varzia en la misma pestaña, con alarmas para lo que estés buscando. En Metas sigues los sets que quieres terminar y en Semanales marcas los vendedores que ya has visitado.",
           bullets: [
             "Fisuras y arbitración activas con cuenta atrás en directo.",
             "Lo que trae Baro Ki'Teer y el calendario de Resurgencia Prime de Varzia.",
             "Alarmas que te avisan cuando sale una fisura rápida o el arma que buscas.",
           ],
           slides: [
+            { label: "Recorrido", alt: "Recorrido en vídeo por esta sección", caption: "Un recorrido rápido por esta parte de la app." },
             { label: "Farms y alarmas", alt: "Rotación de armas, alarmas y contratos activos", caption: "Fisuras activas, contratos y rotaciones de armas con tus alarmas." },
-            { label: "Mercaderes", alt: "Varzia y Baro Ki'Teer en la pestaña de mercaderes", caption: "Calendario de Varzia y stock de Baro Ki'Teer en la misma pestaña." },
+            { label: "Vendedores", alt: "Varzia y Baro Ki'Teer en la sección Vendedores", caption: "Calendario de Varzia y stock de Baro Ki'Teer en la misma pestaña." },
           ],
         },
         tools: {
           heading: "Vosfor, ducados y generador LFG",
-          desc: "Tres utilidades pequeñas para disolver arcanos con Loid, elegir qué cambiar por ducados con Baro y montar mensajes de reclutamiento desde el móvil o el PC.",
+          desc: "Para disolver arcanos con Loid, elegir qué cambiar por ducados con Baro, montar mensajes de reclutamiento y calcular los mods de Melee Duplicate.",
           bullets: [
             "Vosfor mira si sale mejor vender un arcano o disolverlo, y ordena los packs de Loid por platino medio.",
             "Ducados ordena tus piezas prime por ducados por platino para no cambiar nada caro para Baro sin querer.",
-            "El generador LFG te monta el mensaje de reclutamiento y lo pasa del móvil al PC con un código de 4 dígitos.",
+            "El generador LFG te monta el mensaje de reclutamiento para copiarlo y pegarlo en el chat.",
           ],
           slides: [
+            { label: "Recorrido", alt: "Recorrido en vídeo por esta sección", caption: "Un recorrido rápido por esta parte de la app." },
             { label: "Packs de Vosfor", alt: "Packs de Loid y probabilidad del arcano buscado", caption: "Packs de Loid ordenados por platino medio y si renta más disolver o vender." },
             { label: "Ducados o platino", alt: "Piezas prime ordenadas por ducados frente a platino", caption: "Mira qué piezas conviene cambiar por ducados para Baro y cuáles vender por platino." },
-            { label: "Generador LFG", alt: "Montando un mensaje de reclutamiento para caza de Eidolon", caption: "Prepara mensajes de reclutamiento y pásalos al PC con un código de 4 dígitos." },
+            { label: "Generador LFG", alt: "Montando un mensaje de reclutamiento para caza de Eidolon", caption: "Prepara el mensaje de reclutamiento y cópialo al chat." },
           ],
         },
       },
@@ -494,7 +504,7 @@
       demoPrimeNoData: "Sin dato",
       demoPrimePartKind: "Pieza",
       demoPrimeSetKind: "Set",
-      demoRivenTag: "Datos de WFM y DE",
+      demoRivenTag: "Datos de Warframe.market y Digital Extremes",
       demoRivenTitle: "Comprobar stats de riven",
       demoRivenSub: "Mira la mediana sin ciclar y ciclado de un arma y comprueba qué stats suele buscar la gente.",
       demoRivenInputLabel: "Arma",
@@ -522,7 +532,7 @@
       platUnit: "p",
       compareEyebrow: "Versiones",
       compareTitle: "Web vs escritorio",
-      compareLead: "En voidstonks.com puedes entrar desde cualquier navegador en PC, consola o móvil. La app de escritorio añade el overlay en el juego, el escáner automático de pantalla, la lectura de EE.log y el login de warframe.market para tus órdenes.",
+      compareLead: "En voidstonks.com puedes entrar desde cualquier navegador en PC, consola o móvil. La app de escritorio añade el overlay en el juego, la lectura de EE.log y el login de warframe.market para tus órdenes.",
       cmpColFeature: "Función",
       cmpColWeb: "Web (voidstonks.com)",
       cmpColDesktop: "App de escritorio",
@@ -534,7 +544,7 @@
         { name: "Precios y tasador de rivens", note: "Stats buscadas por arma, notas por tirada, precios estimados y curiosidades", web: "yes", desktop: "yes" },
         { name: "Farms, mercaderes, Vosfor y LFG", note: "Fisuras activas, contratos, arbitración, alarmas, packs de Loid y mensajes LFG", web: "yes", desktop: "yes" },
         { name: "Inventario a mano y escáner en navegador o móvil", note: "Apunta piezas y reliquias a mano o escanea compartiendo pantalla o con el móvil", web: "yes", desktop: "yes" },
-        { name: "Escáner OCR automático en pantalla", note: "Detecta automáticamente las páginas del inventario prime, la reliquia equipada y las recompensas", web: "no", desktop: "yes" },
+        { name: "Escáner automático de pantalla", note: "Detecta automáticamente las páginas del inventario prime, la reliquia equipada y las recompensas", web: "yes", desktop: "yes" },
         { name: "Overlay dentro del juego", note: "Paneles transparentes sobre Warframe que no bloquean el ratón", web: "no", desktop: "yes" },
         { name: "Login de warframe.market y Órdenes", note: "En escritorio inicias sesión directo en warframe.market sin pasar por servidores de VoidStonks para ver y gestionar tus órdenes. En la web está en construcción.", web: "wip", desktop: "yes" },
         { name: "Lectura automática de EE.log", note: "Sigue la misión, las reliquias equipadas y las recompensas leyendo EE.log", web: "no", desktop: "yes" },
@@ -542,16 +552,16 @@
       ],
       dlEyebrow: "App de escritorio",
       dlTitle: "Úsala como overlay mientras juegas",
-      dlDesc: "Trae todo lo de la web, más el overlay sobre el juego y el escáner automático de pantalla. También puedes iniciar sesión en warframe.market desde la propia app para ver y gestionar tus órdenes. Esa conexión va directa a warframe.market, así que tu login nunca pasa por los servidores de VoidStonks.",
+      dlDesc: "Trae todo lo de la web, más el overlay sobre el juego. También puedes iniciar sesión en warframe.market desde la propia app para ver y gestionar tus órdenes. Esa conexión va directa a warframe.market, así que tu login nunca pasa por los servidores de VoidStonks.",
       dlBtn: "Descargar en GitHub",
       dlRepoBtn: "Ver código en GitHub",
-      dlSourceNote: "Tienes el instalador de Windows y el AppImage de Linux en la página de releases de GitHub.",
+      dlSourceNote: "En la página de versiones tienes el instalador de Windows y, para Linux, AppImage, .deb y .rpm.",
       reqWinTitle: "Windows",
       reqWin1: "Windows 10 u 11 (64 bits) con el instalador .exe",
       reqWin2: "Pon Warframe en pantalla completa sin bordes para que el overlay salga encima",
       reqWin3: "Encuentra EE.log automáticamente y copia mensajes al portapapeles mientras Warframe tiene el foco",
       reqLinuxTitle: "Linux (X11 / XWayland)",
-      reqLinux1: "Archivo AppImage en las releases de GitHub",
+      reqLinux1: "Archivo AppImage, .deb o .rpm",
       reqLinux2: "Necesita X11 o XWayland para seguir la ventana de Warframe y dibujar el overlay",
       reqLinux3: "Funciona con Warframe en Steam y Proton",
       storyEyebrow: "El proyecto",
@@ -560,7 +570,7 @@
       storyP2: "Tradear en Warframe suele acabar con cinco pestañas abiertas a la vez, y cansa bastante. Peor todavía si llevas poco tiempo y no tienes ni idea de cuánto vale una pieza prime o si un riven merece la pena. Quería un solo sitio donde mirarlo todo.",
       trustEyebrow: "Datos y privacidad",
       trustTitle: "Tus datos y de dónde salen los precios",
-      trustP1: "En la web no hace falta cuenta y tu inventario se queda guardado en tu navegador. El escáner OCR corre en tu propio equipo y no sube ninguna captura. En la app de escritorio, el login de warframe.market conecta directo con warframe.market y nunca pasa por los servidores de VoidStonks.",
+      trustP1: "En la web no hace falta cuenta y tu inventario se queda guardado en tu navegador. El escáner funciona en tu equipo y no sube ninguna captura. En la app de escritorio, el login de warframe.market conecta directo con warframe.market y nunca pasa por los servidores de VoidStonks.",
       trustP2: "Los precios de primes y arcanos salen de copias periódicas de warframe.market, y el cálculo de reliquias usa las tablas de drops del juego. Lo de los rivens es una estimación con los datos semanales de Digital Extremes y anuncios de warframe.market. En Warframe los precios cambian rápido, así que echa un ojo en vivo antes de cerrar un trade grande.",
       faqEyebrow: "Dudas",
       faqTitle: "Preguntas frecuentes",
@@ -583,7 +593,7 @@
         },
         {
           q: "¿Funciona en Linux y en consolas?",
-          a: "Sí. Para Linux tienes un AppImage en la página de releases de GitHub, y el overlay funciona con Steam y Proton en X11 o XWayland. Si juegas en consola, entra en voidstonks.com desde cualquier navegador y usa la cámara del móvil para escanear recompensas de fisura.",
+          a: "Sí. Para Linux hay AppImage, .deb y .rpm en la página de versiones de GitHub, y el overlay funciona con Steam y Proton en X11 o XWayland. Si juegas en consola, entra en voidstonks.com desde cualquier navegador y usa la cámara del móvil para escanear recompensas de fisura.",
         },
         {
           q: "¿Tiene algo que ver con Digital Extremes?",
@@ -935,6 +945,9 @@
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const theme = getComputedStyle(document.documentElement);
+    const goldColor = theme.getPropertyValue("--accent").trim();
+    const violetColor = theme.getPropertyValue("--accent-alt").trim();
     let width = 0;
     let height = 0;
     let particles = [];
@@ -984,8 +997,8 @@
           const dy = p.y - q.y;
           const dist = Math.hypot(dx, dy);
           if (dist < maxDist) {
-            const alpha = (1 - dist / maxDist) * 0.14;
-            ctx.strokeStyle = p.gold || q.gold ? `rgba(212, 175, 55, ${alpha})` : `rgba(0, 229, 255, ${alpha})`;
+            ctx.globalAlpha = (1 - dist / maxDist) * 0.14;
+            ctx.strokeStyle = p.gold || q.gold ? goldColor : violetColor;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
@@ -994,7 +1007,8 @@
           }
         }
 
-        ctx.fillStyle = p.gold ? "rgba(212, 175, 55, 0.72)" : "rgba(0, 229, 255, 0.72)";
+        ctx.globalAlpha = 0.72;
+        ctx.fillStyle = p.gold ? goldColor : violetColor;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
@@ -1134,6 +1148,11 @@
     viewport.querySelectorAll(".media-slide").forEach((slide) => {
       const video = slide.querySelector("video");
       if (slide.classList.contains("is-active")) {
+        const img = slide.querySelector("img[data-src]");
+        if (img) {
+          img.src = img.dataset.src;
+          delete img.dataset.src;
+        }
         hydrateVideoSlide(slide);
         const activeVideo = slide.querySelector("video");
         if (activeVideo && !reducedMotionQuery.matches) {
@@ -1204,10 +1223,10 @@
         }
 
         const img = document.createElement("img");
-        img.src = assetPath;
         img.alt = slideText.alt;
-        img.loading = idx === 0 && tab === "scanner" ? "eager" : "lazy";
+        img.loading = "lazy";
         img.decoding = "async";
+        img.dataset.src = assetPath;
         img.addEventListener("error", () => {
           slide.classList.add("is-missing");
         });
@@ -1215,7 +1234,6 @@
         const fallback = createEl("div", "media-fallback");
         fallback.appendChild(createEl("span", "", slideText.caption || slideText.alt));
         fallback.appendChild(createEl("span", "", t().missingMediaHint));
-        fallback.appendChild(createEl("code", "", assetPath));
 
         slide.appendChild(img);
         slide.appendChild(fallback);

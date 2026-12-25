@@ -2,6 +2,53 @@ import { escapeHTML } from "./ui_components.js";
 import { exposeGlobals } from "../utils/global_registry.js";
 import { fmtNumero } from "../utils/formato.js";
 
+const CATHEDRALE_ARCANES = new Set([
+    "primary_bulwark",
+    "primary_debilitate",
+    "primary_overcharge",
+    "arcane_concentration",
+    "arcane_expertise",
+    "arcane_persistence",
+    "arcane_circumvent",
+    "melee_careen",
+    "secondary_irradiate",
+]);
+
+const TEKTOLYST_ARCANES = new Set([
+    "zid-an-asheir",
+    "zid-an-haras",
+    "zid-an-sek-eel",
+    "zid-an-uskos",
+    "zid-an-osbok",
+]);
+
+const OTHERS_SYNDICATE_MAP = {
+    tektolyst: {
+        es: "Artefacto Tektolisto (La Cathédrale)",
+        en: "Tektolyst Artifact (La Cathédrale)",
+        icon: "pack_tektolyst.webp",
+        wikiIcon: "TektolystArtifact",
+    },
+    cathedrale: {
+        es: "La Cathédrale (Höllvania 1999 - Descendencia)",
+        en: "La Cathédrale (Höllvania 1999 - Descent)",
+        icon: "pack_hollvania.webp",
+        wikiIcon: "HöllvaniaArcaneCollection",
+    },
+    default: {
+        es: "Fuentes Especiales / Eventos",
+        en: "Special Sources / Events",
+        icon: "syn_lotus.webp",
+        wikiIcon: "Lotus",
+    },
+};
+
+export function getArcaneOtherSyndicate(slug) {
+    if (TEKTOLYST_ARCANES.has(slug)) return OTHERS_SYNDICATE_MAP.tektolyst;
+    if (CATHEDRALE_ARCANES.has(slug)) return OTHERS_SYNDICATE_MAP.cathedrale;
+    return OTHERS_SYNDICATE_MAP.default;
+}
+
 const abiertos = new Set();
 const completos = new Set();
 let orden = "pl";
@@ -34,16 +81,17 @@ function celda(valor, detalleHtml, gana) {
 }
 
 function celdaVosfor(f, { t, plat, vos }) {
-    if (!f.vosPorMil) return `<td class="vos-sind-num"><span class="vos-sind-detalle">${escapeHTML(t.syndNoDissolve || "no se disuelve")}</span></td>`;
+    if (!f.vosPorMil) return `<td class="vos-sind-num"><span class="vos-sind-detalle">${escapeHTML(f.vosforPendiente ? t.syndNoData : t.syndNoDissolve)}</span></td>`;
     const detalle = `${f.vosfor}${vos}${f.plEquivalente ? ` · ≈ ${uno(f.plEquivalente)}${plat}` : ""}`;
     return celda(f.vosPorMil, detalle, f.cargado && f.plEquivalente > f.renta);
 }
 
-function lineaPlatino(s, { t, nombreDe }) {
+function lineaPlatino(s, { t, nombreDe, sinPrecio }) {
     const m = s.mejorPl;
+    const terminado = s.filas.every((f) => f.cargado || sinPrecio?.(f.slug));
     const celdas = m
         ? `<span class="vos-sind-item">${escapeHTML(nombreDe(m.slug))}</span><span class="vos-sind-val"><b>${uno(m.renta)}</b> ${escapeHTML(t.syndPlPer1k || "pl por 1000 rep.")}</span><span></span>`
-        : `<span class="vos-sind-vacio">${escapeHTML(t.syndLoading || "Cargando precios…")}</span>`;
+        : `<span class="vos-sind-vacio">${escapeHTML(terminado ? t.syndNoData : t.syndLoading)}</span>`;
     return `<div class="vos-sind-linea"><span class="vos-sind-etiqueta" title="${escapeHTML(t.syndSellTip || "Mejor arcano para comprar con la reputación y venderlo por platino")}">${escapeHTML(t.syndLabelSell || "Vender")}</span>${celdas}</div>`;
 }
 

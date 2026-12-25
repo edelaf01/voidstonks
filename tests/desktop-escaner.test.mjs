@@ -282,6 +282,57 @@ test("avisa arcanos manda y quita panel, ajustaPaneles quita en INVENTORY", asyn
   assert.equal(envi.paneles.length, 0);
 });
 
+test("cada botón de panel sale una sola vez, junto a su panel y nunca en la barra lateral", async () => {
+  const { colocaBotonesDePaneles } = await import("../deploy/js/ui.components/ui_desktop_shell.js");
+  const nodo = (id, clases = []) => {
+    const el = { id, hijos: [], parentElement: null, clases: new Set(clases) };
+    el.classList = { toggle: (c, si) => (si ? el.clases.add(c) : el.clases.delete(c)) };
+    const mete = (donde) => (hijo) => {
+      if (hijo.parentElement) hijo.parentElement.hijos = hijo.parentElement.hijos.filter((h) => h !== hijo);
+      hijo.parentElement = el;
+      el.hijos[donde](hijo);
+    };
+    el.append = mete("push");
+    el.prepend = mete("unshift");
+    return el;
+  };
+  const pares = [["inventory-container", "inv-toggle-btn"], ["best-missions-container", "mission-toggle-btn"], ["goals-panel-container", "goals-toggle-btn"]];
+  const porId = {};
+  for (const [panel, boton] of pares) {
+    porId[panel] = nodo(panel);
+    porId[boton] = nodo(boton, ["mission-toggle-btn", "vs-plain"]);
+    porId[panel].append(porId[boton]);
+  }
+  const rieles = { inv: nodo("inv"), fis: nodo("fis") };
+  const ids = (el) => el.hijos.map((h) => h.id);
+  const { matchMedia, document } = globalThis;
+  const { getElementById, documentElement } = document;
+  let ancha = true;
+  document.getElementById = (id) => porId[id];
+  document.documentElement = { dataset: { shell: "desktop" } };
+  globalThis.matchMedia = () => ({ matches: ancha });
+  try {
+    colocaBotonesDePaneles(rieles);
+    colocaBotonesDePaneles(rieles);
+    assert.deepEqual([ids(rieles.inv), ids(rieles.fis)], [["inv-toggle-btn"], ["mission-toggle-btn", "goals-toggle-btn"]]);
+    for (const [panel, boton] of pares) {
+      assert.deepEqual(ids(porId[panel]), []);
+      assert.ok(!porId[boton].clases.has("tab-btn"));
+    }
+    ancha = false;
+    colocaBotonesDePaneles(rieles);
+    assert.deepEqual([ids(rieles.inv), ids(rieles.fis)], [[], []]);
+    for (const [panel, boton] of pares) {
+      assert.deepEqual(ids(porId[panel]), [boton]);
+      assert.ok(porId[boton].clases.has("mission-toggle-btn"));
+    }
+  } finally {
+    document.getElementById = getElementById;
+    document.documentElement = documentElement;
+    globalThis.matchMedia = matchMedia;
+  }
+});
+
 test("con la ventana sin foco se pausan las animaciones, y vuelven al recuperarlo", async () => {
   const { pausaAnimacionesSinFoco } = await import("../deploy/js/ui.components/ui_desktop_shell.js");
   let foco = false;

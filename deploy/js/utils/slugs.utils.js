@@ -90,3 +90,9 @@ export function getRivenSlug(inputVal) {
 
     return baseExists ? baseCandidate : cleanVal;
 }
+
+export function getRivenName(weaponName) {
+    const slug = getRivenSlug(weaponName);
+    const nombres = state.allRivenNames?.length ? state.allRivenNames : Object.keys(state.weaponMap || {});
+    return nombres.find((n) => slugDeNombre(n) === slug) || weaponName;
+}

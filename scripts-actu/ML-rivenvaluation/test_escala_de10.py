@@ -173,8 +173,12 @@ class TestEscalaDe10(unittest.TestCase):
                 self.assertEqual(de10_data["semana"], "2026-10-13")
                 self.assertIn("kohm", de10_data["familias"])
 
+                with open(f_salida, "w", encoding="utf-8") as f:
+                    f.write("{}")
                 sys.argv = ["escala_de10.py", "--de", f_de, "--serie", f_serie, "--salida", f_salida, "--armas", f_armas, "--semana", "2026-10-20"]
                 ed.main()
+                with open(f_salida, encoding="utf-8") as f:
+                    self.assertEqual(json.load(f), de10_data)
                 with open(f_serie, encoding="utf-8") as f:
                     lineas2 = [json.loads(l) for l in f if l.strip()]
                 self.assertEqual(len(lineas2), 1)
@@ -185,6 +189,37 @@ class TestEscalaDe10(unittest.TestCase):
                 sys.argv = ["escala_de10.py", "--de", f_vacio, "--serie", f_serie, "--salida", f_salida, "--armas", f_armas]
                 with self.assertRaises(SystemExit):
                     ed.main()
+
+    def test_semana_parcial_no_toca_serie_ni_de10(self):
+        def bajada(n, nombre="Arma"):
+            return [{"compatibility": f"{nombre} {i}", "rerolled": True, "median": 100, "pop": 2, "max": 500} for i in range(n)]
+
+        casos = {
+            "sin PC": ([[], [], [], bajada(100), [], []], "^sin datos de DE: falta la plataforma PC"),
+            "PC se recupera": ([[], [], bajada(100), [], [], []], None),
+            "fuera del catalogo": ([bajada(100, "Nada")] * 4, "^semana de DE no valida: .* trae 0 familias"),
+            "pocas familias": ([bajada(79)] * 4, "^semana de DE no valida: .* trae 79 familias y el minimo es 80"),
+            "pocas familias sin NSW": ([bajada(79)] * 3 + [[]], "^semana de DE no valida: .* trae 79 familias"),
+            "PC sola y corta": ([bajada(79), [], [], []], "^sin datos de DE: faltan plataformas: .* trae 79 familias"),
+            "justa": ([bajada(80), [], [], []], None),
+        }
+        for caso, (listas, mensaje) in casos.items():
+            with self.subTest(caso), tempfile.TemporaryDirectory() as tmpdir:
+                carpeta = Path(tmpdir)
+                armas, serie, salida = carpeta / "armas.json", carpeta / "serie.jsonl", carpeta / "de10.json"
+                armas.write_text(json.dumps([{"name": f"Arma {i}"} for i in range(100)]), encoding="utf-8")
+                ed.guardar_serie(str(serie), [{"semana": "2026-10-13", "de": {f"arma_{i}": [2, 90, 0, 500] for i in range(100)}}])
+                salida.write_text("viejo", encoding="utf-8")
+                antes = (serie.read_bytes(), salida.read_bytes())
+                argv = ["escala_de10.py", "--serie", str(serie), "--salida", str(salida), "--armas", str(armas), "--semana", "2026-10-20"]
+                with patch.object(ed, "descargar", side_effect=listas), patch.object(ed.time, "sleep"), patch.object(sys, "argv", argv):
+                    if mensaje:
+                        with self.assertRaisesRegex(SystemExit, mensaje):
+                            ed.main()
+                        self.assertEqual((serie.read_bytes(), salida.read_bytes()), antes)
+                    else:
+                        ed.main()
+                        self.assertEqual(len(ed.leer_serie(str(serie))), 2)
 
     def test_sembrar_carpeta_con_instantaneas(self):
         with tempfile.TemporaryDirectory() as tmpdir:

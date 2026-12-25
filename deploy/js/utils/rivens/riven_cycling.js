@@ -71,72 +71,145 @@ function* combinaciones(lista, n, desde = 0, elegidos = []) {
 // unlocked: 2 or 3 positives, with or without negative, 25% each
 const CONFIGS = [[2, false], [2, true], [3, false], [3, true]];
 
-export function probPorCiclo({ pool, buscados, k, negOk, typeIdx, config = null, bloqueado = null, fusionado = null }) {
-    const busc = new Set(buscados), ok = new Set(negOk);
-    if (bloqueado?.negativo && !config?.neg) return 0;
-    const configs = bloqueado ? [[config.pos, config.neg]] : CONFIGS;
-    const fijos = [fusionado, bloqueado && !bloqueado.negativo ? bloqueado.stat : null].filter(Boolean);
-    const libres = pool.filter((s) => s !== bloqueado?.stat);
-    let total = 0;
-    for (const [nPos, conNeg] of configs) {
-        let suma = 0, casos = 0;
-        for (const c of combinaciones(libres, nPos - fijos.length)) {
-            casos++;
-            const pos = [...fijos, ...c];
-            if (pos.filter((s) => busc.has(s)).length < k) continue;
-            if (!conNeg) suma += 1;
-            else if (bloqueado?.negativo) suma += ok.has(bloqueado.stat) ? 1 : 0;
-            else {
-                const cand = pool.filter((s) => !pos.includes(s) && canBeNegative(s, typeIdx));
-                suma += cand.filter((s) => ok.has(s)).length / cand.length;
-            }
+const BUENOS_QUE_CUENTAN = 4;
+const BUENOS_OBJETIVO = 2;
+const MARGEN = 1e-6;
+const CICLO_TOPE = COSTE_CICLO.length - 1;
+
+const claveEstado = (pos, neg, buenos) => `${pos}${neg}${buenos}`;
+const estadoNegativo = (hayNegativo, inofensivo) => (!hayNegativo ? 0 : inofensivo ? 1 : 2);
+
+function repartoDeCiclo({ pool, buscados, negOk, typeIdx, fusionado, fusionCuenta }, [nPos, conNeg], bloqueado) {
+    const libres = pool.filter((s) => s !== bloqueado);
+    const buenos = new Set(buscados);
+    const elegibles = new Set(libres.filter((s) => canBeNegative(s, typeIdx)));
+    const inofensivos = new Set(negOk.filter((s) => elegibles.has(s)));
+    const cuantos = (lista, conjunto) => lista.filter((s) => conjunto.has(s)).length;
+    const fijos = (fusionado ? 1 : 0) + (bloqueado ? 1 : 0);
+    const aciertosFijos = (fusionCuenta ? 1 : 0) + (bloqueado ? 1 : 0);
+    const reparto = {};
+    const suma = (clave, p) => { if (p > 0) reparto[clave] = (reparto[clave] ?? 0) + p; };
+    let casos = 0;
+    for (const c of combinaciones(libres, nPos - fijos)) {
+        casos++;
+        const aciertos = aciertosFijos + cuantos(c, buenos);
+        if (!conNeg) {
+            suma(claveEstado(nPos, 0, aciertos), 1);
+            continue;
         }
-        total += casos ? suma / casos : 0;
+        const ok = (inofensivos.size - cuantos(c, inofensivos)) / (elegibles.size - cuantos(c, elegibles));
+        suma(claveEstado(nPos, 1, aciertos), ok);
+        suma(claveEstado(nPos, 2, aciertos), 1 - ok);
     }
-    return total / configs.length;
+    for (const k of Object.keys(reparto)) reparto[k] /= casos;
+    return reparto;
 }
 
-export function consejoDeCiclo({ stats, typeIdx, buscados, negOk, k = 2, ciclosHechos = 0, pesos = null }) {
+const repartosHechos = new Map();
+
+function repartosDelArma(arma) {
+    const id = JSON.stringify([arma.typeIdx, arma.buscados, arma.negOk, arma.fusionado, arma.fusionCuenta]);
+    if (!repartosHechos.has(id)) {
+        if (repartosHechos.size > 50) repartosHechos.clear();
+        const ejemplo = arma.buscados.find((s) => canBeNegative(s, arma.typeIdx)) ?? arma.buscados[0];
+        const libre = {};
+        const bloqueado = {};
+        for (const config of CONFIGS) {
+            for (const [k, p] of Object.entries(repartoDeCiclo(arma, config, null))) libre[k] = (libre[k] ?? 0) + p / CONFIGS.length;
+            bloqueado[config.join()] = repartoDeCiclo(arma, config, ejemplo);
+        }
+        repartosHechos.set(id, { libre, bloqueado, costes: new Map() });
+    }
+    return repartosHechos.get(id);
+}
+
+function costesPorEstado(acciones, cumple, ciclosHechos) {
+    const estados = [2, 3].flatMap((p) => [0, 1, 2].flatMap((neg) => [0, 1, 2, 3].map((b) => claveEstado(p, neg, b))));
+    const minimo = (o) => Math.min(...Object.values(o));
+    let valor = Object.fromEntries(estados.map((e) => [e, cumple(e) ? 0 : 1e9]));
+    const mejora = (e, reparto, destino, referencia) => Object.entries(reparto)
+        .filter(([t]) => referencia[t] < referencia[e] - MARGEN)
+        .reduce((a, [t, p]) => ({ q: a.q + p, s: a.s + p * destino[t] }), { q: 0, s: 0 });
+    const paso = (e, calcula) => Object.fromEntries(Object.entries(acciones(e)).map(([a, reparto]) => [a, calcula(a, reparto)]));
+
+    let costes = {};
+    for (let cambia = true; cambia;) {
+        cambia = false;
+        for (const e of estados) {
+            costes[e] = paso(e, (a, reparto) => {
+                const { q, s } = mejora(e, reparto, valor, valor);
+                return q > 0 ? (costeCiclo(CICLO_TOPE, a === "bloqueo") + s) / q : Infinity;
+            });
+            const v = minimo(costes[e]);
+            if (v < valor[e] - MARGEN) {
+                valor[e] = v;
+                cambia = true;
+            }
+        }
+    }
+    const referencia = valor;
+    for (let n = CICLO_TOPE - 1; n >= ciclosHechos; n--) {
+        const siguientes = costes, destino = valor;
+        costes = Object.fromEntries(estados.map((e) => [e, paso(e, (a, reparto) => {
+            const { q, s } = mejora(e, reparto, destino, referencia);
+            return q > 0 ? costeCiclo(n, a === "bloqueo") + s + (1 - q) * siguientes[e][a] : Infinity;
+        })]));
+        valor = Object.fromEntries(estados.map((e) => [e, cumple(e) ? 0 : minimo(costes[e])]));
+    }
+    return costes;
+}
+
+function opcionesDeCiclo(arma, k, estado, ciclosHechos) {
+    const { libre, bloqueado, costes } = repartosDelArma(arma);
+    const n = Math.min(CICLO_TOPE, Math.max(0, Math.floor(Number(ciclosHechos) || 0)));
+    const cumple = (e) => Number(e[2]) >= k && e[1] !== "2";
+    const acciones = (e) => {
+        const conBloqueo = Number(e[2]) - (arma.fusionCuenta ? 1 : 0) > 0;
+        return { sinBloqueo: libre, ...(conBloqueo && { bloqueo: bloqueado[[e[0], e[1] !== "0"].join()] }) };
+    };
+    const id = `${k}|${n}`;
+    if (!costes.has(id)) costes.set(id, costesPorEstado(acciones, cumple, n));
+    const kuva = costes.get(id)[estado];
+    return Object.fromEntries(Object.entries(acciones(estado)).map(([accion, reparto]) => [accion, {
+        kuva: kuva[accion],
+        p: Object.entries(reparto).reduce((s, [e, p]) => s + (cumple(e) ? p : 0), 0),
+    }]));
+}
+
+const mejorKuva = (opciones) => Math.min(...Object.values(opciones).map((o) => o.kuva));
+
+function objetivoDeCiclo({ typeIdx, buscados, negOk, k = BUENOS_OBJETIVO, pesos, fusionado = null }) {
     const pool = poolDeStats(typeIdx);
+    const tabla = tablaDePesos(pesos, typeIdx);
+    const enPool = (lista) => [...new Set((lista || []).map((b) => claveStat(b, typeIdx)))].filter((b) => pool.includes(b));
+    const busc = enPool(buscados).sort((a, b) => (tabla[b] ?? 0) - (tabla[a] ?? 0)).slice(0, BUENOS_QUE_CUENTAN);
+    const ok = enPool(negOk).filter((b) => !busc.includes(b));
+    const fusionCuenta = !!fusionado && busc.length > 0 && fusionDeseada(fusionado, tabla, busc, typeIdx);
+    const buenos = fusionCuenta ? [...busc, fusionado] : busc;
+    return { arma: { pool, typeIdx, buscados: busc, negOk: ok, fusionado, fusionCuenta }, buenos, tabla, meta: Math.min(k, buenos.length) };
+}
+
+export function costesDelRiven({ stats, typeIdx, buscados, negOk, k, ciclosHechos = 0, pesos = null }) {
     const leidos = (stats || []).map((s) => ({ ...s, clave: claveStat(s.name, typeIdx) }));
     const fusion = leidos.filter((s) => s.clave in RIVEN_SPLICED_BASE_STATS);
-    if (fusion.length > 1 || fusion.some((s) => !s.isPositive)) return null;
     const fusionado = fusion[0]?.clave ?? null;
-    if (leidos.some((s) => !s.clave || (s.clave !== fusionado && !pool.includes(s.clave)))) return null;
+    const { arma, buenos, meta } = objetivoDeCiclo({ typeIdx, buscados, negOk, k, pesos, fusionado });
     const positivos = leidos.filter((s) => s.isPositive);
     const negativos = leidos.filter((s) => !s.isPositive);
-    if (positivos.length < 2 || positivos.length > 3 || negativos.length > 1) return null;
+    const sinDatos = (falta) => ({ falta, buenos, fusionado, opciones: null });
+    if (arma.buscados.length === 0) return sinDatos("sinDatosArma");
+    if (fusion.length > 1) return sinDatos("dosCombinados");
+    if (leidos.some((s) => !s.clave || (s.clave === fusionado ? !s.isPositive : !arma.pool.includes(s.clave)))
+        || positivos.length < 2 || positivos.length > 3 || negativos.length > 1) return sinDatos("statsIncompletos");
 
-    const busc = [...new Set((buscados || []).map((b) => claveStat(b, typeIdx)))].filter((b) => b && pool.includes(b));
-    if (busc.length === 0) return null;
-    const ok = [...new Set((negOk || []).map((b) => claveStat(b, typeIdx)))]
-        .filter((b) => b && pool.includes(b) && !busc.includes(b));
-    const buscFus = fusionado && fusionDeseada(fusionado, tablaDePesos(pesos, typeIdx), busc, typeIdx) ? [...busc, fusionado] : busc;
-    const objetivo = { buscados: buscFus, negOk: ok, k: Math.min(k, buscFus.length) };
-    const base = { pool, buscados: buscFus, negOk: ok, k: objetivo.k, typeIdx, fusionado };
     const config = { pos: positivos.length, neg: negativos.length === 1 };
-
-    const aciertos = positivos.filter((s) => buscFus.includes(s.clave)).length;
-    const cumple = aciertos >= objetivo.k && (!config.neg || ok.includes(negativos[0].clave));
-
-    const pSin = probPorCiclo(base);
-    const sinBloqueo = { p: pSin, kuva: kuvaEsperada(pSin, ciclosHechos) };
-
-    const candidatos = [];
-    const mejorPositivo = positivos.filter((s) => s.clave !== fusionado && busc.includes(s.clave))
-        .sort((a, b) => (b.calidad ?? 0) - (a.calidad ?? 0))[0];
-    if (mejorPositivo) candidatos.push({ stat: mejorPositivo.clave, nombre: mejorPositivo.name, negativo: false });
-    if (config.neg && ok.includes(negativos[0].clave)) {
-        candidatos.push({ stat: negativos[0].clave, nombre: negativos[0].name, negativo: true });
-    }
-    let bloqueo = null;
-    for (const c of candidatos) {
-        const p = probPorCiclo({ ...base, config, bloqueado: c });
-        const opcion = { ...c, p, kuva: kuvaEsperada(p, ciclosHechos, true) };
-        if (!bloqueo || opcion.kuva < bloqueo.kuva) bloqueo = opcion;
-    }
-    const conviene = !!bloqueo && bloqueo.kuva < sinBloqueo.kuva;
-    return { cumple, config, objetivo, sinBloqueo, bloqueo, conviene, fusionado };
+    const negInofensivo = config.neg && arma.negOk.includes(negativos[0].clave);
+    const aciertos = positivos.filter((s) => buenos.includes(s.clave)).length;
+    const cumple = aciertos >= meta && (!config.neg || negInofensivo);
+    const estado = claveEstado(config.pos, estadoNegativo(config.neg, negInofensivo), aciertos);
+    const objetivo = cumple ? aciertos + 1 : meta;
+    const opciones = objetivo <= Math.min(3, buenos.length) ? opcionesDeCiclo(arma, objetivo, estado, ciclosHechos) : null;
+    return { falta: null, config, arma, meta, buenos, aciertos, cumple, fusionado, objetivo, opciones };
 }
 
 export const RECETAS_COMBINAR = [
@@ -168,6 +241,14 @@ export function recetasDelTipo(typeIdx) {
     const pool = poolDeStats(typeIdx);
     return RECETAS_COMBINAR.filter((r) => pool.includes(r.a) && pool.includes(r.b)
         && RIVEN_SPLICED_BASE_STATS[r.resultado][typeIdx] > 0);
+}
+
+export function indiceDeResultado(resultado) {
+    return RECETAS_COMBINAR.findIndex((r) => r.resultado === resultado);
+}
+
+export function recetasPorResultado(recetas) {
+    return [...new Set(recetas.map((r) => r.resultado))].map((resultado) => ({ resultado, recetas: recetas.filter((r) => r.resultado === resultado) }));
 }
 
 export function combinacionesDe(stats, typeIdx) {
@@ -219,37 +300,36 @@ function fusionDeseada(resultado, tabla, busc, typeIdx) {
     return peso > 0 && peso >= Math.min(...conPeso);
 }
 
-function probFuente({ pool, typeIdx, config, bloqueado, falta }) {
-    const fijos = bloqueado.negativo ? [] : [bloqueado.stat];
-    const libres = pool.filter((s) => s !== bloqueado.stat);
-    let suma = 0, casos = 0;
-    for (const c of combinaciones(libres, config.pos - fijos.length)) {
-        casos++;
-        if (c.includes(falta)) suma += 1;
-        else if (config.neg && !bloqueado.negativo && canBeNegative(falta, typeIdx)) {
-            const cand = libres.filter((s) => !c.includes(s) && canBeNegative(s, typeIdx));
-            suma += 1 / cand.length;
-        }
-    }
-    return casos ? suma / casos : 0;
-}
-
-function probAmbos({ pool, typeIdx, a, b }) {
+function probCombinar({ pool, typeIdx, recetas, configs = CONFIGS, bloqueado = null }) {
+    const libres = pool.filter((s) => s !== bloqueado);
+    const elegibles = libres.filter((s) => canBeNegative(s, typeIdx));
+    const sale = (tiene) => recetas.some((r) => tiene(r.a) && tiene(r.b));
     let total = 0;
-    for (const [nPos, conNeg] of CONFIGS) {
+    for (const [nPos, conNeg] of configs) {
         let suma = 0, casos = 0;
-        for (const c of combinaciones(pool, nPos)) {
+        for (const c of combinaciones(libres, nPos - (bloqueado ? 1 : 0))) {
             casos++;
-            const ta = c.includes(a), tb = c.includes(b);
-            if (ta && tb) suma += 1;
-            else if (conNeg && (ta || tb) && canBeNegative(ta ? b : a, typeIdx)) {
-                suma += 1 / pool.filter((s) => !c.includes(s) && canBeNegative(s, typeIdx)).length;
+            const tiene = (s) => s === bloqueado || c.includes(s);
+            if (sale(tiene)) suma += 1;
+            else if (conNeg) {
+                const cand = elegibles.filter((s) => !c.includes(s));
+                suma += cand.filter((x) => sale((s) => s === x || tiene(s))).length / cand.length;
             }
         }
         total += casos ? suma / casos : 0;
     }
-    return total / CONFIGS.length;
+    return total / configs.length;
 }
+
+function planConBloqueo({ pool, typeIdx, recetas, config, bloquea, ciclosHechos }) {
+    const p = probCombinar({ pool, typeIdx, recetas, configs: [[config.pos, config.neg]], bloqueado: bloquea });
+    const huecos = config.pos - 1 + (config.neg ? 1 : 0);
+    const faltas = recetas.map((r) => [r.a, r.b].filter((s) => s !== bloquea)).filter((f) => f.length <= huecos);
+    const faltan = faltas.filter((f) => !faltas.some((g) => g.length < f.length && g.every((s) => f.includes(s))));
+    return { bloquea, faltan, p, kuva: kuvaEsperada(p, ciclosHechos, true) };
+}
+
+const masBarato = (planes) => planes.reduce((a, b) => (b.kuva < a.kuva ? b : a));
 
 export function posiblesFusiones(stats, typeIdx) {
     const leidos = (stats || []).map((s) => claveStat(s.name, typeIdx));
@@ -260,68 +340,56 @@ export function posiblesFusiones(stats, typeIdx) {
         .sort((x, y) => x.faltan.length - y.faltan.length);
 }
 
-export function planDeReceta({ stats, typeIdx, receta, ciclosHechos = 0 }) {
+export function planDeResultado({ stats, typeIdx, resultado, ciclosHechos = 0 }) {
     const pool = poolDeStats(typeIdx);
+    const recetas = recetasDelTipo(typeIdx).filter((r) => r.resultado === resultado);
     const leidos = (stats || []).map((s) => ({ clave: claveStat(s.name, typeIdx), negativo: !s.isPositive }));
     const fusion = leidos.find((s) => s.clave in RIVEN_SPLICED_BASE_STATS);
     if (fusion) return { estado: "fusionado", fusionado: fusion.clave };
-    const fa = leidos.find((s) => s.clave === receta.a), fb = leidos.find((s) => s.clave === receta.b);
-    if (fa && fb) return { estado: "lista" };
-    const pSin = probAmbos({ pool, typeIdx, a: receta.a, b: receta.b });
-    const sinBloqueo = { estado: "faltan", p: pSin, kuva: kuvaEsperada(pSin, ciclosHechos), bloquea: null };
-    const tiene = fa || fb;
+    if (combinacionesDe(stats, typeIdx).some((r) => r.resultado === resultado)) return { estado: "lista" };
+    const p = probCombinar({ pool, typeIdx, recetas });
+    const sinBloqueo = { estado: "faltan", p, kuva: kuvaEsperada(p, ciclosHechos), bloquea: null, faltan: recetas.map((r) => [r.a, r.b]) };
     const config = { pos: leidos.filter((s) => !s.negativo).length, neg: leidos.some((s) => s.negativo) };
-    if (!tiene || leidos.some((s) => !s.clave || !pool.includes(s.clave)) || config.pos < 2 || config.pos > 3) return sinBloqueo;
-    const falta = fa ? receta.b : receta.a;
-    const p = probFuente({ pool, typeIdx, config, bloqueado: { stat: tiene.clave, negativo: tiene.negativo }, falta });
-    const kuva = kuvaEsperada(p, ciclosHechos, true);
-    return kuva < sinBloqueo.kuva ? { estado: "falta", p, kuva, bloquea: tiene.clave, negativo: tiene.negativo, falta } : sinBloqueo;
+    if (leidos.some((s) => !s.clave || !pool.includes(s.clave)) || config.pos < 2 || config.pos > 3) return sinBloqueo;
+    const conBloqueo = leidos.filter((s) => !s.negativo && recetas.some((r) => r.a === s.clave || r.b === s.clave))
+        .map((s) => ({ estado: "falta", ...planConBloqueo({ pool, typeIdx, recetas, config, bloquea: s.clave, ciclosHechos }) }));
+    return masBarato([sinBloqueo, ...conBloqueo]);
 }
 
-export function planesDeFusion({ stats, typeIdx, pesos, buscados, negOk, k = 2, ciclosHechos = 0 }) {
-    const actual = consejoDeCiclo({ stats, typeIdx, buscados, negOk, k, ciclosHechos, pesos });
-    if (!actual || actual.fusionado || actual.cumple) return [];
-    const pool = poolDeStats(typeIdx);
+export function planesDeFusion({ stats, typeIdx, pesos, buscados, negOk, k, ciclosHechos = 0 }) {
+    const actual = costesDelRiven({ stats, typeIdx, buscados, negOk, k, ciclosHechos, pesos });
+    if (actual.falta || actual.fusionado || actual.cumple) return [];
+    const { config, arma: { pool, buscados: busc, negOk: ok } } = actual;
     const tabla = tablaDePesos(pesos, typeIdx);
     const leidos = stats.map((s) => ({ clave: claveStat(s.name, typeIdx), negativo: !s.isPositive }));
-    const { buscados: busc, negOk: ok } = actual.objetivo;
-    const config = actual.config;
-    const sinCombinar = Math.min(actual.sinBloqueo.kuva, actual.bloqueo?.kuva ?? Infinity);
+    const sinCombinar = mejorKuva(actual.opciones);
+    const listas = combinacionesDe(stats, typeIdx);
     const planes = [];
-    for (const r of recetasDelTipo(typeIdx)) {
-        const fa = leidos.find((s) => s.clave === r.a), fb = leidos.find((s) => s.clave === r.b);
-        if ((!fa && !fb) || !fusionDeseada(r.resultado, tabla, busc, typeIdx)) continue;
-        let fuentes = null, ciclos = ciclosHechos;
-        if (!fa || !fb) {
-            const tiene = fa || fb;
-            const falta = fa ? r.b : r.a;
-            const p = probFuente({ pool, typeIdx, config, bloqueado: { stat: tiene.clave, negativo: tiene.negativo }, falta });
-            if (!(p > 0)) continue;
-            fuentes = { bloquea: tiene.clave, negativo: tiene.negativo, falta, p, kuva: kuvaEsperada(p, ciclosHechos, true) };
-            ciclos += Math.round(1 / p);
-        }
-        const buscFus = [...busc, r.resultado];
-        const base = { pool, buscados: buscFus, negOk: ok, k: Math.min(k, buscFus.length), typeIdx, fusionado: r.resultado };
-        const pSin = probPorCiclo(base);
-        let despues = { p: pSin, kuva: kuvaEsperada(pSin, ciclos), bloquea: null, negativo: false };
-        let cumple = false;
-        if (!fuentes) {
-            const quedan = leidos.filter((s) => s.clave !== r.a && s.clave !== r.b);
+    for (const { resultado, recetas } of recetasPorResultado(recetasDelTipo(typeIdx))) {
+        if (!fusionDeseada(resultado, tabla, busc, typeIdx)) continue;
+        const { arma, meta } = objetivoDeCiclo({ typeIdx, buscados, negOk, k, pesos, fusionado: resultado });
+        const anade = (receta, fuentes) => {
+            const quedan = fuentes ? [] : leidos.filter((s) => s.clave !== receta.a && s.clave !== receta.b);
             const buenos = quedan.filter((s) => !s.negativo && busc.includes(s.clave));
-            const neg = quedan.find((s) => s.negativo);
-            cumple = 1 + buenos.length >= base.k && (!config.neg || (!!neg && ok.includes(neg.clave)));
-            const candidatos = [];
-            if (buenos[0]) candidatos.push({ stat: buenos[0].clave, negativo: false });
-            if (neg && ok.includes(neg.clave)) candidatos.push({ stat: neg.clave, negativo: true });
-            for (const c of candidatos) {
-                const p = probPorCiclo({ ...base, config, bloqueado: c });
-                const kuva = kuvaEsperada(p, ciclos, true);
-                if (kuva < despues.kuva) despues = { p, kuva, bloquea: c.stat, negativo: c.negativo };
+            const negInofensivo = quedan.some((s) => s.negativo && ok.includes(s.clave));
+            const cumple = !fuentes && 1 + buenos.length >= meta && (!config.neg || negInofensivo);
+            let despues = { p: 1, kuva: 0, bloquea: null };
+            if (!cumple) {
+                const estado = claveEstado(config.pos, estadoNegativo(config.neg, negInofensivo), 1 + buenos.length);
+                const { sinBloqueo, bloqueo } = opcionesDeCiclo(arma, meta, estado, ciclosHechos + (fuentes ? Math.round(1 / fuentes.p) : 0));
+                despues = bloqueo?.kuva < sinBloqueo.kuva ? { ...bloqueo, bloquea: buenos[0].clave } : { ...sinBloqueo, bloquea: null };
             }
+            const total = (fuentes?.kuva ?? 0) + despues.kuva;
+            planes.push({ resultado, receta, recetas: receta ? [receta] : recetas, fuentes, cumple, despues, total, sinCombinar });
+        };
+        const yaListas = listas.filter((r) => r.resultado === resultado);
+        if (yaListas.length) {
+            for (const r of yaListas) anade(r, null);
+            continue;
         }
-        if (cumple) despues = { p: 1, kuva: 0, bloquea: null, negativo: false };
-        const total = (fuentes?.kuva ?? 0) + despues.kuva;
-        planes.push({ receta: r, fuentes, cumple, despues, total, sinCombinar, compensa: total < sinCombinar });
+        const fuentes = leidos.filter((s) => !s.negativo && recetas.some((r) => r.a === s.clave || r.b === s.clave))
+            .map((s) => planConBloqueo({ pool, typeIdx, recetas, config, bloquea: s.clave, ciclosHechos })).filter((f) => f.p > 0);
+        if (fuentes.length) anade(null, masBarato(fuentes));
     }
     return planes.sort((a, b) => a.total - b.total);
 }

@@ -201,6 +201,7 @@ test("las listas rellenan las filas cortas y la primera columna es la que encoge
   assert.match(html, /grid-template-columns: minmax\(0, 1fr\) repeat\(2, max-content\)/);
   assert.equal(html.match(/<span/g).length, 6);
   assert.match(html, /dato tono-gradoA/);
+  assert.match(htmlBloque({ tipo: "lista", partir: true, filas: [[{ texto: "a" }]] }), /^<div class="lista partir"/);
 });
 
 test("una lista puede ir a la izquierda con anchos mínimos y descarta los anchos raros", () => {

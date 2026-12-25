@@ -959,6 +959,44 @@
 .guia-plegable > summary:hover { color: #cbd5e1; }
 .guia-plegable > div { padding-top: 3px; }
 .guia-punto { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.guia-punto-pocos { background: var(--riven-border-focus); }
+
+.riven-stat-pill-pocos {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  padding: 2px 6px;
+  border: 1px dashed var(--riven-border-focus);
+  border-radius: 4px;
+  color: var(--riven-text-dim);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.riven-stat-provisional {
+  margin-left: 5px;
+  padding: 1px 4px;
+  border: 1px solid var(--riven-gold);
+  border-radius: 3px;
+  color: var(--riven-gold);
+  font-size: 9px;
+  font-weight: 700;
+  text-shadow: none;
+  text-transform: uppercase;
+  cursor: help;
+}
+
+.riven-index-grupo-pocos { margin-bottom: 6px; }
+.riven-index-titulo-pocos {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  color: var(--riven-text-dim);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: help;
+}
 
 
 /* scoped to #index-filters-bar so a generic selector does not win app-wide after styles.css */
@@ -1073,32 +1111,136 @@
 
 .riven-ciclo {
     margin: 8px 0 4px;
-    padding: 6px 8px;
-    border: 1px solid rgba(155, 89, 182, 0.35);
+    padding: 14px;
+    border: 1px solid var(--riven-border);
     border-radius: var(--radius-box);
-    background: rgba(155, 89, 182, 0.06);
-    font-size: 0.75em;
+    background: var(--riven-card-bg);
+    font-size: 14px;
+    line-height: 1.4;
+    text-align: left;
     color: var(--riven-text-main);
 }
 
-.riven-ciclo.ficha {
-    margin-top: 12px;
+.riven-ciclo-objetivo {
+    padding: 6px 8px;
     font-size: 12px;
 }
 
 .riven-ciclo-titulo,
 .riven-ciclo-sub {
-    font-size: 0.85em;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    color: #b39aff;
-    margin-bottom: 4px;
-    cursor: help;
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--riven-text-dim);
 }
 
-.riven-ciclo-sub {
+.riven-ciclo-objetivo .riven-ciclo-sub {
+    margin: 0 0 2px;
+    font-size: 12px;
+}
+
+.riven-ciclo-stats {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.riven-ciclo-stats li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 4px 8px;
+    border: 1px solid var(--riven-border);
+    border-radius: var(--radius-ctl);
+}
+
+.riven-ciclo-stats small {
+    font-size: 13px;
+    text-align: right;
     color: var(--riven-text-dim);
-    margin: 6px 0 2px;
+}
+
+.riven-ciclo-stats .bueno small {
+    color: var(--wf-lfg);
+}
+
+.riven-ciclo-stats .malo small {
+    color: var(--riven-red);
+}
+
+.riven-ciclo-opciones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+    gap: 8px;
+}
+
+.riven-ciclo-opcion {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px;
+    border: 1px solid var(--riven-border);
+    border-radius: var(--radius-ctl);
+}
+
+.riven-ciclo-opcion strong {
+    font-size: 17px;
+    line-height: 1.25;
+}
+
+.riven-ciclo-opcion b,
+.riven-ciclo-opcion small {
+    font-size: 13px;
+    color: var(--riven-text-dim);
+}
+
+.riven-ciclo-razon {
+    margin: 10px 0 0;
+}
+
+.riven-ciclo-nota {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--riven-text-dim);
+}
+
+.riven-ciclo-mas {
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.riven-ciclo-mas summary {
+    width: fit-content;
+    padding: 4px 0;
+    border-radius: var(--radius-ctl);
+    color: var(--riven-text-dim);
+    cursor: pointer;
+}
+
+.riven-ciclo-casos {
+    margin: 0;
+}
+
+.riven-ciclo-casos > div {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--riven-border);
+}
+
+.riven-ciclo-casos > .cab {
+    padding-top: 0;
+    border-top: 0;
+    font-size: 13px;
+    color: var(--riven-text-dim);
+}
+
+.riven-ciclo-casos dd {
+    margin: 0;
 }
 
 .riven-ciclo-select {
@@ -1142,6 +1284,7 @@
 .riven-combinar-lista,
 .riven-combinar-paso {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 6px;
     padding: 1px 0;
@@ -1159,7 +1302,6 @@
 .riven-combinar-lista strong,
 .riven-combinar-paso strong {
     color: var(--riven-text-dim);
-    white-space: nowrap;
 }
 
 .riven-combinar-carta .ok {
@@ -1174,81 +1316,14 @@
     color: var(--riven-text-dim);
 }
 
-.riven-ciclo-filas {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    column-gap: 6px;
-}
-
-.riven-ciclo-fila {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: subgrid;
-    align-items: baseline;
-    padding: 1px 0;
-    color: var(--riven-text-dim);
-}
-
-.riven-ciclo-fila > span {
-    min-width: 0;
-}
-
-.riven-ciclo-fila strong {
-    color: var(--riven-text-main);
-    white-space: nowrap;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-}
-
-.riven-ciclo-fila.mejor strong,
-.riven-ciclo-tabla tr.mejor td {
-    color: #00ff78;
-}
-
-.riven-ciclo-veredicto {
-    margin-top: 4px;
-    color: #ffb300;
-    font-weight: 700;
-}
-
-.riven-ciclo-veredicto.ok {
-    color: #00ff78;
-}
-
-.riven-ciclo-tabla {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 4px;
-    text-align: center;
-}
-
-.riven-ciclo-tabla th,
-.riven-ciclo-tabla td {
-    padding: 3px 4px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    font-weight: 600;
-}
-
-.riven-ciclo-tabla thead th {
-    font-size: 0.85em;
-    color: var(--riven-text-dim);
-    border-top: 0;
-}
-
-.riven-ciclo-tabla td {
-    text-align: left;
-}
-
-.riven-ciclo-tabla tbody th {
-    text-align: left;
-    color: var(--riven-text-dim);
-    white-space: nowrap;
-}
-
 .riven-ciclo-intro {
+    margin: 0 0 8px;
+    font-size: 13px;
     color: var(--riven-text-dim);
-    margin: 2px 0 4px;
-    line-height: 1.35;
+}
+
+.riven-ciclo-combinar {
+    margin-top: 8px;
 }
 
 .riven-ciclo-receta {
@@ -1256,12 +1331,20 @@
     padding: 1px 0;
 }
 
-.riven-ciclo-receta.destacada {
-    color: var(--riven-text-main);
-}
-
 .riven-ciclo-receta strong {
     color: #b39aff;
+}
+
+.riven-ciclo-via {
+    display: inline-block;
+    padding: 0 6px;
+    border: 1px solid rgba(155, 89, 182, 0.45);
+    border-radius: var(--radius-ctl);
+}
+
+.riven-ciclo-vias {
+    margin: 0;
+    padding-left: 18px;
 }
 
 .riven-ciclo-receta small {
@@ -1469,6 +1552,7 @@
 #index-filters-bar .riven-index-check input:focus-visible,
 #index-filters-bar .riven-index-reset:focus-visible,
 .riven-ciclo-select:focus-visible,
+.riven-ciclo-mas summary:focus-visible,
 #riven-history-chart-container .history-range-btn:focus-visible,
 #riven-history-chart-container .history-wfm-btn:focus-visible,
 .index-card-expand-indicator:focus-visible {

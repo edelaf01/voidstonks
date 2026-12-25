@@ -51,24 +51,28 @@ const chipCombinar = (combinados) => {
 };
 
 const bloquesDeCarta = (combinar) => {
-  const listas = (combinar?.listas || []).map((l) => [{ texto: l.texto, tono: "morado" }, ...(l.veredicto ? [l.veredicto] : [])]);
+  const listas = (combinar?.listas || []).flatMap((l) => [
+    [{ texto: l.texto, tono: "morado" }, ...(l.veredicto ? [l.veredicto] : [])],
+    ...l.vias.map((v) => [{ texto: v, tono: "blanco" }]),
+  ]);
   const fila = combinar?.paso || (!listas.length && combinar?.cerca);
   return [
-    ...(listas.length ? [{ tipo: "lista", filas: listas }] : []),
-    ...(fila ? [{ tipo: "lista", filas: [fila] }] : []),
+    ...(listas.length ? [{ tipo: "lista", partir: true, filas: listas }] : []),
+    ...(fila ? [{ tipo: "lista", partir: true, filas: [fila] }] : []),
   ];
 };
 
 function selectorObjetivo(combinados) {
   const base = combinados.find((c) => c?.opciones?.length);
   const botones = botonesDeCartas(combinados);
+  const vias = botones.find((o) => o.activo)?.vias ?? [];
   if (!base || !botones.length) return [];
   return [
     { tipo: "separador" },
-    { tipo: "lista", filas: [[base.titulo ? { texto: base.titulo, tono: "morado" } : { texto: base.rotuloElige, tono: "gris" }]] },
+    { tipo: "lista", filas: [[base.titulo ? { texto: base.titulo, tono: "morado" } : { texto: base.rotuloElige, tono: "gris" }], ...(vias.length > 1 ? vias.map((v) => [{ texto: v, tono: "gris" }]) : [])] },
     {
       tipo: "botones", envolver: true,
-      botones: botones.map((o) => ({ texto: `${o.recomendada ? "★ " : ""}${o.nombre}`, accion: `fusion:${o.indice}`, activo: o.activo, lista: o.estado === "lista" })),
+      botones: botones.map((o) => ({ texto: o.nombre, accion: `fusion:${o.indice}`, activo: o.activo, lista: o.estado === "lista" })),
     },
   ];
 }
@@ -94,24 +98,24 @@ export function panelRiven({ arma, valor = null, min = null, max = null, grado =
   };
 }
 
-export function panelRivenComparacion({ arma, ganador, tiradas, rotulos }) {
+export function panelRivenComparacion({ arma, tiradas, rotulos }) {
   const combinados = tiradas.map((tr) => tr.combinar);
   const chips = chipCombinar(combinados);
   const bloques = [
     { tipo: "titulo", texto: arma, tono: "cian" },
-    { tipo: "chips", chips: [{ texto: `${tiradas[ganador].rotulo} ${rotulos.mejor}`, tipo: "valor" }, ...chips] },
+    ...(chips.length ? [{ tipo: "chips", chips }] : []),
   ];
   tiradas.forEach((tr, i) => {
     bloques.push({ tipo: "separador" }, {
       ...LISTA_STATS,
       filas: [
-        [{ texto: tr.rotulo, tono: i === ganador ? "verde" : "gris" }, { texto: `~${tr.precio}`, tono: "oro", icono: "plat" }, { texto: `${tr.score}/100`, tono: "gris" }],
+        [{ texto: tr.rotulo, tono: "gris" }, { texto: `~${tr.precio}`, tono: "oro", icono: "plat" }, { texto: `${tr.score}/100`, tono: "gris" }],
         ...filasStats(tr.stats, i === 0 ? rotulos : {}),
       ],
     }, ...bloquesDeCarta(tr.combinar));
   });
   bloques.push(...selectorObjetivo(combinados));
-  return { ...POS_RIVEN, borde: chips.length ? "set" : "valor", bloques };
+  return { ...POS_RIVEN, ...(chips.length ? { borde: "set" } : {}), bloques };
 }
 
 export const MAX_RELIQUIAS = 6;

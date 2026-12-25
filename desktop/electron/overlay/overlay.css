@@ -499,6 +499,11 @@ section.igual .precio {
   font-weight: 500;
 }
 
+.lista.partir .nombre {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .lista .ico {
   width: 1em;
   height: 1em;

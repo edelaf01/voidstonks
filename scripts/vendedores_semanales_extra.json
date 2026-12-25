@@ -23,6 +23,10 @@
   "natahgasa": {
    "nombre": { "es": "Natahgasa", "en": "Natahgasa" },
    "lugar": { "es": "Fornax, Lastbloom Lounge (Tau)", "en": "Fornax, Lastbloom Lounge (Tau)" }
+  },
+  "catulast": {
+   "nombre": { "es": "Catulast", "en": "Catulast" },
+   "lugar": { "es": "Oasis del siembramundos, Perita (Tau)", "en": "World-Seeder Oasis, Perita (Tau)" }
   }
  },
  "nombres": {
@@ -142,6 +146,19 @@
     "nombre": { "en": "Mod Drop Chance Booster" },
     "duracionDias": 3
    }
+  ]
+ },
+ "catulast": {
+  "uniqueName": "/Lotus/Types/Items/MiscItems/SchismKey",
+  "moneda": {
+   "uniqueName": "/Lotus/Types/Gameplay/TauPerita/Resources/TauPeritaResourceUncommon",
+   "en": "Distilled Lashali",
+   "es": "Lashali destilado"
+  },
+  "paquetes": [
+   { "cantidad": 5, "coste": 75 },
+   { "cantidad": 10, "coste": 150 },
+   { "cantidad": 15, "coste": 225 }
   ]
  }
 }

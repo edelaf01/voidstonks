@@ -2,7 +2,7 @@ import { state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { escapeHTML } from "./escape_html.js";
 
-const RELIC_RE = /\b(Lith|Meso|Neo|Axi|Requiem)\s+([A-Z]\d+|I{1,3}|IV)\b/i;
+const RELIC_RE = /\b(Lith|Meso|Neo|Axi|Requiem)\s+([A-Z]\d+|I{1,3}|IV|Eterna)\b/i;
 const TAP_SLOP = 10;
 
 let initialized = false;

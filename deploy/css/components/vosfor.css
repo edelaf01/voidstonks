@@ -317,11 +317,9 @@ button.vos-chip {
     filter: drop-shadow(0 4px 8px rgba(0,0,0,0.8));
 }
 
-.vosfor-jade-img,
-.vosfor-syndicate-img.vosfor-jade-img {
-    width: 135px !important;
-    height: 135px !important;
-    object-fit: contain;
+.jade-easter-egg-header .vosfor-jade-img {
+    width: 135px;
+    height: 135px;
     filter: drop-shadow(0 5px 12px rgba(0,0,0,0.9));
 }
 

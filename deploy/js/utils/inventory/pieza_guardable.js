@@ -1,4 +1,4 @@
-const RELIQUIA = /^(?:(?:LITH|MESO|NEO|AXI|OMNIA|VANGUARD)\s+[A-Z]{1,2}\d{1,2}|REQUIEM\s+(?:[IVX]+|[A-Z]{1,2}\d{1,2}))(?:\s+(?:INTACT|EXCEPTIONAL|FLAWLESS|RADIANT))?(?:\s+RELIC)?(?:\s+\(?(?:INTACT|EXCEPTIONAL|FLAWLESS|RADIANT)\)?)?$/i;
+const RELIQUIA = /^(?:(?:LITH|MESO|NEO|AXI|OMNIA|VANGUARD)\s+[A-Z]{1,2}\d{1,2}|REQUIEM\s+(?:[IVX]+|ETERNA|[A-Z]{1,2}\d{1,2}))(?:\s+(?:INTACT|EXCEPTIONAL|FLAWLESS|RADIANT))?(?:\s+RELIC)?(?:\s+\(?(?:INTACT|EXCEPTIONAL|FLAWLESS|RADIANT)\)?)?$/i;
 const RECURSO = /^(?:\d[\d.,]*\s*[X×]?\s*)?(?:KUVA|ENDO|CREDITS?|DUCATS?|RIVEN\s+SLIVERS?|VOID\s+TRACES?|REFINED\s+VOID\s+TRACES?)(?:\s*[X×]?\s*\d[\d.,]*)?$/i;
 
 export function esReliquia(nombre) {

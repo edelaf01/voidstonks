@@ -217,11 +217,6 @@
   border-color: rgba(255, 255, 255, 0.25);
 }
 
-.gsc-flag.green {
-  border-color: rgba(0, 255, 120, 0.18);
-  background: rgba(0, 255, 120, 0.05);
-}
-
 .gsc-flag.amber {
   border-color: rgba(224, 176, 0, 0.25);
   background: rgba(224, 176, 0, 0.06);
@@ -248,8 +243,6 @@
   padding: 2px 10px 8px;
   color: #ddd;
 }
-
-.gsc-flag.green summary { color: var(--wf-green); }
 
 .gsc-flag.amber summary { color: var(--wf-gold-text); }
 
@@ -311,9 +304,16 @@
   width: 100%;
 }
 
-.stats-table.beside-card {
+.gr-lateral {
+  display: flex;
   flex: 1 1 260px;
-  max-width: 380px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gr-lateral > .riven-ciclo {
+  margin: 0;
 }
 
 #grading-modal .gr-card {
@@ -661,14 +661,13 @@
     display: contents;
   }
 
-  #grading-modal .riven-grader-grid:not(.gr-compare) #modal-riven-preview-container > :not(.stats-table) {
+  #grading-modal .riven-grader-grid:not(.gr-compare) #modal-riven-preview-container > :not(.gr-lateral) {
     flex: 0 0 auto;
     margin: 0;
   }
 
-  #grading-modal .riven-grader-grid:not(.gr-compare) #modal-riven-preview-container > .stats-table.beside-card {
+  #grading-modal .riven-grader-grid:not(.gr-compare) #modal-riven-preview-container > .gr-lateral {
     flex: 1 1 240px;
-    min-width: 0;
   }
 
   #grading-modal .gr-compare > .gr-panel-card {

@@ -154,7 +154,7 @@ export function eligeReliquias(deps, { objetivo = "sets", refino = null, era = n
   const lista = objetivo === "valor" ? paraLoQueTeLlevas(deps, refino)
     : objetivo === "plat" ? paraValor(deps, refino, (d) => deps.getPrice?.(d.name) || 0)
       : objetivo === "ducados" ? paraValor(deps, refino, (d) => deps.getDucats?.(d.name) || 0)
-        : paraSets(deps, refino);
+        : paraSets({ ...deps, setStatCache: new Map() }, refino);
   return era ? lista.filter((p) => p.tier === era) : lista;
 }
 

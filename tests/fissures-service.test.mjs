@@ -138,6 +138,23 @@ test("una fisura ya expirada no llega al panel", async () => {
   assert.deepEqual(r.map((f) => f.node), ["Viva"]);
 });
 
+test("las dos formas de Convoy del worker acaban en el tipo del filtro", async () => {
+  respuestaFisuras = ["Convoy_defense", "Convoy Defense", "Defense"].map((missionType) => cruda({ missionType }));
+  const r = await M.fetchAllFissures(true);
+  assert.deepEqual(r.map((f) => f.type), ["Convoy", "Convoy", "Defense"]);
+});
+
+test("Engineer Defense es un tipo propio y no entra con el filtro Defense", async () => {
+  respuestaFisuras = [cruda({ node: "Coral", missionType: "Defense" }), cruda({ node: "Silica", missionType: "Engineer Defense" })];
+  await M.fetchAllFissures(true);
+  const conFiltro = async (tipo) => {
+    guardar({ missionTypes: [tipo], includeOmnia: false, includeRailjack: false, railjackTypes: [] });
+    return (await M.fetchBestFissures()).map((f) => f.node);
+  };
+  assert.deepEqual(await conFiltro("Defense"), ["Coral"]);
+  assert.deepEqual(await conFiltro("Engineer Defense"), ["Silica"]);
+});
+
 test("el contador pasa a horas y minutos al superar la hora", async () => {
   respuestaFisuras = [
     cruda({ node: "A", expiry: min(40.3) }),

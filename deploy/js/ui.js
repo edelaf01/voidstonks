@@ -27,6 +27,7 @@ import { readTabHash, writeTabHash, onTabHashChange } from "./utils/tab_hash.js"
 import { updateGuideLink } from "./ui.components/ui_hints.js";
 import { state, saveAppState, TABS } from "./state.js";
 import { aplicarCtx, refreshDeeplinkTexts } from "./utils/deeplinks.js";
+import { carcasaActiva } from "./utils/shell.js";
 import { getRelicStatus } from "./utils/ui_utils.js";
 import { renderFarmsTab, stopFarmsTimers } from "./ui.components/farms/ui_farms.js";
 import { renderFarmRoutes } from "./ui.components/farms/ui_farm_routes.js";
@@ -68,7 +69,7 @@ function initTabContent(mode) {
     renderFarmRoutes().catch((e) => console.warn("[rutas] al abrir Reliquia:", e));
   } else if (mode === "set") {
     if (typeof globalThis.searchSet === "function") {
-      globalThis.searchSet();
+      globalThis.searchSet({ alEntrar: true });
     }
   } else if (mode === "vosfor") {
     initVosforTab().catch(console.error);
@@ -227,7 +228,7 @@ const setPlaceholder = (id, text) => {
 function syncInvToggle(mode) {
   const invBtn = document.getElementById("inv-toggle-btn");
   if (!invBtn) return;
-  const applies = ["relic", "set", "bounties", "ducat"].includes(mode);
+  const applies = carcasaActiva() || ["relic", "set", "bounties", "ducat"].includes(mode);
   invBtn.classList.remove("hidden");
   invBtn.style.display = "flex";
   invBtn.classList.toggle("is-not-here", !applies);
@@ -354,6 +355,7 @@ function updateStaticTexts(t) {
   setText("gr-similar-empty", globalThis.activeGradingRolls ? t.grSimilarEmptyCompare : t.grSimilarEmpty);
   setText("gr-compare-empty", t.grCompareEmpty);
   setText("txt-variants-header", t.rivenIndex?.variantsLabel || "VARIANTS");
+  setText("btn-history-all", t.rivenChartAll);
 
   setText("lbl-lfg-activity", t.lblLfgActivity);
   setText("lbl-lfg-players", t.lblLfgPlayers);
@@ -600,7 +602,7 @@ export function setupGlobalClickListeners() {
     const extra = document.getElementById("header-extra");
     if (document.getElementById("btn-header-more")?.contains(target)) {
       abreMasOpciones(!extra?.classList.contains("extra-open"));
-    } else if (extra && (!extra.contains(target) || target.closest("#btn-palette-trigger, #btn-tutorial-trigger, .lang-option-item"))) {
+    } else if (extra && (!extra.contains(target) || target.closest("#btn-tutorial-trigger,.lang-option-item"))) {
       abreMasOpciones(false);
     }
 

@@ -85,7 +85,7 @@ test("un 404 se recuerda entre sesiones: cada sonda fallida es un error en la co
   ultimaSonda().onerror();
   await Promise.resolve();
   assert.equal(a.src, GENERICO);
-  assert.ok(JSON.parse(guardado.vs_iconos_sin_asset).includes("assets/relic_contents/vigilante_vigor.webp"));
+  assert.ok("assets/relic_contents/vigilante_vigor.webp" in JSON.parse(guardado.vs_iconos_sin_asset));
 
   const b = img();
   const antes = sondas.length;
@@ -93,4 +93,23 @@ test("un 404 se recuerda entre sesiones: cada sonda fallida es un error en la co
   assert.equal(sondas.length, antes);
   await Promise.resolve();
   assert.equal(b.src, GENERICO);
+});
+
+const RUTA_VIGOR = "assets/relic_contents/vigilante_vigor.webp";
+const otraSesion = async (n, recuerdo) => {
+  guardado.vs_iconos_sin_asset = JSON.stringify(recuerdo);
+  const { applyIcon: aplica } = await import(`../deploy/js/utils/wfm_assets.js?sesion=${n}`);
+  const antes = sondas.length;
+  aplica(img(), "Vigilante Vigor");
+  aplica(img(), "Vigilante Vigor");
+  return sondas.length - antes;
+};
+
+test("en otra sesión del mismo día no se vuelve a pedir lo que faltó", async () => {
+  assert.equal(await otraSesion(1, { [RUTA_VIGOR]: Date.now() - 60_000 }), 0);
+});
+
+test("pasado un día, o con el recuerdo antiguo sin fecha, se pide una sola vez", async () => {
+  assert.equal(await otraSesion(2, { [RUTA_VIGOR]: Date.now() - 25 * 60 * 60 * 1000 }), 1);
+  assert.equal(await otraSesion(3, [RUTA_VIGOR]), 1);
 });

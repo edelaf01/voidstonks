@@ -11,7 +11,8 @@ LOCAL_CSV = os.environ.get("VOIDSTONKS_CSV",
     "/var/home/ppsoy/Documentos/GitHub/Voidstonks-cron/historial_precios/dataset_raw_ml.csv")
 OUT = "history_series.json"
 KEEP = ["date", "wfm_avg_price", "official_median", "liquidity_score",
-        "wfm_market_sample", "rerolled_premium_ratio", "volatility_index"]
+        "wfm_market_sample", "rerolled_premium_ratio", "volatility_index",
+        "wfm_avg_price_orig", "wfm_market_sample_orig"]
 
 # falls back to repo catalog if local CSV is missing so private oracle checkout is not needed
 if os.path.exists(LOCAL_CSV):

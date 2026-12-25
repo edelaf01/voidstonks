@@ -19,6 +19,8 @@
   <meta name="twitter:title" content="VoidStonks: Warframe prices, rivens and relics" />
   <meta name="twitter:description" content="Check prime prices, estimate riven values, pick relics and scan your screen in Warframe." />
   <link rel="stylesheet" href="about.css" />
+  <link rel="stylesheet" href="../css/components/voidy.css?v=2.3" />
+  <link rel="stylesheet" href="../css/components/voidy-entrada.css" />
 </head>
 
 <body>
@@ -52,7 +54,6 @@
   <main id="main-content">
     <section class="hero" aria-labelledby="hero-title">
       <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
-      <div class="hero-glow" aria-hidden="true"></div>
 
       <div class="container hero-inner">
         <div class="hero-badge">
@@ -124,7 +125,7 @@
           <button type="button" class="tab-btn" role="tab" id="tab-relics" aria-selected="false" aria-controls="panel-feature" data-tab="relics" data-i18n="tabRelics">Relics &amp; sets</button>
           <button type="button" class="tab-btn" role="tab" id="tab-inventory" aria-selected="false" aria-controls="panel-feature" data-tab="inventory" data-i18n="tabInventory">Inventory</button>
           <button type="button" class="tab-btn" role="tab" id="tab-farms" aria-selected="false" aria-controls="panel-feature" data-tab="farms" data-i18n="tabFarms">Farms &amp; traders</button>
-          <button type="button" class="tab-btn" role="tab" id="tab-tools" aria-selected="false" aria-controls="panel-feature" data-tab="tools" data-i18n="tabTools">Vosfor, ducats &amp; LFG</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-tools" aria-selected="false" aria-controls="panel-feature" data-tab="tools" data-i18n="tabTools">Vosfor, ducats, LFG &amp; Melee Duplicate</button>
         </div>
 
         <div id="panel-feature" class="feature-stage" role="tabpanel" aria-labelledby="tab-scanner">
@@ -170,7 +171,7 @@
         <div class="demos-grid">
           <article class="demo-card demo-card-prime" aria-labelledby="demo-prime-title">
             <div class="demo-card-head">
-              <span class="demo-tag demo-tag-cyan" data-i18n="demoPrimeTag">warframe.market prices</span>
+              <span class="demo-tag demo-tag-market" data-i18n="demoPrimeTag">warframe.market prices</span>
               <h3 id="demo-prime-title" class="demo-title" data-i18n="demoPrimeTitle">Prime price lookup</h3>
               <p class="demo-sub" data-i18n="demoPrimeSub">Look up a prime set or part and compare the full set price against the parts on their own.</p>
             </div>
@@ -200,7 +201,7 @@
 
           <article class="demo-card demo-card-riven" aria-labelledby="demo-riven-title">
             <div class="demo-card-head">
-              <span class="demo-tag demo-tag-riven" data-i18n="demoRivenTag">WFM &amp; DE trade data</span>
+              <span class="demo-tag demo-tag-riven" data-i18n="demoRivenTag">Warframe.market and Digital Extremes data</span>
               <h3 id="demo-riven-title" class="demo-title" data-i18n="demoRivenTitle">Riven stat check</h3>
               <p class="demo-sub" data-i18n="demoRivenSub">Check unrolled and rolled medians for a weapon and test which stats players actually want on it.</p>
             </div>
@@ -237,7 +238,7 @@
         <div class="section-head">
           <p class="eyebrow" data-i18n="compareEyebrow">Versions</p>
           <h2 id="compare-title" class="section-title" data-i18n="compareTitle">Web vs desktop</h2>
-          <p class="section-lead" data-i18n="compareLead">Use voidstonks.com in any browser on PC, console or phone. The desktop app adds the in-game overlay, automatic screen scanning, EE.log reading and warframe.market login for your orders.</p>
+          <p class="section-lead" data-i18n="compareLead">Use voidstonks.com in any browser on PC, console or phone. The desktop app adds the in-game overlay, EE.log reading and warframe.market login for your orders.</p>
         </div>
 
         <div class="table-wrap">
@@ -261,7 +262,7 @@
           <div class="download-main">
             <p class="eyebrow eyebrow-gold" data-i18n="dlEyebrow">Desktop app</p>
             <h2 id="download-title" class="section-title" data-i18n="dlTitle">Use it as an overlay while you play</h2>
-            <p class="download-desc" data-i18n="dlDesc">It has everything from the website, plus the in-game overlay and automatic screen scanning. You can also log in to warframe.market from the app to see and manage your orders. The app talks to warframe.market directly, so your login never goes through VoidStonks servers.</p>
+            <p class="download-desc" data-i18n="dlDesc">It has everything from the website, plus the in-game overlay. You can also log in to warframe.market from the app to see and manage your orders. The app talks to warframe.market directly, so your login never goes through VoidStonks servers.</p>
 
             <div class="download-actions">
               <a class="btn btn-gold btn-xl" href="https://github.com/edelaf01/voidstonks/releases/latest" target="_blank" rel="noopener noreferrer">
@@ -273,7 +274,7 @@
                 <span data-i18n="dlRepoBtn">Source code on GitHub</span>
               </a>
             </div>
-            <p class="download-note" data-i18n="dlSourceNote">Grab the Windows installer or the Linux AppImage from the GitHub releases page.</p>
+            <p class="download-note" data-i18n="dlSourceNote">The releases page has the Windows installer and, for Linux, AppImage, .deb and .rpm files.</p>
           </div>
 
           <div class="req-grid">
@@ -289,7 +290,7 @@
             <article class="req-card">
               <h3 class="req-title" data-i18n="reqLinuxTitle">Linux (X11 / XWayland)</h3>
               <ul class="req-list">
-                <li data-i18n="reqLinux1">AppImage build on GitHub releases</li>
+                <li data-i18n="reqLinux1">AppImage, .deb or .rpm file</li>
                 <li data-i18n="reqLinux2">Needs X11 or XWayland to track the Warframe window and draw the overlay</li>
                 <li data-i18n="reqLinux3">Works with Warframe on Steam and Proton</li>
               </ul>
@@ -355,6 +356,7 @@
   </footer>
 
   <script defer src="about.js"></script>
+  <script type="module" src="../js/ui.components/ui_voidy_entrada.js"></script>
 </body>
 
 </html>

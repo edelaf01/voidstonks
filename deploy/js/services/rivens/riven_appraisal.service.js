@@ -13,14 +13,6 @@ import { getMetaStats } from "./riven_market.service.js?v=1.9";
 import { metaConPesosDeFamilia, pesosFinosDeArma } from "../../utils/rivens/riven_weights.js";
 import { tipoDeArma, esFusionado } from "../../utils/rivens/riven_cycling.js";
 
-export function statsBuscadosDelArma(meta, weaponName) {
-  const grado = gradeWeaponStats(metaConPesosDeFamilia(meta || {}, weaponName || meta?.name),
-    state.rivenStatBaseline?.stat_weights ?? state.rivenStatPrior ?? null,
-    meta?.t ?? state.weaponMap?.[weaponName || meta?.name]?.t, weaponName || meta?.name);
-  if (grado && grado.best.length) return { best: grado.best, mid: grado.mid, pesos: grado.pesos };
-  return { best: meta?.pos || [], mid: meta?.midPos || [], pesos: null };
-}
-
 export function computeDesirabilityMultiplier(stats, meta, weaponData) {
   const wType = (weaponData?.t || "").toLowerCase();
   const tipo = tipoDeArma(weaponData?.t);
@@ -141,7 +133,7 @@ export function appraiseParsedRiven(weaponName, stats, meta = null) {
     stats.map(s => ({ name: s.name, value: s.isPositive ? s.value : -s.value })),
     m, weaponData
   );
-  const tiers = calculateHybridTiers(m, state.currentWeaponHistory ?? null);
+  const tiers = calculateHybridTiers(m, state.hudWeaponHistory ?? null);
   const itemAttributes = stats.map(s => {
     const internalName = normalizeStatName(s.name, weaponData.t);
     const rangeInfo = getRivenStatRange(weaponData, internalName, !s.isPositive, buffCount, hasNeg) || { min: 0, max: 0 };

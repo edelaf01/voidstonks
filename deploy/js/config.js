@@ -19,7 +19,7 @@ function resolveWorkerUrl() {
 }
 
 export const WORKER_URL = resolveWorkerUrl();
-export const APP_VERSION = "3.0.0";
+export const APP_VERSION = "4.0.0";
 export const WFM_RIVENS_HASTA = "2026-10-08";
 export const RIVEN_DISPOSITION = 1.2;
 export { TEXTS } from "./assets/texts.js";
@@ -203,9 +203,9 @@ export const RIVEN_BASE_STATS = {
   Toxin: [10, 10, 10, 10, 13.3],
   Heat: [10, 10, 10, 10, 13.3],
   Cold: [10, 10, 10, 10, 13.3],
-  Impact: [13.3, 13.3, 13.3, 13.3, 10],
-  Puncture: [13.3, 13.3, 13.3, 13.3, 10],
-  Slash: [13.3, 13.3, 13.3, 13.3, 10],
+  Impact: [20, 20, 20, 20, 20],
+  Puncture: [20, 20, 20, 20, 20],
+  Slash: [20, 20, 20, 20, 20],
 
   "Ammo Maximum": [5.5, 10, 10, 0, 11.1],
   "Magazine Capacity": [5.5, 5.5, 5.5, 0, 6.7],

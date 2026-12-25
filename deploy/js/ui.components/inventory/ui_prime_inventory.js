@@ -81,6 +81,7 @@ export function modifyPrimePart(name, amount) {
   if (current === 0 || newQty === 0) {
     renderPrimeInventory();
   } else {
+    lastRenderedHash = "";
     const qtySpans = document.querySelectorAll(
       `.inv-btn-small[data-part="${safePart}"] ~ .qty-num, .qty-num[data-part="${safePart}"]`
     );
@@ -257,9 +258,18 @@ function sellTagHtml(setName, numSets) {
   return `<button type="button" class="set-sell-btn" data-action="go-sell-set" data-setname="${escapeHTML(setName)}" data-tooltip="${escapeHTML(t.sellSetTitle)}" aria-label="${escapeHTML(t.sellSetTitle)}">${escapeHTML(t.sellSet)}</button>`;
 }
 
+export function listaInventarioALaVista(view) {
+  return state.currentInvView === view
+    && !!document.getElementById("inventory-container")?.classList.contains("open");
+}
+
 export function renderPrimeInventory() {
   const list = document.getElementById("inventory-list-parts");
   if (!list) return;
+  if (!listaInventarioALaVista("parts")) {
+    lastRenderedHash = "";
+    return;
+  }
 
   const searchInput = (document.getElementById("prime-inv-search")?.value || "").toLowerCase();
   const sortMode = document.getElementById("prime-inv-sort")?.value || "alpha";
@@ -640,7 +650,7 @@ export async function updatePrimeTotalValue() {
       if (!Number.isNaN(price) && mktEl) {
         const mktTip = (TEXTS[state.currentLang].inventory.cardTipPrecio || "").replace("{p}", price);
         mktEl.classList.remove("price-loading-blink");
-        mktEl.innerHTML = `
+        if (mktEl.dataset.tooltip !== mktTip || mktEl.firstElementChild?.tagName !== "DIV") mktEl.innerHTML = `
           <div style="display:flex; flex-direction:column; align-items:flex-end; gap:0; margin-top:2px;">
             <span style="font-size:0.55em; opacity:0.5; line-height:1; letter-spacing:0.5px;">${escapeHTML(TEXTS[state.currentLang]?.inventory?.marketSetLabel || "MARKET SET")}</span>
             <span style="font-size:0.85em;">${price} <span class="plat-icon-inline"></span></span>
@@ -676,7 +686,7 @@ export async function updatePrimeTotalValue() {
       const tip = arb
         ? `${valTip}. ${(arb.mejor === "set" ? invT.setTipArbitrajeSet : invT.setTipArbitrajePiezas).replace("{d}", arb.diff)}`
         : valTip;
-      el.innerHTML = `${formatted} <span class="plat-icon-inline"></span>`;
+      if (el.textContent.trim() !== formatted) el.innerHTML = `${formatted} <span class="plat-icon-inline"></span>`;
       el.dataset.tooltip = tip;
       el.setAttribute("aria-label", tip);
       if (arb) el.dataset.arbitraje = arb.mejor;
@@ -687,7 +697,8 @@ export async function updatePrimeTotalValue() {
 
   const totalEl = document.getElementById("total-prime-value");
   if (totalEl) {
-    totalEl.textContent = fmtNumero(totalGlobal);
+    const total = fmtNumero(totalGlobal);
+    if (totalEl.textContent !== total) totalEl.textContent = total;
     totalEl.classList.remove("loading-blink");
   }
 

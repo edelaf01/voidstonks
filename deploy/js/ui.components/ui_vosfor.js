@@ -13,6 +13,7 @@ import {
     setOrdenSindicatos,
     filtroSindicatos,
     setFiltroSindicatos,
+    getArcaneOtherSyndicate,
 } from "./ui_vosfor_sindicatos.js";
 import { rentaSindicatos, slugsDeSindicatos } from "../utils/vosfor_sindicatos.js";
 import { targetSimProbabilities, copiesForMaxRank } from "../utils/vosfor_math.js";
@@ -217,6 +218,13 @@ const PACK_SYNDICATES = {
         icon: "pack_zariman_and_lua.webp",
         wikiIcon: "HoldfastsArcaneCollection",
     },
+    jade_shadows: {
+        id: "jade_shadows",
+        es: "Sombras de Jade (Ascensión y Constelaciones)",
+        en: "Jade Shadows (Ascension and Constellations)",
+        icon: "jade_shadows.webp",
+        wikiIcon: "JadeShadowsCustom",
+    },
     others: {
         id: "others",
         es: "Sindicatos Especiales",
@@ -225,67 +233,6 @@ const PACK_SYNDICATES = {
         wikiIcon: "Lotus",
     },
 };
-
-const CATHEDRALE_ARCANES = new Set([
-    "primary_bulwark",
-    "primary_debilitate",
-    "primary_overcharge",
-    "arcane_concentration",
-    "arcane_expertise",
-    "arcane_persistence",
-    "arcane_circumvent",
-    "melee_careen",
-    "secondary_irradiate",
-]);
-
-const JADE_CONSTELLATIONS_ARCANES = new Set([
-    "primary_compression",
-    "arcane_sculptor",
-    "secondary_cryogenic",
-    "melee_assimilation",
-]);
-
-const TEKTOLYST_ARCANES = new Set([
-    "zid-an-asheir",
-    "zid-an-haras",
-    "zid-an-sek-eel",
-    "zid-an-uskos",
-    "zid-an-osbok",
-]);
-
-const OTHERS_SYNDICATE_MAP = {
-    tektolyst: {
-        es: "Artefacto Tektolisto (La Cathédrale)",
-        en: "Tektolyst Artifact (La Cathédrale)",
-        icon: "pack_tektolyst.webp",
-        wikiIcon: "TektolystArtifact",
-    },
-    cathedrale: {
-        es: "La Cathédrale (Höllvania 1999 - Descendencia)",
-        en: "La Cathédrale (Höllvania 1999 - Descent)",
-        icon: "pack_hollvania.webp",
-        wikiIcon: "HöllvaniaArcaneCollection",
-    },
-    jade_constellations: {
-        es: "Sombras de Jade (Constelaciones)",
-        en: "Jade Shadows Constellations",
-        icon: "jade_shadows.png",
-        wikiIcon: "JadeShadowsCustom",
-    },
-    default: {
-        es: "Fuentes Especiales / Eventos",
-        en: "Special Sources / Events",
-        icon: "syn_lotus.webp",
-        wikiIcon: "Lotus",
-    },
-};
-
-function getArcaneOtherSyndicate(slug) {
-    if (TEKTOLYST_ARCANES.has(slug)) return OTHERS_SYNDICATE_MAP.tektolyst;
-    if (CATHEDRALE_ARCANES.has(slug)) return OTHERS_SYNDICATE_MAP.cathedrale;
-    if (JADE_CONSTELLATIONS_ARCANES.has(slug)) return OTHERS_SYNDICATE_MAP.jade_constellations;
-    return OTHERS_SYNDICATE_MAP.default;
-}
 
 function syndicateIconHtml(wikiIcon, fallbackImg) {
     if ((fallbackImg && fallbackImg.includes("jade_shadows")) || (wikiIcon && wikiIcon.includes("JadeShadows"))) {
@@ -363,7 +310,7 @@ function sortedPackItems(pack) {
         return st ? (st.v || 0) + (st.vm || 0) : -1;
     };
     const rar = (s) => RARITY_ORDER[vosData.arcanes[s]?.rarity] ?? -1;
-    const vf = (s) => vosData.arcanes[s]?.vosfor || 0;
+    const vf = (s) => vosData.arcanes[s]?.vosfor ?? -1;
 
     if (packSort === "rarity") items.sort((a, b) => rar(b) - rar(a) || price(b) - price(a));
     else if (packSort === "vosfor") items.sort((a, b) => vf(b) - vf(a) || price(b) - price(a));
@@ -446,6 +393,7 @@ function arcaneDropProbBadge(slug, parentPack) {
 function liqBadge(slug) {
     const t = vosT();
     const liq = liquidityIndex(slug);
+    if (FAILED_STATS.has(slug) && !ARC_STATS.has(slug)) return "";
     if (liq.level === "loading") return `<span class="vos-liq-loading">…</span>`;
     const classes = {
         high: "vos-liq--high",
@@ -471,6 +419,8 @@ function rankingMedal(index) {
     if (index === 2) return `<span class="vosfor-rank-medal vosfor-rank-bronze">#3</span>`;
     return `<span class="vosfor-rank-medal vosfor-rank-num">#${index + 1}</span>`;
 }
+
+const vosforTxt = (meta) => (meta.vosfor == null ? escapeHTML(vosT().syndNoData) : `${meta.vosfor}${vosforIcon()}`);
 
 function getDissolveTip(v, t, meta) {
     if (!v || v.dissolvePlat === undefined || v.dissolvePlat === null) return "";
@@ -890,9 +840,15 @@ export function showTargetArcDropdown() {
     if (el) el.classList.remove("hidden");
 }
 
+function cierraLista(id) {
+    document.getElementById(id)?.classList.add("hidden");
+    if (!repintadoPendiente) return;
+    repintadoPendiente = false;
+    scheduleRerender();
+}
+
 export function hideTargetArcDropdown() {
-    const el = document.getElementById("targetArcDropdown");
-    if (el) el.classList.add("hidden");
+    cierraLista("targetArcDropdown");
 }
 
 export function filterTargetArcDropdown(val) {
@@ -1114,6 +1070,9 @@ function sellSimMath() {
 
 let lastSellSignature = null;
 
+const dissolveTxt = ({ meta, sim }) =>
+    meta.vosfor == null ? vosT().syndNoData : (sim.dissolveValue?.toFixed(1) ?? "…");
+
 function updateSellSimDOM() {
     const box = document.getElementById("sell-sim-results");
     if (!box) return;
@@ -1187,7 +1146,8 @@ function updateSellSimDOM() {
             ? (remCopies > 0 ? `${fullSets}× R${m.maxRank} + ${remCopies}× R0` : `${fullSets}× R${m.maxRank}`)
             : `${m.sim.totalCopies}/${m.sim.copiesMax} R0`;
 
-        const unitNote = (t.sellSimUnitNote || "")
+        const sinVosfor = m.meta.vosfor == null;
+        const unitNote = (sinVosfor ? t.sellSimUnitNoteSinVosfor : t.sellSimUnitNote)
             .replace("{rank}", m.maxRank)
             .replace("{copies}", m.sim.copiesMax)
             .replace("{vosfor}", m.meta.vosfor);
@@ -1208,8 +1168,8 @@ function updateSellSimDOM() {
             </div>
             <div class="vosfor-stat-card">
               <div class="vosfor-stat-card-label">${escapeHTML(t.sellSimOptDissolve)}</div>
-              <div class="vosfor-stat-card-val vos-text-accent"><span data-f="equiv">${m.sim.dissolveValue !== null ? m.sim.dissolveValue.toFixed(1) : "…"}</span>${m.sim.dissolveValue !== null ? PLAT : ""}</div>
-              <div class="vos-sell-sub--accent"><span data-f="tvos">${fmtNumero(m.sim.totalVosfor)}</span>${vosforIcon(12)}</div>
+              <div class="vosfor-stat-card-val vos-text-accent"><span data-f="equiv">${dissolveTxt(m)}</span>${m.sim.dissolveValue !== null ? PLAT : ""}</div>
+              ${sinVosfor ? "" : `<div class="vos-sell-sub--accent"><span data-f="tvos">${fmtNumero(m.sim.totalVosfor)}</span>${vosforIcon(12)}</div>`}
             </div>
           </div>
           <div class="vos-sell-verdict-row">
@@ -1232,8 +1192,8 @@ function updateSellSimDOM() {
         set("saler0", Math.round(m.sim.sellR0Value));
     }
     if (m.sim.mergeValue !== null) set("salemerge", Math.round(m.sim.mergeValue));
-    set("tvos", fmtNumero(m.sim.totalVosfor));
-    set("equiv", m.sim.dissolveValue !== null ? m.sim.dissolveValue.toFixed(1) : "…");
+    if (m.sim.totalVosfor !== null) set("tvos", fmtNumero(m.sim.totalVosfor));
+    set("equiv", dissolveTxt(m));
     set("liq", (t.sellSimLiqLine || "")
         .replace("{rank}", rankLbl)
         .replace("{vol}", m.volume)
@@ -1318,7 +1278,7 @@ function buildSellDropdownItems(el) {
             ${arcaneImgHtml(slug, arcName(am))}
             <div class="vos-dd-body">
               <div class="vos-dd-title">${escapeHTML(arcName(am))}</div>
-              <div class="vos-dd-sub">${rarityChip(am.rarity)} · ${am.vosfor}${vosforIcon()}</div>
+              <div class="vos-dd-sub">${rarityChip(am.rarity)} · ${vosforTxt(am)}</div>
             </div>
           </div>`;
     }).join("");
@@ -1338,7 +1298,7 @@ export function showSellArcDropdown() {
 }
 
 export function hideSellArcDropdown() {
-    document.getElementById("sellArcDropdown")?.classList.add("hidden");
+    cierraLista("sellArcDropdown");
 }
 
 export function filterSellArcDropdown(val) {
@@ -1394,7 +1354,9 @@ function bestActionBadge(v, slug) {
     const lvl = level === "high" ? "high" : level === "med" ? "med" : "low";
     let tip;
     if (v.bestAction === "nodata") {
-        tip = t.verdictNoDataTip || "";
+        const sinVosfor = vosData.arcanes[slug].vosfor == null;
+        const conPrecio = v.sell > 0 || v.sellR5 > 0;
+        tip = sinVosfor === conPrecio ? (sinVosfor ? t.verdictNoVosforTip : t.noMarketPrice) : t.verdictNoDataTip;
     } else {
         const dissolveVal = (v.netDissolveAdj ?? v.dissolvePlat21 ?? 0).toFixed(1);
         tip = (t.verdictBatchTip || "")
@@ -1426,7 +1388,7 @@ function arcaneRow(slug, spend, parentPack) {
     const st = ARC_STATS.get(slug);
     const v = arcaneVerdict(slug, vosData.arcanes, spend);
 
-    let priceCell = `<span class="vos-price-loading">…</span>`;
+    let priceCell = `<span class="vos-price-loading">${FAILED_STATS.has(slug) ? escapeHTML(t.syndNoData) : "…"}</span>`;
     if (st) {
         const r0 = st.pe || 0;
         const rmax = st.pem || 0;
@@ -1441,7 +1403,7 @@ function arcaneRow(slug, spend, parentPack) {
     const dissolveTip = getDissolveTip(v, t, meta);
     const dissolveCell = v.dissolvePlat !== null && v.dissolvePlat !== undefined && st
         ? `<span data-tooltip="${escapeHTML(dissolveTip)}" class="vos-col-dissolve vos-help">${meta.vosfor}${vosforIcon()} ≈ ${v.dissolvePlat.toFixed(1)}${PLAT}</span>`
-        : `<span class="vos-col-dissolve">${meta.vosfor}${vosforIcon()}</span>`;
+        : `<span class="vos-col-dissolve">${vosforTxt(meta)}</span>`;
 
     const nm = escapeHTML(arcName(meta));
     const href = `https://warframe.market/items/${escapeHTML(slug)}`;
@@ -1508,8 +1470,9 @@ function packHighlights(pack, bestRate) {
         .map((s) => `<span class="vos-nowrap">${name(s)} <b class="vos-text-best">${ARC_STATS.get(s).pe}${PLAT}</b></span>`)
         .join(" · ");
 
-    const byVosforValue = [...loaded]
-        .sort((a, b) => (vosData.arcanes[b].vosfor || 0) - (vosData.arcanes[a].vosfor || 0))
+    const byVosforValue = loaded
+        .filter((s) => vosData.arcanes[s].vosfor > 0)
+        .sort((a, b) => vosData.arcanes[b].vosfor - vosData.arcanes[a].vosfor)
         .slice(0, 3)
         .map((s) => `<span class="vos-nowrap">${name(s)} <b class="vos-text-accent">${vosData.arcanes[s].vosfor}${vosforIcon()}</b></span>`)
         .join(" · ");
@@ -1517,7 +1480,7 @@ function packHighlights(pack, bestRate) {
     return `
     <div class="vosfor-highlights">
       <div><span class="vos-hl-sell">${escapeHTML(t.bestToSell)}</span> ${sellList || "-"}</div>
-      <div><span class="vos-hl-dissolve">${escapeHTML(t.bestToDissolve)}</span> ${byVosforValue}</div>
+      <div><span class="vos-hl-dissolve">${escapeHTML(t.bestToDissolve)}</span> ${byVosforValue || "-"}</div>
     </div>`;
 }
 
@@ -1541,26 +1504,29 @@ function renderOthersGrouped(pack, spend) {
         if (!g.slugs.length) continue;
         const synName = state.currentLang === "es" ? g.info.es : g.info.en;
         const rows = g.slugs.map((s) => arcaneRow(s, spend, pack)).join("");
-        const isJadeGroup = g.info.wikiIcon && g.info.wikiIcon.includes("JadeShadows");
-        const extraClass = isJadeGroup ? "jade-easter-egg-header" : "";
-        const easterEggHtml = isJadeGroup
-            ? `<canvas id="jade-cosmic-canvas" class="jade-cosmic-canvas"></canvas>`
-            : "";
-        const hunhowQuoteHtml = isJadeGroup
-            ? `<div class="hunhow-meme-quote">"I am Hunhow. Sirius, Orion, stop fighting... Fetch me my remote, Pop Pop wants to watch NASCAR." <span class="hunhow-author">- Hunhow</span></div>`
-            : "";
         html += `
-          <div class="vosfor-syndicate-group-header ${extraClass}" ${isJadeGroup ? `role="button" tabindex="0" data-key-click onclick="globalThis.toggleHunhowMemeQuote(this)" title="${escapeHTML(t.jadeToggle)}"` : ""}>
-            ${easterEggHtml}
+          <div class="vosfor-syndicate-group-header">
             ${syndicateIconHtml(g.info.wikiIcon, g.info.icon)}
             <div class="vos-syn-grp-info">
               <span>${escapeHTML(synName)} (${g.slugs.length})</span>
-              ${hunhowQuoteHtml}
             </div>
           </div>
           <div class="vos-rows-box vos-rows-box--mb">${rows}</div>`;
     }
     return html || vosState("empty", { msg: t.othersNoResults });
+}
+
+function jadeHeaderHtml(pack) {
+    const syn = PACK_SYNDICATES[pack.id];
+    return `
+        <div class="vosfor-syndicate-group-header jade-easter-egg-header" role="button" tabindex="0" data-key-click onclick="globalThis.toggleHunhowMemeQuote(this)" title="${escapeHTML(vosT().jadeToggle)}">
+          <canvas id="jade-cosmic-canvas" class="jade-cosmic-canvas"></canvas>
+          ${syndicateIconHtml(syn.wikiIcon, syn.icon)}
+          <div class="vos-syn-grp-info">
+            <span>${escapeHTML(state.currentLang === "es" ? syn.es : syn.en)}</span>
+            <div class="hunhow-meme-quote">"I am Hunhow. Sirius, Orion, stop fighting... Fetch me my remote, Pop Pop wants to watch NASCAR." <span class="hunhow-author">- Hunhow</span></div>
+          </div>
+        </div>`;
 }
 
 export function packBodyHtml(pack, bestRate = bestPackRate(vosData)) {
@@ -1603,6 +1569,7 @@ export function packBodyHtml(pack, bestRate = bestPackRate(vosData)) {
     const rows = itemsMatching.map((s) => arcaneRow(s, bestRate, pack)).join("");
     return `
       <div class="vos-mt-8">
+        ${pack.id === "jade_shadows" ? jadeHeaderHtml(pack) : ""}
         ${packHighlights(pack, bestRate)}
         ${sortBar}
         ${header}
@@ -1808,6 +1775,7 @@ function sindicatosCtx() {
             const m = vosData?.tradables?.[slug];
             return m ? [m[0] || "", m[1] || ""] : [slug, slug];
         },
+        sinPrecio: (slug) => FAILED_STATS.has(slug),
         imgArcano: arcaneImgHtml,
         iconoSindicato: iconoSindicatoHtml,
         estadoVacio: (q) => vosState("noresults", {
@@ -1959,9 +1927,15 @@ export async function renderVosforTab() {
     initJadeCosmicEasterEgg();
 }
 
+let repintadoPendiente = false;
+
 function refreshToolBodies() {
     const body = document.getElementById("vos-sub-body");
     if (!body || body.contains(document.activeElement)) return;
+    if (body.querySelector(".custom-dropdown:not(.hidden)")) {
+        repintadoPendiente = true;
+        return;
+    }
     body.innerHTML = toolBodyHtml(body.dataset.tool, bestPackRate(vosData));
 }
 
@@ -2079,7 +2053,7 @@ function renderOpenPackBody(packId = expandedPack) {
     const bodyEl = document.getElementById(`vosfor-pack-body-${packId}`);
     if (!pack || !bodyEl) return;
     bodyEl.innerHTML = packBodyHtml(pack, bestPackRate(vosData));
-    if (packId === "others") initJadeCosmicEasterEgg();
+    if (packId === "jade_shadows") initJadeCosmicEasterEgg();
 }
 
 export function toggleVosforPack(packId) {
@@ -2131,7 +2105,7 @@ export function toggleVosforPack(packId) {
                 const head = card.querySelector(".vos-pack-head");
                 if (head) head.setAttribute("aria-expanded", "true");
             }
-            if (expandedPack === "others") initJadeCosmicEasterEgg();
+            if (expandedPack === "jade_shadows") initJadeCosmicEasterEgg();
         }
         if (pack) {
             const currentId = expandedPack;

@@ -109,7 +109,7 @@ test("lectura inválida, sin arma o sin stats sale deshabilitada y no copia", as
   assert.equal(toasts.length, 0);
 });
 
-test("tiradas y polaridad desconocidas no viajan como 0 ni V y rango va a 8", async () => {
+test("tiradas, maestría y polaridad desconocidas no viajan como 0, 16 ni V y rango va a 8", async () => {
   const t = TEXTS.es.rivenHud;
   const sinMeta = lectura({ rolls: null, mr: null });
   delete sinMeta.polarity;
@@ -121,13 +121,13 @@ test("tiradas y polaridad desconocidas no viajan como 0 ni V y rango va a 8", as
 
   assert.equal(await RivenScannerHUD.copyLink(0), true);
   const hash = new URL(copiados[0]).hash;
-  assert.equal(hash, "#riven/Torid~1~8~None~-~16~critical_chance~120.5~multishot~90~-zoom~40");
+  assert.equal(hash, "#riven/Torid~1~8~None~-~-~critical_chance~120.5~multishot~90~-zoom~40");
 
   const parsed = parseRivenHash(hash);
   assert.equal(parsed.roll.rank, 8);
   assert.equal(parsed.roll.polarity, "None");
   assert.equal(parsed.roll.rolls, null);
-  assert.notEqual(parsed.roll.rolls, 0);
+  assert.equal(parsed.roll.mr, null);
 
   RivenScannerHUD.lastL = lectura({ rolls: 0, mr: null });
   assert.equal(await RivenScannerHUD.copyLink(0), true);

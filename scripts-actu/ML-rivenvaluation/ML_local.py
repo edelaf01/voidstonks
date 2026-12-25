@@ -92,12 +92,28 @@ if os.path.exists(FILE_CACHE) and not _cache_fresca:
           f"(VOIDSTONKS_CACHE_TTL_H para ajustar).")
 
 
+def dias_sin_de(df_t):
+    wfm = pd.to_numeric(df_t["wfm_avg_price"], errors="coerce")
+    return ((wfm > 0) & (df_t["official_median"] == 0) & (df_t["liquidity_score"] == 50)
+            & (df_t["volatility_index"] == 3) & (df_t["rerolled_premium_ratio"] == 1))
+
+
+def dias_historial(serie):
+    neutro = {"official_median": None, "liquidity_score": None, "rerolled_premium_ratio": None}
+    return [{**dia, **neutro} if sin_de else dia
+            for dia, sin_de in zip(serie, dias_sin_de(pd.DataFrame(serie)))]
+
+
 def agregar_historial(arma, data):
     df_t = pd.DataFrame(data).sort_values("date")
-    serie = pd.to_numeric(df_t["wfm_avg_price"], errors="coerce").dropna()
-    f_h = df_t.iloc[-1]
-    wfm_med = (float(serie.median()) + 0.1) if len(serie) else 0.1
-    off_med = pd.to_numeric(df_t["official_median"], errors="coerce").median() + 0.1
+    wfm = pd.to_numeric(df_t["wfm_avg_price"], errors="coerce").fillna(0)
+    serie = wfm[wfm > 0] if (wfm > 0).any() else wfm
+    wfm_act = float(serie.iloc[-1])
+    wfm_med = float(serie.median()) + 0.1
+    sin_de = dias_sin_de(df_t)
+    df_de = df_t if sin_de.all() else df_t[~sin_de]
+    f_h = df_de.iloc[-1]
+    off_med = pd.to_numeric(df_de["official_median"], errors="coerce").median() + 0.1
     trend_7d = 0.0
     if len(serie) >= 8:
         ult, prev = serie.tail(7).mean(), serie.tail(14).head(7).mean()
@@ -105,11 +121,11 @@ def agregar_historial(arma, data):
     return {
         "weapon": str(arma).strip(),
         "hist_current_official": float(f_h["official_median"]),
-        "hist_current_wfm": float(f_h["wfm_avg_price"]),
+        "hist_current_wfm": wfm_act,
         "hist_liquidity_avg": float(f_h["liquidity_score"]),
         "hist_volatility_max": float(f_h["volatility_index"]),
         "hist_rerolled_premium": float(f_h["rerolled_premium_ratio"]),
-        "hist_momentum": float(round(f_h["wfm_avg_price"] / wfm_med, 3)),
+        "hist_momentum": float(round(wfm_act / wfm_med, 3)),
         "hist_trend_7d": float(trend_7d),
         "hist_meta_shift": float(round(f_h["official_median"] / off_med, 3)),
     }
@@ -258,8 +274,8 @@ if "fecha" in df_micro.columns and os.path.exists(HIST_SERIES):
         if len(_off) >= 5:
             _mu, _sd = float(np.mean(_off)), float(np.std(_off))
             _hcons[_wl] = float(1.0 / (1.0 + (_sd / _mu if _mu > 0 else 1.0)))
-        for s in _serie:
-            _hday[(_wl, s.get("date"))] = s
+        for s in dias_historial(_serie):
+            _hday[(_wl, s["date"])] = s
     _wlc = df_micro["weapon"].map(lambda w: str(w).strip().lower())
     _keys = list(zip(_wlc, df_micro["fecha"].astype(str)))
     def _hd(k, f, dv=0.0):

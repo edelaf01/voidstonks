@@ -5,13 +5,17 @@ import { filterRelicPicks } from "../../utils/inventory/relic_picks.js";
 import { getRelicCounts } from "../../utils/inventory/relic_counts.js";
 import { getPlayerOdds } from "../../utils/inventory/relic_drop_odds.utils.js";
 import { normalizeTier, refLabel } from "../../utils/inventory/relic_route.js";
-import { fmtRestante } from "../../utils/formato.js";
+import { plantilla } from "../../utils/inventory/reward_labels.js";
+import { fmtNumero, fmtRestante } from "../../utils/formato.js";
+import { resolveSetName } from "../../utils/farm_links.js";
+import { getItemIcon, getSetName } from "../../utils/ui_utils.js";
 import { getPartShortName } from "../inventory/ui_set_tracker.js";
 import { getRelicPicksPrefs, saveRelicPicksPrefs } from "../../services/inventory/farm_routes.service.js";
 import { RAILJACK_MISSION_TYPES, getObservedMissionTypes } from "../../services/farms/fissures.service.js";
 import { GOALS_CHANGED_EVENT } from "../../services/farms/goals.service.js";
 import { planDesdePrefs } from "../../services/farms/plan_reliquias.service.js";
 import { escapeHTML } from "../ui_components.js";
+import { creaNodo } from "../ui_ventana.js";
 
 const ERAS = ["Lith", "Meso", "Neo", "Axi", "Requiem"];
 
@@ -155,102 +159,185 @@ function routeControlsHtml(prefs, t) {
 
 const red1 = (n) => Math.round(n * 10) / 10 || 0;
 
-function whyEntryHtml(r, modo, multi, t) {
-    const pq = r.porQue;
-    const esDucados = (pq.modo || modo) === "ducados";
-    const icon = esDucados
-        ? `<span class="ducat-icon-inline"></span>`
-        : `<span class="plat-icon-inline"></span>`;
-    const head = multi
-        ? `<div class="fr-why-head fr-dim">${escapeHTML(r.id)} · ${escapeHTML(refLabel(r.refino, t))}</div>`
-        : "";
-    const rows = (pq.piezas || []).map((pz) => {
-        const motivo = t.routeWhyReason?.[pz.motivo];
-        const motivoHtml = motivo ? ` <span class="fr-dim">${escapeHTML(motivo)}</span>` : "";
-        return `<tr>`
-            + `<td>${escapeHTML(pz.nombre)}${motivoHtml}</td>`
-            + `<td>${escapeHTML(`${(pz.prob * 100).toFixed(1)}%`)}</td>`
-            + `<td>${escapeHTML(String(pz.valor))}${icon}</td>`
-            + `<td>${escapeHTML(String(pz.aporte))}${icon}</td>`
-            + `</tr>`;
-    }).join("");
-    const table = rows
-        ? `<table class="fr-why-table"><thead><tr>`
-            + `<th>${escapeHTML(t.routeWhyPart || "")}</th>`
-            + `<th>%</th>`
-            + `<th>${escapeHTML(t.routeWhyValue || "")}</th>`
-            + `<th>${escapeHTML(t.routeWhyContrib || "")}</th>`
-            + `</tr></thead><tbody>${rows}</tbody></table>`
-        : "";
+const unDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+
+function iconoMoneda(esDucados, t) {
+    const icono = creaNodo("span", esDucados ? "ducat-icon-inline" : "plat-icon-inline");
+    icono.setAttribute("role", "img");
+    icono.setAttribute("aria-label", esDucados ? t.routeModeDucats : t.routeModePlat);
+    return icono;
+}
+
+function celdaMoneda(n, opciones, esDucados, t) {
+    const celda = creaNodo("td", "fr-num-col", fmtNumero(n, opciones));
+    celda.append(iconoMoneda(esDucados, t));
+    return celda;
+}
+
+function valorNodo(valor, rango, esDucados, t) {
+    const nodo = creaNodo("span", "fr-plan-valor", fmtNumero(valor));
+    nodo.append(
+        iconoMoneda(esDucados, t),
+        creaNodo("span", "fr-dim", `(${rango.map((n) => fmtNumero(n)).join("–")})`),
+    );
+    return nodo;
+}
+
+const duracion = (min, t) => `${t.approx}${fmtRestante(min * 60000, { dias: false, segundos: false })}`;
+
+function piezaNodo(nombre) {
+    const set = resolveSetName(getSetName(nombre));
+    const nodo = creaNodo(set ? "button" : "span", `fr-pieza-nombre${set ? " farm-link" : ""}`);
+    if (set) {
+        nodo.type = "button";
+        nodo.dataset.farmKind = "set";
+        nodo.dataset.farmTarget = set;
+        nodo.title = TEXTS[state.currentLang].farmLinks.openSet;
+    }
+    const icono = creaNodo("img", "fr-pieza-icono");
+    icono.alt = "";
+    icono.loading = "lazy";
+    icono.addEventListener("error", () => icono.remove());
+    icono.src = getItemIcon(nombre);
+    nodo.append(icono, nombre);
+    return nodo;
+}
+
+function motivoNodo(pz, t) {
+    const abierto = pz.motivo === "set" && pz.faltan !== 1;
+    const texto = abierto ? plantilla(t.routeWhySetLeft, { n: fmtNumero(pz.faltan) }) : t.routeWhyReason[pz.motivo];
+    const resalta = !abierto && (pz.motivo === "set" || pz.motivo === "meta");
+    return creaNodo("span", `fr-motivo${resalta ? " is-set" : ""}`, texto);
+}
+
+function tablaPiezas(r, esDucados, t) {
+    const tabla = creaNodo("table", "fr-why-table");
+    tabla.setAttribute("aria-label", r.id);
+    const cabecera = creaNodo("tr");
+    [t.routeWhyPart, "%", t.routeWhyValue, t.routeWhyContrib].forEach((texto, i) => {
+        const th = creaNodo("th", i > 0 ? "fr-num-col" : "", texto);
+        th.scope = "col";
+        cabecera.append(th);
+    });
+    const thead = creaNodo("thead");
+    thead.append(cabecera);
+
+    const enteros = r.porQue.piezas.every((pz) => Number.isInteger(pz.valor));
+    const tbody = creaNodo("tbody");
+    for (const pz of r.porQue.piezas) {
+        const fila = creaNodo("tr");
+        const pieza = creaNodo("div", "fr-pieza");
+        pieza.append(piezaNodo(pz.nombre), " ", motivoNodo(pz, t));
+        const celda = creaNodo("td");
+        celda.append(pieza);
+        fila.append(
+            celda,
+            creaNodo("td", "fr-num-col", `${fmtNumero(pz.prob * 100, unDecimal)}%`),
+            celdaMoneda(pz.valor, enteros ? undefined : unDecimal, esDucados, t),
+            celdaMoneda(pz.aporte, unDecimal, esDucados, t),
+        );
+        tbody.append(fila);
+    }
+    tabla.append(thead, tbody);
+    return tabla;
+}
+
+function textoRadiante(pq, esDucados, t) {
     const intact = pq.refinos?.find((x) => x.q === "Intact");
     const rad = pq.refinos?.find((x) => x.q === "Rad");
-    let refHtml = "";
-    if (intact && rad && (rad.ev !== intact.ev || rad.costeTrazas !== intact.costeTrazas)) {
-        const gain = red1(rad.ev - intact.ev);
-        const cost = red1(rad.costeTrazas - intact.costeTrazas);
-        const unit = (esDucados ? t.routeWhyUnitDucats : t.routeWhyUnitPlat) || "";
-        let text = (t.routeWhyRefine || "")
-            .replace("{rad}", refLabel("Rad", t))
-            .replace("{gain}", `${gain}${unit}`)
-            .replace("{cost}", `${cost}${unit}`)
-            .replace("{chosen}", refLabel(pq.elegido, t));
-        if (gain < 0) text = text.replace("+-", "-");
-        if (rad.sinTrazas && t.routeWhyNoTraces) text += ` ${t.routeWhyNoTraces}`;
-        refHtml = `<div class="fr-why-ref fr-dim">${escapeHTML(text)}</div>`;
-    }
-    return `${head}${table}${refHtml}`;
+    if (!intact || !rad || (rad.ev === intact.ev && rad.costeTrazas === intact.costeTrazas)) return "";
+    const gain = red1(rad.ev - intact.ev);
+    const unit = esDucados ? t.routeWhyUnitDucats : t.routeWhyUnitPlat;
+    const frase = gain > 0 ? t.routeWhyRadMore : gain < 0 ? t.routeWhyRadLess : t.routeWhyRadSame;
+    const texto = plantilla(frase, {
+        rad: refLabel("Rad", t),
+        intact: refLabel("Intact", t),
+        gain: `${fmtNumero(Math.abs(gain))}${unit}`,
+        cost: `${fmtNumero(red1(rad.costeTrazas - intact.costeTrazas))}${unit}`,
+        chosen: refLabel(pq.elegido, t),
+    });
+    return rad.sinTrazas ? `${texto} ${t.routeWhyNoTraces}` : texto;
 }
 
-function whyHtml(paso, modo, t) {
-    const conPorQue = (paso.reliquias || []).filter((r) => r.porQue);
-    if (conPorQue.length === 0) return "";
-    const multi = paso.reliquias.length > 1;
-    const body = conPorQue.map((r) => whyEntryHtml(r, modo, multi, t)).join("");
-    if (!body) return "";
-    return `<details class="fr-why">`
-        + `<summary>${escapeHTML(t.routeWhy || "")}</summary>`
-        + body
-        + `</details>`;
+function whyEntry(r, modo, t) {
+    const esDucados = (r.porQue.modo || modo) === "ducados";
+    const bloque = creaNodo("div", "fr-why-item");
+    const titulo = creaNodo("div", "fr-why-head", r.id);
+    titulo.append(creaNodo("span", "fr-bestref", refLabel(r.refino, t)));
+    bloque.append(titulo);
+    if (r.porQue.piezas?.length > 0) bloque.append(tablaPiezas(r, esDucados, t));
+    const radiante = textoRadiante(r.porQue, esDucados, t);
+    if (radiante) bloque.append(creaNodo("p", "fr-why-ref", radiante));
+    return bloque;
 }
 
-function stepHtml(paso, modo, nowMs, t) {
+function whyNodo(paso, modo, t) {
+    const conPorQue = paso.reliquias.filter((r) => r.porQue);
+    if (conPorQue.length === 0) return null;
+    const lista = creaNodo("div", "fr-why-list");
+    lista.append(...conPorQue.map((r) => whyEntry(r, modo, t)));
+    const detalles = creaNodo("details", "fr-why");
+    detalles.append(creaNodo("summary", "", t.routeWhy), lista);
+    return detalles;
+}
+
+function reliquiaNodo(r, t) {
+    const boton = creaNodo("button", "fr-go ready");
+    boton.type = "button";
+    boton.dataset.action = "select-relic-from-inv";
+    boton.dataset.relic = `${r.id} Relic`;
+    boton.dataset.tooltipRelic = r.id;
+    boton.append(creaNodo("span", `relic-era-icon ${r.id.split(" ")[0].toLowerCase()}`), r.id);
+    const item = creaNodo("li");
+    item.append(
+        boton,
+        creaNodo("span", "fr-bestref", refLabel(r.refino, t)),
+        creaNodo("span", "fr-plan-n", `×${r.n}`),
+    );
+    return item;
+}
+
+function pasoNodo(paso, esUnico, modo, nowMs, t) {
     const f = paso.fisura;
-    const tier = normalizeTier(f.tier || "");
-    const exp = formatExpiry(f.expiry, nowMs);
-    const caduca = paso.avisos?.includes("caduca");
-    const icon = modo === "ducados"
-        ? `<span class="ducat-icon-inline"></span>`
-        : `<span class="plat-icon-inline"></span>`;
-    const relicsHtml = paso.reliquias.map((r) => {
-        const eraClass = escapeHTML(String(r.id).split(" ")[0].toLowerCase());
-        return `<span class="fr-pick-part">`
-            + `<button type="button" class="fr-go ready" data-action="select-relic-from-inv"`
-            + ` data-relic="${escapeHTML(`${r.id} Relic`)}" data-tooltip-relic="${escapeHTML(r.id)}">`
-            + `<span class="relic-era-icon ${eraClass}"></span>${escapeHTML(r.id)}</button> `
-            + `<span class="fr-bestref${r.refino === "Intact" ? " is-cheap" : ""}">${escapeHTML(refLabel(r.refino, t))}</span> `
-            + `<span class="fr-dim">×${r.n}</span></span>`;
-    }).join("");
-    const setsHtml = paso.setsCompletados?.length > 0
-        ? `<div class="fr-pick-where">${paso.setsCompletados.map((s) =>
-            `<span class="fr-closes">${escapeHTML((t.routeCompletes || "").replace("{set}", s))}</span>`).join(" ")}</div>`
-        : "";
-    const why = whyHtml(paso, modo, t);
+    const nodo = creaNodo("div", "fr-paso");
+    const cabecera = creaNodo("div", "fr-paso-head");
+    cabecera.append(
+        creaNodo("span", "fr-bestref", normalizeTier(f.tier || "")),
+        creaNodo("span", "fr-paso-tipo", modeName(f.type)),
+        creaNodo("span", "fr-where", f.node),
+    );
+    if (f.isSP) cabecera.append(creaNodo("span", "sp-icon", "SP"));
+    if (f.isStorm) cabecera.append(creaNodo("span", "rj-tag", "RJ"));
+    if (!esUnico) {
+        const cifras = creaNodo("span", "fr-paso-cifras", duracion(paso.min, t));
+        cifras.append(valorNodo(paso.valor, paso.rango, modo === "ducados", t));
+        cabecera.append(cifras);
+    }
+    nodo.append(cabecera);
 
-    return `<div class="fr-pick ready">
-      <div class="fr-pick-head">
-        <span class="fr-bestref">${escapeHTML(tier)}</span>
-        <span class="fr-set-name">${escapeHTML(modeName(f.type))}</span>
-        <span class="fr-where">${escapeHTML(f.node)}</span>
-        ${f.isSP ? `<span class="sp-icon">SP</span>` : ""}
-        ${f.isStorm ? `<span class="rj-tag">RJ</span>` : ""}
-        ${exp ? `<span class="fr-dim"${caduca ? ` data-tooltip="${escapeHTML(t.routeExpiresSoon)}"` : ""}>${escapeHTML(exp)}</span>` : ""}
-        <span class="fr-dim">${escapeHTML(t.approx)}${paso.min} ${escapeHTML(t.mins)}</span>
-        <span class="fr-value">${paso.valor}${icon} <span class="fr-dim">(${paso.rango[0]}–${paso.rango[1]})</span></span>
-      </div>
-      <div class="fr-pick-parts">${relicsHtml}</div>
-      ${setsHtml}
-      ${why}
-    </div>`;
+    const exp = formatExpiry(f.expiry, nowMs);
+    if (exp) {
+        const cierre = creaNodo("div", "fr-paso-cierre", plantilla(t.routeFissureEnds, { n: exp }));
+        if (paso.avisos?.includes("caduca")) {
+            cierre.classList.add("fr-caduca");
+            cierre.dataset.tooltip = t.routeExpiresSoon;
+        }
+        nodo.append(cierre);
+    }
+
+    const reliquias = creaNodo("ul", "fr-paso-reliquias");
+    reliquias.append(...paso.reliquias.map((r) => reliquiaNodo(r, t)));
+    nodo.append(reliquias);
+
+    if (paso.setsCompletados?.length > 0) {
+        const sets = creaNodo("div", "fr-paso-sets");
+        sets.append(...paso.setsCompletados.map((set) =>
+            creaNodo("span", "fr-closes", plantilla(t.routeCompletes, { set }))));
+        nodo.append(sets);
+    }
+    const why = whyNodo(paso, modo, t);
+    if (why) nodo.append(why);
+    return nodo;
 }
 
 function pintarRuta(cuerpo, fisuras, t) {
@@ -272,19 +359,22 @@ function pintarRuta(cuerpo, fisuras, t) {
         return;
     }
 
-    const icon = prefs.modo === "ducados"
-        ? `<span class="ducat-icon-inline"></span>`
-        : `<span class="plat-icon-inline"></span>`;
-    const rateUnit = prefs.modo === "ducados" ? t.routeDucatsPerHour : t.perHour;
+    const esDucados = prefs.modo === "ducados";
     const { min, valor, rango } = plan.totales;
     const perHour = min > 0 ? Math.round((valor / min) * 60) : 0;
 
-    box.innerHTML = `<div class="fr-set-head" data-rp="totals">`
-        + `<span class="fr-set-name">${escapeHTML(t.routeTotals)}</span>`
-        + `<span class="fr-dim">${escapeHTML(t.approx)}${min} ${escapeHTML(t.mins)}</span>`
-        + `<span class="fr-value">${valor}${icon} <span class="fr-dim">(${rango[0]}–${rango[1]})</span> · ${perHour} ${escapeHTML(rateUnit)}</span>`
-        + `</div>`
-        + plan.pasos.map((paso) => stepHtml(paso, prefs.modo, ahora, t)).join("");
+    const total = creaNodo("div", "fr-plan-total");
+    total.dataset.rp = "totals";
+    total.append(
+        creaNodo("span", "fr-dim", t.routeTotals),
+        creaNodo("strong", "fr-plan-tiempo", duracion(min, t)),
+        valorNodo(valor, rango, esDucados, t),
+        creaNodo("span", "fr-dim", `${fmtNumero(perHour)} ${esDucados ? t.routeDucatsPerHour : t.perHour}`),
+    );
+    const esUnico = plan.pasos.length === 1;
+    const bloque = creaNodo("div", "fr-plan");
+    bloque.append(total, ...plan.pasos.map((paso) => pasoNodo(paso, esUnico, prefs.modo, ahora, t)));
+    box.replaceChildren(bloque);
 }
 
 const _routeState = new WeakMap();

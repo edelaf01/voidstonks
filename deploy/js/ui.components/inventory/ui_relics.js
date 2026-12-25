@@ -513,7 +513,7 @@ export function renderRelicsForPartInline(partName, container) {
 
       const t = TEXTS[state.currentLang] || TEXTS.en;
       const status = getRelicStatus(info.relic);
-      const statusCls = status.key === "aya" || status.key === "catulast" ? `status-${status.key}` : status.key;
+      const statusCls = ["aya", "catulast", "palladino"].includes(status.key) ?`status-${status.key}` : status.key;
       const vaultHtml = `<span class="status-badge ${statusCls}"${status.title ? ` title="${escapeHTML(status.title)}"` : ""} style="font-size:0.65em; padding:2px 6px; border-radius:4px;">${escapeHTML(status.text)}</span>`;
       const dropLabel = (t.rarityDrop || "{r} Drop").replace("{r}", t[rc] || rc);
       btn.style.height = "auto";

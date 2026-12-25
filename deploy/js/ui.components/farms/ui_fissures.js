@@ -175,6 +175,9 @@ function buildFissurePanelShell(missionDiv) {
     document.body.appendChild(missionDiv);
   }
 
+  const botonPrevio = document.getElementById("mission-toggle-btn");
+  const botonFuera = botonPrevio && !missionDiv.contains(botonPrevio) ? botonPrevio : null;
+
   missionDiv.innerHTML = `
       <button type="button" id="mission-toggle-btn" class="mission-toggle-btn vs-plain" title="${t.lblFissures || "Fisuras Activas"}" aria-label="${t.lblFissures || "Fisuras Activas"}">
          <img id="img-fissure-toggle" src="assets/fissureicon.webp" class="toggle-img" alt="${t.lblFissures || "Fisuras Activas"}">
@@ -203,14 +206,16 @@ function buildFissurePanelShell(missionDiv) {
       <div class="fissures-scroll-area" id="fissures-list-area"></div>
     `;
 
+  if (botonFuera) missionDiv.querySelector("#mission-toggle-btn")?.remove();
+
   showLoadingIn(missionDiv.querySelector("#fissures-list-area"), { label: t.fissurePrefs.loading });
 
   const header = document.getElementById("fissure-panel-header");
   const runner = document.getElementById("gauss-runner");
-  const toggleBtn = document.getElementById("mission-toggle-btn");
+  const toggleBtn = botonFuera || document.getElementById("mission-toggle-btn");
 
   if (toggleBtn) {
-    toggleBtn.addEventListener("click", (e) => {
+    toggleBtn.onclick = (e) => {
       e.stopPropagation();
       const panel = document.getElementById("best-missions-container");
       if (panel) {
@@ -221,7 +226,7 @@ function buildFissurePanelShell(missionDiv) {
            renderArbitrationBar();
         }
       }
-    });
+    };
   }
 
   let runTimeout;

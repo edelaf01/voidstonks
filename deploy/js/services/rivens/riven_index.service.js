@@ -6,7 +6,7 @@ export async function getWeaponHistory(weaponName) {
         const data = await fetchWeaponHistory(weaponName);
         return Array.isArray(data) ? data : [];
     } catch {
-        return [];
+        return null;
     }
 }
 

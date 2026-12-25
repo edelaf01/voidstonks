@@ -38,6 +38,12 @@ jobs:
       - name: Sincronizar vendedores semanales
         run: node scripts/vendedores_semanales.mjs
 
+      - name: Sincronizar fuentes de objetos
+        run: node scripts/fuentes_objetos.mjs
+
+      - name: Sincronizar farmeo
+        run: node scripts/farmeo.mjs
+
       - name: Tests de los datos
         run: >-
           node --test tests/catalog-parts.test.mjs tests/item-match-fuzz.test.mjs tests/rivens-service.test.mjs

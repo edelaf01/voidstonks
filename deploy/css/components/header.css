@@ -401,7 +401,7 @@
 }
 
 .tab-btn {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     padding: 10px 5px;
     background: 0 0;

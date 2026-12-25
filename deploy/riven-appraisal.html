@@ -1,23 +1,20 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8" />
-  <title>Cómo se tasa un Riven: meta, tirada y precio | VoidStonks (Warframe)</title>
+  <title>How rivens are priced: meta, roll and price | VoidStonks (Warframe)</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description"
-    content="Explicación completa de cómo se valora un mod Riven en Warframe: peso meta de cada estadística, magnitud de la tirada, combos elementales, el modelo de precio y el contraste con el historial de mercado." />
-  <meta name="keywords"
-    content="Warframe, Riven, tasar riven, precio riven, disposición, riven disposition, riven price, meta stats, godroll, VoidStonks" />
+  <meta name="description" content="How VoidStonks prices a Warframe riven: the meta weight of each stat, how high it rolled and the weapon's market. Cómo se calcula el precio de un riven." />
+  <meta name="keywords" content="Warframe, Riven, tasar riven, precio riven, disposición, riven disposition, riven price, meta stats, godroll, VoidStonks" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://voidstonks.com/riven-appraisal.html" />
   <link rel="icon" type="image/png" href="https://wiki.warframe.com/images/VoidTraces.png" />
 
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://voidstonks.com/riven-appraisal.html" />
-  <meta property="og:title" content="Cómo se tasa un Riven en Warframe | VoidStonks" />
-  <meta property="og:description"
-    content="Peso meta, magnitud de la tirada, combos elementales y mercado: la metodología completa de tasación de rivens de VoidStonks." />
+  <meta property="og:title" content="How rivens are priced in Warframe | VoidStonks" />
+  <meta property="og:description" content="Meta weight, roll and market: how VoidStonks prices a riven." />
   <meta property="og:image" content="https://wiki.warframe.com/images/VoidProjectionsIcon.png" />
 
   <meta name="google-adsense-account" content="ca-pub-4559331797280612" />
@@ -26,388 +23,243 @@
   {
     "@context": "https://schema.org",
     "@type": "Article",
-    "headline": "Cómo se tasa un Riven en Warframe",
-    "description": "Metodología completa de valoración de mods Riven: peso meta de cada estadística, magnitud de la tirada, combos elementales, modelo de precio y contraste con el historial de mercado.",
+    "headline": "How rivens are priced in Warframe",
+    "description": "How VoidStonks prices a riven: the meta weight of each stat, how high it rolled and the weapon's market.",
     "publisher": { "@type": "Organization", "name": "VoidStonks" },
     "mainEntityOfPage": "https://voidstonks.com/riven-appraisal.html",
-    "inLanguage": "es"
+    "inLanguage": ["en", "es"]
   }
   </script>
 
-  <style>
-    :root { --bg:#0b0e13; --panel:#12171f; --border:rgba(0,229,255,0.18); --text:#d7e2ea; --muted:#8ea0ad; --accent:#00e5ff; }
-    * { box-sizing:border-box; }
-    body { margin:0; background:radial-gradient(1200px 600px at 50% -10%,#101821,var(--bg)); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.68; padding:40px 16px 80px; }
-    .wrap { max-width:880px; margin:0 auto; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:32px clamp(18px,4vw,44px); }
-    a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-    h1 { font-size:1.7rem; margin:0 0 4px; color:#fff; line-height:1.25; }
-    h2 { font-size:1.3rem; margin:40px 0 10px; color:var(--accent); border-bottom:1px solid var(--border); padding-bottom:6px; }
-    h3 { font-size:1.05rem; margin:22px 0 6px; color:#fff; }
-    p,li { color:var(--text); } .muted { color:var(--muted); font-size:0.9rem; } ul { padding-left:20px; }
-    li { margin:4px 0; }
-    .lead { font-size:1.05rem; color:#e7eef4; }
-    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; flex-wrap:wrap; }
-    .back { font-size:0.9rem; }
-    .lang-toggle { display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
-    .lang-toggle button { background:transparent; color:var(--muted); border:0; padding:6px 14px; font:inherit; font-size:0.85rem; cursor:pointer; transition:background .15s,color .15s; }
-    .lang-toggle button.active { background:var(--accent); color:#04121a; font-weight:700; }
-    .toc { background:rgba(0,0,0,0.25); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin:18px 0 8px; }
-    .toc ul { margin:6px 0 0; } .toc li { margin:2px 0; }
-    .callout { background:rgba(0,229,255,0.06); border-left:3px solid var(--accent); border-radius:0 8px 8px 0; padding:12px 16px; margin:16px 0; }
-    table { width:100%; border-collapse:collapse; margin:14px 0; font-size:0.92rem; }
-    th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); }
-    th { color:var(--accent); font-weight:700; }
-    code { background:rgba(0,0,0,0.4); border:1px solid var(--border); border-radius:4px; padding:1px 6px; font-size:0.9em; }
-    .related { margin-top:28px; padding-top:16px; border-top:1px solid var(--border); font-size:0.95rem; }
-    [data-lang] { display:none; } [data-lang].show { display:block; }
-  </style>
+  <link rel="stylesheet" href="about/about.css" />
 </head>
 
-<body data-title-es="Cómo se tasa un Riven: meta, tirada y precio | VoidStonks (Warframe)" data-title-en="How a Riven is appraised: meta, roll and price | VoidStonks (Warframe)">
-  <div class="wrap">
-    <div class="topbar">
-      <a class="back" href="index.html">&larr; VoidStonks</a>
-      <div class="lang-toggle" role="group" aria-label="Language">
-        <button type="button" data-set-lang="en">EN</button>
-        <button type="button" data-set-lang="es">ES</button>
+<body data-title-en="How rivens are priced: meta, roll and price | VoidStonks (Warframe)" data-title-es="Cómo se calculan los rivens: meta, tirada y precio | VoidStonks (Warframe)">
+  <a class="skip-link" href="#main-content"><span data-lang="en" class="show">Skip to content</span><span data-lang="es">Saltar al contenido</span></a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="VoidStonks">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">VOIDSTONKS</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Main navigation">
+        <a href="/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+        <a href="/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+        <a href="/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+        <a href="/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="es" aria-pressed="false">ES</button>
+        </div>
+        <a class="btn btn-sm btn-primary header-cta" href="/"><span data-lang="en" class="show">Use in browser</span><span data-lang="es">Usar en el navegador</span></a>
       </div>
     </div>
+  </header>
+
+  <main id="main-content">
+    <section data-lang="en" class="show">
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">How rivens are priced</h1>
+          <p class="page-hero-sub">Every riven is unique and has no shop price. This is how the VoidStonks appraiser goes from a set of stats to a platinum range.</p>
+        </div>
+      </div>
+
+      <div class="container doc doc-with-toc">
+        <nav class="doc-toc" aria-label="Contents">
+          <strong>Contents</strong>
+          <ul>
+            <li><a href="#g-why">Why a riven has no fixed price</a></li>
+            <li><a href="#g-dispo">1. Disposition: the same for every weapon</a></li>
+            <li><a href="#g-meta">2. The meta weight of each stat</a></li>
+            <li><a href="#g-roll">3. How high it rolled</a></li>
+            <li><a href="#g-elem">4. Elemental combos</a></li>
+            <li><a href="#g-neg">5. The negative: when it matters</a></li>
+            <li><a href="#g-model">6. From score to price</a></li>
+            <li><a href="#g-market">7. The weapon's market</a></li>
+            <li><a href="#g-honest">8. How much you can trust it</a></li>
+          </ul>
+        </nav>
+
+        <article class="doc-body">
+          <h2 id="g-why">Why a riven has no fixed price</h2>
+          <p>A riven is generated with random stats: two or three positive bonuses and, sometimes, a negative, each with a value within a range. Two rivens for the same weapon can be worth 20 platinum or 3,000 depending on the combination. To price one you have to look at which stats it has and how much each one weighs.</p>
+
+          <h2 id="g-dispo">1. Disposition: the same for every weapon</h2>
+          <p>Each weapon used to have its own disposition, a Digital Extremes multiplier that made its riven numbers bigger or smaller. Since Hotfix 44.1.3 (October 2026) it is gone: every riven rolls as if its disposition were 1.2, and the ones you already had were rescaled to that value.</p>
+          <p>For the appraisal this means:</p>
+          <ul>
+            <li>How high each bonus can go depends only on the stat and the weapon type (rifle, shotgun, pistol, melee...), so the ceiling is the same on every weapon of the same type.</li>
+            <li>Data recorded before the change is converted to the new scale, so an old roll and a current one are measured the same way.</li>
+          </ul>
+
+          <h2 id="g-meta">2. The meta weight of each stat</h2>
+          <p>On a crit weapon, critical chance and critical damage are worth a lot, and magazine capacity almost nothing. VoidStonks gives each stat a weight between 0 and 1 based on what players look for on that specific weapon. It blends two sources:</p>
+          <ul>
+            <li><strong>The weapon's own weight</strong>: comes from that weapon's riven listings: which stats the most expensive ones have.</li>
+            <li><strong>The general pattern</strong>: calculated across all weapons (Critical Damage 1.00, Multishot 0.90, Critical Chance 0.89...). It is used when the weapon has few listings with that stat.</li>
+          </ul>
+          <p>The more listings a weapon has, the more its own data counts. With few, it leans on the general pattern.</p>
+          <p>A clearly meta stat weighs 1.0 and a mid-tier one about 0.85, so mid-tier positives add value too.</p>
+          <p>Faction damage rarely raises the price: rivens with +Damage to Grineer are listed at about half the price of the rest.</p>
+
+          <h2 id="g-roll">3. How high it rolled</h2>
+          <p>The number on each stat counts too. For each bonus, VoidStonks looks at how close it is to the highest value it can reach. A +150% damage roll in a +90% to +160% range is nearly perfect; in a wider range, the same number would be mediocre. When a meta stat also rolls very high, it gets some extra weight.</p>
+          <p>With the same stats, high numbers are listed 38% higher than low ones. Which stats it has matters more: it can multiply the price by 3.3.</p>
+
+          <h2 id="g-elem">4. Elemental combos and stat order</h2>
+          <p>Two elemental bonuses can combine into one (Viral, Corrosive, Radiation, Gas, Magnetic or Blast), which saves a mod slot. What each one is worth depends on the weapon: a compound that sells well on one can add nothing on another. The weapon's wanted stats show which ones are listed higher there, as long as at least 5 sellers have them.</p>
+          <p>The order of the stats on the riven counts too. Warframe combines elements in mod order, so the same two bonuses can give one compound or another depending on where they sit and what else is on the weapon. One riven may form the element you want and another may force you to rearrange your build.</p>
+          <p>VoidStonks does not know the rest of your build, so check the order when you mod the weapon.</p>
+
+          <h2 id="g-neg">5. The negative: when it matters</h2>
+          <p>Many rivens come with a negative stat, and what matters is which one. If it touches nothing the weapon needs (-finisher damage on a melee weapon, -damage to a faction you don't use), it barely lowers the value and can even raise the positives. If it hits a key stat, the price drops.</p>
+
+          <h2 id="g-model">6. From score to price</h2>
+          <p>With all of that, the appraiser scores the roll: how much each stat weighs and how high it rolled. To turn that score into platinum it uses a model trained on thousands of riven listings and Digital Extremes' sale medians.</p>
+          <p>The result is a range (low, median and high) because the same score is worth more on a popular weapon than on a little-wanted one. It is worked out in your browser.</p>
+
+          <h2 id="g-market">7. The weapon's market</h2>
+          <p>The estimate is also compared with Warframe.market listings, collected every week, and with the official sale history. That gives a label next to the price:</p>
+          <ul>
+            <li><strong>Meta weapon · sells</strong></li>
+            <li><strong>Normal market</strong></li>
+            <li><strong>Quiet market</strong></li>
+            <li><strong>Overpriced · heavy supply</strong></li>
+            <li><strong>Not enough sales</strong></li>
+          </ul>
+          <p>Asking prices are almost never the price a sale closes at. A handful of high listings does not mean your riven will sell for that much.</p>
+          <p>In the wanted stats, "Few listings" means fewer than 5 sellers have that stat, so it gets no rating. "Provisional" means it is the only combined stat on the weapon with enough listings, so there is nothing to compare it with.</p>
+
+          <h2 id="g-honest">8. How much you can trust it</h2>
+          <p>Riven pricing has a precision limit: two nearly identical rivens sell at different prices depending on who buys and when, so no tool can be exact. The typical error is around 50%.</p>
+          <ul>
+            <li>To tell whether a riven is trash, decent or a godroll, the appraiser usually gets it right.</li>
+            <li>The range shows the prices a riven like this usually moves between. Warframe.market listings are what other sellers ask, not what ends up being paid.</li>
+          </ul>
+
+          <p class="doc-note">Keep reading: <a href="/guide.html">VoidStonks user guide</a> · <a href="/#riven">open the riven appraiser</a>.</p>
+        </article>
+      </div>
+    </section>
 
     <section data-lang="es">
-      <h1>Cómo se tasa un Riven en Warframe</h1>
-      <p class="lead">Poner precio a un Riven es de las cosas más confusas de Warframe: cada mod es
-        único, no hay precio de tienda y el valor depende de varios factores que se multiplican
-        entre sí. Esta página explica, paso a paso, la metodología que usa el tasador de VoidStonks
-        para convertir un puñado de estadísticas en un rango de platino realista.</p>
-
-      <div class="toc">
-        <strong>Contenido</strong>
-        <ul>
-          <li><a href="#e-porque">Por qué un Riven no tiene un precio fijo</a></li>
-          <li><a href="#e-dispo">1. La disposición: igual para todas las armas</a></li>
-          <li><a href="#e-meta">2. El peso meta de cada estadística</a></li>
-          <li><a href="#e-roll">3. La magnitud de la tirada</a></li>
-          <li><a href="#e-elem">4. Combos elementales</a></li>
-          <li><a href="#e-neg">5. El negativo: cuándo importa</a></li>
-          <li><a href="#e-modelo">6. Del score al precio: el modelo</a></li>
-          <li><a href="#e-mercado">7. Contraste con el historial de mercado</a></li>
-          <li><a href="#e-honesto">8. Hasta dónde te puedes fiar</a></li>
-        </ul>
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">Cómo se calculan los rivens</h1>
+          <p class="page-hero-sub">Cada riven es único y no tiene precio de tienda. Aquí se explica cómo el tasador de VoidStonks pasa de unos stats a un rango de platino.</p>
+        </div>
       </div>
 
-      <h2 id="e-porque">Por qué un Riven no tiene un precio fijo</h2>
-      <p>Un mod Riven se genera con estadísticas aleatorias: de dos a tres bonos positivos y, a
-        veces, un negativo, cada uno con una magnitud dentro de un rango. Dos rivens del mismo arma
-        pueden valer 20 platino o 3.000 según qué combinación salga. Por eso no basta con «mirar el
-        mercado»: para tasar hay que entender <em>qué</em> hace bueno a un roll y <em>cuánto</em> pesa
-        cada factor. VoidStonks descompone la tasación en capas que luego combina.</p>
+      <div class="container doc doc-with-toc">
+        <nav class="doc-toc" aria-label="Contenido">
+          <strong>Contenido</strong>
+          <ul>
+            <li><a href="#e-porque">Por qué un riven no tiene un precio fijo</a></li>
+            <li><a href="#e-dispo">1. La disposición: igual para todas las armas</a></li>
+            <li><a href="#e-meta">2. El peso meta de cada stat</a></li>
+            <li><a href="#e-roll">3. Lo alto que ha salido</a></li>
+            <li><a href="#e-elem">4. Combos elementales</a></li>
+            <li><a href="#e-neg">5. El negativo: cuándo importa</a></li>
+            <li><a href="#e-modelo">6. De la puntuación al precio</a></li>
+            <li><a href="#e-mercado">7. El mercado del arma</a></li>
+            <li><a href="#e-honesto">8. Hasta dónde te puedes fiar</a></li>
+          </ul>
+        </nav>
 
-      <h2 id="e-dispo">1. La disposición: igual para todas las armas</h2>
-      <p>Cada arma tenía su propia <strong>disposición</strong> (disposition), un multiplicador de
-        Digital Extremes que agrandaba o encogía los números de sus rivens. Desde la Hotfix 44.1.3
-        (octubre de 2026) ya no existe: todos los rivens tiran como si su disposición fuera 1,2, y
-        los que ya tenías se reescalaron a ese valor.</p>
-      <p>Para la tasación esto significa que:</p>
-      <ul>
-        <li>La magnitud posible de cada bono depende solo de la estadística y del tipo de arma
-          (rifle, escopeta, pistola, cuerpo a cuerpo...), así que el «techo» de un roll es el mismo
-          en todas las armas del mismo tipo.</li>
-        <li>Las ventas registradas antes del cambio se pasan a la escala nueva, para que un roll
-          antiguo y uno de ahora se midan igual.</li>
-      </ul>
+        <article class="doc-body">
+          <h2 id="e-porque">Por qué un riven no tiene un precio fijo</h2>
+          <p>Un riven se genera con stats aleatorios: dos o tres bonos positivos y, a veces, un negativo, cada uno con un valor dentro de un rango. Dos rivens de la misma arma pueden valer 20 platinos o 3.000 según qué combinación salga. Para tasarlo hay que mirar qué stats tiene y cuánto pesa cada uno.</p>
 
-      <h2 id="e-meta">2. El peso meta de cada estadística</h2>
-      <p>No todas las estadísticas valen lo mismo. En un arma crítica, «probabilidad de crítico» y
-        «daño de crítico» valen mucho; «tamaño del cargador» casi nada. VoidStonks asigna a cada
-        estadística un <strong>peso</strong> entre 0 y 1 según lo que la comunidad realmente busca
-        para <em>esa</em> arma en concreto.</p>
-      <p>El peso no es una lista fija: se calcula mezclando dos fuentes:</p>
-      <ul>
-        <li><strong>Peso propio del arma</strong>: derivado de las ventas reales de rivens de esa
-          arma (qué estadísticas aparecen en los rivens que se venden caros).</li>
-        <li><strong>Peso base global</strong>: un patrón calculado sobre todo el catálogo (Daño de
-          Crítico 1,00, Multidisparo 0,90, Prob. de Crítico 0,89…) que sirve de red de seguridad
-          cuando el arma tiene pocas ventas de ese stat en concreto.</li>
-      </ul>
-      <div class="callout">
-        <p style="margin:0;">La mezcla se pondera por la <strong>liquidez</strong> del arma: cuantas
-          más ventas reales hay, más manda el peso propio del arma; cuando hay pocos datos, se apoya
-          en el patrón base. En términos simples: <code>peso = α · propio + (1−α) · base</code>,
-          donde <code>α</code> crece con el número de ventas. Así un arma con mercado activo se tasa
-          con sus propios datos y una rara no se dispara por ruido.</p>
+          <h2 id="e-dispo">1. La disposición: igual para todas las armas</h2>
+          <p>Cada arma tenía su propia disposición, un multiplicador de Digital Extremes que agrandaba o encogía los números de sus rivens. Desde la Hotfix 44.1.3 (octubre de 2026) ya no existe: todos los rivens tiran como si su disposición fuera 1,2, y los que ya tenías se reescalaron a ese valor.</p>
+          <p>Para la tasación esto significa que:</p>
+          <ul>
+            <li>Lo alto que puede salir cada bono depende solo del stat y del tipo de arma (rifle, escopeta, pistola, cuerpo a cuerpo...), así que el techo es el mismo en todas las armas del mismo tipo.</li>
+            <li>Los datos recogidos antes del cambio se pasan a la escala nueva, para que un riven antiguo y uno de ahora se midan igual.</li>
+          </ul>
+
+          <h2 id="e-meta">2. El peso meta de cada stat</h2>
+          <p>En un arma crítica, la probabilidad crítica y el daño crítico valen mucho, y el tamaño del cargador casi nada. VoidStonks da a cada stat un peso entre 0 y 1 según lo que buscan los jugadores para esa arma en concreto. Mezcla dos fuentes:</p>
+          <ul>
+            <li><strong>El peso propio del arma</strong>: sale de los anuncios de rivens de esa arma: qué stats llevan los más caros.</li>
+            <li><strong>El patrón general</strong>: calculado con todas las armas (Daño Crítico 1,00, Multidisparo 0,90, Probabilidad Crítica 0,89...). Se usa cuando el arma tiene pocos anuncios con ese stat.</li>
+          </ul>
+          <p>Cuantos más anuncios tiene un arma, más cuentan sus propios datos. Si tiene pocos, se apoya en el patrón general.</p>
+          <p>Un stat claramente meta pesa 1,0 y uno de gama media alrededor de 0,85, así que los positivos de gama media también suman.</p>
+          <p>El daño por facción no suele subir el precio: los rivens con +Daño a Grineer se anuncian a cerca de la mitad que los demás.</p>
+
+          <h2 id="e-roll">3. Lo alto que ha salido</h2>
+          <p>El número de cada stat también cuenta. Para cada bono, VoidStonks mira lo cerca que está del valor más alto que puede alcanzar. Un +150 % de daño en un rango de +90 % a +160 % es casi perfecto; en un rango mayor, el mismo número sería mediocre. Cuando un stat meta sale además muy alto, pesa algo más.</p>
+          <p>Con los mismos stats, los números altos se piden un 38 % más caros que los bajos. Qué stats tiene importa más: puede multiplicar el precio por 3,3.</p>
+
+          <h2 id="e-elem">4. Combos elementales y el orden de los stats</h2>
+          <p>Dos bonos elementales pueden combinarse en uno (Viral, Corrosivo, Radiación, Gas, Magnético o Explosivo) y eso ahorra un espacio de mod. Lo que vale cada uno depende del arma: un compuesto que en una se pide caro puede no sumar nada en otra. En los stats buscados del arma ves cuáles se piden más caros en ella, siempre que los tengan al menos 5 vendedores.</p>
+          <p>El orden de los stats en el riven también cuenta. Warframe combina los elementos según el orden de los mods, así que los mismos dos bonos pueden dar un compuesto u otro según dónde estén y qué más lleve el arma. Uno puede formar el elemento que quieres y otro obligarte a recolocar tu build.</p>
+          <p>VoidStonks no conoce el resto de tu build, así que revisa el orden al montar el arma.</p>
+
+          <h2 id="e-neg">5. El negativo: cuándo importa</h2>
+          <p>Muchos rivens traen un stat negativo, y lo que importa es cuál. Si no toca nada que el arma necesite (-daño de remate en un arma cuerpo a cuerpo, -daño a una facción que no usas), apenas resta valor e incluso puede subir los positivos. Si golpea un stat clave del arma, baja el precio.</p>
+
+          <h2 id="e-modelo">6. De la puntuación al precio</h2>
+          <p>Con todo lo anterior, el tasador da una puntuación al riven: cuánto pesa cada stat y lo alto que ha salido. Para pasar esa puntuación a platino usa un modelo entrenado con miles de anuncios de rivens y las medianas de venta de Digital Extremes.</p>
+          <p>El resultado es un rango (bajo, mediano y alto) porque la misma puntuación vale más en un arma popular que en una poco buscada. Se calcula en tu navegador.</p>
+
+          <h2 id="e-mercado">7. El mercado del arma</h2>
+          <p>La estimación se compara además con los anuncios de Warframe.market, que se recogen cada semana, y con el historial de ventas oficiales. De ahí sale un aviso junto al precio:</p>
+          <ul>
+            <li><strong>Arma meta · se vende</strong></li>
+            <li><strong>Mercado normal</strong></li>
+            <li><strong>Mercado dormido</strong></li>
+            <li><strong>Sobreprecio · mucha oferta</strong></li>
+            <li><strong>Sin ventas suficientes</strong></li>
+          </ul>
+          <p>Los precios pedidos casi nunca son el precio al que se cierra la venta. Un puñado de anuncios altos no significa que tu riven se venda por eso.</p>
+          <p>En los stats buscados, «Pocos anuncios» significa que hay menos de 5 vendedores con ese stat y no se le pone nota. «Provisional» significa que es el único stat combinado del arma con anuncios suficientes y no se puede comparar con otros.</p>
+
+          <h2 id="e-honesto">8. Hasta dónde te puedes fiar</h2>
+          <p>Tasar rivens tiene un límite de precisión: dos rivens casi idénticos se venden a precios distintos según quién compre y cuándo, así que ninguna herramienta puede ser exacta. El error típico ronda el 50 %.</p>
+          <ul>
+            <li>Para saber si un riven es basura, decente o godroll, el tasador suele acertar.</li>
+            <li>El rango dice entre qué precios suele moverse un riven así. Los anuncios de Warframe.market son lo que piden otros vendedores, no lo que se acaba pagando.</li>
+          </ul>
+
+          <p class="doc-note">Sigue leyendo: <a href="/guide.html">guía de uso de VoidStonks</a> · <a href="/#riven">abrir el tasador de rivens</a>.</p>
+        </article>
       </div>
-      <p>Algunos matices que aplica el tasador:</p>
-      <ul>
-        <li>Una estadística claramente meta pesa <strong>1,0</strong>; una de gama media, alrededor
-          de <strong>0,85</strong>. Los positivos de gama media <em>también</em> suman: el valor es
-          continuo, no un simple «bueno o basura».</li>
-        <li>El daño por facción (Grineer/Corpus/Infestado) <strong>ya no recibe trato especial</strong>.
-          Tenía un suelo fijo, pero el dato lo desmiente: el modelo le da el mismo peso que a Zoom o
-          Munición Máxima, y en ventas reales un riven con +Daño vs Grineer se vende a 0,56× uno sin
-          él. Ahora vale lo que su arma diga, sin regalo.</li>
-      </ul>
-
-      <h2 id="e-roll">3. La magnitud de la tirada</h2>
-      <p>Tener la estadística correcta no basta; importa <em>cuán alta</em> salió. Para cada bono,
-        VoidStonks calcula su calidad como su posición dentro del rango posible:</p>
-      <p><code>calidad = (valor − mínimo) / (máximo − mínimo)</code>, recortada entre 0 y 1.</p>
-      <p>Un +150 % de daño en un rango de +90 % a +160 % es casi perfecto (calidad ≈ 0,86); el mismo
-        número en un rango mayor sería mediocre. Cuando una estadística ya meta sale además muy alta
-        (calidad &gt; 0,8), su peso recibe un empujón extra: es la diferencia entre «buen riven» y
-        «godroll».</p>
-      <div class="callout">
-        <p style="margin:0;">¿<strong>Cuánto</strong> pesa la magnitud frente a <em>qué</em>
-          estadísticas tienes? El tasador lo <strong>mide</strong> en cada reentreno. Dentro de un mismo conjunto de stats, un roll del cuartil alto de magnitud se
-          vende un <strong>38 % más caro</strong> que uno del cuartil bajo, mientras que la identidad
-          del stat mueve hasta <strong>3,3×</strong>. En escala logarítmica eso deja la magnitud en un
-          <strong>21 %</strong> del score y el resto para el peso meta.</p>
-      </div>
-
-      <h2 id="e-elem">4. Combos elementales y el orden de los stats</h2>
-      <p>Dos bonos elementales pueden fusionarse en un compuesto (Viral, Corrosivo, Radiación, Gas,
-        Magnético o Explosivo) y eso ahorra un espacio de mod. Pero <strong>no todos se pagan</strong>,
-        y el mercado es tajante. Comparando el precio de cada par contra los demás, dentro de la misma
-        arma:</p>
-      <ul>
-        <li><strong>Viral</strong> (Toxina+Frío): <strong>1,44×</strong>. El único que se paga de
-          verdad, y el tasador lo premia.</li>
-        <li><strong>Radiación</strong> 1,10× y <strong>Corrosivo</strong> 1,07×: bonus pequeño.
-          Corrosivo cobraba lo mismo que Viral sin acercarse a su premium.</li>
-        <li><strong>Gas</strong> 0,76×, <strong>Magnético</strong> 0,89×, <strong>Explosivo</strong>
-          0,95×: se pagan igual o <em>peor</em> que un par cualquiera, así que <strong>no llevan
-          bonus</strong>. Antes sí lo cobraban.</li>
-      </ul>
-      <p>Y un contexto que conviene tener presente: llevar <strong>dos</strong> elementos vale 0,75×
-        que llevar uno solo, porque gastas dos de los tres huecos en algo que no es crítico ni
-        multidisparo. El bonus de Viral compensa dentro de ese peaje; no lo anula.</p>
-      <p>Pero hay un matiz que mucha gente pasa por alto: <strong>el orden de las estadísticas en el
-        riven importa</strong>. En Warframe los elementos se combinan siguiendo el orden de los mods,
-        así que la posición de cada elemento dentro del riven (y cómo encaja con los demás elementales
-        que montes en el arma) puede dar un compuesto distinto, mejor o peor, con exactamente los
-        mismos dos bonos. Por eso dos rivens con los mismos stats no siempre rinden igual en la
-        práctica: uno puede formar justo el elemento que quieres y otro obligarte a recolocar tu
-        build.</p>
-      <p>VoidStonks reconoce cuándo un riven puede formar un compuesto fuerte y lo suma al valor; cómo
-        aprovechar ese orden en concreto depende del resto de tu build, así que conviene revisarlo al
-        montar el arma.</p>
-
-      <h2 id="e-neg">5. El negativo: cuándo importa</h2>
-      <p>Muchos rivens traen una estadística negativa. La clave no es tener un negativo, sino
-        <em>cuál</em>: un negativo «inofensivo» (que no toca lo que el arma necesita, como
-        −daño de remate en un arma cuerpo a cuerpo, o −daño a una facción que no usas) apenas resta valor, e
-        incluso puede aumentar la magnitud de los positivos. Un negativo que golpea una estadística
-        clave del arma sí penaliza. El tasador tiene esto en cuenta al valorar el conjunto, no solo
-        los positivos por su cuenta.</p>
-
-      <h2 id="e-modelo">6. Del score al precio: el modelo</h2>
-      <p>Con todo lo anterior, el tasador construye una <strong>puntuación</strong> del roll (suma de
-        pesos por magnitud, más los bonos elementales). Pero una
-        puntuación no es platino. Para convertirla en precio, VoidStonks usa un modelo entrenado con
-        miles de ventas reales de rivens.</p>
-      <p>En lugar de escupir un único número, el modelo <strong>coloca tu puntuación sobre la curva
-        de precios de esa arma</strong>: por eso el resultado es un rango (bajo · mediano · alto). La
-        misma puntuación se traduce en más platino en un arma popular y cara, y en menos en un arma
-        con mercado pequeño. El modelo se destila a un formato ligero para que la valoración sea
-        instantánea en el navegador, sin subir nada a un servidor.</p>
-
-      <h2 id="e-mercado">7. Contraste con el historial de mercado</h2>
-      <p>La estimación del modelo se compara además con el historial de anuncios de Warframe.market
-        (congelado desde octubre de 2026) y con el <strong>historial de ventas oficiales</strong>. De
-        ahí sale un indicador de mercado que te avisa de en qué situación está el arma:</p>
-      <ul>
-        <li><strong>Inflado / burbuja</strong>: los anuncios históricos están muy por encima de la
-          mediana de ventas.</li>
-        <li><strong>Por debajo de la mediana</strong>: buen momento para comprar, precios bajos.</li>
-        <li><strong>Ilíquido</strong>: hay tan pocos anuncios que cualquier precio es poco fiable.</li>
-      </ul>
-      <p>Este matiz importa porque los <em>asks</em> (lo que la gente pide) casi nunca son el precio
-        al que de verdad se cierra la venta. Un puñado de anuncios altos no significa que tu riven se
-        venda a ese precio.</p>
-
-      <h2 id="e-honesto">8. Hasta dónde te puedes fiar</h2>
-      <p>Seremos honestos: tasar rivens tiene un límite de precisión que ninguna herramienta puede
-        saltarse, porque el propio mercado es ruidoso (dos rivens casi idénticos se venden a precios
-        distintos según quién y cuándo). El error típico de este tipo de estimación ronda el 50 %, así
-        que trata el número como una <strong>orientación</strong>, no como un veredicto. La forma
-        correcta de usarlo:</p>
-      <ul>
-        <li>Para saber si un riven es basura, decente o godroll: el tasador acierta de sobra.</li>
-        <li>Para poner precio exacto antes de vender: usa el rango como punto de partida y contrasta
-          con los anuncios actuales en Warframe.market.</li>
-      </ul>
-
-      <p class="related">Sigue leyendo: <a href="guide.html">guía de uso completa de VoidStonks</a>
-        · <a href="index.html#riven">abrir el tasador de rivens</a>.</p>
-      <p class="muted" style="margin-top:28px;">VoidStonks no está afiliado ni respaldado por Digital
-        Extremes. Warframe™ es una marca registrada de Digital Extremes Ltd. Los precios y datos son
-        estimaciones con fines informativos.</p>
     </section>
+  </main>
 
-    <section data-lang="en">
-      <h1>How a Riven is appraised in Warframe</h1>
-      <p class="lead">Pricing a Riven is one of the most confusing things in Warframe: every mod is
-        unique, there is no shop price, and the value depends on several factors that multiply each
-        other. This page explains, step by step, the methodology VoidStonks uses to turn a handful of
-        stats into a realistic platinum range.</p>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <a class="brand" href="/" aria-label="VoidStonks">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">VOIDSTONKS</span>
+        </a>
 
-      <div class="toc">
-        <strong>Contents</strong>
-        <ul>
-          <li><a href="#g-why">Why a Riven has no fixed price</a></li>
-          <li><a href="#g-dispo">1. Disposition: the same for every weapon</a></li>
-          <li><a href="#g-meta">2. The meta weight of each stat</a></li>
-          <li><a href="#g-roll">3. Roll magnitude</a></li>
-          <li><a href="#g-elem">4. Elemental combos</a></li>
-          <li><a href="#g-neg">5. The negative: when it matters</a></li>
-          <li><a href="#g-model">6. From score to price: the model</a></li>
-          <li><a href="#g-market">7. Cross-check against market history</a></li>
-          <li><a href="#g-honest">8. How much you can trust it</a></li>
-        </ul>
+        <nav class="footer-links" aria-label="Footer links">
+          <a href="/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+          <a href="/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+          <a href="/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+          <a href="/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+          <a href="/riven-appraisal.html"><span data-lang="en" class="show">How rivens are priced</span><span data-lang="es">Cómo se calculan los rivens</span></a>
+          <a href="/scanner.html"><span data-lang="en" class="show">Browser scanner</span><span data-lang="es">Escáner web</span></a>
+          <a href="/privacy.html"><span data-lang="en" class="show">Privacy</span><span data-lang="es">Privacidad</span></a>
+          <a href="/terms.html"><span data-lang="en" class="show">Terms</span><span data-lang="es">Términos</span></a>
+          <a href="/contact.html"><span data-lang="en" class="show">Contact</span><span data-lang="es">Contacto</span></a>
+          <a href="https://github.com/edelaf01/voidstonks" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
       </div>
 
-      <h2 id="g-why">Why a Riven has no fixed price</h2>
-      <p>A Riven mod is generated with random stats: two to three positive bonuses and, sometimes, a
-        negative, each with a magnitude within a range. Two rivens for the same weapon can be worth 20
-        platinum or 3,000 depending on the combination. That is why «just check the market» is not
-        enough: to appraise one you have to understand <em>what</em> makes a roll good and
-        <em>how much</em> each factor weighs. VoidStonks breaks the appraisal into layers and then
-        combines them.</p>
-
-      <h2 id="g-dispo">1. Disposition: the same for every weapon</h2>
-      <p>Each weapon used to have its own <strong>disposition</strong>, a Digital Extremes multiplier
-        that made its riven numbers bigger or smaller. Since Hotfix 44.1.3 (October 2026) it is gone:
-        every riven rolls as if its disposition were 1.2, and the ones you already had were rescaled
-        to that value.</p>
-      <p>For the appraisal this means:</p>
-      <ul>
-        <li>The possible magnitude of each bonus depends only on the stat and the weapon type
-          (rifle, shotgun, pistol, melee...), so the «ceiling» of a roll is the same on every weapon
-          of the same type.</li>
-        <li>Sales recorded before the change are converted to the new scale, so an old roll and a
-          current one are measured the same way.</li>
-      </ul>
-
-      <h2 id="g-meta">2. The meta weight of each stat</h2>
-      <p>Not all stats are worth the same. On a crit weapon, «critical chance» and «critical damage»
-        are worth a lot; «magazine capacity» almost nothing. VoidStonks gives each stat a
-        <strong>weight</strong> between 0 and 1 based on what the community actually wants for
-        <em>that specific</em> weapon.</p>
-      <p>The weight is not a fixed list: it is computed by blending two sources:</p>
-      <ul>
-        <li><strong>Weapon-specific weight</strong>: derived from real riven sales for that weapon
-          (which stats show up on the rivens that sell high).</li>
-        <li><strong>Global base weight</strong>: a pattern computed across the whole catalog
-          (Critical Damage 1.00, Multishot 0.90, Critical Chance 0.89…) that acts as a safety net
-          when the weapon has few sales of that specific stat.</li>
-      </ul>
-      <div class="callout">
-        <p style="margin:0;">The blend is weighted by the weapon's <strong>liquidity</strong>: the
-          more real sales there are, the more the weapon-specific weight rules; with little data it
-          leans on the base pattern. In simple terms: <code>weight = α · own + (1−α) · base</code>,
-          where <code>α</code> grows with the number of sales. So an actively traded weapon is
-          appraised on its own data and a rare one is not thrown off by noise.</p>
-      </div>
-      <p>Some nuances the appraiser applies:</p>
-      <ul>
-        <li>A clearly meta stat weighs <strong>1.0</strong>; a mid-tier one about <strong>0.85</strong>.
-          Mid-tier positives <em>also</em> add value: the score is continuous, not just «good or
-          trash».</li>
-        <li>Faction damage (Grineer/Corpus/Infested) <strong>no longer gets special treatment</strong>.
-          It used to have a fixed floor, but the data says otherwise: the model rates it the same as
-          Zoom or Ammo Maximum, and in real sales a riven with +Damage vs Grineer sells at 0.56x one
-          without it. It is now worth whatever its weapon says, with no handout.</li>
-      </ul>
-
-      <h2 id="g-roll">3. Roll magnitude</h2>
-      <p>Having the right stat is not enough; <em>how high</em> it rolled matters. For each bonus,
-        VoidStonks computes its quality as its position within the possible range:</p>
-      <p><code>quality = (value − min) / (max − min)</code>, clamped between 0 and 1.</p>
-      <p>A +150% damage roll in a +90% to +160% range is nearly perfect (quality ≈ 0.86); the same
-        number in a wider range would be mediocre. When an already-meta stat also rolls very high
-        (quality &gt; 0.8), its weight gets an extra push: that is the difference between a «good
-        riven» and a «godroll».</p>
-      <div class="callout">
-        <p style="margin:0;">How <strong>much</strong> does magnitude weigh versus <em>which</em>
-          stats you rolled? The appraiser <strong>measures</strong> it on every retrain. Within the same set of stats, a roll in the top quartile of magnitude
-          sells <strong>38% higher</strong> than one in the bottom quartile, while stat identity
-          moves prices by up to <strong>3.3×</strong>. On a log scale that puts magnitude at
-          <strong>21%</strong> of the score and the rest on meta weight.</p>
-      </div>
-
-      <h2 id="g-elem">4. Elemental combos and stat order</h2>
-      <p>Two elemental bonuses can fuse into a compound (Viral, Corrosive, Radiation, Gas, Magnetic or
-        Blast), which saves a mod slot. But <strong>not all of them get paid for</strong>, and the market
-        is blunt about it. Comparing each pair against the others within the same weapon:
-        <strong>Viral</strong> (Toxin+Cold) <strong>1.44x</strong>, the only one truly paid for, and
-        the appraiser rewards it; <strong>Radiation</strong> 1.10x and <strong>Corrosive</strong> 1.07x
-        get a small bonus (Corrosive used to be paid like Viral without earning it); and
-        <strong>Gas</strong> 0.76x, <strong>Magnetic</strong> 0.89x and <strong>Blast</strong> 0.95x
-        sell the same or <em>worse</em> than any other pair, so they <strong>get no bonus</strong>.
-        Context worth keeping in mind: carrying <strong>two</strong> elements is worth 0.75x carrying
-        one, because you spend two of three slots on something that is not crit or multishot.
-        Previously the most sought-after compounds (like Viral or Corrosive) added more than secondary
-        ones.</p>
-      <p>But there is a nuance many people overlook: <strong>the order of the stats on the riven
-        matters</strong>. In Warframe elements combine following mod order, so the position of each
-        element within the riven (and how it fits with the other elementals you put on the weapon) can
-        produce a different compound, better or worse, with exactly the same two bonuses. That is why
-        two rivens with the same stats do not always perform the same in practice: one may form
-        exactly the element you want and another force you to rearrange your build.</p>
-      <p>VoidStonks recognises when a riven can form a strong compound and adds it to the value; how to
-        exploit that order in particular depends on the rest of your build, so it is worth checking
-        when you build the weapon.</p>
-
-      <h2 id="g-neg">5. The negative: when it matters</h2>
-      <p>Many rivens come with a negative stat. The key is not having a negative, but <em>which</em>
-        one: a «harmless» negative (one that does not touch what the weapon needs, like −finisher
-        damage on a melee weapon, or −damage to a faction you do not use) barely reduces value, and can even
-        increase the magnitude of the positives. A negative that hits a key stat of the weapon does
-        penalise. The appraiser accounts for this when valuing the whole roll, not just the positives
-        on their own.</p>
-
-      <h2 id="g-model">6. From score to price: the model</h2>
-      <p>With all of the above, the appraiser builds a <strong>score</strong> for the roll (sum of
-        weights times magnitude, plus the elemental bonuses). But a score
-        is not platinum. To turn it into a price, VoidStonks uses a model trained on thousands of real
-        riven sales.</p>
-      <p>Instead of spitting out a single number, the model <strong>places your score on that weapon's
-        price curve</strong>: that is why the result is a range (low · median · high). The same score
-        translates into more platinum on a popular, expensive weapon, and less on one with a small
-        market. The model is distilled into a lightweight format so the appraisal is instant in your
-        browser, with nothing uploaded to a server.</p>
-
-      <h2 id="g-market">7. Cross-check against market history</h2>
-      <p>The model's estimate is also compared with historical Warframe.market listings (frozen as
-        of October 2026) and with <strong>official sale history</strong>. From that comes a market
-        badge that tells you the situation of the weapon:</p>
-      <ul>
-        <li><strong>Inflated / bubble</strong>: historical listings are well above the sale
-          median.</li>
-        <li><strong>Below median</strong>: a good time to buy, low prices.</li>
-        <li><strong>Illiquid</strong>: there are so few listings that any price is unreliable.</li>
-      </ul>
-      <p>This matters because <em>asks</em> (what people ask for) are almost never the price the sale
-        actually closes at. A handful of high listings does not mean your riven sells at that
-        price.</p>
-
-      <h2 id="g-honest">8. How much you can trust it</h2>
-      <p>Let us be honest: appraising rivens has a precision limit no tool can beat, because the
-        market itself is noisy (two nearly identical rivens sell at different prices depending on who
-        and when). The typical error of this kind of estimate is around 50%, so treat the number as
-        <strong>guidance</strong>, not a verdict. The right way to use it:</p>
-      <ul>
-        <li>To tell whether a riven is trash, decent or a godroll: the appraiser nails it.</li>
-        <li>To set an exact price before selling: use the range as a starting point and cross-check
-          with current listings on Warframe.market.</li>
-      </ul>
-
-      <p class="related">Keep reading: <a href="guide.html">full VoidStonks user guide</a>
-        · <a href="index.html#riven">open the riven appraiser</a>.</p>
-      <p class="muted" style="margin-top:28px;">VoidStonks is not affiliated with or endorsed by
-        Digital Extremes. Warframe™ is a trademark of Digital Extremes Ltd. Prices and data are
-        estimates for informational purposes.</p>
-    </section>
-  </div>
+      <p class="footer-disclaimer"><span data-lang="en" class="show">VoidStonks is not affiliated with, endorsed or sponsored by Digital Extremes Ltd. Warframe™ is a trademark of Digital Extremes Ltd.</span><span data-lang="es">VoidStonks no está afiliado, respaldado ni patrocinado por Digital Extremes Ltd. Warframe™ es una marca registrada de Digital Extremes Ltd.</span></p>
+    </div>
+  </footer>
 
   <script src="js/static_lang.js"></script>
 </body>

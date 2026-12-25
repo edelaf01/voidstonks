@@ -153,6 +153,12 @@
     border-color: rgba(240, 144, 56, 0.45);
 }
 
+.status-badge.status-palladino {
+    background: rgba(212, 175, 55, 0.12);
+    color: var(--wf-orokin);
+    border-color: var(--wf-orokin);
+}
+
 .component-row {
     background: color-mix(in srgb, var(--wf-card) 80%, transparent);
     border: 1px solid var(--wf-border-box);

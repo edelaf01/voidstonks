@@ -16,6 +16,7 @@ import { carcasaActiva } from "../../utils/shell.js";
 import { getRelicStatus, isRelicVaulted } from "../../utils/ui_utils.js";
 import { avisa } from "../../utils/ganchos.js";
 import {
+  listaInventarioALaVista,
   renderPrimeInventory,
   modifyPrimePart,
   deletePrimeSet,
@@ -51,7 +52,7 @@ export function inventarioCambiado() {
 
 for (const base of ["relicsDatabase", "setsDatabase"]) {
   state.subscribe(base, () => queueMicrotask(() => {
-    if (lastInventoryHash) renderInventory().catch((e) => console.warn("[INVENTORY] datos cargados:", e));
+    renderInventory().catch((e) => console.warn("[INVENTORY] datos cargados:", e));
   }));
 }
 
@@ -104,6 +105,10 @@ export async function renderInventory() {
   list.classList.remove("inventory-loading");
   renderInvGoalChips();
   syncInvTierChips();
+  if (!listaInventarioALaVista("relics")) {
+    lastInventoryHash = "";
+    return;
+  }
 
   const goal = state.invGoal || "sets";
   const newHash = inventorySignature(state.inventory) + state.invSearchVal + state.invFilterTier
@@ -270,6 +275,7 @@ async function triggerPriceFetch(relicList) {
 export function modifyInv(name, amount) {
   const oldLength = state.inventory ? state.inventory.length : 0;
   updateInventoryCount(name, amount);
+  lastInventoryHash = "";
   saveAppState();
   renderRelicInvCounter();
   showToast(qtyToast(name, amount));
@@ -283,6 +289,7 @@ export function modifyInv(name, amount) {
 
   if (state.inventory.length < oldLength) {
     if (row) row.remove();
+    if (!state.inventory.length || !document.getElementById("inventory-list")?.children.length) renderInventory();
     return;
   }
 

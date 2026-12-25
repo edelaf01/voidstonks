@@ -125,6 +125,19 @@ test("getPlayerOdds traduce la etiqueta de la UI y acota la escuadra", () => {
   assert.deepEqual(getPlayerOdds(), { refinement: "radiant", squadSize: 4 });
 });
 
+test("Requiem Eterna reparte 1/8 a cada premio aunque la tabla traiga 9,5", async () => {
+  const { runsForDrop, relicOpenEV } = await import("../deploy/js/utils/inventory/relic_drop_odds.utils.js");
+  const { squadRunOutlook } = await import("../deploy/js/utils/inventory/squad_run.js");
+  const drops = Array.from({ length: 8 }, (_, i) => ({ name: `Mod ${i}`, chance: 9.5, rarity: "Rare", value: 10 }));
+  const casi = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+
+  casi(runsForDrop({ ...drops[0], relic: "Requiem ETERNA" }, "radiant", 1), 8);
+  casi(relicOpenEV(drops, { refinement: "intact", squadSize: 1, valueOf: (d) => d.value }), 10);
+  casi(relicOpenEV(drops, { refinement: "radiant", squadSize: 1, valueOf: (d) => d.value }), 10);
+  const run = squadRunOutlook([{ name: "Requiem ETERNA" }], { relicsDatabase: { "Requiem ETERNA": drops } });
+  casi(run.drops[0].chance, 1 / 8);
+});
+
 test("getPlayerOdds ignora el contador de reclutamiento", () => {
   state.refinement = "Rad";
   state.squadSize = 4;

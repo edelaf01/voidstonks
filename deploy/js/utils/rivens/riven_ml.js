@@ -3,6 +3,7 @@ import { state } from "../../state.js";
 import { RIVEN_DISPOSITION } from "../../config.js";
 import { tipoDeArma, claveStat, esFusionado } from "./riven_cycling.js";
 import { pesoDeFusionado, pesosFinosDeArma } from "./riven_weights.js";
+import { cargarCombinados } from "./riven_combinados.js";
 import { cargarNivelTirada, cargarDe10, atributosAWfm, residuosTirada, precisionNivel, nivelPorMape, registroSinWfm, nombreArma, filaDe10, nivelSinWfm, poblacionTirada, percentilTirada, tiradaDe, preciosDe10, primaDe10, pesoMezcla, filaConNivelModelo, POP_FIABLE } from "./riven_nivel.js";
 
 let _ml = null;
@@ -17,6 +18,7 @@ export async function loadRivenML() {
       fetch(base + "price_bands.json").then(r => r.json()).catch(() => ({})),
       fetch(base + "stat_weights.json").then(r => r.json()).catch(() => ({})),
       fetch(base + "calibracion_por_arma.json").then(r => r.json()).catch(() => ({})),
+      cargarCombinados(),
     ]);
 
     _ml = {
@@ -290,6 +292,7 @@ export function robustPriceBand(weapon, history) {
 
 function _synergy(weapon, itemAttributes, weaponData) {
   const dw = weapon.dynamic_weights || (weaponData && weaponData.dynamic_weights) || {};
+  if (Object.keys(dw).length === 0) return null;
   const tipo = tipoDeArma((weaponData && weaponData.t) || weapon.t);
   const dwKey = (name) => {
     const nl = name.toLowerCase();
@@ -398,7 +401,7 @@ export async function predictRivenMLBand(weapon, itemAttributes, weaponData = nu
 
   const synlo = _byWeapon(ml.synlo, wname);
   const nsamp = _byWeapon(ml.nsamp, wname) || 0;
-  const esTrash = (synlo != null) && (synergy <= synlo);
+  const esTrash = (synlo != null) && (synergy != null) && (synergy <= synlo);
   const lowConf = esTrash || nsamp < 40;
   const p = (a) => out[a] != null ? out[a] : out[0.5];
   return {

@@ -172,10 +172,16 @@ function createContainer() {
   return cont;
 }
 
+function createFicha() {
+  return { ...createFakeElement(), querySelector: () => null, querySelectorAll: () => [] };
+}
+
 const containers = {
   rivenCuriosidades: createContainer(),
   rivenCuriosidadesArma: createContainer(),
   rivenWeaponInput: { value: "", dispatchEvent: () => {}, scrollIntoView: () => {} },
+  "meta-stats-container": createFicha(),
+  "modal-meta-stats-container": createFicha(),
 };
 
 const fakeDocument = {
@@ -218,6 +224,19 @@ const mockPayload = {
       fuente: "de",
     },
     {
+      arma: "torid",
+      fecha: "2026-10-09",
+      desde: "2026-10-02",
+      tipo: "subida_venta",
+      pct: 40,
+      de: 200,
+      a: 280,
+      pop_de: 5,
+      fuente: "de",
+    },
+    { arma: "lacerten", fecha: "2026-10-08", desde: "2026-10-01", tipo: "subida_venta", pct: 30, de: 50, a: 65, fuente: "de" },
+    { arma: "vondar", fecha: "2026-10-08", desde: "2026-10-01", tipo: "subida_venta", pct: 30, de: 50, a: 65, fuente: "de" },
+    {
       arma: "lato",
       fecha: "2026-10-08",
       tipo: "subida_venta",
@@ -254,6 +273,9 @@ const {
   renderCuriosidadesArma,
   stopCuriosidades,
 } = await import("../deploy/js/ui.components/rivens/ui_riven_curiosidades.js");
+const { renderMetaStats } = await import("../deploy/js/ui.components/rivens/ui_riven_meta_stats.js");
+const { state } = await import("../deploy/js/state.js");
+const pausa = () => new Promise((r) => setTimeout(r, 10));
 
 after(() => {
   stopCuriosidades();
@@ -333,6 +355,73 @@ test("_curioFrase genera frases distintas en español e ingles escapando html y 
   const eDesconocido = { arma: "Braton", tipo: "inexistente" };
   assert.equal(_curioFrase(eDesconocido, true), '<span class="curio-arma">Braton</span>');
   assert.equal(_curioFrase(eDesconocido, false), '<span class="curio-arma">Braton</span>');
+});
+
+test("si las curiosidades fallan al cargar se reintentan al cambiar de variante", async () => {
+  state.rivenIndexData = {
+    Braton: { name: "Braton", official_median: 60 },
+    "Braton Prime": { name: "Braton Prime", official_median: 65 },
+    Torid: { name: "Torid", official_median: 280 },
+  };
+  const fetchBueno = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false });
+  const panel = containers.rivenCuriosidadesArma;
+
+  renderMetaStats("Braton", "Rifle");
+  await pausa();
+  assert.equal(panel.classList.contains("hidden"), true);
+
+  globalThis.fetch = fetchBueno;
+  renderMetaStats("Braton Prime", "Rifle");
+  await pausa();
+  assert.equal(panel.classList.contains("hidden"), false);
+  assert.match(panel._frase.innerHTML, /braton/i);
+});
+
+test("las curiosidades siguen al arma entre la pagina y el tasador y no se reinician con la variante", async () => {
+  const panel = containers.rivenCuriosidadesArma;
+  await renderCuriosidadesArma(null);
+  assert.equal(panel.classList.contains("hidden"), true);
+
+  renderMetaStats("Braton", "Rifle");
+  await pausa();
+  const primera = panel._frase.innerHTML;
+  panel._nextBtn.onclick();
+  const segunda = panel._frase.innerHTML;
+  assert.notEqual(segunda, primera);
+
+  renderMetaStats("Braton Prime", "Rifle");
+  assert.equal(panel.classList.contains("hidden"), false);
+  await pausa();
+  assert.equal(panel._frase.innerHTML, segunda);
+
+  renderMetaStats("Torid", "Rifle", "modal-meta-stats-container");
+  await pausa();
+  assert.match(panel._frase.innerHTML, /torid/i);
+
+  renderMetaStats("Braton", "Rifle");
+  await pausa();
+  assert.equal(panel.classList.contains("hidden"), false);
+  assert.equal(panel._frase.innerHTML, primera);
+});
+
+test("un arma sin meta no deja las curiosidades de la anterior y ensena las suyas si las tiene", async () => {
+  const panel = containers.rivenCuriosidadesArma;
+  state.rivenIndexData = { Lacerten: { name: "Lacerten", official_median: 60 } };
+
+  renderMetaStats("Lacerten", "Melee");
+  await pausa();
+  assert.equal(panel.classList.contains("hidden"), false);
+  assert.match(panel._frase.innerHTML, /lacerten/i);
+
+  renderMetaStats("Haalvu", "Rifle");
+  await pausa();
+  assert.equal(panel.classList.contains("hidden"), true);
+
+  renderMetaStats("Vondar", "Melee");
+  await pausa();
+  assert.equal(panel.classList.contains("hidden"), false);
+  assert.match(panel._frase.innerHTML, /vondar/i);
 });
 
 test("integracion con fetch y DOM mockeados renderiza eventos DE y globales ignorando legacy", async () => {

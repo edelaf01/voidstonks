@@ -36,7 +36,25 @@ export function rarityFromChance(chance) {
     return "rare";
 }
 
+const PREMIOS_ETERNA = 8;
+
+function esReliquiaFija(drops) {
+    return drops.length === PREMIOS_ETERNA
+        && Number(drops[0]?.chance) > 0
+        && drops.every((d) => Number(d?.chance) === Number(drops[0].chance));
+}
+
+export function dropProbability(drop, drops, refinement) {
+    if (esReliquiaFija(drops)) return 1 / PREMIOS_ETERNA;
+    const rarity = rarityFromChance(drop?.chance) ?? normalizeRarity(drop?.rarity);
+    return (rarity && DROP_RATES_BY_RARITY[rarity]?.[refinement]) || 0;
+}
+
 export function runsForDrop(drop, refinement = "radiant", squadSize = 4) {
+    if (/^requiem\s+eterna(?:\s+relic)?$/i.test(String(drop?.relic || "").trim())) {
+        const pSquad = 1 - Math.pow(1 - 1 / PREMIOS_ETERNA, squadSize);
+        return pSquad > 0 ? 1 / pSquad : Infinity;
+    }
     const rarity = rarityFromChance(drop?.chance) ?? normalizeRarity(drop?.rarity);
     return runsForRarity(rarity, refinement, squadSize);
 }
@@ -90,15 +108,12 @@ export function calculatePartExpectedRuns(partName, refinement = "radiant", squa
 function openOutcomes(drops, { refinement = "radiant", squadSize = 1, valueOf } = {}) {
     if (!Array.isArray(drops) || drops.length === 0) return [];
 
-    const entries = drops.map((d) => {
-        const rarity = rarityFromChance(d?.chance) ?? normalizeRarity(d?.rarity);
-        return {
-            drop: d,
-            value: Math.max(0, Number(valueOf ? valueOf(d) : d?.value) || 0),
-            p: (rarity && DROP_RATES_BY_RARITY[rarity]?.[refinement]) || 0,
-            filler: false,
-        };
-    }).sort((a, b) => a.value - b.value);
+    const entries = drops.map((d) => ({
+        drop: d,
+        value: Math.max(0, Number(valueOf(d)) || 0),
+        p: dropProbability(d, drops, refinement),
+        filler: false,
+    })).sort((a, b) => a.value - b.value);
 
     const listed = entries.reduce((sum, e) => sum + e.p, 0);
     if (listed < 1) entries.unshift({ drop: null, value: 0, p: 1 - listed, filler: true });

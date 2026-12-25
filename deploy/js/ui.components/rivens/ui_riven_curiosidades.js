@@ -183,10 +183,13 @@ function _pintaCurio(cont, lista, idx) {
     `<span class="curio-chip ${meta.clase}">${isEs ? meta.es : meta.en}</span>`
     + _curioPop(e, isEs) + _curioTramo(e, isEs) + _curioWeekly(e, isEs);
   const frase = cuerpo.querySelector(".curio-frase");
+  const textoPrevio = frase.textContent;
   frase.innerHTML = _curioFrase(e, isEs);
-  frase.classList.remove("curio-entra");
-  void frase.offsetWidth;
-  frase.classList.add("curio-entra");
+  if (frase.textContent !== textoPrevio) {
+    frase.classList.remove("curio-entra");
+    void frase.offsetWidth;
+    frase.classList.add("curio-entra");
+  }
   if (e.arma) {
     txt.title = isEs ? `Ver ${_curioNombre(e.arma)}` : `View ${_curioNombre(e.arma)}`;
     txt.onclick = () => {
@@ -254,7 +257,10 @@ export async function renderCuriosidadesArma(weaponName) {
   const cont = document.getElementById("rivenCuriosidadesArma");
   if (!cont) return;
   const turno = ++_curioTurno;
+  const clave = () => `${extractFamilyName(String(weaponName)).toLowerCase()}|${state.currentLang}|${_curioCache.generado}`;
+  if (weaponName && _curioCache && cont.dataset.pintado === clave()) return;
   cont.classList.add("hidden");
+  delete cont.dataset.pintado;
   if (!weaponName) return;
   const d = await _cargaCurios();
   if (!d || turno !== _curioTurno) return;
@@ -270,4 +276,5 @@ export async function renderCuriosidadesArma(weaponName) {
   cont.querySelectorAll("[data-curio-prev],[data-curio-next]").forEach(b => {
     b.style.display = suyos.length > 1 ? "" : "none";
   });
+  cont.dataset.pintado = clave();
 }

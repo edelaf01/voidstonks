@@ -1,0 +1,705 @@
+import { state } from "../state.js";
+import { ARROZAL_TEXTS } from "../assets/arrozal_texts.js";
+import { cargaArrozal, cargaPiezasArrozal, CLAVE_ARROZAL, guardaArrozal } from "../services/arrozal.service.js";
+import { nivelDe } from "../utils/arrozal/mejoras.js";
+import {
+  admiteForma,
+  avanza,
+  comparaCultivos,
+  compra,
+  desbloqueados,
+  eligePedido,
+  golpeaVisita,
+  mezcla,
+  mideCampo,
+  miraCampo,
+  partidaNueva,
+  plantaEn,
+  ponForma,
+  premioPedido,
+  previa,
+  repara,
+  siguienteCultivo,
+  toca,
+} from "../utils/arrozal/motor.js";
+import { abrePartida } from "../utils/arrozal/partida.js";
+import { creaPulso } from "../utils/arrozal/pulso.js";
+import { CULTIVOS, HORA_ARROZAL, MEJORAS, MINUTO_ARROZAL, ORDEN_CULTIVOS, POSICIONES, RANGO_MAXIMO, REGLAS } from "../utils/arrozal/reglas.js";
+import { fmtNumero, fmtRestante } from "../utils/formato.js";
+import { plantilla } from "../utils/inventory/reward_labels.js";
+import { creaEscena } from "./ui_arrozal_escena.js";
+import { barra, boton, creaTienda, escribe, grano, icono, ICONOS, llena, parte, planta, por, rehaz } from "./ui_arrozal_tienda.js";
+import { showCustomConfirm, showToast } from "./ui_components.js";
+import { creaNodo, creaVentana } from "./ui_ventana.js";
+
+const LATIDO_MS = 80;
+const TIENDA_CADA = 3;
+const QUIETO_CADA = 6;
+const GUARDA_MS = 15000;
+const MIDE_MS = 2000;
+const AUSENCIA_MS = 5 * MINUTO_ARROZAL;
+const NOTICIA_MS = 4500;
+const PASIVA_MS = 7000;
+const PISTA_MS = 15000;
+const SOSTEN_MS = 250;
+const NUMEROS = 14;
+const PASAJERAS = new Set(["arrastre", "semilla"]);
+const FLECHAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+const textos = () => ARROZAL_TEXTS[state.currentLang] ?? ARROZAL_TEXTS.es;
+const nombreDe = (c) => textos().cultivos[c];
+const cosecha = (n) => (n < 10 ? fmtNumero(n, { maximumFractionDigits: 1 }) : grano(n));
+const tiempo = (ms) => fmtRestante(ms, { desde: "s", segundos: ms < HORA_ARROZAL });
+const quieta = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+const total = (n) => (n < 1e9 ? fmtNumero(Math.floor(n), { maximumFractionDigits: 0 }) : n < 1e15 ? fmtNumero(n, { notation: "compact", minimumFractionDigits: 2, maximumFractionDigits: 2 }) : grano(n));
+
+function alTocar(nodo, hacer) {
+  nodo.addEventListener("pointerdown", (ev) => {
+    if (!ev.button) hacer();
+  });
+  nodo.addEventListener("click", (ev) => {
+    if (!ev.detail) hacer();
+  });
+}
+
+export function montaArrozal(host) {
+  let partida = null;
+  let piezas = null;
+  let conForma = false;
+  let elegida = 0;
+  let latidos = 0;
+  let visto = 0;
+  let pendiente = 0;
+  let porMinuto = 0;
+  let medido = 0;
+  let guardado = Date.now();
+  let sucio = true;
+  let avisado = false;
+  let noticia = null;
+  let estrenos = [];
+  let probada = null;
+  let ensayo = null;
+  let mirada = [];
+  let hojeada = 0;
+  let pista = { id: null, desde: 0 };
+  let encargo = null;
+  let botones = [];
+  let sitio = null;
+  let sosten = null;
+  let turno = 0;
+  const fallos = new Set();
+
+  const raiz = creaNodo("div", "arz-raiz");
+  const marco = creaNodo("div", "arz-marco");
+  const caja = creaNodo("div", "arz-escena");
+  const lienzo = creaNodo("canvas", "arz-lienzo");
+  lienzo.setAttribute("role", "img");
+  const campo = creaNodo("div", "arz-campo");
+  const intruso = boton("arz-intruso hidden", "intruso", () => {});
+  const intrusoNombre = creaNodo("span", "arz-intruso-nombre");
+  const intrusoGolpes = creaNodo("span", "arz-golpes");
+  intruso.append(intrusoNombre, intrusoGolpes);
+  const numeros = Array.from({ length: NUMEROS }, () => creaNodo("span", "arz-numero"));
+  const cartel = creaNodo("p", "arz-cartel");
+  cartel.setAttribute("role", "status");
+  const cartelIcono = creaNodo("span", "arz-cartel-icono");
+  const cartelTexto = creaNodo("span");
+  cartel.append(cartelIcono, cartelTexto);
+  const pie = creaNodo("div", "arz-pie");
+  const extra = creaNodo("strong", "arz-cambio");
+  const plantar = boton("arz-boton arz-planta-ya hidden", "plantar", () => siembra([[elegida, probada]]));
+  pie.append(cartel, extra, plantar);
+  const vuelta = creaNodo("div", "arz-vuelta hidden");
+  const marcador = creaNodo("div", "arz-marcador");
+  const cifra = creaNodo("strong", "arz-cifra");
+  const ritmo = creaNodo("span", "arz-ritmo");
+  const sellos = creaNodo("span", "arz-ritmo");
+  const cuenta = creaNodo("div", "arz-cuenta");
+  const linea = creaNodo("div", "arz-fila");
+  linea.append(icono("grano"), cifra);
+  const segunda = creaNodo("div", "arz-fila");
+  segunda.append(ritmo, sellos);
+  cuenta.append(linea, segunda);
+  const meta = creaNodo("div", "arz-meta");
+  meta.setAttribute("role", "img");
+  const metaDibujo = creaNodo("span", "arz-meta-dibujo");
+  const metaBarra = barra();
+  meta.append(metaDibujo, metaBarra);
+  const menu = boton("arz-menu", "menu", abreMenu);
+  menu.append(creaNodo("i"), creaNodo("i"), creaNodo("i"));
+  marcador.append(cuenta, meta, menu);
+  const semillas = creaNodo("section", "arz-semillas");
+  const pedido = creaNodo("section", "arz-pedido");
+  const zonaTienda = creaNodo("section", "arz-tienda");
+  caja.append(lienzo, campo, intruso, ...numeros, marcador, vuelta);
+  marco.append(caja, pie, semillas, pedido);
+  raiz.append(marco, zonaTienda);
+
+  const escena = creaEscena(lienzo, { lee: () => partida, flujos, quieta, iconos: ICONOS });
+  const tienda = creaTienda(zonaTienda, { lee: () => partida, textos, alComprar, alUsarForma });
+  const pulso = creaPulso([simula, pinta, dibuja], LATIDO_MS, { alFallar });
+
+  const di = (texto) => {
+    if (!noticia?.c) noticia = { texto, hasta: Date.now() + NOTICIA_MS };
+  };
+
+  function flujos() {
+    if (semillas.classList.contains("hidden") || conForma) return [];
+    const ayudas = ensayo?.ayudas ?? mirada.map((p) => p.ayudas);
+    return ayudas.flatMap((lista, a) => lista.filter(({ de }) => a === elegida || de === elegida).map((ayuda) => ({ ...ayuda, a })));
+  }
+
+  function guarda() {
+    guardado = Date.now();
+    if (guardaArrozal(partida) || avisado) return;
+    avisado = true;
+    showToast(textos().sinGuardar, "error");
+  }
+
+  function cambio() {
+    sucio = true;
+    guarda();
+    if (botones.length !== partida.parcelas.length) mide();
+    pintaSemillas();
+    pintaPedido();
+    tienda.actualiza();
+  }
+
+  function alFallar(error, paso) {
+    if (!fallos.has(String(error))) console.warn("[arrozal]", error);
+    fallos.add(String(error));
+    if (paso === simula) repara(partida, Date.now());
+  }
+
+  function flota(i, valor, { ayuda, oro }) {
+    if (quieta() || valor < 0.05 || !sitio.cajas[i]) return;
+    const { x, y, w, h } = sitio.cajas[i];
+    const nodo = numeros[turno++ % NUMEROS];
+    nodo.textContent = `+${cosecha(valor)}`;
+    nodo.dataset.tono = oro ? "oro" : ayuda ? "ayuda" : "";
+    const px = (x + w / 2) * sitio.escala;
+    const py = (y + h / 2) * sitio.escala;
+    nodo.animate(
+      [
+        { opacity: 1, transform: `translate(${px}px, ${py}px) translate(-50%, 0) scale(1.15)` },
+        { opacity: 0, transform: `translate(${px}px, ${py - 44}px) translate(-50%, 0) scale(1)` },
+      ],
+      { duration: 900, easing: "ease-out" },
+    );
+  }
+
+  function procesa(res, conVoidy) {
+    const t = textos();
+    if (res.ms >= AUSENCIA_MS) {
+      if (res.grano >= 1) saluda(res);
+    } else {
+      for (const corte of res.cortes) {
+        escena.corte(corte, conVoidy);
+        flota(corte.i, corte.valor, corte);
+      }
+      for (const { premio } of res.pedidos) di(plantilla(t.pedidoHecho, { n: grano(premio) }));
+    }
+    estrenos.push(...res.nuevos);
+    if (res.nuevos.length || res.pedidos.length || Boolean(partida.pedido) === pedido.classList.contains("hidden")) cambio();
+  }
+
+  function saluda({ ms, grano: ganado }) {
+    const t = textos();
+    pendiente = Math.min(partida.grano, pendiente + ganado);
+    vuelta.classList.remove("hidden");
+    rehaz(
+      vuelta,
+      creaNodo("span", "", plantilla(t.vuelta, { t: fmtRestante(ms, { segundos: false }) })),
+      creaNodo("strong", "arz-cifra", `+${grano(pendiente)}`),
+      boton("arz-boton", "recoger", recoge, t.recoger),
+    );
+  }
+
+  function recoge() {
+    pendiente = 0;
+    vuelta.classList.add("hidden");
+  }
+
+  function pulsa(i) {
+    const t = textos();
+    if (conForma) {
+      if (!admiteForma(partida, i)) return;
+      showCustomConfirm(plantilla(partida.parcelas[i].polo ? t.formaRepite : t.formaConfirma, { n: i + 1 }), () => {
+        if (!ponForma(partida, i)) return;
+        conForma = false;
+        recoge();
+        di(plantilla(textos().formaHecha, { n: i + 1 }));
+        cambio();
+      });
+      return;
+    }
+    if (probada && elegida === i) {
+      siembra([[i, probada]]);
+      return;
+    }
+    if (mirada[i]?.ayudas.length) hojeada = Date.now() + NOTICIA_MS;
+    if (elegida !== i) {
+      elegida = i;
+      if (!noticia?.c) noticia = null;
+      pintaSemillas();
+      acercaChip();
+    }
+    const res = toca(partida, i);
+    if (!res) return;
+    if (!res.cortes.length) escena.roza(i);
+    procesa(res, false);
+  }
+
+  function golpea() {
+    const res = golpeaVisita(partida);
+    if (!res) return;
+    escena.golpea(res.vencida);
+    if (!res.vencida) return;
+    di(`+${grano(res.grano)}`);
+    cambio();
+  }
+
+  function alComprar(id, veces) {
+    if (compra(partida, id, veces)) cambio();
+  }
+
+  function alUsarForma() {
+    conForma = true;
+    cambio();
+  }
+
+  function parcelaEn(ev) {
+    const { left, top } = campo.getBoundingClientRect();
+    const x = (ev.clientX - left) / sitio.escala;
+    const y = (ev.clientY - top) / sitio.escala;
+    return sitio.cajas.findIndex((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
+  }
+
+  function mide() {
+    sitio = escena.mide();
+    caja.style.height = `${sitio.alto}px`;
+    campo.style.setProperty("--escala", sitio.escala);
+    if (botones.length !== partida.parcelas.length) {
+      botones = partida.parcelas.map((_, i) => {
+        const b = boton("arz-parcela", `parcela-${i}`, (ev) => {
+          if (!ev.detail) pulsa(i);
+        });
+        b.append(creaNodo("span", "arz-falta"), creaNodo("span", "arz-prima"), creaNodo("span", "arz-dara"));
+        return b;
+      });
+      rehaz(campo, ...botones);
+    }
+    botones.forEach((b, i) => {
+      const { x, y, w, h } = sitio.cajas[i];
+      const px = (n) => `${n * sitio.escala}px`;
+      Object.assign(b.style, { left: px(x), top: px(y), width: px(w), height: px(h) });
+    });
+  }
+
+  function recibe(ayudas = []) {
+    const suma = new Map();
+    for (const { c, valor } of ayudas) suma.set(c, (suma.get(c) ?? 0) + valor);
+    return [...suma].map(([c, valor]) => ` · ${nombreDe(c)} ${parte(valor, 0)}`).join("");
+  }
+
+  function rotuloDe(i) {
+    const t = textos();
+    const { c, viva, lista } = partida.parcelas[i];
+    const rotulo = !viva ? t.parcelaVacia : lista <= partida.t ? t.parcelaLista : t.parcela;
+    return plantilla(rotulo, { n: i + 1, c: nombreDe(c) }) + recibe(mirada[i]?.ayudas);
+  }
+
+  function pintaParcelas() {
+    const t = textos();
+    mirada = miraCampo(partida);
+    campo.classList.toggle("arz-ensayo", Boolean(ensayo));
+    mirada.forEach(({ prima: actual, dara, falta }, i) => {
+      const { prima, toca: afectada } = ensayo?.parcelas[i] ?? { prima: actual, toca: false };
+      const b = botones[i];
+      const [cuanto, ayuda, da] = b.children;
+      escribe(cuanto, !dara ? "" : falta ? tiempo(falta) : t.lista);
+      escribe(ayuda, Math.abs(prima) >= 0.005 ? parte(prima, 0) : "");
+      ayuda.dataset.signo = prima < 0 ? "baja" : "sube";
+      b.classList.toggle("arz-afectada", afectada);
+      escribe(da, dara ? `+${cosecha(dara)}` : "");
+      b.setAttribute("aria-disabled", String(conForma && !admiteForma(partida, i)));
+      b.classList.toggle("arz-elegida", i === elegida && !semillas.classList.contains("hidden"));
+      const rotulo = rotuloDe(i);
+      if (b.getAttribute("aria-label") !== rotulo) b.setAttribute("aria-label", rotulo);
+    });
+  }
+
+  function chip(c, foco, pulsado, alPulsar, detalle) {
+    const b = boton("arz-chip", foco, alPulsar);
+    b.setAttribute("aria-pressed", String(pulsado));
+    const letras = creaNodo("span", "arz-chip-letras");
+    const nombre = creaNodo("strong", "", nombreDe(c));
+    nombre.prepend(icono(`pasiva${c}`));
+    letras.append(nombre, creaNodo("span", "", detalle));
+    b.append(planta(c), letras);
+    return b;
+  }
+
+  function siembra(cambios) {
+    const res = plantaEn(partida, cambios);
+    probada = null;
+    for (const [i] of cambios) escena.roza(i);
+    apunta("semilla");
+    procesa(res, false);
+    cambio();
+  }
+
+  function prueba(c) {
+    if (c === probada) {
+      siembra([[elegida, c]]);
+      return;
+    }
+    probada = c;
+    pintaSemillas();
+  }
+
+  function filaPasiva(c) {
+    const fila = creaNodo("div", "arz-pasiva");
+    fila.append(icono(`pasiva${c}`), creaNodo("span", "", textos().pasivas[c]));
+    return fila;
+  }
+
+  function acercaChip() {
+    const fila = semillas.firstChild;
+    const puesto = fila?.querySelector("[aria-pressed=true]")?.getBoundingClientRect();
+    if (!puesto) return;
+    const { left, right } = fila.getBoundingClientRect();
+    fila.scrollLeft += Math.min(0, puesto.left - left) + Math.max(0, puesto.right - right);
+  }
+
+  function pintaEnsayo() {
+    const t = textos();
+    const n = ensayo?.cambio ?? 0;
+    plantar.classList.toggle("hidden", !ensayo);
+    escribe(plantar, t.plantar);
+    escribe(extra, ensayo ? plantilla(t.porMinuto, { n: `${n < 0 ? "−" : "+"}${cosecha(Math.abs(n))}` }) : "");
+    extra.dataset.signo = n < 0 ? "baja" : "sube";
+  }
+
+  function pintaSemillas() {
+    const t = textos();
+    const hay = comparaCultivos(partida, elegida);
+    const { c: puesta, viva } = partida.parcelas[elegida];
+    if (conForma || (viva && probada === puesta) || !hay.some(({ c }) => c === probada)) probada = null;
+    ensayo = probada && previa(partida, elegida, probada);
+    pintaEnsayo();
+    campo.classList.toggle("arz-eligiendo", conForma);
+    campo.classList.toggle("arz-arrastra", nivelDe(partida, "arrastre") > 0);
+    semillas.classList.toggle("hidden", hay.length < 2 && !conForma);
+    if (conForma) {
+      rehaz(semillas, boton("arz-boton", "forma-no", () => {
+        conForma = false;
+        cambio();
+      }, t.dejarlo));
+      return;
+    }
+    const vista = probada ?? puesta;
+    const fila = creaNodo("div", "arz-chips");
+    fila.append(...hay.map(({ c, tarda, dara }) => chip(c, `semilla-${c}`, c === vista, () => prueba(c), `${tiempo(tarda)} · +${cosecha(dara)}`)));
+    const acciones = creaNodo("div", "arz-chips");
+    acciones.append(boton("arz-boton", "todas", () => siembra(partida.parcelas.map((_, i) => [i, vista])), t.enTodas));
+    if (nivelDe(partida, "mezcla")) acciones.append(boton("arz-boton", "mezclar", () => siembra(mezcla(partida)), t.mezclar));
+    const { scrollLeft = 0 } = semillas.firstChild ?? {};
+    rehaz(semillas, fila, filaPasiva(vista), acciones);
+    fila.scrollLeft = scrollLeft;
+  }
+
+  function pintaPedido() {
+    const t = textos();
+    const p = partida.pedido;
+    pedido.classList.toggle("hidden", !p);
+    encargo = null;
+    if (!p) return;
+    const premio = creaNodo("span", "arz-premio", plantilla(t.pedidoPremio, { n: grano(premioPedido(partida)) }));
+    const titulo = creaNodo("strong", "", t.pedido);
+    if (!p.elegido) {
+      const lados = creaNodo("div", "arz-chips");
+      lados.append(...p.lados.map((c) => chip(c, `bando-${c}`, false, () => {
+        if (eligePedido(partida, c)) cambio();
+      }, por(REGLAS.pedidoElegido))));
+      rehaz(pedido, titulo, lados, premio);
+      return;
+    }
+    encargo = { avance: barra(), lleva: creaNodo("span", "arz-premio") };
+    rehaz(pedido, titulo, planta(p.elegido), creaNodo("span", "arz-premio", `${nombreDe(p.elegido)} ${por(REGLAS.pedidoElegido)}`), encargo.avance, encargo.lleva, premio);
+  }
+
+  const apunta = (id) => {
+    if (!partida.pistas.includes(id)) partida.pistas.push(id);
+  };
+
+  function pistaDe() {
+    const sinVer = (id) => !partida.pistas.includes(id);
+    const { parcelas } = partida;
+    if (partida.vida < MEJORAS.resiembra.coste) {
+      if (parcelas.some((p) => p.viva && p.lista <= partida.t)) return "cosecha";
+      return parcelas.some((p) => p.viva) ? "crece" : "planta";
+    }
+    if (partida.visita && !Object.keys(partida.album).length) return "visita";
+    if (!Object.values(partida.mejoras).some(Boolean) && partida.grano >= 5) return "compra";
+    if (nivelDe(partida, "arrastre") && sinVer("arrastre")) return "arrastre";
+    const variado = new Set(parcelas.map((p) => p.c)).size > 1;
+    if (desbloqueados(partida.vida).length > 1 && !variado && sinVer("semilla")) return "semilla";
+    if (partida.pedido && !partida.pedido.elegido && !partida.pedidos) return "pedido";
+    if (partida.rango >= RANGO_MAXIMO && !partida.formas) return "forma";
+    return null;
+  }
+
+  function pintaCartel(ahora) {
+    const t = textos();
+    const id = pistaDe();
+    if (id !== pista.id) pista = { id, desde: ahora };
+    else if (PASAJERAS.has(id) && ahora - pista.desde > PISTA_MS) apunta(id);
+    const fijo = conForma ? t.formaToca : ensayo ? `${nombreDe(probada)}${recibe(ensayo.ayudas[elegida])}` : null;
+    if (noticia && ahora > noticia.hasta) noticia = null;
+    if (!noticia && estrenos.length) {
+      const c = estrenos.shift();
+      noticia = { c, texto: `${plantilla(t.nueva, { n: nombreDe(c) })}. ${t.pasivas[c]}`, hasta: ahora + PASIVA_MS };
+    }
+    const estreno = (!fijo && noticia?.c) || "";
+    if ((cartel.dataset.c ?? "") !== estreno) {
+      cartel.dataset.c = estreno;
+      cartelIcono.replaceChildren(...(estreno ? [icono(`pasiva${estreno}`)] : []));
+    }
+    const aviso = fijo ?? noticia?.texto ?? (id && ahora > hojeada ? t.pistas[id] : null);
+    escribe(cartelTexto, aviso ?? rotuloDe(elegida));
+    cartel.classList.toggle("arz-avisa", Boolean(aviso));
+  }
+
+  function pintaMarcador() {
+    const t = textos();
+    const real = Math.max(0, partida.grano - pendiente);
+    visto = quieta() || Math.abs(real - visto) < 1 ? real : visto + (real - visto) * 0.25;
+    escribe(cifra, total(visto));
+    escribe(ritmo, porMinuto >= 1 ? plantilla(t.porMinuto, { n: grano(porMinuto) }) : "");
+    escribe(sellos, partida.pedidos ? plantilla(t.sellos, { n: fmtNumero(partida.sellos) }) : "");
+    const sig = siguienteCultivo(partida.vida);
+    if (metaDibujo.dataset.c !== (sig ?? "forma")) {
+      metaDibujo.dataset.c = sig ?? "forma";
+      metaDibujo.replaceChildren(sig ? planta(sig) : icono("forma"));
+    }
+    const polos = partida.parcelas.filter((p) => p.polo).length;
+    const desde = CULTIVOS[desbloqueados(partida.vida).at(-1)].vida;
+    llena(metaBarra, sig ? (partida.vida - desde) / (CULTIVOS[sig].vida - desde) : polos / partida.parcelas.length);
+    meta.setAttribute("aria-label", sig ? plantilla(t.siguiente, { n: grano(partida.vida), m: grano(CULTIVOS[sig].vida) }) : plantilla(t.todas, { n: polos, m: partida.parcelas.length }));
+  }
+
+  function pintaIntruso() {
+    const t = textos();
+    escena.trae(partida.visita, piezas);
+    const lugar = partida.visita && escena.sitioIntruso();
+    intruso.classList.toggle("hidden", !lugar);
+    if (!lugar) return;
+    const { c, paleta, especial, golpes } = partida.visita;
+    const nombre = plantilla(t.visitaPaleta[paleta], { n: (especial ? t.visitaEspecial : t.visitaSoldado)[c] });
+    escribe(intrusoNombre, nombre);
+    intruso.dataset.paleta = paleta;
+    intruso.setAttribute("aria-label", plantilla(t.espantar, { n: nombre }));
+    if (intrusoGolpes.childElementCount !== golpes) intrusoGolpes.replaceChildren(...Array.from({ length: golpes }, () => creaNodo("i")));
+    const lado = `${lugar.lado * sitio.escala}px`;
+    Object.assign(intruso.style, { width: lado, height: lado, transform: `translate(${lugar.x * sitio.escala}px, ${lugar.y * sitio.escala}px)` });
+  }
+
+  function simula() {
+    const ahora = Date.now();
+    const res = avanza(partida, ahora, { visitan: Object.keys(piezas?.facciones ?? {}) });
+    procesa(res, true);
+    if (sosten && !probada && ahora - sosten.t >= SOSTEN_MS) {
+      sosten.t = ahora;
+      pulsa(sosten.i);
+    }
+    if (ahora - guardado >= GUARDA_MS) guarda();
+  }
+
+  function pinta() {
+    const ahora = Date.now();
+    pintaMarcador();
+    pintaParcelas();
+    pintaCartel(ahora);
+    pintaIntruso();
+    if (encargo && partida.pedido) {
+      const lleva = partida.pedido.lleva / partida.pedido.meta;
+      llena(encargo.avance, lleva);
+      escribe(encargo.lleva, plantilla(textos().pedidoLleva, { n: fmtNumero(Math.floor(100 * lleva)) }));
+    }
+    if (latidos % TIENDA_CADA === 0) tienda.actualiza();
+    if (sucio && ahora - medido >= MIDE_MS) {
+      sucio = false;
+      medido = ahora;
+      porMinuto = mideCampo(partida);
+    }
+  }
+
+  function dibuja() {
+    latidos++;
+    if (!quieta() || latidos % QUIETO_CADA === 1) escena.cuadro();
+  }
+
+  function filaAlbum(c) {
+    const t = textos();
+    const cuentas = partida.album[c];
+    const tr = creaNodo("tr", cuentas ? "" : "arz-por-ver");
+    const th = creaNodo("th");
+    th.scope = "row";
+    th.append(planta(c), creaNodo("span", "", cuentas ? nombreDe(c) : t.porVer));
+    tr.append(th, ...t.albumPaletas.map((_, k) => creaNodo("td", "", fmtNumero(cuentas?.[k] ?? 0))));
+    return tr;
+  }
+
+  function abreMenu() {
+    const t = textos();
+    const ventana = creaVentana(t.menu, t.cerrar, "arz-ventana");
+    const tabla = creaNodo("table", "arz-tabla");
+    const cabeza = creaNodo("tr");
+    cabeza.append(creaNodo("td"), ...t.albumPaletas.map((n) => {
+      const th = creaNodo("th", "", n);
+      th.scope = "col";
+      return th;
+    }));
+    tabla.append(cabeza, ...ORDEN_CULTIVOS.map(filaAlbum));
+    const archivo = creaNodo("input");
+    archivo.type = "file";
+    archivo.accept = "application/json,.json";
+    archivo.hidden = true;
+    archivo.addEventListener("change", () => importa(archivo, ventana));
+    const acciones = creaNodo("div", "arz-chips");
+    acciones.append(
+      boton("arz-boton", "exportar", exporta, t.exportar),
+      boton("arz-boton", "importar", () => archivo.click(), t.importar),
+      boton("arz-boton", "borrar", () => {
+        ventana.cerrar();
+        showCustomConfirm(t.borrarConfirma, () => empieza(partidaNueva(Date.now())));
+      }, t.borrar),
+      archivo,
+    );
+    ventana.caja.append(tabla, acciones);
+    ventana.mostrar();
+  }
+
+  function empieza(nueva) {
+    partida = nueva;
+    conForma = false;
+    elegida = 0;
+    probada = null;
+    estrenos = [];
+    recoge();
+    cambio();
+  }
+
+  function exporta() {
+    guarda();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(partida)], { type: "application/json" }));
+    const a = creaNodo("a");
+    a.href = url;
+    a.download = `voidstonks_arrozal_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importa(archivo, ventana) {
+    const [fichero] = archivo.files;
+    archivo.value = "";
+    if (!fichero) return;
+    const nueva = abrePartida(await fichero.text());
+    if (!nueva) {
+      showToast(textos().importarMal, "error");
+      return;
+    }
+    ventana.cerrar();
+    showCustomConfirm(textos().importarConfirma, () => {
+      empieza(nueva);
+      di(textos().importado);
+    });
+  }
+
+  function rotula() {
+    const t = textos();
+    lienzo.setAttribute("aria-label", t.escena);
+    menu.setAttribute("aria-label", t.menu);
+    cifra.setAttribute("aria-label", t.grano);
+    pintaSemillas();
+    pintaPedido();
+    tienda.traduce();
+  }
+
+  function carga() {
+    const { partida: leida, rota } = cargaArrozal();
+    partida = leida;
+    visto = partida.grano;
+    sucio = true;
+    if (rota) di(textos().rota);
+  }
+
+  const alCambiarOtra = (ev) => {
+    if (ev.key !== CLAVE_ARROZAL || !ev.newValue) return;
+    carga();
+    mide();
+    rotula();
+  };
+  const suelta = () => (sosten = null);
+
+  campo.addEventListener("pointerdown", (ev) => {
+    const i = parcelaEn(ev);
+    if (i < 0 || ev.button) return;
+    if (!conForma) sosten = { i, t: Date.now() + SOSTEN_MS };
+    pulsa(i);
+  });
+  campo.addEventListener("pointermove", (ev) => {
+    if (!sosten) return;
+    const i = parcelaEn(ev);
+    if (i < 0 || i === sosten.i || !nivelDe(partida, "arrastre")) return;
+    sosten = { i, t: Date.now() };
+    apunta("arrastre");
+    pulsa(i);
+  });
+  campo.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  campo.addEventListener("keydown", (ev) => {
+    const giro = FLECHAS[ev.key];
+    const i = botones.indexOf(document.activeElement);
+    if (!giro || i < 0) return;
+    ev.preventDefault();
+    const [x, y] = POSICIONES[i];
+    botones[POSICIONES.findIndex(([a, b]) => a === x + giro[0] && b === y + giro[1])]?.focus();
+  });
+  alTocar(intruso, golpea);
+
+  carga();
+  host.replaceChildren(raiz);
+  mide();
+  rotula();
+  globalThis.addEventListener("storage", alCambiarOtra);
+  globalThis.addEventListener("resize", mide);
+  globalThis.addEventListener("pointerup", suelta);
+  globalThis.addEventListener("pointercancel", suelta);
+  cargaPiezasArrozal()
+    .then((p) => (piezas = p))
+    .catch((error) => console.warn("[arrozal]", error));
+
+  function cierra() {
+    if (!pulso.para()) return;
+    suelta();
+    guarda();
+  }
+
+  return {
+    abre() {
+      mide();
+      pulso.arranca();
+    },
+    cierra,
+    traduce: rotula,
+    desmonta() {
+      cierra();
+      globalThis.removeEventListener("storage", alCambiarOtra);
+      globalThis.removeEventListener("resize", mide);
+      globalThis.removeEventListener("pointerup", suelta);
+      globalThis.removeEventListener("pointercancel", suelta);
+      raiz.remove();
+    },
+  };
+}

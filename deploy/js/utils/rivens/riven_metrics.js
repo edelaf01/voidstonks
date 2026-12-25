@@ -9,14 +9,14 @@ export function nivelVolatilidad(meta) {
 
 const NIVELES = {
     baja: { color: "#00ff78", riesgo: ["ESTABLE", "STABLE"], tooltip: [
-        "El precio de este Riven es predecible y seguro. Casi todo el mundo lo compra y vende por la misma cantidad de platino.",
-        "The price of this Riven is predictable and safe. Almost everyone buys and sells it for the same amount of platinum."] },
+        "El precio de este Riven es predecible. Casi todo el mundo lo compra y vende por la misma cantidad de platino.",
+        "The price of this Riven is predictable. Almost everyone buys and sells it for the same amount of platinum."] },
     media: { color: "#ffb300", riesgo: ["MODERADO", "MODERATE"], tooltip: [
         "El precio fluctúa bastante. Dependiendo de las estadísticas o del comprador, puedes ganar o perder mucho margen de platino.",
         "The price fluctuates quite a bit. Depending on the stats or the buyer, you can gain or lose a lot of platinum margin."] },
     alta: { color: "#ff4444", riesgo: ["EXTREMO", "EXTREME"], tooltip: [
-        "No hay un precio fijo. Algunos jugadores pagan auténticas fortunas por él, mientras que otros lo malvenden. Entra bajo tu propio riesgo.",
-        "There is no fixed price. Some players pay absolute fortunes for it, while others quick-sell it. Enter at your own risk."] },
+        "No hay un precio fijo. Algunos jugadores pagan auténticas fortunas por él, mientras que otros lo malvenden.",
+        "There is no fixed price. Some players pay absolute fortunes for it, while others quick-sell it."] },
 };
 const SIN_DATOS = { color: "#8a8a93", riesgo: ["SIN DATOS", "NO DATA"], tooltip: [
     "No hay ventas suficientes para medir cuánto varía el precio.",

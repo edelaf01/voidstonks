@@ -53,7 +53,7 @@ function htmlLista(filas, b = {}) {
     return `<div class="${cls}">${celdas}</div>`;
   }).join("");
   const columnas = cols === 1 ? "minmax(0, 1fr)" : Array.isArray(b.anchos) ? `minmax(0, 1fr) ${Array.from({ length: cols - 1 }, (_, i) => columna(b.anchos[i])).join(" ")}` : `minmax(0, 1fr) repeat(${cols - 1}, max-content)`;
-  return `<div class="lista${b.alinear === "izquierda" ? " izq" : ""}" style="grid-template-columns: ${columnas}">${cuerpo}</div>`;
+  return `<div class="lista${b.alinear === "izquierda" ? " izq" : ""}${b.partir ? " partir" : ""}" style="grid-template-columns: ${columnas}">${cuerpo}</div>`;
 }
 
 function htmlRejilla(b) {

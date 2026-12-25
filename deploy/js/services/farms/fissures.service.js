@@ -25,6 +25,8 @@ export const RAILJACK_MISSION_TYPES = [
     "Orphix",
 ];
 
+const ES_CONVOY = /^convoy[ _]defense$/i;
+
 const DEFAULT_PREFS = {
     missionTypes: DEFAULT_MISSION_TYPES,
     includeOmnia: true,
@@ -130,7 +132,7 @@ async function loadFissures(force) {
 
             acc.push({
                 node: f.node,
-                type: f.missionType,
+                type: ES_CONVOY.test(f.missionType) ? "Convoy" : f.missionType,
                 tier: f.tier,
                 eta: fmtRestante(expiryDate - now, { dias: false, segundos: false }),
                 expiry: f.expiry,
@@ -244,6 +246,8 @@ export async function fetchActiveArbitration() {
 const INVASIONS_TTL = 5 * 60 * 1000;
 let _invasionsCache = { data: null, ts: 0 };
 let _invasionsInflight = null;
+
+export const invasionesCargadas = () => (Date.now() - _invasionsCache.ts < INVASIONS_TTL ? _invasionsCache.data : []);
 
 export async function fetchInvasions(force = false) {
     if (!force && _invasionsCache.data && Date.now() - _invasionsCache.ts < INVASIONS_TTL) {

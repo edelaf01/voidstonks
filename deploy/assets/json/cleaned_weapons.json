@@ -483,15 +483,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_ayanga.webp",
   "omegaAttenuation": 1.2
  },
@@ -502,15 +494,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_grattler.webp",
   "omegaAttenuation": 1.2
  },
@@ -4222,7 +4206,7 @@
      "Neo T2",
      "Neo Y1"
     ],
-    "ducats": 15,
+    "ducats": 25,
     "localImage": "weapons/blueprint.webp"
    },
    {
@@ -6797,15 +6781,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_ghoulsaw.webp",
   "omegaAttenuation": 1.2
  },
@@ -6816,15 +6792,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_shildeg.webp",
   "omegaAttenuation": 1.2
  },
@@ -11161,22 +11129,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 14,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   },
-   {
-    "name": "Salvage",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/salvage.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_agendus.webp",
   "omegaAttenuation": 1.2
  },
@@ -11187,15 +11140,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_exec.webp",
   "omegaAttenuation": 1.2
  },
@@ -11206,15 +11151,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 14,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_grigori.webp",
   "omegaAttenuation": 1.2
  },
@@ -11225,15 +11162,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 14,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_livia.webp",
   "omegaAttenuation": 1.2
  },
@@ -13551,7 +13480,7 @@
      "Neo D1",
      "Neo N9"
     ],
-    "ducats": 15,
+    "ducats": 25,
     "localImage": "weapons/blueprint.webp"
    },
    {
@@ -16507,15 +16436,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_bramma.webp",
   "omegaAttenuation": 1.2
  },
@@ -16526,15 +16447,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_chakkhurr.webp",
   "omegaAttenuation": 1.2
  },
@@ -16545,15 +16458,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_drakgoon.webp",
   "omegaAttenuation": 1.2
  },
@@ -16564,15 +16469,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_hek.webp",
   "omegaAttenuation": 1.2
  },
@@ -16583,15 +16480,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_hind.webp",
   "omegaAttenuation": 1.2
  },
@@ -16602,15 +16491,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_karak.webp",
   "omegaAttenuation": 1.2
  },
@@ -16621,15 +16502,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_kohm.webp",
   "omegaAttenuation": 1.2
  },
@@ -16640,15 +16513,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_ogris.webp",
   "omegaAttenuation": 1.2
  },
@@ -16659,15 +16524,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_quartakk.webp",
   "omegaAttenuation": 1.2
  },
@@ -16678,15 +16535,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_sobek.webp",
   "omegaAttenuation": 1.2
  },
@@ -16697,15 +16546,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_tonkor.webp",
   "omegaAttenuation": 1.2
  },
@@ -16716,15 +16557,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_zarr.webp",
   "omegaAttenuation": 1.2
  },
@@ -20031,15 +19864,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_arca_plasmor.webp",
   "omegaAttenuation": 1.2
  },
@@ -20050,15 +19875,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_envoy.webp",
   "omegaAttenuation": 1.2
  },
@@ -20069,15 +19886,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_ferrox.webp",
   "omegaAttenuation": 1.2
  },
@@ -20088,15 +19897,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_flux_rifle.webp",
   "omegaAttenuation": 1.2
  },
@@ -20107,15 +19908,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_glaxion.webp",
   "omegaAttenuation": 1.2
  },
@@ -20126,15 +19919,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_quanta.webp",
   "omegaAttenuation": 1.2
  },
@@ -20145,15 +19930,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_tetra.webp",
   "omegaAttenuation": 1.2
  },
@@ -25488,15 +25265,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_brakk.webp",
   "omegaAttenuation": 1.2
  },
@@ -25507,15 +25276,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_kraken.webp",
   "omegaAttenuation": 1.2
  },
@@ -25526,15 +25287,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_nukor.webp",
   "omegaAttenuation": 1.2
  },
@@ -25545,15 +25298,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 15,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_seer.webp",
   "omegaAttenuation": 1.2
  },
@@ -25564,15 +25309,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 13,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/kuva_twin_stubbas.webp",
   "omegaAttenuation": 1.2
  },
@@ -27364,15 +27101,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 14,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_cycron.webp",
   "omegaAttenuation": 1.2
  },
@@ -27383,15 +27112,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_detron.webp",
   "omegaAttenuation": 1.2
  },
@@ -27402,15 +27123,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 16,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_diplos.webp",
   "omegaAttenuation": 1.2
  },
@@ -27421,15 +27134,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 6,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_plinx.webp",
   "omegaAttenuation": 1.2
  },
@@ -27440,15 +27145,7 @@
   "isPrime": false,
   "vaulted": null,
   "masteryReq": 14,
-  "components": [
-   {
-    "name": "Blueprint",
-    "itemCount": 1,
-    "drops": [],
-    "ducats": 0,
-    "localImage": "weapons/blueprint.webp"
-   }
-  ],
+  "components": [],
   "localImage": "weapons/tenet_spirex.webp",
   "omegaAttenuation": 1.2
  },

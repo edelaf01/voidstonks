@@ -1,4 +1,4 @@
-import { esEscritorio, carcasaActiva } from "../utils/shell.js";
+import { ANCHO_ESCRITORIO, esEscritorio, carcasaActiva } from "../utils/shell.js";
 import {
   enLanzador, capacidadesNativas, copiarNativo, activaOverlay, mostrarPaneles, quitarPaneles,
   quitarTodosAlSalir, estrenaAutoCopia, duracionRecompensas, leePanelesOcultos, guardaPanelesOcultos, conDepuracion,
@@ -9,6 +9,7 @@ import { EELogLive } from "../services/scanner/eelog_live.service.js";
 import { ScannerModal } from "./ui_scanner_modal.js";
 import { panelesDeRecompensas } from "../utils/inventory/reward_labels.js";
 import { showToast } from "./ui_components.js";
+import { creaNodo } from "./ui_ventana.js";
 import { state, saveAppState } from "../state.js";
 import { TEXTS } from "../config.js";
 import { alternarInspectorEELog } from "./ui_eelog_inspector.js";
@@ -40,7 +41,10 @@ function tooltipPorIdioma(btn, es, en) {
   state.subscribe("currentLang", pinta);
 }
 
-const PANELES_FIJOS = [["inventory-container", "inv-toggle-btn"], ["best-missions-container", "mission-toggle-btn"]];
+const PANELES_FIJOS = [
+  ["inventory-container", "inv-toggle-btn", "inv"],
+  ["best-missions-container", "mission-toggle-btn", "fis"],
+];
 
 function fijaPaneles() {
   const cerrados = new Set(leePanelesOcultos());
@@ -66,11 +70,43 @@ function fijaPaneles() {
   new MutationObserver(prepara).observe(document.body, { childList: true });
 }
 
+const PANELES_CON_BOTON = [...PANELES_FIJOS, ["goals-panel-container", "goals-toggle-btn", "fis"]];
+
+export function colocaBotonesDePaneles(rieles) {
+  const enRiel = carcasaActiva();
+  for (const [id, boton, lado] of PANELES_CON_BOTON) {
+    const btn = document.getElementById(boton);
+    if (!btn || (btn.parentElement === rieles[lado]) === enRiel) continue;
+    btn.classList.toggle("mission-toggle-btn", !enRiel);
+    if (enRiel) rieles[lado].append(btn);
+    else document.getElementById(id).prepend(btn);
+  }
+}
+
 function montarHerramientas(barra) {
   const grupo = document.createElement("div");
   grupo.className = "ds-tools";
   barra.appendChild(grupo);
   return grupo;
+}
+
+function montaRieles() {
+  const rieles = { inv: creaNodo("div", "ds-riel ds-riel-inv"), fis: creaNodo("div", "ds-riel ds-riel-fis") };
+  Object.values(rieles).forEach((riel) => document.body.appendChild(riel));
+  colocaBotonesDePaneles(rieles);
+  globalThis.matchMedia?.(ANCHO_ESCRITORIO).addEventListener("change", () => colocaBotonesDePaneles(rieles));
+  const marca = () => {
+    for (const [id, boton] of PANELES_CON_BOTON) {
+      const abierto = String(!!document.getElementById(id)?.classList.contains("open"));
+      document.getElementById(boton)?.setAttribute("aria-expanded", abierto);
+    }
+  };
+  marca();
+  const vigia = new MutationObserver(marca);
+  for (const [id] of PANELES_CON_BOTON) {
+    const panel = document.getElementById(id);
+    if (panel) vigia.observe(panel, { attributes: true, attributeFilter: ["class"] });
+  }
 }
 
 let resultadosEnsenados = null;
@@ -224,6 +260,7 @@ export function initDesktopShell() {
   if (wfmPrivado()) pestanaOrdenesSinWip();
   const barra = document.querySelector("#main-card .card-top-bar");
   const grupo = barra ? montarHerramientas(barra) : null;
+  montaRieles();
   fijaPaneles();
   montarEstado();
   if (!enLanzador() || !grupo) return;

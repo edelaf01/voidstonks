@@ -1,22 +1,12 @@
-import { state } from "../state.js";
+import { CLAVE_GUARDADO, state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
+import { RECORRIDOS } from "../utils/recorrido.js";
+import { hayModalAbierto } from "./ui_palette.js";
 import { abreVentana, cierraVentana, rotulaBoton } from "./ui_ventana.js";
 
-const STORAGE_KEY = "vs:tutorial:nav:v1";
-const AUTO_DELAY_MS = 2500;
-const BLOCKING_MODAL = [
-  ".palette-veil:not(.hidden)",
-  "#scan-success-modal:not(.hidden)",
-  "#grading-modal:not(.hidden)",
-  "#update-modal:not(.hidden)",
-  "#calibration-modal:not(.hidden)",
-  "#orokin-confirm-modal:not(.hidden)",
-  "#ds-permisos",
-  ".orders-modal-backdrop",
-  '[role="dialog"]',
-  '[aria-modal="true"]',
-].join(",");
+const BIENVENIDA_KEY = "vs:voidy:bienvenida";
+const ESPERA_BIENVENIDA = 2500;
 
 let veil = null;
 let dialog = null;
@@ -31,7 +21,6 @@ let closeBtn = null;
 let nextBtn = null;
 let trigger = null;
 let stepIndex = 0;
-let autoTimer = null;
 let initialized = false;
 
 const t = () => (TEXTS[state.currentLang] || TEXTS.es).tutorial || TEXTS.es.tutorial;
@@ -40,25 +29,6 @@ function currentSteps() {
   const copy = t();
   const coarse = Boolean(globalThis.matchMedia?.("(pointer: coarse)").matches);
   return (coarse ? copy.mobile : copy.desktop) || [];
-}
-
-function hasSeen() {
-  return leePref(STORAGE_KEY, "1") === "1";
-}
-
-function markSeen() {
-  guardaPref(STORAGE_KEY, "1");
-}
-
-function hasOpenModal() {
-  if (document.body.classList.contains("palette-open")) return true;
-  for (const el of document.querySelectorAll(BLOCKING_MODAL)) {
-    if (veil?.contains(el)) continue;
-    if (el.closest(".hidden, [hidden]")) continue;
-    if (getComputedStyle(el).display === "none") continue;
-    if (el.getClientRects().length > 0) return true;
-  }
-  return false;
 }
 
 function fillText(el, str) {
@@ -211,13 +181,8 @@ function goStep(nextIndex) {
 }
 
 export function openTutorial() {
-  if (autoTimer) {
-    clearTimeout(autoTimer);
-    autoTimer = null;
-  }
   if (!veil) build();
   if (!veil.classList.contains("hidden")) return;
-  markSeen();
   stepIndex = 0;
   render();
   veil.classList.remove("hidden");
@@ -233,10 +198,20 @@ export function openTutorial() {
 
 export function closeTutorial() {
   if (!veil || veil.classList.contains("hidden")) return;
-  markSeen();
   veil.classList.add("hidden");
   document.body.classList.remove("tutorial-open");
   cierraVentana(veil);
+}
+
+async function saluda() {
+  const tab = state.activeTab;
+  if (!RECORRIDOS[tab] || document.body.classList.contains("palette-open") || hayModalAbierto()) return;
+  try {
+    const { daBienvenida } = await import("./ui_voidy_guia.js");
+    daBienvenida(tab, () => guardaPref(BIENVENIDA_KEY, "vista"));
+  } catch (error) {
+    console.warn("[voidy]", error);
+  }
 }
 
 export function initTutorial() {
@@ -251,10 +226,6 @@ export function initTutorial() {
     rotulaBoton(trigger, t());
     if (veil && !veil.classList.contains("hidden")) render();
   });
-  if (!hasSeen()) {
-    autoTimer = setTimeout(() => {
-      autoTimer = null;
-      if (!hasSeen() && !hasOpenModal()) openTutorial();
-    }, AUTO_DELAY_MS);
-  }
+  if (leePref(BIENVENIDA_KEY, "vista") === null) guardaPref(BIENVENIDA_KEY, leePref(CLAVE_GUARDADO) ? "vista" : "pendiente");
+  if (leePref(BIENVENIDA_KEY) === "pendiente") setTimeout(saluda, ESPERA_BIENVENIDA);
 }

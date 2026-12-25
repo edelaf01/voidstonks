@@ -1,4 +1,4 @@
-import { getRivenSlug } from "../utils/slugs.utils.js";
+import { getRivenName } from "../utils/slugs.utils.js";
 
 export const RIVEN_API_BASE = "https://rivens.voidstonks.com/api";
 
@@ -11,11 +11,10 @@ export async function fetchCurrentRivens() {
 }
 
 export async function fetchWeaponHistory(weaponName) {
-  const slug = getRivenSlug(weaponName);
-  const response = await fetch(`${RIVEN_API_BASE}/history?weapon=${slug}`);
+  const response = await fetch(`${RIVEN_API_BASE}/history?weapon=${encodeURIComponent(getRivenName(weaponName))}`);
   if (!response.ok) {
     throw new Error(`HTTP Error for historical logs of ${weaponName}`);
   }
   const result = await response.json();
-  return Array.isArray(result) ? result : (result.data || []);
+  return Array.isArray(result) ? result : (result?.data || []);
 }

@@ -297,6 +297,7 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 const requestedUrls = [];
 let mockAuctions = [];
 let historyGate = null;
+let mockHistory = [];
 
 globalThis.fetch = async (url) => {
   const urlStr = String(url);
@@ -305,7 +306,7 @@ globalThis.fetch = async (url) => {
     if (historyGate !== null) {
       await historyGate;
     }
-    return { ok: true, json: async () => [] };
+    return { ok: true, json: async () => mockHistory };
   }
   if (urlStr.includes("type=riven")) {
     return {
@@ -327,8 +328,13 @@ globalThis.fetch = async (url) => {
 };
 
 const { state } = await import("../deploy/js/state.js");
-const { calculateModalGrade } = await import("../deploy/js/ui.components/rivens/ui_rivens.js");
+const { calculateModalGrade, selectRivenWeapon } = await import("../deploy/js/ui.components/rivens/ui_rivens.js");
 const { fetchRivenAverage } = await import("../deploy/js/services/rivens/rivens.service.js");
+const { calculateHybridTiers } = await import("../deploy/js/utils/rivens/riven_logic.js");
+const { getMetaStats } = await import("../deploy/js/services/rivens/riven_market.service.js?v=1.9");
+const { refreshCurrentRivenMetaStats } = await import("../deploy/js/ui.components/rivens/ui_riven_meta_stats.js");
+const { RivenScannerHUD } = await import("../deploy/js/ui.components/rivens/ui_riven_scanner_hud.js");
+const { appraiseParsedRiven } = await import("../deploy/js/services/rivens/riven_appraisal.service.js");
 
 function setupModalInputs(weaponName = "Haalvu", rank = "8", rolls = "0", mr = "16") {
   const rivenWeaponInput = createMockElement("input");
@@ -424,12 +430,14 @@ function findAllCards(el) {
 
 afterEach(() => {
   historyGate = null;
+  mockHistory = [];
   mockAuctions = [];
   for (const k of Object.keys(mockElementsById)) delete mockElementsById[k];
   requestedUrls.length = 0;
   delete globalThis.activeGradingRolls;
   state.currentLang = "es";
   state.currentWeaponHistory = null;
+  state.hudWeaponHistory = null;
   state.rivenStatPrior = null;
   state.weaponMap = {
     Torid: { name: "Torid", t: "Rifle", d: 1.4 },
@@ -736,3 +744,217 @@ test("calculateModalGrade vuelve a pintar la tarjeta al llegar el historial y qu
   assert.equal(requestedUrls.filter((u) => u.includes("history?weapon=")).length, 1);
 });
 
+
+const pedidosHistorial = () => requestedUrls.filter((u) => u.includes("history?weapon=")).length;
+
+const pasaLaEsperaDelTasador = () => new Promise((r) => setTimeout(r, 450));
+
+function preparaVariantes() {
+  state.weaponMap = {
+    Torid: { name: "Torid", t: "Rifle", d: 1.4 },
+    Braton: { name: "Braton", t: "Rifle", d: 1.3 },
+    "Braton Prime": { name: "Braton Prime", t: "Rifle", d: 1.2 },
+  };
+  mockHistory = [{ date: "2026-12-01", wfm_avg: 100 }];
+  const { rivenWeaponInput } = setupModalInputs("");
+  mockElementsById["indexSearchInput"] = createMockElement("input");
+  return { rivenWeaponInput, buscador: mockElementsById["indexSearchInput"] };
+}
+
+test("cambiar de variante reutiliza el historial de la familia y respeta la busqueda escrita", async () => {
+  const { rivenWeaponInput, buscador } = preparaVariantes();
+  selectRivenWeapon("Braton");
+  await waitForCondition(() => state.currentWeaponHistory?.loading === false);
+  assert.equal(buscador.value, "Braton");
+  assert.equal(pedidosHistorial(), 1);
+
+  buscador.value = "rifle";
+  selectRivenWeapon("Braton Prime");
+
+  assert.equal(rivenWeaponInput.value, "Braton Prime");
+  assert.deepEqual(state.currentWeaponHistory, { weaponName: "Braton Prime", data: mockHistory, loading: false });
+  await pasaLaEsperaDelTasador();
+  assert.equal(pedidosHistorial(), 1);
+  assert.equal(buscador.value, "rifle");
+
+  selectRivenWeapon("Torid");
+  assert.equal(buscador.value, "Torid");
+  await waitForCondition(() => state.currentWeaponHistory?.loading === false);
+  await pasaLaEsperaDelTasador();
+  assert.equal(pedidosHistorial(), 2);
+});
+
+test("el historial en camino vale para la variante nueva y no pisa a otra arma", async () => {
+  preparaVariantes();
+  const sueltas = [];
+  const abre = () => new Promise((r) => sueltas.push(r));
+
+  historyGate = abre();
+  selectRivenWeapon("Braton");
+  selectRivenWeapon("Braton Prime");
+  await waitForCondition(() => pedidosHistorial() === 1);
+  assert.equal(state.currentWeaponHistory.weaponName, "Braton Prime");
+  assert.equal(state.currentWeaponHistory.loading, true);
+
+  historyGate = abre();
+  selectRivenWeapon("Torid");
+  await waitForCondition(() => pedidosHistorial() === 2);
+  sueltas[0]();
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(state.currentWeaponHistory.weaponName, "Torid");
+  assert.equal(state.currentWeaponHistory.loading, true);
+
+  sueltas[1]();
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+  assert.equal(state.currentWeaponHistory.weaponName, "Torid");
+
+  historyGate = abre();
+  selectRivenWeapon("Braton");
+  selectRivenWeapon("Braton Prime");
+  sueltas[2]();
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+  assert.equal(state.currentWeaponHistory.weaponName, "Braton Prime");
+  await pasaLaEsperaDelTasador();
+  assert.equal(pedidosHistorial(), 3);
+});
+
+const AVISO_HISTORIAL = "actualizando historial…";
+const HISTORIAL_CARO = [
+  { date: "2026-12-14", wfm_avg_price: 900, official_median: 400 },
+  { date: "2026-12-07", wfm_avg_price: 800, official_median: 350 },
+];
+
+const cifrasDe = (ficha) => [...ficha.innerHTML.matchAll(/<span>(\d+)<\/span><img/g)].map((m) => Number(m[1]));
+
+function cifrasDelTasador(arma, historial) {
+  const t = calculateHybridTiers(getMetaStats(arma, "Rifle"), historial);
+  return [t.trash, t.goodReroll, t.godroll];
+}
+
+function creaFicha(id) {
+  const ficha = createMockElement("div");
+  const heredado = Object.getOwnPropertyDescriptor(ficha, "innerHTML");
+  ficha.pintados = [];
+  Object.defineProperty(ficha, "innerHTML", {
+    get: heredado.get,
+    set(html) {
+      ficha.pintados.push(html);
+      heredado.set.call(this, html);
+    },
+  });
+  mockElementsById[id] = ficha;
+  return ficha;
+}
+
+function preparaFichas() {
+  preparaVariantes();
+  const precios = { official_median: 60, wfm_avg_price: 120, popularity_pct: 40, wfm_market_sample: 30, pos: ["Critical Chance", "Multishot"], neg: ["Zoom"] };
+  state.rivenIndexData = Object.fromEntries(["Torid", "Braton", "Braton Prime"].map((name) => [name, { name, ...precios }]));
+  mockHistory = HISTORIAL_CARO;
+  return { ficha: creaFicha("meta-stats-container"), fichaModal: creaFicha("modal-meta-stats-container") };
+}
+
+test("la ficha da la cifra del tasador al llegar el historial y avisa mientras carga", async () => {
+  const { ficha, fichaModal } = preparaFichas();
+  let soltar;
+  historyGate = new Promise((r) => { soltar = r; });
+  const sinHistorial = cifrasDelTasador("Braton", null);
+
+  selectRivenWeapon("Braton");
+  assert.deepEqual(cifrasDe(ficha), sinHistorial);
+  assert.ok(ficha.innerHTML.includes(AVISO_HISTORIAL));
+
+  const plegable = { textContent: "NEGATIVOS MEDIOS", parentElement: { open: false } };
+  ficha.querySelectorAll = () => [plegable];
+  soltar();
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+
+  const conHistorial = cifrasDelTasador("Braton", state.currentWeaponHistory);
+  assert.notDeepEqual(conHistorial, sinHistorial);
+  assert.deepEqual(cifrasDe(ficha), conHistorial);
+  assert.deepEqual(cifrasDe(fichaModal), conHistorial);
+  assert.equal(ficha.innerHTML.includes(AVISO_HISTORIAL), false);
+  assert.equal(plegable.parentElement.open, true);
+  await pasaLaEsperaDelTasador();
+});
+
+test("cambiar de variante con el historial cargado pinta la ficha una vez y sin aviso", async () => {
+  const { ficha } = preparaFichas();
+  selectRivenWeapon("Braton");
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+  await pasaLaEsperaDelTasador();
+
+  ficha.pintados.length = 0;
+  selectRivenWeapon("Braton Prime");
+  await pasaLaEsperaDelTasador();
+
+  assert.equal(ficha.pintados.length, 1);
+  assert.equal(ficha.pintados[0].includes(AVISO_HISTORIAL), false);
+  assert.deepEqual(cifrasDe(ficha), cifrasDelTasador("Braton Prime", state.currentWeaponHistory));
+  assert.equal(pedidosHistorial(), 1);
+});
+
+test("el escaner no le quita el historial a la ficha", async () => {
+  for (const leida of ["Torid", "Braton Prime"]) {
+    const { ficha } = preparaFichas();
+    state.currentWeaponHistory = null;
+    state.hudWeaponHistory = null;
+    let soltar;
+    historyGate = new Promise((r) => { soltar = r; });
+    selectRivenWeapon("Braton");
+    const lectura = RivenScannerHUD._ensureHistory(leida);
+    soltar();
+    await lectura;
+    await waitForCondition(() => !ficha.innerHTML.includes(AVISO_HISTORIAL));
+    assert.deepEqual(cifrasDe(ficha), cifrasDelTasador("Braton", { weaponName: "Braton", data: HISTORIAL_CARO }));
+
+    const stats = [{ name: "Critical Chance", value: 150, isPositive: true }];
+    const { trash, goodReroll, godroll } = appraiseParsedRiven(leida, stats).tiers;
+    assert.deepEqual([trash, goodReroll, godroll], cifrasDelTasador(leida, { weaponName: leida, data: HISTORIAL_CARO }));
+
+    state.currentLang = "en";
+    refreshCurrentRivenMetaStats();
+    assert.deepEqual(cifrasDe(ficha), cifrasDelTasador("Braton", { weaponName: "Braton", data: HISTORIAL_CARO }));
+    state.currentLang = "es";
+    await pasaLaEsperaDelTasador();
+  }
+});
+
+test("el historial llega a la ficha aunque se este escribiendo otra arma", async () => {
+  const { ficha } = preparaFichas();
+  let soltar;
+  historyGate = new Promise((r) => { soltar = r; });
+  selectRivenWeapon("Braton");
+  mockElementsById["rivenWeaponInput"].value = "Tor";
+  soltar();
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+  assert.equal(ficha.innerHTML.includes(AVISO_HISTORIAL), false);
+  assert.deepEqual(cifrasDe(ficha), cifrasDelTasador("Braton", state.currentWeaponHistory));
+  await pasaLaEsperaDelTasador();
+});
+
+test("un historial vacio se reutiliza entre variantes y un fallo de red se vuelve a pedir", async () => {
+  const { ficha } = preparaFichas();
+  mockHistory = [];
+  selectRivenWeapon("Braton");
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+  await pasaLaEsperaDelTasador();
+  ficha.pintados.length = 0;
+  selectRivenWeapon("Braton Prime");
+  await pasaLaEsperaDelTasador();
+  assert.equal(pedidosHistorial(), 1);
+  assert.equal(ficha.pintados.length, 1);
+  assert.equal(ficha.innerHTML.includes(AVISO_HISTORIAL), false);
+
+  historyGate = Promise.reject(new Error("sin red"));
+  historyGate.catch(() => {});
+  selectRivenWeapon("Torid");
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+  assert.equal(ficha.innerHTML.includes(AVISO_HISTORIAL), false);
+  assert.deepEqual(cifrasDe(ficha), cifrasDelTasador("Torid", null));
+  historyGate = null;
+  selectRivenWeapon("Braton");
+  await waitForCondition(() => state.currentWeaponHistory.loading === false);
+  assert.equal(pedidosHistorial(), 3);
+  await pasaLaEsperaDelTasador();
+});

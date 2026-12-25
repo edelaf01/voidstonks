@@ -57,6 +57,26 @@ test("un ítem sin componentes no rompe la carga del catálogo", () => {
   assert.deepEqual(state.ducatsDatabase, {});
 });
 
+test("Requiem Eterna sale activa y Requiem I a IV en Palladino, no retiradas", async (t) => {
+  const { downloadRelics } = await import("../deploy/js/services/inventory/relics.service.js");
+  const { isRelicVaulted } = await import("../deploy/js/utils/ui_utils.js");
+  const fetchPrevio = globalThis.fetch;
+  globalThis.document = { getElementById: () => null };
+  t.after(() => { globalThis.fetch = fetchPrevio; delete globalThis.document; });
+  const relics = [["Requiem", "ETERNA"], ["Requiem", "I"], ["Requiem", "IV"], ["Lith", "A1"]]
+    .map(([tier, relicName]) => ({ tier, relicName, state: "Intact", rewards: [] }));
+  globalThis.fetch = async (url) => (String(url).includes("_opt")
+    ? { ok: true, status: 200, json: async () => ({ relics }) }
+    : { ok: false, status: 503, json: async () => ({}) });
+
+  await downloadRelics();
+
+  assert.deepEqual(state.relicStatusDB, {
+    "Requiem ETERNA": "active", "Requiem I": "palladino", "Requiem IV": "palladino", "Lith A1": "vaulted",
+  });
+  assert.equal(isRelicVaulted("Requiem I", state.relicStatusDB), false);
+});
+
 function reliquia(nombre, drops, precios = {}, squadSize = 1, refinement = "Intact") {
   state.relicsDatabase = { [nombre]: drops };
   state.squadSize = squadSize;

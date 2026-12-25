@@ -17,13 +17,14 @@ export function rentaSindicatos(data, { stats, precioSuelto, precioMax, tasaPl =
             const max = st ? precioMax(st) : 0;
             const porMilSuelto = suelto > 0 ? (suelto * 1000) / o.standing : 0;
             const porMilSet = max > 0 ? (max * 1000) / (o.standing * copias) : 0;
-            const vosfor = data?.arcanes?.[o.slug]?.vosfor > 0 ? data.arcanes[o.slug].vosfor : null;
+            const meta = data?.arcanes?.[o.slug];
+            const vosfor = meta?.vosfor > 0 ? meta.vosfor : null;
             const vosPorMil = vosfor ? (vosfor * 1000) / o.standing : null;
             return {
                 ...o, rangoMax, copias, suelto, max, porMilSuelto, porMilSet, cargado: !!st,
                 mejor: porMilSet > porMilSuelto ? "set" : "suelto",
                 renta: Math.max(porMilSuelto, porMilSet),
-                vosfor, vosPorMil,
+                vosfor, vosPorMil, vosforPendiente: !!meta && meta.vosfor == null,
                 plEquivalente: vosPorMil && tasaPl > 0 ? vosPorMil * tasaPl : null,
             };
         }).sort((a, b) => clave(b) - clave(a) || b.renta - a.renta);

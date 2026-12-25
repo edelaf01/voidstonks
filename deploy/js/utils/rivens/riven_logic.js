@@ -291,34 +291,6 @@ export function calculateAdvancedPredictivePrice(weapon, itemAttributes, tiers, 
   let totalMetaScore = 0;
   let totalRollQuality = 0;
 
-  const positiveStats = itemAttributes.filter(a => a.isPositive);
-  let hasToxin = false;
-  let hasCold = false;
-  let hasElectric = false;
-  let hasHeat = false;
-
-  positiveStats.forEach(attr => {
-    const nameLower = attr.name.toLowerCase();
-    if (nameLower.includes("toxin")) hasToxin = true;
-    if (nameLower.includes("cold")) hasCold = true;
-    if (nameLower.includes("electric")) hasElectric = true;
-    if (nameLower.includes("heat")) hasHeat = true;
-  });
-
-  // only the pairs the market pays a premium for get a bonus: Viral, Radiation and Corrosive
-  let elementComboBonus = 0;
-  let comboName = "";
-  if (hasToxin && hasCold) {
-    elementComboBonus = 0.25;
-    comboName = "Viral";
-  } else if (hasHeat && hasElectric) {
-    elementComboBonus = 0.10;
-    comboName = "Radiation";
-  } else if (hasToxin && hasElectric) {
-    elementComboBonus = 0.10;
-    comboName = "Corrosive";
-  }
-
   const weaponType = weaponData?.t?.toLowerCase() || "";
   const isMeleeWeapon = weaponType === "melee" || weaponType === "zaw" || weaponType === "glaive"
     ? true
@@ -366,25 +338,9 @@ export function calculateAdvancedPredictivePrice(weapon, itemAttributes, tiers, 
     }
   });
 
-  if (elementComboBonus > 0) {
-    let elementsFound = 0;
-    itemAttributes.forEach((attr, idx) => {
-      if (attr.isPositive) {
-        const nameLower = attr.name.toLowerCase();
-        if (nameLower.includes("toxin") || nameLower.includes("cold") || nameLower.includes("electric") || nameLower.includes("heat")) {
-          if (positiveWeights[elementsFound] !== undefined) {
-            positiveWeights[elementsFound] += elementComboBonus / 2;
-          }
-          elementsFound++;
-        }
-      }
-    });
-  }
-
   const avgRollQuality = validRangeCount > 0 ? totalRollQuality / validRangeCount : 0.5;
 
-  // copy before sorting: elementComboBonus is applied by index above
-  const sortedWeights = positiveWeights.slice().sort((a, b) => b - a);
+  const sortedWeights = positiveWeights.sort((a, b) => b - a);
   let finalMetaRatio = 0;
   if (positiveCount === 1) {
     finalMetaRatio = sortedWeights[0] || 0;
@@ -534,9 +490,7 @@ export function calculateAdvancedPredictivePrice(weapon, itemAttributes, tiers, 
     estimatedValue: penalizedPrice,
     suggestedMin: Math.round(penalizedPrice * (1 - spread)),
     suggestedMax: Math.round(penalizedPrice * (1 + spread)),
-    adjustedScore: adjustedScore,
-    comboName: comboName,
-    elementComboBonus: elementComboBonus
+    adjustedScore: adjustedScore
   };
 }
 
@@ -755,37 +709,37 @@ export function classifyWeaponMarket(meta, band = null) {
     flag = "bubble";
     label = isEs ? "Sobreprecio · mucha oferta" : "Overpriced · heavy supply";
     advice = isEs
-      ? `Aquí se pide ${ratio}× lo que se paga de verdad, y eso es más que en 3 de cada 4 armas. Hay cola de vendedores esperando: si quieres venderlo esta semana, ponte por debajo de los que ves listados.`
-      : `Sellers here ask ${ratio}x what actually gets paid, more than in 3 out of 4 weapons. There is a queue of sellers waiting: to sell this week, price below the listings you can see.`;
+      ? `Aquí se pide ${ratio}× lo que se paga de verdad, y eso es más que en 3 de cada 4 armas. Hay muchos vendedores esperando.`
+      : `Sellers here ask ${ratio}x what actually gets paid, more than in 3 out of 4 weapons. There are many sellers waiting.`;
   } else if (vol > 0 && vol < 12) {
     flag = "illiquid";
     label = isEs ? "Mercado dormido" : "Quiet market";
     advice = isEs
-      ? "Casi nadie mueve rivens de esta arma. El precio que veas es poco fiable por falta de muestra, y colocarlo puede llevar semanas: cuenta con rebajar si tienes prisa."
-      : "Hardly anyone trades rivens for this weapon. Any price you see is unreliable for lack of sample, and selling can take weeks: expect to discount if you are in a hurry.";
+      ? "Casi nadie mueve rivens de esta arma. El precio que veas es poco fiable por falta de muestra, y venderlo puede llevar semanas."
+      : "Hardly anyone trades rivens for this weapon. Any price you see is unreliable for lack of sample, and selling can take weeks.";
   } else if (!refFiable) {
     flag = "nodata";
     label = isEs ? "Sin ventas suficientes" : "Not enough sales";
     advice = isEs
-      ? "Digital Extremes apenas registra ventas de rivens de esta arma, así que no hay precio de referencia fiable. Fíjate en la calidad del roll y en lo que piden otros, y no te sorprenda si las cifras bailan mucho."
-      : "Digital Extremes barely records any riven sales for this weapon, so there is no reliable reference price. Go by the quality of the roll and what others are asking, and do not be surprised if numbers swing a lot.";
+      ? "Digital Extremes apenas registra ventas de rivens de esta arma, así que no hay precio de referencia fiable y las cifras pueden variar mucho."
+      : "Digital Extremes barely records any riven sales for this weapon, so there is no reliable reference price and the numbers can swing a lot.";
   } else if (vol >= 35 && ratio < 4) {
     flag = "meta";
     label = isEs ? "Arma meta · se vende" : "Meta weapon · sells";
     advice = isEs
-      ? "Mucho movimiento y lo que piden se acerca a lo que se paga. Puedes pedir el precio estimado sin miedo: hay compradores buscando."
-      : "Plenty of movement and asking prices are close to what gets paid. You can ask the estimated price with confidence: buyers are looking.";
+      ? "Mucho movimiento y lo que piden se acerca a lo que se paga."
+      : "Plenty of movement and asking prices are close to what gets paid.";
   } else {
     flag = "mid";
     label = isEs ? "Mercado normal" : "Normal market";
     advice = isEs
-      ? "Ni chollo ni trampa. El precio estimado es una buena referencia; si quieres el máximo, tendrás que esperar al comprador adecuado."
-      : "Neither a steal nor a trap. The estimate is a solid reference; to get top value you will have to wait for the right buyer.";
+      ? "Se vende a un ritmo normal y lo que piden no se aleja más de lo habitual de lo que se paga."
+      : "It sells at a normal pace and asking prices are no further than usual from what gets paid.";
   }
   if (trend >= 25) {
     advice += isEs ? ` ▲ Subiendo (+${Math.round(trend)}% 7d).` : ` ▲ Rising (+${Math.round(trend)}% 7d).`;
   } else if (trend <= -25) {
     advice += isEs ? ` ▼ Enfriándose (${Math.round(trend)}% 7d).` : ` ▼ Cooling down (${Math.round(trend)}% 7d).`;
   }
-  return { flag, label, ratio, vol, trend, advice, refFiable };
+  return { flag, label, ratio, vol, volSemanal: b.vol_dia == null, trend, advice, refFiable };
 }
