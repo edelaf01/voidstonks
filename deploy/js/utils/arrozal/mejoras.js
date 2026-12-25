@@ -1,4 +1,4 @@
-import { CULTIVOS, HORA_ARROZAL, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, PARCELAS_INICIO, REGLAS } from "./reglas.js";
+import { CULTIVOS, HORA_ARROZAL, LUZ, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, PARCELAS_INICIO, REGLAS } from "./reglas.js";
 
 const HITOS = [10, 25, 50, 100];
 
@@ -39,9 +39,12 @@ export const EFECTOS = {
 
 export const efecto = (e, id) => EFECTOS[id](nivelDe(e, id));
 
+export const entradasAlbum = ({ album = {} }) => Object.values(album).flat().filter((n) => n > 0).length;
+export const luzDelLoto = (e) => LUZ.logro * e.logros.length + LUZ.casilla * entradasAlbum(e);
+
 export function multiplicadorGranja(e) {
   const lineas = ORDEN_CULTIVOS.reduce((m, c) => m * efecto(e, `linea${c}`), 1);
-  return efecto(e, "rango") * REGLAS.formaMejora ** e.formas * efecto(e, "abono") * efecto(e, "ofrenda") * lineas;
+  return efecto(e, "rango") * REGLAS.formaMejora ** e.formas * efecto(e, "abono") * efecto(e, "ofrenda") * lineas * (1 + luzDelLoto(e));
 }
 
 export const fuerzaPasivas = (e) => efecto(e, "lindes") * efecto(e, "vecindad");

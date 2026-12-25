@@ -1,5 +1,5 @@
 import { partidaNueva } from "../utils/arrozal/motor.js";
-import { abrePartida } from "../utils/arrozal/partida.js";
+import { abrePartida, esPartidaFutura } from "../utils/arrozal/partida.js";
 import { leeFacciones } from "../utils/arrozal/piezas.js";
 import { guardaPref, leePref } from "./ui_prefs.service.js";
 
@@ -8,11 +8,12 @@ const CLAVE_ROTA = "vs_arrozal_rota";
 
 export function cargaArrozal(ahora = Date.now()) {
   const texto = leePref(CLAVE_ARROZAL);
-  if (!texto) return { partida: partidaNueva(ahora), rota: false };
+  if (!texto) return { partida: partidaNueva(ahora), rota: false, futura: null };
   const partida = abrePartida(texto);
-  if (partida) return { partida, rota: false };
-  guardaPref(CLAVE_ROTA, texto);
-  return { partida: partidaNueva(ahora), rota: true };
+  if (partida) return { partida, rota: false, futura: null };
+  const futura = esPartidaFutura(texto) ? texto : null;
+  if (!futura) guardaPref(CLAVE_ROTA, texto);
+  return { partida: partidaNueva(ahora), rota: !futura, futura };
 }
 
 export function guardaArrozal(partida) {

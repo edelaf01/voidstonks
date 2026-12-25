@@ -245,7 +245,16 @@ test("una partida guardada vuelve igual y una dañada se aparta", () => {
   assert.ok(rota);
   assert.equal(datos.get("vs_arrozal_rota"), "{roto");
   assert.ok(guardaArrozal(partida));
-  assert.deepEqual(cargaArrozal(T0), { partida, rota: false });
+  assert.deepEqual(cargaArrozal(T0), { partida, rota: false, futura: null });
+});
+
+test("una partida de una versión más nueva ni se pisa ni se aparta", () => {
+  const texto = JSON.stringify({ version: 4, t: T0, edificios: { granja: 3 } });
+  const datos = new Map([[CLAVE_ARROZAL, texto]]);
+  globalThis.localStorage = { getItem: (k) => datos.get(k) ?? null, setItem: (k, v) => datos.set(k, String(v)), removeItem: (k) => datos.delete(k) };
+  const { rota, futura } = cargaArrozal(T0);
+  assert.deepEqual([rota, futura], [false, texto]);
+  assert.deepEqual([...datos], [[CLAVE_ARROZAL, texto]]);
 });
 
 test("la partida antigua de rango 10 y seis parcelas carga y arranca sola", () => {

@@ -1,5 +1,6 @@
-import { CULTIVOS, DESBLOQUEOS_ROPA, MEJORAS, ORDEN_CULTIVOS, ORDEN_MEJORAS, ORDEN_ROPA, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, RANGO_MAXIMO } from "./reglas.js";
+import { CULTIVOS, DESBLOQUEOS_ROPA, EFECTOS_FISURA, FISURA, LOGROS, MEJORAS, MINUTO_ARROZAL, ORDEN_CULTIVOS, ORDEN_MEJORAS, ORDEN_ROPA, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, RANGO_MAXIMO } from "./reglas.js";
 import { desbloqueados, desbloqueaRopa, partidaNueva, pedidoNuevo, VERSION_PARTIDA } from "./motor.js";
+import { ventajasFisura } from "./fisuras.js";
 
 const VIDA_V1 = { G: 0, C: 250, I: 2000, O: 15000, S: 250000, N: 1.5e6, M: 6e6, R: 2e7, L: 2e7 };
 const ANCHO_V1 = { 4: 2, 6: 3, 9: 3, 12: 4, 16: 4 };
@@ -8,6 +9,7 @@ const MANOS_V1 = 3;
 const ALTERNAR_V2 = "*";
 const DEVUELTO_V2 = 220;
 const RECUERDOS = 20;
+const ESPERA_MAXIMA = (FISURA.esperaMinima + FISURA.esperaVariable) * MINUTO_ARROZAL;
 
 const esCultivo = (c) => Object.hasOwn(CULTIVOS, c);
 const numero = (n, min = 0, max = Number.MAX_VALUE) => Number.isFinite(n) && n >= min && n <= max;
@@ -37,6 +39,38 @@ function pedidoValido(p, e) {
   const lados = listaDe(p?.lados, 2);
   if (lados.length < 2 || !numero(p.lleva) || !numero(p.meta, 1)) return pedidoNuevo(e);
   return { lados, elegido: lados.includes(p.elegido) ? p.elegido : null, lleva: p.lleva, meta: p.meta };
+}
+
+const efectoDe = (id) => (Object.hasOwn(EFECTOS_FISURA, id) ? EFECTOS_FISURA[id] : null);
+
+function efectoValido(x, alarga) {
+  const { dura, faccion } = efectoDe(x?.id) ?? {};
+  if (!dura || !numero(x.queda) || (faccion && !esCultivo(x.c))) return [];
+  return [{ id: x.id, c: faccion ? x.c : null, queda: Math.min(x.queda, FISURA.acumula * dura * alarga) }];
+}
+
+function abiertaValida(a, duraMs) {
+  const { oleadas = [0], grietas = 1, grietaMs = duraMs } = efectoDe(a?.id) ?? {};
+  if (!a || (a.id !== null && !efectoDe(a.id)?.oleadas)) return null;
+  const vale = entero(a.oleada, 0, oleadas.length - 1) && entero(a.quedan, 1, grietas) && numero(a.queda, 0, Math.max(grietaMs, FISURA.vuelveMs));
+  return vale ? { id: a.id, oleada: a.oleada, quedan: a.quedan, queda: a.queda } : null;
+}
+
+function fisuraValida(f, nueva) {
+  if (!f || typeof f !== "object") return nueva;
+  const cerradas = entero(f.cerradas) ? f.cerradas : 0;
+  const { alarga, duraMs } = ventajasFisura(cerradas);
+  const efectos = Array.isArray(f.efectos) ? f.efectos.flatMap((x) => efectoValido(x, alarga)) : [];
+  return {
+    falta: numero(f.falta, 0, ESPERA_MAXIMA) ? f.falta : nueva.falta,
+    cerradas,
+    ultima: efectoDe(f.ultima) ? f.ultima : null,
+    efectos: efectos.filter((x, i) => efectos.findIndex(({ id }) => id === x.id) === i),
+    reliquias: entero(f.reliquias, 0, FISURA.bolsillo) ? f.reliquias : 0,
+    abierta: abiertaValida(f.abierta, duraMs),
+    pagado: numero(f.pagado, 0, FISURA.topeMinutos) ? f.pagado : 0,
+    cupo: numero(f.cupo, 0, FISURA.toquesSeguidos) ? f.cupo : 0,
+  };
 }
 
 function parcelasV1(cruda) {
@@ -114,6 +148,7 @@ function valida(cruda) {
     pedidos: entero(v.pedidos) ? v.pedidos : 0,
     visita: visitaValida(v.visita),
     proximaVisita: numero(v.proximaVisita) ? v.proximaVisita : null,
+    logros: Array.isArray(v.logros) ? [...new Set(v.logros)].filter((id) => Object.hasOwn(LOGROS, id)) : [],
     pistas: Array.isArray(v.pistas) ? v.pistas.filter((p) => typeof p === "string").slice(0, RECUERDOS) : [],
   };
   for (const id of ORDEN_MEJORAS) {
@@ -130,15 +165,19 @@ function valida(cruda) {
   const prev = new Set(Array.isArray(v.ropa) ? v.ropa.filter((id) => Object.hasOwn(DESBLOQUEOS_ROPA, id)) : []);
   e.ropa = ORDEN_ROPA.filter((id) => prev.has(id));
   desbloqueaRopa(e);
+  e.fisura = fisuraValida(v.fisura, e.fisura);
   e.pedido = pedidoValido(v.pedido, e);
   return e;
 }
 
-export function abrePartida(texto) {
+function leeTexto(texto) {
   try {
-    return valida(JSON.parse(texto));
+    return JSON.parse(texto);
   } catch (error) {
     if (error instanceof SyntaxError) return null;
     throw error;
   }
 }
+
+export const abrePartida = (texto) => valida(leeTexto(texto));
+export const esPartidaFutura = (texto) => entero(leeTexto(texto)?.version, VERSION_PARTIDA + 1);

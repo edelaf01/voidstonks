@@ -47,6 +47,8 @@ export const REGLAS = {
   visitaMaximo: 5,
   visitaPremioMinutos: 0.8,
   especialAzar: 0.12,
+  atraeParte: 1 / 3,
+  atraeVeces: 2,
   pedidosDesde: 1500,
   pedidoMinutosParcela: 240,
   pedidoPremioMinutos: 60,
@@ -122,6 +124,92 @@ export const MEJORAS = {
 };
 export const ORDEN_MEJORAS = Object.keys(MEJORAS);
 export const GRUPOS_MEJORA = ["campo", "semillas", "trucos", "forma"];
+
+export const FISURA = {
+  desde: CULTIVOS.C.vida,
+  primeraMs: 45000,
+  esperaMinima: 5,
+  esperaVariable: 10,
+  esperaEscala: 3000,
+  esperaPotencia: 6,
+  duraMs: 13000,
+  avisoMs: 3000,
+  vuelveMs: 5000,
+  sinPrisaMs: 60000,
+  saltoMs: 2000,
+  ausenciaMs: 4 * HORA_ARROZAL,
+  trasAusenciaMs: [20000, 60000],
+  repite: 0.2,
+  acumula: 2,
+  topeMinutos: 240,
+  bolsillo: 2,
+  toquesSegundo: 6,
+  toquesSeguidos: 2,
+  sostenMs: 200,
+};
+
+export const EFECTOS_FISURA = {
+  botin: { peso: 36, minutos: 8, parte: 0.15 },
+  sobrecarga: { peso: 36, dura: 77000, mult: 7, icono: "rango" },
+  estirpe: { peso: 14, dura: 40000, mult: 10, faccion: true },
+  siega: { peso: 6, dura: 10000, minutosToque: 0.1, icono: "toque" },
+  cadena: { peso: 4, oleadas: [0.5, 1, 2, 3, 5.5], grietas: 1, grietaMs: 3000 },
+  tormenta: { peso: 3, oleadas: [0.5], grietas: 20, grietaMs: 7000 },
+  reliquia: { peso: 1, guarda: true },
+};
+export const EFECTO_SEGURO = "sobrecarga";
+
+export const MEJORAS_FISURA = {
+  rastreador: { cerradas: 7, prisa: 0.75, duraMs: 20000 },
+  extractor: { cerradas: 27, prisa: 0.75, duraMs: 26000 },
+  reactante: { cerradas: 77, alarga: 1.5 },
+};
+
+export const LUZ = { logro: 0.02, casilla: 0.005, tramos: [0.25, 0.5, 0.75, 0.95] };
+export const TITULAR = { cadaMs: 20000, premiado: 0.02, minutos: 2 };
+
+export const LOGROS = {
+  grano1: { mide: "vida", meta: 1e3 },
+  grano2: { mide: "vida", meta: 1e6 },
+  grano3: { mide: "vida", meta: 1e9 },
+  grano4: { mide: "vida", meta: 1e12 },
+  hoz1: { mide: "cosechas", meta: 100 },
+  hoz2: { mide: "cosechas", meta: 2500 },
+  hoz3: { mide: "cosechas", meta: 25000 },
+  hoz4: { mide: "cosechas", meta: 250000 },
+  semillas1: { mide: "semillas", meta: 3 },
+  semillas2: { mide: "semillas", meta: 6 },
+  semillas3: { mide: "semillas", meta: 9 },
+  mezcla1: { mide: "variado", meta: 3 },
+  mezcla2: { mide: "variado", meta: 6 },
+  parcelas1: { mide: "parcelas", meta: 9 },
+  parcelas2: { mide: "parcelas", meta: 16 },
+  rango1: { mide: "rango", meta: 10 },
+  rango2: { mide: "rango", meta: RANGO_MAXIMO },
+  forma1: { mide: "formas", meta: 1 },
+  forma2: { mide: "formas", meta: 5 },
+  forma3: { mide: "formas", meta: 10 },
+  polos1: { mide: "polos", meta: 16 },
+  voidy1: { mide: "voidy", meta: 10 },
+  abono1: { mide: "abono", meta: 100 },
+  molino1: { mide: "molino", meta: 50 },
+  pacto1: { mide: "pactos", meta: 1 },
+  pacto2: { mide: "pactos", meta: 4 },
+  visita1: { mide: "visitas", meta: 1 },
+  visita2: { mide: "visitas", meta: 25 },
+  visita3: { mide: "visitas", meta: 100 },
+  album1: { mide: "casillas", meta: 9 },
+  album2: { mide: "casillas", meta: 18 },
+  album3: { mide: "casillas", meta: 36 },
+  pedido1: { mide: "pedidos", meta: 1 },
+  pedido2: { mide: "pedidos", meta: 10 },
+  pedido3: { mide: "pedidos", meta: 50 },
+  fisura1: { mide: "cerradas", meta: 1 },
+  fisura2: { mide: "cerradas", meta: 7 },
+  fisura3: { mide: "cerradas", meta: 27 },
+  fisura4: { mide: "cerradas", meta: 77 },
+  ropa1: { mide: "prendas", meta: 13 },
+};
 
 export const DESBLOQUEOS_ROPA = Object.freeze({
   cabeza_paja: Object.freeze({ tipo: "inicio" }),

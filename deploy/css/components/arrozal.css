@@ -40,6 +40,13 @@ body.theme-arrozal {
   image-rendering: pixelated;
 }
 
+.arz-capa-voidy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
 .arz-campo {
   position: absolute;
   inset: 0;
@@ -799,6 +806,374 @@ body.theme-arrozal {
   filter: brightness(0) drop-shadow(0 0 1px var(--label-color));
 }
 
+.arz-futura {
+  max-width: 34ch;
+  margin: 0;
+  text-align: center;
+}
+
+.arz-voz {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.arz-efectos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.arz-efecto {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffd166;
+  background: rgb(18 17 28 / 0.72);
+  border-radius: 3px;
+}
+
+.arz-efecto > .arz-icono {
+  --lado: 16px;
+}
+
+.arz-fisura {
+  position: fixed;
+  z-index: 5;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation: arz-abre 0.5s ease-out;
+}
+
+.arz-fisura > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px #ffd166);
+}
+
+.arz-grieta-halo {
+  fill: #ffd166;
+  stroke: #12111c;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.arz-grieta-luz {
+  fill: #fff;
+}
+
+.arz-grieta-rama {
+  fill: none;
+  stroke: #ffd166;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.arz-lluvia > .arz-fisura {
+  width: 48px;
+  height: 48px;
+}
+
+.arz-quedan {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0 5px;
+  font-weight: 700;
+  color: #ffd166;
+  background: rgb(18 17 28 / 0.85);
+  border-radius: 3px;
+}
+
+.arz-quedan:empty {
+  display: none;
+}
+
+.arz-reliquia {
+  min-height: 32px;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffd166;
+  background: rgb(18 17 28 / 0.85);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.arz-reliquia:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.arz-siega {
+  outline: 3px solid #ffd166;
+  outline-offset: -3px;
+}
+
+.arz-fisura-borde {
+  display: none;
+}
+
+.arz-acaba > svg {
+  animation: arz-acaba 1s ease-in-out infinite;
+}
+
+@keyframes arz-abre {
+  from {
+    opacity: 0;
+    transform: scaleX(0.1);
+  }
+}
+
+@keyframes arz-acaba {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.arz-ficha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  margin-bottom: 14px;
+  font-size: 0.85rem;
+}
+
+.arz-ficha > strong,
+.arz-casilla {
+  flex: 0 0 100%;
+}
+
+.arz-casilla {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  font-size: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.arz-ficha-lista {
+  flex: 0 0 100%;
+  margin: 0;
+  padding: 0;
+  line-height: 1.6;
+  list-style: none;
+}
+
+.arz-logros {
+  margin-bottom: 14px;
+  font-size: 0.85rem;
+}
+
+.arz-logros > summary {
+  min-height: 36px;
+  line-height: 36px;
+  cursor: pointer;
+}
+
+.arz-logros > summary > .arz-premio {
+  margin-left: 14px;
+}
+
+.arz-logros li {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+}
+
+.arz-titular {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  min-height: 40px;
+  padding: 3px 8px;
+  font: inherit;
+  color: var(--wf-uncommon);
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+
+.arz-titular:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.arz-titular:disabled > .arz-noticia-premio {
+  display: none;
+}
+
+.arz-titular:enabled {
+  border-color: #ffd166;
+  cursor: pointer;
+}
+
+.arz-presenta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  background: #12111c;
+  border: 2px solid #8a5a38;
+}
+
+.arz-titular:enabled > .arz-presenta {
+  border-color: #ffd166;
+}
+
+.arz-presenta > span {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: url("../../assets/arrozal/arrozal_base.png") 0 0 / 144px 72px no-repeat;
+  image-rendering: pixelated;
+  animation: arz-presenta 1s steps(6) infinite;
+}
+
+.arz-noticia-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  justify-content: center;
+  min-width: 0;
+}
+
+.arz-cadena {
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ffd166;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.arz-noticia-texto {
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.arz-noticia-premio {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #12111c;
+  white-space: nowrap;
+  background: #ffd166;
+  border: 1px solid #12111c;
+}
+
+.arz-noticia-premio > .arz-icono {
+  --lado: 16px;
+}
+
+@keyframes arz-presenta {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: -144px 0;
+  }
+}
+
+@keyframes arz-presenta-doble {
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: -288px 0;
+  }
+}
+
+.arz-parcela::before {
+  position: absolute;
+  bottom: calc(var(--escala) * 6px - 2px);
+  left: 2px;
+  display: none;
+  width: calc(var(--escala) * 12px);
+  height: calc(var(--escala) * 8px);
+  pointer-events: none;
+  content: "";
+  background: var(--flor) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+
+.arz-escena {
+  --flor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' shape-rendering='crispEdges'%3E%3Cpath fill='%232f6b3f' d='M2 4h8v1h1v2h-1v1H2V7H1V5h1z'/%3E%3Cpath fill='%2358a05a' d='M3 5h4v1H3z'/%3E%3C/svg%3E");
+}
+
+.arz-escena:is([data-luz="2"], [data-luz="3"], [data-luz="4"]) {
+  --flor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' shape-rendering='crispEdges'%3E%3Cpath fill='%232f6b3f' d='M2 5h8v1h1v1h-1v1H2V7H1V6h1z'/%3E%3Cpath fill='%23e88fc0' d='M5 0h2v2h2v1h1v2H8v1H4V5H2V3h1V2h2z'/%3E%3Cpath fill='%23ffd9ee' d='M5 2h2v2H5z'/%3E%3C/svg%3E");
+}
+
+.arz-escena[data-luz="1"] .arz-parcela:nth-child(3n + 1)::before,
+.arz-escena[data-luz="2"] .arz-parcela:nth-child(3n + 1)::before,
+.arz-escena[data-luz="3"] .arz-parcela:nth-child(odd)::before,
+.arz-escena[data-luz="4"] .arz-parcela::before {
+  display: block;
+}
+
+.arz-escena[data-luz="3"] .arz-campo {
+  background: rgb(255 209 102 / 0.03);
+}
+
+.arz-escena[data-luz="4"] .arz-campo {
+  background: rgb(255 209 102 / 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arz-fisura,
+  .arz-acaba > svg,
+  .arz-presenta > span {
+    animation: none;
+  }
+
+  .arz-acaba > .arz-fisura-borde {
+    position: absolute;
+    inset: calc((1 - var(--queda)) * 28px);
+    display: block;
+    border: 3px solid #fff4c8;
+    border-radius: 50%;
+  }
+}
+
 @media (max-width: 900px) {
   .arz-raiz {
     grid-template-columns: minmax(0, 1fr);
@@ -807,6 +1182,34 @@ body.theme-arrozal {
 
   .arz-pie {
     min-height: 64px;
+    padding: 2px 6px;
+  }
+
+  .arz-titular {
+    gap: 6px;
+    padding: 3px 5px;
+  }
+
+  .arz-presenta {
+    width: 52px;
+    height: 52px;
+  }
+
+  .arz-presenta > span {
+    width: 48px;
+    height: 48px;
+    background-size: 288px 144px;
+    animation-name: arz-presenta-doble;
+  }
+
+  .arz-noticia-texto {
+    font-size: 0.75rem;
+    line-height: 1.25;
+  }
+
+  .arz-noticia-premio {
+    gap: 3px;
+    padding: 2px 5px;
   }
 
   .arz-semillas > .arz-chips:first-child {

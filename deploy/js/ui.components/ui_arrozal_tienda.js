@@ -53,6 +53,15 @@ export function boton(clase, foco, alPulsar, texto) {
   return b;
 }
 
+export function alTocar(nodo, hacer) {
+  nodo.addEventListener("pointerdown", (ev) => {
+    if (!ev.button) hacer();
+  });
+  nodo.addEventListener("click", (ev) => {
+    if (!ev.detail) hacer();
+  });
+}
+
 export function barra() {
   const nodo = creaNodo("span", "arz-barra");
   nodo.append(creaNodo("i"));

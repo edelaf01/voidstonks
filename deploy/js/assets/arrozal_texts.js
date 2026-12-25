@@ -38,6 +38,7 @@ export const ARROZAL_TEXTS = {
     pistas: {
       planta: "Toca una parcela para plantar",
       crece: "Tócala y crecerá antes",
+      fisura: "Toca la fisura antes de que se cierre",
       cosecha: "¡Lista! Tócala para cosechar",
       compra: "Gasta el grano en una mejora",
       semilla: "Semilla nueva: toca una parcela y elígela debajo",
@@ -127,6 +128,8 @@ export const ARROZAL_TEXTS = {
     borrar: "Borrar partida",
     borrarConfirma: "¿Borrar la partida del Arrozal y empezar de cero? No se puede deshacer.",
     rota: "La partida guardada estaba dañada. Empiezas una nueva.",
+    futura: "Partida de una versión más nueva. Actualiza VoidStonks.",
+    importarFutura: "Archivo de una versión más nueva",
     sinGuardar: "No se pudo guardar la partida en este navegador",
     vestidor: "Vestidor",
     huecosRopa: { cabeza: "Cabeza", cara: "Cara", espalda: "Espalda" },
@@ -195,6 +198,7 @@ export const ARROZAL_TEXTS = {
     pistas: {
       planta: "Tap a plot to plant",
       crece: "Tap it to grow it faster",
+      fisura: "Tap the fissure before it closes",
       cosecha: "Ready! Tap it to harvest",
       compra: "Spend your grain on an upgrade",
       semilla: "New seed: tap a plot and pick it below",
@@ -284,6 +288,8 @@ export const ARROZAL_TEXTS = {
     borrar: "Delete game",
     borrarConfirma: "Delete your Rice Paddy game and start over? This cannot be undone.",
     rota: "The saved game was damaged. You start a new one.",
+    futura: "Save from a newer version. Update VoidStonks.",
+    importarFutura: "File from a newer version",
     sinGuardar: "The game could not be saved in this browser",
     vestidor: "Wardrobe",
     huecosRopa: { cabeza: "Head", cara: "Face", espalda: "Back" },

@@ -1,7 +1,8 @@
-import { asoma, efecto, fuerzaPasivas, monedaDe, multiplicadorGranja, nivelDe, oferta, premioMolino, ritmoVoidy, topeAusencia } from "./mejoras.js";
+import { asoma, efecto, entradasAlbum, fuerzaPasivas, monedaDe, multiplicadorGranja, nivelDe, oferta, premioMolino, ritmoVoidy, topeAusencia } from "./mejoras.js";
 import {
   CULTIVOS,
   DESBLOQUEOS_ROPA,
+  FISURA,
   MEJORAS,
   MINUTO_ARROZAL,
   ORDEN_CULTIVOS,
@@ -160,12 +161,13 @@ function esperaDeCola(tiempos, ritmo) {
   return alto;
 }
 
-function rinde(e, ctx) {
+function rinde(e, ctx, soloDe = null) {
   const vivas = e.parcelas.flatMap((p, i) => (p.viva ? [i] : []));
   const tiempos = vivas.map((i) => tarda(e, i, ctx));
   const espera = esperaDeCola(tiempos, ctx.ritmo);
   const oro = ctx.oro ? 1 + (REGLAS.oroMultiplica - 1) / ctx.oro : 1;
-  return vivas.reduce((suma, i, k) => suma + (planton(e, i, ctx) * oro * MINUTO_ARROZAL) / (tiempos[k] + espera), 0);
+  const cuenta = (i) => !soloDe || e.parcelas[i].c === soloDe;
+  return vivas.reduce((total, i, k) => (cuenta(i) ? total + (planton(e, i, ctx) * oro * MINUTO_ARROZAL) / (tiempos[k] + espera) : total), 0);
 }
 
 export function comparaCultivos(e, i) {
@@ -209,14 +211,6 @@ function mudaCampo(e, ctx, muda) {
 }
 
 const parcelaVacia = (c, t) => ({ c, viva: false, ini: t, lista: t, gota: 0, polo: false, oro: false });
-
-export function entradasAlbum(e) {
-  let total = 0;
-  for (const cuenta of Object.values(e.album ?? {})) {
-    for (const n of cuenta) if (n > 0) total++;
-  }
-  return total;
-}
 
 export function progresoRopa(e, id) {
   const regla = DESBLOQUEOS_ROPA[id];
@@ -266,8 +260,12 @@ export function partidaNueva(ahora) {
     album: {},
     ropa: ["cabeza_paja"],
     pistas: [],
+    logros: [],
+    fisura: { falta: FISURA.primeraMs, cerradas: 0, ultima: null, efectos: [], reliquias: 0, abierta: null, pagado: 0, cupo: 0 },
   };
 }
+
+const apagaFisura = ({ fisura }) => Object.assign(fisura, { efectos: [], abierta: null, pagado: 0 });
 
 export function pedidoNuevo(e) {
   if (e.vida < REGLAS.pedidosDesde) return null;
@@ -277,7 +275,7 @@ export function pedidoNuevo(e) {
   return { lados, elegido: null, lleva: 0, meta: Math.max(1, Math.round(REGLAS.pedidoMinutosParcela * e.parcelas.length * tamanoPedido(e))) };
 }
 
-function suma(e, valor, res) {
+export function suma(e, valor, res) {
   res.grano += valor;
   const antes = desbloqueados(e.vida).length;
   e.grano += valor;
@@ -331,8 +329,11 @@ function citaVisita(e, t, azar) {
   e.proximaVisita = t + (espera * MINUTO_ARROZAL) / efecto(e, "farolillos");
 }
 
+const atrae = ({ parcelas }, c) => parcelas.filter((p) => p.viva && p.c === c).length / parcelas.length >= REGLAS.atraeParte;
+
 function llegaVisita(e, facciones, azar) {
-  const c = facciones[Math.floor(azar() * facciones.length)];
+  const bolsa = facciones.flatMap((c) => Array(atrae(e, c) ? REGLAS.atraeVeces : 1).fill(c));
+  const c = bolsa[Math.floor(azar() * bolsa.length)];
   let tirada = azar();
   let paleta = PALETAS_VISITA.findIndex((p) => (tirada -= p.azar) < 0);
   if (paleta < 0) paleta = 0;
@@ -352,7 +353,7 @@ function desplaza(e, ms) {
   }
 }
 
-const resumenVacio = () => ({ ms: 0, grano: 0, nuevos: [], pedidos: [], cortes: [], ropa: [], topado: false });
+export const resumenVacio = () => ({ ms: 0, grano: 0, nuevos: [], pedidos: [], cortes: [], ropa: [], topado: false });
 
 export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   const res = resumenVacio();
@@ -396,6 +397,7 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
 export function repara(e, ahora) {
   Object.assign(e, { t: ahora, libre: ahora, molino: ahora, visita: null, proximaVisita: null, pedido: null });
   for (const p of e.parcelas) Object.assign(p, { ini: ahora, lista: ahora, gota: 1 });
+  apagaFisura(e);
 }
 
 export function toca(e, i) {
@@ -502,6 +504,7 @@ export function ponForma(e, i) {
   e.formas++;
   e.puntos++;
   p.polo = true;
+  apagaFisura(e);
   desbloqueaRopa(e);
   return true;
 }
@@ -509,4 +512,9 @@ export function ponForma(e, i) {
 export function mideCampo(e) {
   const ctx = contexto(e);
   return (ctx.ritmo < Infinity ? rinde(e, ctx) : 0) + (premioMolino(e, ctx.mult) * MINUTO_ARROZAL) / REGLAS.molinoMs;
+}
+
+export function mideFaccion(e, c) {
+  const ctx = contexto(e);
+  return ctx.ritmo < Infinity ? rinde(e, ctx, c) : 0;
 }

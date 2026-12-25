@@ -228,8 +228,9 @@ function llenoSilo(e) {
   return e.grano >= coste ? 2 : e.grano * 3 >= coste ? 1 : 0;
 }
 
-export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
+export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos }) {
   const ctx = canvas.getContext("2d");
+  const ctxVoidy = capaVoidy.getContext("2d");
   const voidy = { x: 20, y: Infinity, meta: null, anim: "quieto", desde: 0, paseo: 0 };
   const hojas = {};
   const ropaImgs = {};
@@ -294,6 +295,11 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
     canvas.style.width = `${canvas.width * escala}px`;
     canvas.style.height = `${medida.alto * escala}px`;
     ctx.imageSmoothingEnabled = false;
+    capaVoidy.width = canvas.width;
+    capaVoidy.height = medida.alto;
+    capaVoidy.style.width = canvas.style.width;
+    capaVoidy.style.height = canvas.style.height;
+    ctxVoidy.imageSmoothingEnabled = false;
     campo = repartoCampo(canvas.width, lee().parcelas.length, medida);
     guardado = null;
     voidy.y = Math.min(voidy.y, medida.alto - CELDA - 2);
@@ -424,7 +430,7 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
     const img = ropaImgs[pieza.id];
     if (!img) return;
     const paso = cuadroDePieza(pieza, tiempo, quieta());
-    ctx.drawImage(
+    ctxVoidy.drawImage(
       img,
       paso * CELDA_PIEZA, 0, CELDA_PIEZA, CELDA_PIEZA,
       dx - OFFSET_VOIDY[0], dy - OFFSET_VOIDY[1], CELDA_PIEZA, CELDA_PIEZA,
@@ -432,19 +438,20 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
   }
 
   function pintaVoidy(ahora) {
+    ctxVoidy.clearRect(0, 0, capaVoidy.width, capaVoidy.height);
     if (!hojas.arrozal_base) return;
     const { fila, fps } = VOIDY[voidy.anim];
     const columna = quieta() ? 0 : Math.floor(((ahora - voidy.desde) * fps) / 1000) % 6;
     const espejo = voidy.anim === "anda" && voidy.meta && voidy.meta.x < voidy.x;
     const [dx, dy] = anclaDe(ANCLAS_PADDY, fila, columna) ?? [0, 0];
     const puestas = piezasPuestas(leeRopaVoidy({ arrozal: true }));
-    ctx.save();
-    ctx.translate(Math.round(voidy.x) + (espejo ? CELDA : 0), Math.round(voidy.y));
-    if (espejo) ctx.scale(-1, 1);
+    ctxVoidy.save();
+    ctxVoidy.translate(Math.round(voidy.x) + (espejo ? CELDA : 0), Math.round(voidy.y));
+    if (espejo) ctxVoidy.scale(-1, 1);
     for (const pieza of puestas) if (pieza.capa === "detras") pintaPieza(pieza, dx, dy, ahora);
-    ctx.drawImage(hojas.arrozal_base, columna * CELDA, fila * CELDA, CELDA, CELDA, 0, 0, CELDA, CELDA);
+    ctxVoidy.drawImage(hojas.arrozal_base, columna * CELDA, fila * CELDA, CELDA, CELDA, 0, 0, CELDA, CELDA);
     for (const pieza of puestas) if (pieza.capa === "delante") pintaPieza(pieza, dx, dy, ahora);
-    ctx.restore();
+    ctxVoidy.restore();
   }
 
   const dura = (anim) => {
@@ -495,20 +502,12 @@ export function creaEscena(canvas, { lee, flujos, quieta, iconos }) {
       agregaFilas(filas, parcela, ahora);
     }
     filas.sort((a, b) => a.linea - b.linea);
-    const pies = voidy.y + CELDA;
-    let puesto = false;
-    for (const fila of filas) {
-      if (!puesto && pies < fila.linea) {
-        pintaVoidy(ahora);
-        puesto = true;
-      }
-      pintaFila(fila, tiempo);
-    }
-    if (!puesto) pintaVoidy(ahora);
+    for (const fila of filas) pintaFila(fila, tiempo);
     for (const parcela of parcelas) pintaMarcas(e, parcela, tiempo);
     pintaFlujos(tiempo);
     pintaIntruso(ahora);
     pintaMotas(dt);
+    pintaVoidy(ahora);
   }
 
   function mueveVoidy(dt, ahora) {
