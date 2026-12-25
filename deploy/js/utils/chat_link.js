@@ -1,3 +1,5 @@
+import { plantilla } from "./inventory/reward_labels.js";
+
 // turns drop table and market item names into in-game chat links
 
 const COMPONENTES = new Set([
@@ -40,6 +42,18 @@ export const LFG_ROLE_KEYS = {
   Gunner: "gunner",
 };
 
+function codigoReliquia(texto) {
+  const m = /^(?:(lith|meso|neo|axi|vanguard) ([a-z]\d{1,3})|(requiem) (i{1,3}|iv|eterna))$/i.exec(texto);
+  if (!m) return "";
+  const era = m[1] || m[3];
+  return `${era[0].toUpperCase()}${era.slice(1).toLowerCase()} ${(m[2] || m[4]).toUpperCase()}`;
+}
+
+export function textoReliquia(nombre, refinado, textos) {
+  const enlace = nombre ? plantilla(textos.relicLink, { n: nombre }) : `[${textos.defaultRelic}]`;
+  return `${enlace} ${textos.refs[(refinado || "Rad").toLowerCase()]}`;
+}
+
 export function armaMensajeLFG(datos, textos) {
   const act = datos?.activity || "";
   const extra = String(datos?.extra || "").trim();
@@ -47,7 +61,7 @@ export function armaMensajeLFG(datos, textos) {
   const r = textos?.lfgRoles || {};
   const activityName = opts[act] || act.toUpperCase();
   const roles = (datos?.roles || []).map((v) => r[LFG_ROLE_KEYS[v]] || v);
-  const rolesSufijo = roles.length ? ` LF ${roles.join("/")}` : "";
+  const rolesSufijo = roles.length && !datos?.hueco ? ` LF ${roles.join("/")}` : "";
   const sel = datos?.selects || {};
   let msg = `H ${activityName}`;
 
@@ -95,6 +109,8 @@ export function armaMensajeLFG(datos, textos) {
     msg = `H ${sp}${r.voidstorm || "Void Storms"}${rolesSufijo}`;
   }
 
-  if (extra) msg += ` ${extra}`;
-  return `${msg} ${squadTag(datos?.count, squadSizeOf(act))}`;
+  const reliquia = act === "radshare" ? codigoReliquia(extra) : "";
+  if (reliquia) msg = `H ${textoReliquia(reliquia, sel["lfg-radshare-ref"], textos)}`;
+  else if (extra) msg += ` ${extra}`;
+  return datos?.hueco ? msg.replace(/^H /, "LFG ") : `${msg} ${squadTag(datos?.count, squadSizeOf(act))}`;
 }

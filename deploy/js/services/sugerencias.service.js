@@ -1,5 +1,5 @@
-import { limpiaPregunta } from "../utils/preguntas/motor_preguntas.js";
 import { NODOS_DE } from "../utils/preguntas/farmeo_datos.js";
+import { limpiaPregunta } from "../utils/preguntas/palabras.js";
 import { esTema } from "./adversarios.service.js";
 import { preguntaVisible, preguntasDe, textosPreguntas, tieneRespuesta } from "./preguntas.service.js";
 

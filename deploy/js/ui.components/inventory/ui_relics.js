@@ -19,7 +19,7 @@ import { updateRecommendedMissions } from "../farms/ui_fissures.js?v=1.1";
 import { trackBestSetForRelic, renderSetTracker } from "./ui_set_tracker.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { isTouchPointer, onTap } from "../../utils/tap.js";
-import { squadTag } from "../../utils/chat_link.js";
+import { squadTag, textoReliquia } from "../../utils/chat_link.js";
 import { syncCtxHash } from "../../utils/deeplinks.js";
 
 let debounceTimer;
@@ -475,15 +475,8 @@ export function updateRelicVerdict(relicName, openEV, faltan = false) {
 
 export function generateMessage() {
   const t = TEXTS[state.currentLang];
-  const rName = state.selectedRelic || t.defaultRelic;
-  const ref = document.getElementById("refinement");
-  const refText = ref.options[ref.selectedIndex]?.text || "Intact";
-  const link = state.selectedRelic
-    ? state.currentLang === "en"
-      ? `[${rName} Relic]`
-      : `[Reliquia ${rName}]`
-    : `[${t.defaultRelic}]`;
-  const msg = `H ${link} ${refText} ${squadTag(state.playerCount)}`;
+  const refinado = document.getElementById("refinement").value;
+  const msg = `H ${textoReliquia(state.selectedRelic, refinado, t)} ${squadTag(state.playerCount)}`;
   const box = document.getElementById("finalMessage");
   if (box) {
     box.innerText = msg;

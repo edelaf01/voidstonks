@@ -1,4 +1,4 @@
-import { limpiaPregunta } from "./preguntas/motor_preguntas.js";
+import { limpiaPregunta } from "./preguntas/palabras.js";
 import { LADO } from "./voidy_paseo.js";
 
 export const PANELES = {

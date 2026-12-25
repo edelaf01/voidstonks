@@ -3,9 +3,9 @@ import { TEXTS, TIER_URLS } from "../config.js";
 import { OBJETOS_TEXTS } from "../assets/objetos_texts.js";
 import { PREGUNTAS_TEXTS } from "../assets/preguntas_texts.js";
 import { cargaJson } from "../repositories/json.repository.js";
-import { armaMensajeLFG } from "../utils/chat_link.js";
-import { creaMotorPreguntas, limpiaPregunta } from "../utils/preguntas/motor_preguntas.js";
+import { creaMotorPreguntas } from "../utils/preguntas/motor_preguntas.js";
 import { agrupaFuentes, esCompra, lugarDeFuente, lugarDeTexto, repetidorVisible } from "../utils/preguntas/lugares.js";
+import { limpiaPregunta } from "../utils/preguntas/palabras.js";
 import { dropProbability } from "../utils/inventory/relic_drop_odds.utils.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { fmtFecha, fmtNumero, fmtRestante } from "../utils/formato.js";
@@ -19,6 +19,7 @@ import { esFamilia, esTema, recursoExplicado, respondeFamilia, respondeOrigen, r
 import { cargaFarmeo, farmeoDeRecurso, recursosPara } from "./farmeo.service.js";
 import { fetchTradersData } from "./farms/traders.service.js";
 import { cargaVendedores, stockDeLaSemana } from "./farms/vendedores_semanales.service.js";
+import { mensajeDeLFG } from "./lfg.service.js";
 import { MEMORY_CACHE, ensurePriceSnapshot, getPriceValue, getSnapshotAge } from "./market/prices.service.js";
 import { serverNow } from "./server_clock.service.js";
 
@@ -86,12 +87,6 @@ export async function preparaPreguntas() {
 export const objetoDe = (nombre) => objetos.get(nombre) || objetos.get(nombre.replace(/ Blueprint$/, ""));
 const esObjeto = (o) => o.k === "recurso" && Boolean(fuentes?.recursos[o.n]?.objeto);
 export const claseDe = (o) => textosPreguntas().clases[esObjeto(o) ? "objeto" : o.k];
-
-export function mensajeDeLFG(o) {
-  if (o?.k !== "lfg" || !o.lfg) return "";
-  if (o.lfg.activity === "radshare" && !String(o.lfg.extra || "").trim()) return "";
-  return armaMensajeLFG(o.lfg, TEXTS[idioma()]);
-}
 
 export function nombreVisible(o) {
   if (o.k === "lfg") return TEXTS[idioma()]?.lfgOpts?.[o.lfg?.activity] || o.lfg?.activity || o.n;

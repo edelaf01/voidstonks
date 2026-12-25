@@ -441,6 +441,10 @@ html[data-shell="desktop"] .palette-trigger {
 
 .pregunta-boton.is-principal {
   font-weight: 700;
+}
+
+.pregunta-boton.is-principal,
+.pregunta-boton[aria-pressed="true"] {
   color: #fff;
   background: color-mix(in srgb, var(--active-theme-color, var(--wf-blue)) 18%, var(--wf-input-bg));
   border-color: var(--active-theme-color, var(--wf-blue));
@@ -549,6 +553,29 @@ html[data-shell="desktop"] .palette-trigger {
 
 .pregunta-reliquias .pregunta-nota {
   margin: 0;
+}
+
+.pregunta-ajustes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+
+.pregunta-ajuste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pregunta-ajuste-rotulo {
+  font-size: 0.8rem;
+  color: var(--label-color);
+}
+
+.pregunta-ajuste .pregunta-boton {
+  min-width: 40px;
 }
 
 .pregunta-pie {

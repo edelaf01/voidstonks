@@ -6,6 +6,7 @@ import { ARROZAL_AJUSTE_TEXTS } from "../assets/arrozal_ajuste_texts.js";
 import { RECORRIDO_TEXTS } from "../assets/recorrido_texts.js";
 import { iconoObjeto } from "../utils/iconos_items.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
+import { leeSoloH } from "../utils/preguntas/lfg_jerga.js";
 import { RECORRIDOS, completaRecorrido, destinoRecorrido, pideRecorrido, pideRopa } from "../utils/recorrido.js";
 import { iconoReliquia, preparaPreguntas, textosPreguntas } from "../services/preguntas.service.js";
 import { creaNodo, rotulaBoton } from "./ui_ventana.js";
@@ -251,7 +252,7 @@ function compute(query) {
     if (items.length) return { grupos: [{ items }, { items: hoy }] };
   }
   if (pideRopa(q)) return { grupos: [{ items: [ropaItem()] }, { items: hoy }] };
-  const { pregunta, humor, grupos, reserva } = motor ? gruposDePregunta(motor, q) : { pregunta: false, grupos: [] };
+  const { pregunta, humor, grupos, reserva } = motor || leeSoloH(q) ? gruposDePregunta(motor, q) : { pregunta: false, grupos: [] };
   const primeros = pregunta ? 0 : NOMBRES_DELANTE;
   if (grupos.length) return { humor, grupos: [{ items: hoy.slice(0, primeros) }, ...grupos, { rotulo: textosPreguntas().buscador, items: hoy.slice(primeros) }] };
   return { grupos: hoy.length || !reserva ? [{ items: hoy }] : [reserva] };
@@ -382,9 +383,9 @@ function escondeLista() {
   active = primeraActiva();
 }
 
-function abreFicha(r) {
+function abreFicha(r, copia) {
   escondeLista();
-  ficha.abre(r.q, r.o);
+  ficha.abre(r.q, r.o, copia);
 }
 
 function completaTexto(e) {
@@ -549,7 +550,7 @@ function onKeydown(e) {
   } else if (e.key === "Enter") {
     if (e.isComposing) return;
     e.preventDefault();
-    choose(active);
+    choose(active, true);
   }
 }
 
@@ -605,11 +606,11 @@ function resolverFocoDestino(r, previo) {
   return document.body;
 }
 
-function choose(i) {
+function choose(i, copia = false) {
   const r = results[i];
   if (!r) return;
   if (r.kind === "pregunta") {
-    abreFicha(r);
+    abreFicha(r, copia);
   } else if (r.kind === "montada") {
     input.value = r.texto;
     alEscribir();

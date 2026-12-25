@@ -100,6 +100,7 @@ export function updateLFGUI() {
             <select id="lfg-arbi-type" class="wf-input" aria-label="${escapeHTML(nombres.estilo)}" onchange="generateLFGMessage()">
                 <option value="Meta">${escapeHTML(roles.meta)}</option>
                 <option value="Casual">${escapeHTML(roles.casual)}</option>
+                <option value="">${escapeHTML(roles.normal)}</option>
             </select>`;
   } else if (act === "circuit") {
     container.innerHTML = `
@@ -204,7 +205,8 @@ export function updateLFGUI() {
                 <strong>${escapeHTML(t.lfgOpts.radshareInfo)}</strong>
                 <div>${escapeHTML(tips.radshare || "")}</div>
                 <div id="lfg-radshare-falta" role="status" style="margin-top:6px; color:#f1c40f;"></div>
-            </div>`;
+            </div>
+            ${createSelect("lfg-radshare-ref", nombres.refinamiento, ["Rad", "Flawless", "Exceptional", "Intact"].map((r) => [r, t.refs[r.toLowerCase()]]))}`;
   }
   generateLFGMessage();
 }
