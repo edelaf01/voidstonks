@@ -21,8 +21,8 @@ export const RIVEN_TOOLTIPS = {
     en: "Real Digital Extremes data: the highest price actually paid for a riven of this weapon. It is the ceiling for a perfect godroll, not a price you can expect for an average roll."
   },
   wfm: {
-    es: "Media de lo que los vendedores PIDEN en Warframe.Market. No es lo que se paga: los precios pedidos están un orden de magnitud por encima de las ventas reales que publica Digital Extremes. Úsalo para ver la competencia, nunca para fijar tu precio.",
-    en: "Average of what sellers ASK on Warframe.Market. It is not what gets paid: asking prices run an order of magnitude above the real sales Digital Extremes publishes. Use it to size up the competition, never to set your price."
+    es: "Media de lo que los vendedores PIDEN en Warframe.Market. No es lo que se paga: los precios pedidos están un orden de magnitud por encima de las ventas reales que publica Digital Extremes.",
+    en: "Average of what sellers ASK on Warframe.Market. It is not what gets paid: asking prices run an order of magnitude above the real sales Digital Extremes publishes."
   },
   potentialReal: {
     es: "Puntuación para comparar armas, no un precio. La escala parte de 1 y combina el margen que se paga de más por un riven ya ciclado, lo que varían las ventas, el techo pagado por un godroll y la popularidad del arma. Solo usa ventas reales de Digital Extremes.",
@@ -41,8 +41,8 @@ export const RIVEN_TOOLTIPS = {
     en: "From 0 to 100: rough estimate of how easy it is to sell (indicative)."
   },
   reroll: {
-    es: "Cuánto más se paga por un riven ya ciclado que por uno sin ciclar. Si es alto, merece la pena ciclarlo antes de vender; si es bajo, véndelo tal cual.",
-    en: "How much more a rerolled riven fetches versus an unrolled one. If it is high, rerolling before selling pays off; if it is low, sell it as is."
+    es: "Cuánto más se paga por un riven ya ciclado que por uno sin ciclar.",
+    en: "How much more a rerolled riven fetches versus an unrolled one."
   },
   variation: {
     es: "Cuánto ha subido o bajado el precio oficial en los últimos 7 días.",

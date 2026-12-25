@@ -520,53 +520,16 @@ export const RivenOCRService = {
             const resultA = apprA?.prediction || { adjustedScore: 0, estimatedValue: tiers.trash };
             const resultB = apprB?.prediction || { adjustedScore: 0, estimatedValue: tiers.trash };
 
-            const winner = resultB.adjustedScore > resultA.adjustedScore ? 1 : 0;
-            const winRoll = winner === 0 ? rollA : rollB;
-            const loseRoll = winner === 0 ? rollB : rollA;
-            const winResult = winner === 0 ? resultA : resultB;
-            const loseResult = winner === 0 ? resultB : resultA;
-
-            const reason = this._buildCompareReason(winRoll, loseRoll, meta, winResult, loseResult);
-
             return {
-                winner,
                 scoreA: resultA.adjustedScore,
                 scoreB: resultB.adjustedScore,
                 priceA: resultA.estimatedValue,
                 priceB: resultB.estimatedValue,
                 tiers,
-                reason,
             };
         } catch (e) {
             console.warn("[RivenOCR] compareRolls error:", e);
             return null;
         }
-    },
-
-    _buildCompareReason(winRoll, loseRoll, meta, winResult, loseResult) {
-        const bestPos = Array.isArray(meta.pos) ? meta.pos : (meta.pos?.best || []);
-        const midPos = Array.isArray(meta.pos_tier?.mid) ? meta.pos_tier.mid : [];
-
-        const tierLabel = (stat, isPositive) => {
-            const nameLower = stat.name.toLowerCase();
-            if (isPositive) {
-                if (bestPos.some(p => p.toLowerCase().includes(nameLower) || nameLower.includes(p.toLowerCase()))) return "BEST";
-                if (midPos.some(p => p.toLowerCase().includes(nameLower) || nameLower.includes(p.toLowerCase()))) return "MID";
-                return "MEH";
-            }
-            return "NEG";
-        };
-
-        const summarize = (roll) => {
-            return roll.stats
-                .filter(s => s.isPositive)
-                .map(s => `${s.name} (${tierLabel(s, true)})`)
-                .join(", ") || "?";
-        };
-
-        const diff = Math.abs(winResult.adjustedScore - loseResult.adjustedScore);
-        const qualifier = diff >= 20 ? "claramente superior" : diff >= 8 ? "mejor" : "ligeramente mejor";
-
-        return `El roll con ${summarize(winRoll)} es ${qualifier} que el de ${summarize(loseRoll)}.`;
     },
 };

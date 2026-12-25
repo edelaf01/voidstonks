@@ -1,7 +1,7 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { escapeHTML } from "../ui_components.js";
-import { consejoCicloHtml, combinarOverlay, combinarCartaHtml, datosDeCiclo, objetivoFusionHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
+import { costesCicloHtml, combinarOverlay, combinarCartaHtml, datosDeCiclo, objetivoFusionHtml, NEG_INOFENSIVOS } from "./ui_riven_cycling.js";
 import { objetivoFusion, fijaObjetivoFusion } from "../../utils/rivens/riven_objetivo_fusion.js";
 import { claveStat, tipoDeArma, esFusionado } from "../../utils/rivens/riven_cycling.js";
 import { pesoDeFusionado } from "../../utils/rivens/riven_weights.js";
@@ -14,17 +14,6 @@ import { copiarEnlaceRiven } from "../../utils/deeplinks.js";
 
 const PLAT = '<span class="plat-icon-inline" aria-hidden="true"></span>';
 const UMBRAL_CONFIANZA_ENLACE = 0.8;
-
-const AVISO_BANDA = {
-    trash: {
-        es: "Roll de gama baja: precio orientativo (usa la banda, no el valor único).",
-        en: "Low-end roll: ballpark price (use the band, not the single value).",
-    },
-    pocosDatos: {
-        es: "Pocos datos del arma: precio orientativo.",
-        en: "Little data for this weapon: ballpark price.",
-    },
-};
 
 export const RivenScannerHUD = {
     container: null,
@@ -147,7 +136,7 @@ export const RivenScannerHUD = {
     },
 
     estaOculto() {
-        return !!this.container && this.container.style.display === "none";
+        return !this.container || this.container.style.display === "none";
     },
 
     _huella(parsedL, parsedR) {
@@ -221,49 +210,66 @@ export const RivenScannerHUD = {
         this.init();
         const cierres = this._cierres;
         const huella = this._huella(parsedL, parsedR);
+        this._ensureHistory((parsedL || parsedR)?.weaponName);
         const reutiliza = this._puedeReutilizarTasacion(parsedL, parsedR, huella);
         this.lastL = parsedL;
         this.lastR = parsedR;
         this.lastCapture = captura || (reutiliza ? this._ultimaCaptura : null);
         if (captura) this._ultimaCaptura = captura;
 
-        this._ensureHistory((parsedL || parsedR)?.weaponName);
-
+        let renderInfo = null;
         if (parsedL && parsedR) {
-            await this._renderComparison(parsedL, parsedR, reutiliza ? this._tasacionCache.comparison : null);
+            renderInfo = await this._renderComparison(parsedL, parsedR, reutiliza ? this._tasacionCache.comparison : null);
         } else {
-            // OCR failed this frame: keep what is shown and wait for the next frame
             const activeCard = parsedL || parsedR;
             if (!activeCard) return;
-            await this._renderSingle(activeCard, reutiliza ? this._tasacionCache : null);
+            renderInfo = await this._renderSingle(activeCard, reutiliza ? this._tasacionCache : null);
         }
 
-        if (cierres !== this._cierres) return;
+        if (cierres !== this._cierres || this.lastL !== parsedL || this.lastR !== parsedR) return;
+        const estabaOculto = this.estaOculto();
         this.container.style.display = "block";
         const handle = this.container.querySelector(".riven-hud-header");
         if (handle) handle.style.cursor = "grab";
+        const arma = (parsedL || parsedR)?.weaponName;
+        const histActual = state.hudWeaponHistory;
+        const necesitaRepintar = estabaOculto && renderInfo && histActual !== renderInfo.histUsado && !histActual?.loading
+            && (renderInfo.histLoading || (histActual?.weaponName === arma && !!histActual?.data?.length));
+        if (necesitaRepintar) {
+            if (parsedL && parsedR) await this._renderComparison(parsedL, parsedR);
+            else await this._renderSingle(parsedL || parsedR);
+        }
     },
 
     async _ensureHistory(weaponName) {
         if (!weaponName) return;
-        const cur = state.currentWeaponHistory;
-        if (cur && cur.weaponName === weaponName) return;
-        state.currentWeaponHistory = { weaponName, data: [], loading: true };
+        const actual = state.hudWeaponHistory;
+        const mismoArma = actual?.weaponName === weaponName;
+        if (mismoArma && !actual.loading && actual.data) return;
+        const deLaFicha = state.currentWeaponHistory;
+        if (deLaFicha?.weaponName === weaponName && !deLaFicha.loading && deLaFicha.data) {
+            state.hudWeaponHistory = deLaFicha;
+            this._tasacionCache = null;
+            return;
+        }
+        if (mismoArma && (actual.loading || (actual.falloEn != null && Date.now() - actual.falloEn < 30000))) return;
+        const pedido = { weaponName, data: [], loading: true };
+        state.hudWeaponHistory = pedido;
         try {
             const { fetchWeaponHistory } = await import("../../repositories/riven.repository.js");
             const data = await fetchWeaponHistory(weaponName);
-            if (state.currentWeaponHistory?.weaponName !== weaponName) return;
-            state.currentWeaponHistory = { weaponName, data: data || [], loading: false };
-            const stillShown = this.lastL?.weaponName === weaponName || this.lastR?.weaponName === weaponName;
-            if (stillShown && this.container && this.container.style.display !== "none") {
-                if (this.lastL && this.lastR) await this._renderComparison(this.lastL, this.lastR);
-                else if (this.lastL || this.lastR) await this._renderSingle(this.lastL || this.lastR);
-            }
+            if (state.hudWeaponHistory !== pedido) return;
+            state.hudWeaponHistory = { weaponName, data: data || [], loading: false };
+            if (data?.length && this._tasacionCache) this._tasacionCache = null;
         } catch (e) {
             console.warn("[HUD] no se pudo cargar el historial de " + weaponName, e);
-            if (state.currentWeaponHistory?.weaponName === weaponName) {
-                state.currentWeaponHistory.loading = false;
-            }
+            if (state.hudWeaponHistory !== pedido) return;
+            state.hudWeaponHistory = { weaponName, data: null, loading: false, falloEn: Date.now() };
+        }
+        const stillShown = this.lastL?.weaponName === weaponName || this.lastR?.weaponName === weaponName;
+        if (stillShown && this.container && !this.estaOculto()) {
+            if (this.lastL && this.lastR) await this._renderComparison(this.lastL, this.lastR);
+            else if (this.lastL || this.lastR) await this._renderSingle(this.lastL || this.lastR);
         }
     },
 
@@ -331,7 +337,7 @@ export const RivenScannerHUD = {
 
     _cicloHtml(riven, meta, isEs, rotulo = "") {
         const datos = this._cicloDatos(riven, meta);
-        return datos ? consejoCicloHtml({ ...datos, isEs, rotulo, breve: true }) : "";
+        return datos ? costesCicloHtml({ ...datos, isEs, rotulo, breve: true }) : "";
     },
 
     _combinarOverlay(riven, meta, isEs) {
@@ -343,6 +349,8 @@ export const RivenScannerHUD = {
 
     async _renderSingle(riven, tasacion = null) {
         const cierres = this._cierres;
+        const turno = (this._renderSeq = (this._renderSeq || 0) + 1);
+        let histUsado = state.hudWeaponHistory;
         if (this.container) this.container.style.width = "min(330px, calc(100vw - 16px))";
         const isEs = state.currentLang === "es";
         const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
@@ -351,6 +359,7 @@ export const RivenScannerHUD = {
         let appraisal = tasacion ? tasacion.appraisal : null;
         if (!tasacion) {
             const { appraiseParsedRiven } = await import("../../services/rivens/riven_appraisal.service.js");
+            histUsado = state.hudWeaponHistory;
             appraisal = appraiseParsedRiven(riven.weaponName, riven.stats);
         }
         const meta = appraisal?.meta;
@@ -360,6 +369,7 @@ export const RivenScannerHUD = {
         let _bq = tasacion ? tasacion.mlBand : null;
         let _tr = tasacion ? (tasacion.tasacion || tasacion.appraisal?.prediction?.tasacion || null) : null;
         let _g = tasacion ? tasacion.grade : null;
+        let histLoading = false;
 
         if (appraisal) {
             const tiers = appraisal.tiers;
@@ -390,7 +400,8 @@ export const RivenScannerHUD = {
             if (_tr) {
                 const [_lo, _hi] = _tr.horquilla;
                 const _warn = _tr.confianza === "baja" ? " !" : "";
-                const _aviso = _bq?.aviso && AVISO_BANDA[_bq.aviso] ? ` · ${AVISO_BANDA[_bq.aviso][isEs ? "es" : "en"]}` : "";
+                const _textoAviso = TEXTS[state.currentLang].rivenAvisoBanda[_bq?.aviso];
+                const _aviso = _textoAviso ? ` · ${_textoAviso}` : "";
                 const _mlTitle = `${rotuloBanda(_tr.fuente, isEs).largo}: ~${_tr.precio} (${_lo}–${_hi}) · ${rotuloConfianza(_tr.confianza, _tr.n, _tr.fecha, isEs)}${_aviso}`;
                 mlChip = `
                     <div class="hud-chip ml" title="${_mlTitle}">
@@ -406,7 +417,7 @@ export const RivenScannerHUD = {
                 gradeHero = `<span class="hud-cab-grado" style="--gc:${_gc};" title="${t.gradeWeaponTitle}"><b>${_g.grade}</b>${_g.score}/100</span>`;
             }
 
-            const histLoading = state.currentWeaponHistory?.weaponName === riven.weaponName && state.currentWeaponHistory.loading;
+            histLoading = !!(state.hudWeaponHistory?.weaponName === riven.weaponName && state.hudWeaponHistory.loading);
             const histHint = histLoading
                 ? `<span title="${t.histUpdating}" style="cursor:help;"> ⏳</span>`
                 : "";
@@ -430,8 +441,8 @@ export const RivenScannerHUD = {
             `;
         }
 
-        if (cierres !== this._cierres) return;
-        if (!tasacion) {
+        if (cierres !== this._cierres || turno !== this._renderSeq) return null;
+        if (!tasacion && state.hudWeaponHistory === histUsado) {
             const huella = this._huella(riven, null);
             this._tasacionCache = { huella, card: riven, appraisal, mlBand: _bq, tasacion: _tr, grade: _g };
             this.lastTasadoHuella = huella;
@@ -510,32 +521,34 @@ export const RivenScannerHUD = {
             combinar,
             rotulos: { valor: t.value, grado: t.grade, tirada: TEXTS[state.currentLang].scannerHUD.rivenColRoll },
         } });
+        return { histUsado, histLoading };
     },
 
     async _renderComparison(rollA, rollB, comparisonGuardada = null) {
         const cierres = this._cierres;
+        const turno = (this._renderSeq = (this._renderSeq || 0) + 1);
+        const histUsado = state.hudWeaponHistory;
         let comparison = comparisonGuardada;
         if (!comparison) {
             const { RivenOCRService } = await import("../../services/rivens/riven_ocr.service.js?v=3");
             comparison = await RivenOCRService.compareRolls(rollA, rollB);
         }
 
-        if (cierres !== this._cierres) return;
+        if (cierres !== this._cierres || turno !== this._renderSeq) return null;
         if (!comparison) {
-            await this._renderSingle(rollA);
-            return;
+            return await this._renderSingle(rollA);
         }
 
-        if (!comparisonGuardada) {
+        const { getMetaStats } = await import("../../services/rivens/riven_market.service.js?v=1.9");
+        const F = await import("./ui_riven_hud_filas.js");
+        if (cierres !== this._cierres || turno !== this._renderSeq) return null;
+
+        if (!comparisonGuardada && state.hudWeaponHistory === histUsado) {
             const huella = this._huella(rollA, rollB);
             this._tasacionCache = { huella, l: rollA, r: rollB, comparison };
             this.lastTasadoHuella = huella;
             this.lastTasadoEn = Date.now();
         }
-
-        const { getMetaStats } = await import("../../services/rivens/riven_market.service.js?v=1.9");
-        const F = await import("./ui_riven_hud_filas.js");
-        if (cierres !== this._cierres) return;
 
         const meta = getMetaStats(rollA.weaponName) || getMetaStats(rollB.weaponName);
         const isEs = state.currentLang === "es";
@@ -547,9 +560,6 @@ export const RivenScannerHUD = {
         const t = TEXTS[state.currentLang]?.rivenHud || TEXTS.en.rivenHud;
 
         if (this.container) this.container.style.width = "min(460px, calc(100vw - 16px))";
-
-        const winIdx = comparison.winner;
-        const winnerText = winIdx === 1 ? t.new : t.current;
 
         const actionBtnHtml = `
             <div class="riven-hud-action-col">
@@ -590,16 +600,13 @@ export const RivenScannerHUD = {
                 <div class="riven-hud-body">
                     <div class="riven-weapon-row">
                         <span class="weapon-name" title="${escapeHTML(rollA.weaponName)}">${escapeHTML(rollA.weaponName)}</span>
-                        <span style="display:flex; gap:6px; align-items:center;">
-                            <span class="comp-verdict-chip">${winnerText} ${t.verdictBetter}</span>
-                            ${capBtnHtml}
-                        </span>
+                        ${capBtnHtml}
                     </div>
 
                     ${cropImgHtml}
 
                     <div style="display: flex; gap: 10px; margin-top: 6px;">
-                        <div class="comp-col ${winIdx === 0 ? 'winner' : ''}" style="flex:1 1 0; min-width:0;">
+                        <div class="comp-col" style="flex:1 1 0; min-width:0;">
                             <div class="col-title">${t.current}</div>
                             <div class="col-hero">
                                 <span class="col-price-big">~${comparison.priceA}${PLAT}</span>
@@ -608,7 +615,7 @@ export const RivenScannerHUD = {
                             <div class="col-stats">${formatRollStats(0)}</div>
                             ${combinarCartaHtml(combinarAB[0])}
                         </div>
-                        <div class="comp-col ${winIdx === 1 ? 'winner' : ''}" style="flex:1 1 0; min-width:0;">
+                        <div class="comp-col" style="flex:1 1 0; min-width:0;">
                             <div class="col-title">${t.new}</div>
                             <div class="col-hero">
                                 <span class="col-price-big">~${comparison.priceB}${PLAT}</span>
@@ -619,7 +626,8 @@ export const RivenScannerHUD = {
                         </div>
                     </div>
 
-                    ${this._cicloHtml(winIdx === 1 ? rollB : rollA, meta, isEs, winIdx === 1 ? t.new : t.current)}
+                    ${this._cicloHtml(rollA, meta, isEs, t.current)}
+                    ${this._cicloHtml(rollB, meta, isEs, t.new)}
                     ${objetivoFusionHtml(combinarAB, isEs)}
 
                     <div class="riven-hud-actions" style="display: flex; gap: 8px;">
@@ -629,13 +637,14 @@ export const RivenScannerHUD = {
             </div>
         `;
         avisa("riven", { tipo: "comparacion", datos: {
-            arma: rollA.weaponName, ganador: winIdx,
+            arma: rollA.weaponName,
             tiradas: [
                 { rotulo: t.current, precio: comparison.priceA, score: comparison.scoreA, stats: filasAB[0].map(F.statOverlay), combinar: combinarAB[0] },
                 { rotulo: t.new, precio: comparison.priceB, score: comparison.scoreB, stats: filasAB[1].map(F.statOverlay), combinar: combinarAB[1] },
             ],
-            rotulos: { mejor: t.verdictBetter, tirada: TEXTS[state.currentLang].scannerHUD.rivenColRoll },
+            rotulos: { tirada: TEXTS[state.currentLang].scannerHUD.rivenColRoll },
         } });
+        return { histUsado, histLoading: false };
     },
 
     _enlaceDeLectura(riven) {

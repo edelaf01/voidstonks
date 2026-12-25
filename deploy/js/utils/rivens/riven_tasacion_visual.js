@@ -33,6 +33,7 @@ export function calidadStatEnArma({ nombre, isPositive, typeIdx, niveles, pesos,
     if (esta(niveles.best)) nivel = "top";
     else if (esta(niveles.mid)) nivel = "medio";
     else if (esta(niveles.meh)) nivel = "flojo";
+    else if (esta(niveles.pocos)) nivel = "sindato";
     else if (marcadoSinDato) nivel = "sindato";
     else if (peso !== null && peso < STAT_TIER_MID) nivel = "flojo";
     else nivel = "sindato";

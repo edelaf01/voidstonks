@@ -73,7 +73,6 @@ const CONFIGS = [[2, false], [2, true], [3, false], [3, true]];
 
 const BUENOS_QUE_CUENTAN = 4;
 const BUENOS_OBJETIVO = 2;
-const EMPATE = 0.05;
 const MARGEN = 1e-6;
 const CICLO_TOPE = COSTE_CICLO.length - 1;
 
@@ -190,43 +189,27 @@ function objetivoDeCiclo({ typeIdx, buscados, negOk, k = BUENOS_OBJETIVO, pesos,
     return { arma: { pool, typeIdx, buscados: busc, negOk: ok, fusionado, fusionCuenta }, buenos, tabla, meta: Math.min(k, buenos.length) };
 }
 
-export function consejoDeCiclo({ stats, typeIdx, buscados, negOk, k, ciclosHechos = 0, pesos = null }) {
+export function costesDelRiven({ stats, typeIdx, buscados, negOk, k, ciclosHechos = 0, pesos = null }) {
     const leidos = (stats || []).map((s) => ({ ...s, clave: claveStat(s.name, typeIdx) }));
     const fusion = leidos.filter((s) => s.clave in RIVEN_SPLICED_BASE_STATS);
     const fusionado = fusion[0]?.clave ?? null;
-    const { arma, buenos, tabla, meta } = objetivoDeCiclo({ typeIdx, buscados, negOk, k, pesos, fusionado });
+    const { arma, buenos, meta } = objetivoDeCiclo({ typeIdx, buscados, negOk, k, pesos, fusionado });
     const positivos = leidos.filter((s) => s.isPositive);
     const negativos = leidos.filter((s) => !s.isPositive);
-    const sinConsejo = (motivo) => ({ accion: null, motivo, buenos, fusionado });
-    if (arma.buscados.length === 0) return sinConsejo("sinDatosArma");
-    if (fusion.length > 1) return sinConsejo("dosCombinados");
+    const sinDatos = (falta) => ({ falta, buenos, fusionado, opciones: null });
+    if (arma.buscados.length === 0) return sinDatos("sinDatosArma");
+    if (fusion.length > 1) return sinDatos("dosCombinados");
     if (leidos.some((s) => !s.clave || (s.clave === fusionado ? !s.isPositive : !arma.pool.includes(s.clave)))
-        || positivos.length < 2 || positivos.length > 3 || negativos.length > 1) return sinConsejo("statsIncompletos");
+        || positivos.length < 2 || positivos.length > 3 || negativos.length > 1) return sinDatos("statsIncompletos");
 
     const config = { pos: positivos.length, neg: negativos.length === 1 };
     const negInofensivo = config.neg && arma.negOk.includes(negativos[0].clave);
     const aciertos = positivos.filter((s) => buenos.includes(s.clave)).length;
     const cumple = aciertos >= meta && (!config.neg || negInofensivo);
     const estado = claveEstado(config.pos, estadoNegativo(config.neg, negInofensivo), aciertos);
-    const comun = { config, arma, meta, buenos, aciertos, cumple, fusionado, siguiente: null };
-
-    if (cumple) {
-        const hayOtro = aciertos === meta && meta < 3 && buenos.length > meta;
-        const siguiente = hayOtro ? mejorKuva(opcionesDeCiclo(arma, meta + 1, estado, ciclosHechos)) : null;
-        return { ...comun, accion: "quedatelo", motivo: "cumple", stat: null, opciones: null, siguiente };
-    }
-
-    const opciones = opcionesDeCiclo(arma, meta, estado, ciclosHechos);
-    const { sinBloqueo, bloqueo } = opciones;
-    const valor = (s) => (tabla[s.clave] ?? 1) * (0.9 + 0.2 * parseFloat(s.calidad ?? 50) / 100);
-    const candidatos = positivos.filter((s) => arma.buscados.includes(s.clave)).sort((a, b) => valor(b) - valor(a));
-    const stat = candidatos[0]?.clave ?? null;
-    const empate = !!bloqueo && Math.abs(sinBloqueo.kuva - bloqueo.kuva) < EMPATE * Math.max(sinBloqueo.kuva, bloqueo.kuva);
-    if (bloqueo && !empate && bloqueo.kuva < sinBloqueo.kuva) {
-        return { ...comun, accion: "bloquea", motivo: aciertos >= meta ? "negativo" : "faltaUno", stat, opciones };
-    }
-    const motivo = empate ? "casiIgual" : !bloqueo ? (aciertos ? "soloCombinado" : "nada") : config.pos === 2 ? "dosPositivos" : "noCompensa";
-    return { ...comun, accion: "cicla", motivo, stat, opciones };
+    const objetivo = cumple ? aciertos + 1 : meta;
+    const opciones = objetivo <= Math.min(3, buenos.length) ? opcionesDeCiclo(arma, objetivo, estado, ciclosHechos) : null;
+    return { falta: null, config, arma, meta, buenos, aciertos, cumple, fusionado, objetivo, opciones };
 }
 
 export const RECETAS_COMBINAR = [
@@ -374,8 +357,8 @@ export function planDeResultado({ stats, typeIdx, resultado, ciclosHechos = 0 })
 }
 
 export function planesDeFusion({ stats, typeIdx, pesos, buscados, negOk, k, ciclosHechos = 0 }) {
-    const actual = consejoDeCiclo({ stats, typeIdx, buscados, negOk, k, ciclosHechos, pesos });
-    if (!actual.accion || actual.fusionado || actual.cumple) return [];
+    const actual = costesDelRiven({ stats, typeIdx, buscados, negOk, k, ciclosHechos, pesos });
+    if (actual.falta || actual.fusionado || actual.cumple) return [];
     const { config, arma: { pool, buscados: busc, negOk: ok } } = actual;
     const tabla = tablaDePesos(pesos, typeIdx);
     const leidos = stats.map((s) => ({ clave: claveStat(s.name, typeIdx), negativo: !s.isPositive }));
@@ -397,7 +380,7 @@ export function planesDeFusion({ stats, typeIdx, pesos, buscados, negOk, k, cicl
                 despues = bloqueo?.kuva < sinBloqueo.kuva ? { ...bloqueo, bloquea: buenos[0].clave } : { ...sinBloqueo, bloquea: null };
             }
             const total = (fuentes?.kuva ?? 0) + despues.kuva;
-            planes.push({ resultado, receta, recetas: receta ? [receta] : recetas, fuentes, cumple, despues, total, sinCombinar, compensa: total < sinCombinar });
+            planes.push({ resultado, receta, recetas: receta ? [receta] : recetas, fuentes, cumple, despues, total, sinCombinar });
         };
         const yaListas = listas.filter((r) => r.resultado === resultado);
         if (yaListas.length) {

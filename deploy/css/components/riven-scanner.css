@@ -460,12 +460,6 @@
     transition: all 0.2s;
 }
 
-.comp-col.winner {
-    background: rgba(0, 229, 255, 0.03);
-    border-color: rgba(0, 229, 255, 0.35);
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.08);
-}
-
 .comp-col .col-title {
     font-size: 0.6em;
     font-weight: 800;
@@ -474,10 +468,6 @@
     border-bottom: 1px solid rgba(255,255,255,0.05);
     padding-bottom: 4px;
     margin-bottom: 4px;
-}
-
-.comp-col.winner .col-title {
-    color: #00e5ff;
 }
 
 .comp-col .col-stats {
@@ -511,27 +501,6 @@
 
 .comp-col .col-score-sm strong {
     color: #eee;
-}
-
-.comp-col.winner .col-price-big {
-    color: #00e5ff;
-    text-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
-}
-
-.comp-col.winner .col-score-sm strong {
-    color: #00e5ff;
-}
-
-.comp-verdict-chip {
-    background: rgba(0, 229, 255, 0.1);
-    border: 1px solid rgba(0, 229, 255, 0.35);
-    color: #00e5ff;
-    font-size: 0.6em;
-    font-weight: 900;
-    padding: 2px 8px;
-    border-radius: 999px;
-    letter-spacing: 0.5px;
-    white-space: nowrap;
 }
 
 @media (max-width: 480px) {

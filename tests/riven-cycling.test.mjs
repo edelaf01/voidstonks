@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
 const {
-    costeCiclo, kuvaEsperada, poolDeStats, claveStat, consejoDeCiclo,
+    costeCiclo, kuvaEsperada, poolDeStats, claveStat, costesDelRiven,
     recetasDelTipo, combinacionesDe, RECETAS_COMBINAR, planesDeFusion, planDeResultado,
 } = await import("../deploy/js/utils/rivens/riven_cycling.js");
-const { consejoCicloHtml, cicloRivenHtml, tablaCicloHtml, textoKuva, textoCiclos, combinarOverlay, objetivoFusionHtml, combinarCartaHtml } =
+const { costesCicloHtml, cicloRivenHtml, tablaCicloHtml, textoKuva, textoCiclos, combinarOverlay, objetivoFusionHtml, combinarCartaHtml } =
     await import("../deploy/js/ui.components/rivens/ui_riven_cycling.js");
 const { nivelesDelArma } = await import("../deploy/js/ui.components/rivens/ui_riven_appraisal.js");
 
@@ -73,62 +73,43 @@ const P_SIN_RIFLE = 0.0244020;
 const Z = pos("Zoom"), R = pos("Recoil"), P = pos("Punch Through"), T = pos("Toxin");
 const CD = pos("Crit Damage"), CC = pos("Crit Chance"), MS = pos("Multishot");
 const MALO = neg("Status Chance");
-const consejo = (stats, extra) => consejoDeCiclo({ ...RIFLE, ...extra, stats });
-const resumen = (c) => [c.accion, c.motivo, c.stat];
+const costes = (stats, extra) => costesDelRiven({ ...RIFLE, ...extra, stats });
+const enMiles = ({ opciones }) => [opciones.sinBloqueo, opciones.bloqueo].map((o) => o && Math.round(o.kuva / 1000));
 
-test("con un stat bueno y 3 positivos se bloquea", () => {
-    const c = consejo([CD, Z, R, MALO]);
-    assert.deepEqual(resumen(c), ["bloquea", "faltaUno", "Critical Damage"]);
-    assert.deepEqual([c.opciones.bloqueo.kuva, c.opciones.sinBloqueo.kuva].map((k) => Math.round(k / 1000)), [34, 47]);
-    assert.deepEqual(resumen(consejo([CD, Z, R])), ["bloquea", "faltaUno", "Critical Damage"]);
+test("con stats buenos salen los dos costes, con bloqueo y sin él", () => {
+    assert.deepEqual(enMiles(costes([CD, Z, R, MALO])), [47, 34]);
+    const dosPositivos = costes([CD, Z]);
+    assert.ok(dosPositivos.opciones.bloqueo.kuva > dosPositivos.opciones.sinBloqueo.kuva);
 });
 
-test("con un stat bueno y 2 positivos se cicla sin bloquear", () => {
-    for (const stats of [[CD, Z], [CC, Z, MALO]]) {
-        const c = consejo(stats);
-        assert.deepEqual([c.accion, c.motivo], ["cicla", "dosPositivos"]);
-        assert.ok(c.opciones.bloqueo.kuva > c.opciones.sinBloqueo.kuva);
-    }
-});
-
-test("sin stats buenos se cicla y nunca se ofrece bloquear el negativo", () => {
-    const c = consejo([R, P, T, neg("Zoom")]);
-    assert.deepEqual(resumen(c), ["cicla", "nada", null]);
+test("sin stats buenos no hay coste con bloqueo", () => {
+    const c = costes([R, P, T, neg("Zoom")]);
+    assert.equal(c.aciertos, 0);
     assert.equal(c.opciones.bloqueo, undefined);
 });
 
-test("con dos stats buenos sin negativo dañino se queda, y el tercero sale con su precio", () => {
-    const dos = consejo([CD, CC, Z]);
-    assert.deepEqual(resumen(dos), ["quedatelo", "cumple", null]);
-    assert.ok(dos.siguiente > 500000);
-    assert.equal(consejo([CD, CC, MS, neg("Zoom")]).siguiente, null);
-});
-
-test("dos buenos con negativo dañino: se bloquea uno solo si hay 3 positivos", () => {
-    assert.deepEqual(resumen(consejo([CD, CC, Z, MALO])), ["bloquea", "negativo", "Critical Damage"]);
-    assert.equal(consejo([CD, CC, MALO]).accion, "cicla");
-});
-
-test("se bloquea el stat que más vale en el arma aunque haya salido más bajo", () => {
-    const stats = (cd, dano) => [pos("Crit Damage", cd), pos("Damage", dano), Z, MALO];
-    assert.equal(consejo(stats(40, 90)).stat, "Critical Damage");
-    assert.equal(consejo(stats(40, 90), { pesos: null }).stat, "Damage", "a igual valor gana la mejor tirada");
+test("el objetivo son dos stats buenos, y con dos ya puestos el tercero", () => {
+    assert.equal(costes([CD, Z, R]).objetivo, 2);
+    const dos = costes([CD, CC, Z]);
+    assert.deepEqual([dos.cumple, dos.objetivo], [true, 3]);
+    assert.ok(dos.opciones.bloqueo.kuva > 500000);
+    assert.equal(costes([CD, CC, MS, neg("Zoom")]).opciones, null, "con tres no queda más que sacar");
+    assert.equal(costes([CD, CC, Z, MALO]).objetivo, 2, "con negativo dañino aún no cumple");
 });
 
 test("en un arma con un solo stat bueno el objetivo es ese stat", () => {
     const uno = { buscados: ["Critical Damage"] };
-    assert.equal(consejo([Z, R, P], uno).accion, "cicla");
-    assert.deepEqual(resumen(consejo([CD, Z, MALO], uno)), ["bloquea", "negativo", "Critical Damage"]);
-    assert.equal(consejo([CD, Z, R], uno).accion, "quedatelo");
+    assert.equal(costes([Z, R, P], uno).objetivo, 1);
+    assert.equal(costes([CD, Z, R], uno).opciones, null);
 });
 
-test("sin datos para calcular no se inventa un consejo y se dice por qué", () => {
-    const motivo = (stats, extra) => { const c = consejo(stats, extra); assert.equal(c.accion, null); return c.motivo; };
-    assert.equal(motivo([CC, pos("Algo raro")]), "statsIncompletos");
-    assert.equal(motivo([CC, Z, MS, R]), "statsIncompletos");
-    assert.equal(motivo([pos("Range"), CC], { typeIdx: 3, buscados: ["Multishot"] }), "sinDatosArma");
-    assert.equal(motivo([pos("Gas"), pos("Viral"), CC]), "dosCombinados");
-    const html = consejoCicloHtml({ ...RIFLE, tipo: "Rifle", isEs: true, stats: [pos("Algo raro"), Z] });
+test("sin datos para calcular no se inventa un coste y se dice por qué", () => {
+    const falta = (stats, extra) => { const c = costes(stats, extra); assert.equal(c.opciones, null); return c.falta; };
+    assert.equal(falta([CC, pos("Algo raro")]), "statsIncompletos");
+    assert.equal(falta([CC, Z, MS, R]), "statsIncompletos");
+    assert.equal(falta([pos("Range"), CC], { typeIdx: 3, buscados: ["Multishot"] }), "sinDatosArma");
+    assert.equal(falta([pos("Gas"), pos("Viral"), CC]), "dosCombinados");
+    const html = costesCicloHtml({ ...RIFLE, tipo: "Rifle", isEs: true, stats: [pos("Algo raro"), Z] });
     assert.match(html, /Faltan stats o alguno no se reconoce/);
     assert.doesNotMatch(html, /kuva/);
 });
@@ -166,24 +147,22 @@ test("los textos de kuva y de ciclos de media", () => {
     assert.equal(textoCiclos(0, false), "never happens");
 });
 
-const bloque = (stats, extra) => consejoCicloHtml({ ...RIFLE, rolls: 9, tipo: "Rifle", isEs: true, stats, ...extra });
+const bloque = (stats, extra) => costesCicloHtml({ ...RIFLE, rolls: 9, tipo: "Rifle", isEs: true, stats, ...extra });
 
-test("el bloque enfrenta las dos opciones con la recomendada primero", () => {
+test("el bloque pone los dos costes lado a lado, siempre en el mismo orden y sin señalar uno", () => {
     const html = bloque([CD, Z, R, MALO]);
-    assert.match(html, /<section class="riven-ciclo es-bloquea">/);
-    assert.match(html, /<li class="fijo"><span>\+Daño Crítico<\/span><small>bloquéalo<\/small>/);
+    assert.match(html, /<section class="riven-ciclo">/);
+    assert.match(html, /<li class="bueno"><span>\+Daño Crítico<\/span><small>bueno<\/small>/);
     assert.match(html, /<li class="malo"><span>-Prob\. Estado<\/span><small>dañino<\/small>/);
-    assert.match(html, /opcion gana"><em>Mejor opción<\/em><b>Bloquea Daño Crítico<\/b><strong>~34k de kuva<\/strong><small>sale en 1 de cada 5<\/small><small>7\.000 por ciclo/);
-    assert.ok(html.indexOf("Bloquea Daño Crítico") < html.indexOf("Cicla sin bloquear"));
-    const cicla = bloque([CD, Z], { isEs: false, rolls: 2 });
-    assert.ok(cicla.indexOf("Reroll without a lock") < cicla.indexOf("Lock Crit Damage"));
-    assert.match(cicla, /1,200 per reroll/);
-    assert.match(cicla, /2,400 per reroll/);
+    assert.match(html, /Tiene 1 de los stats que suben el precio en esta arma\. Su negativo lo baja\./);
+    assert.match(html, /opcion"><b>Sin bloqueo<\/b><strong>~47k de kuva<\/strong>[\s\S]*opcion"><b>Con bloqueo<\/b><strong>~34k de kuva<\/strong><small>sale en 1 de cada 5<\/small><small>7\.000 por ciclo/);
+    const en = bloque([CD, Z], { isEs: false, rolls: 2 });
+    assert.match(en, /Without a lock[\s\S]*1,200 per reroll[\s\S]*With a lock[\s\S]*2,400 per reroll/);
 });
 
 test("sin el número de ciclos se cuenta a 3.500 y se avisa", () => {
-    assert.match(bloque([CD, Z, R], { rolls: null }), /No se leyó cuántos ciclos lleva/);
-    assert.doesNotMatch(bloque([CD, Z, R]), /No se leyó/);
+    assert.match(bloque([CD, Z, R], { rolls: null }), /No sabemos cuántos ciclos lleva/);
+    assert.doesNotMatch(bloque([CD, Z, R]), /No sabemos/);
     assert.match(bloque([CD, Z, R], { rolls: null }), /7\.000 por ciclo/);
 });
 
@@ -193,8 +172,8 @@ test("la carta y el bloque llaman igual al negativo de facción", () => {
     const args = { arma: nivelesDelArma(meta, "Braton", "Rifle"), weaponName: "Braton", tipo: "Rifle", rolls: 9, isEs: true };
     const con = (negativo) => cicloRivenHtml({ ...args, stats: [{ name: "Critical Damage", value: 120 }, { name: "Critical Chance", value: 150 },
         { name: "Zoom", value: 50 }, { name: negativo, value: -40 }] });
-    assert.match(con("Damage to Corpus"), /es-quedatelo[\s\S]*<small>aceptable<\/small>/);
-    assert.match(con("Multishot"), /es-bloquea[\s\S]*<small>dañino<\/small>/);
+    assert.match(con("Damage to Corpus"), /<small>aceptable<\/small>/);
+    assert.match(con("Multishot"), /<small>dañino<\/small>/);
     assert.equal(cicloRivenHtml({ ...args, stats: [] }), "");
 });
 
@@ -203,22 +182,15 @@ test("la tarjeta explica la media cuando no cuadra con el precio por ciclo", () 
     const conBloqueo = (rolls) => bloque([CD, CC, neg("Multishot"), Z], { rolls });
     assert.match(conBloqueo(0), /1\.800 por ciclo<\/small><small>la media es mayor porque el precio por ciclo va subiendo</);
     assert.doesNotMatch(conBloqueo(9), /la media es mayor/);
-    assert.match(bloque([Z, R, pos("Punch Through")]), /<b>Cicla sin bloquear<\/b>[\s\S]*?<small>la media es menor porque te quedas con cada mejora<\/small>/);
-    assert.doesNotMatch(bloque([CD, CC, neg("Multishot"), Z]), /<b>Bloquea[^/]*<\/b>(?:(?!<\/div>)[\s\S])*la media es menor/);
+    assert.match(bloque([Z, R, pos("Punch Through")]), /<b>Sin bloqueo<\/b>[\s\S]*?<small>la media es menor porque te quedas con cada mejora<\/small>/);
 });
 
-test("el negativo lleva la misma etiqueta que la carta aunque el consejo lo trate como dañino", () => {
-    const html = (nivel) => bloque([CD, CC, Z, { ...neg("Multishot"), nivel }]);
-    assert.match(html("sindato"), /<li><span>-Multidisparo<\/span><small>sin datos<\/small>/);
-    assert.match(html("ruinosa"), /<li class="malo"><span>-Multidisparo<\/span><small>dañino<\/small>/);
-    assert.match(html("sindato"), /es-bloquea/);
-});
-
-test("con un negativo sin datos se queda, y dice que de ese negativo no hay datos", () => {
-    const html = (nivel, extra) => bloque([CD, CC, Z, { ...neg("Projectile Speed"), nivel }], { negOk: ["Projectile Speed"], ...extra });
-    assert.match(html("sindato"), /es-quedatelo[\s\S]*Tiene 2 stats buenos\. De su negativo no hay datos en esta arma\./);
-    assert.match(html("sindato", { buscados: ["Critical Damage"] }), /Tiene el stat bueno de esta arma\. De su negativo no hay datos\./);
-    assert.match(html("inofensiva"), /Tiene 2 stats buenos y ningún negativo dañino\./);
+test("del negativo se dice si baja el precio o si no hay datos", () => {
+    const html = (nivel) => bloque([CD, CC, Z, { ...neg("Projectile Speed"), nivel }], { negOk: ["Projectile Speed"] });
+    assert.match(html("sindato"), /<li><span>-[^<]+<\/span><small>sin datos<\/small>[\s\S]*Tiene 2 de los stats que suben el precio en esta arma\. De su negativo no hay datos\./);
+    assert.match(html("ruinosa"), /<li class="malo">[\s\S]*Su negativo lo baja\./);
+    assert.match(html("inofensiva"), /en esta arma\.<\/p>/);
+    assert.match(bloque([CD, Z], { buscados: ["Critical Damage"] }), /Tiene el stat que sube el precio en esta arma\./);
 });
 
 test("la ficha ofrece los combinados de todos los stats buscados, no solo de los mejores", () => {
@@ -228,15 +200,16 @@ test("la ficha ofrece los combinados de todos los stats buscados, no solo de los
     assert.match(ficha, /Slam Attack Damage/);
 });
 
-test("la ficha del arma da los mismos consejos que el riven", () => {
+test("la ficha del arma pone el coste sin bloqueo y con él", () => {
     const html = tablaCicloHtml({ ...RIFLE, tipo: "Rifle", isEs: true });
-    const filas = [...html.matchAll(/<dt>([^<]+)<\/dt><dd><b>([^<]+)<\/b>(?:<small>([^<]+))?/g)].map((m) => m.slice(1));
+    const filas = [...html.matchAll(/<dt>([^<]+)<\/dt><dd>([^<]+)<\/dd><dd>([^<]+)<\/dd>/g)].map((m) => m.slice(1));
     assert.deepEqual(filas, [
-        ["Ningún stat bueno", "Cicla sin bloquear", "~41k de kuva"],
-        ["1 bueno y 3 positivos", "Bloquea un stat bueno", "~28k de kuva"],
-        ["1 bueno y 2 positivos", "Cicla sin bloquear", "~41k de kuva"],
-        ["2 buenos, 3 positivos y negativo dañino", "Bloquea un stat bueno", "~34k de kuva"],
-        ["2 buenos sin negativo dañino", "Quédatelo", undefined],
+        ["Si tu riven tiene", "Sin bloqueo", "Con bloqueo"],
+        ["Ningún stat bueno", "~41k", "-"],
+        ["1 bueno y 3 positivos", "~93k", "~28k"],
+        ["1 bueno y 2 positivos", "~41k", "~54k"],
+        ["2 buenos, 3 positivos y negativo dañino", "~47k", "~34k"],
+        ["2 buenos sin negativo dañino, para llegar a 3", "~3.778k", "~590k"],
     ]);
     assert.match(html, /Daño a Punto Débil/);
     assert.equal(tablaCicloHtml({ tipo: "Melee", buscados: ["Multishot"], negOk: [], isEs: true }), "");
@@ -245,14 +218,11 @@ test("la ficha del arma da los mismos consejos que el riven", () => {
 test("el combinado se queda sin bloquearlo ni doblar el coste, y cuenta si vale como un bueno", () => {
     const extra = { buscados: ["Critical Chance", "Critical Damage"], pesos: { Toxin: 0.9, Heat: 0.9, "Critical Chance": 0.8, "Critical Damage": 0.8 } };
     const gas = pos("Gas");
-    const solo = consejo([gas, Z, R], extra);
-    assert.deepEqual(resumen(solo), ["cicla", "soloCombinado", null]);
-    assert.ok(solo.opciones.sinBloqueo.kuva < consejo([Z, R, P], extra).opciones.sinBloqueo.kuva);
-    assert.equal(consejo([gas, CC, neg("Zoom")], extra).cumple, true);
-    assert.equal(consejo([gas, CC, neg("Zoom")], { ...extra, pesos: null }).cumple, false);
+    assert.ok(costes([gas, Z, R], extra).opciones.sinBloqueo.kuva < costes([Z, R, P], extra).opciones.sinBloqueo.kuva);
+    assert.equal(costes([gas, CC, neg("Zoom")], extra).cumple, true);
+    assert.equal(costes([gas, CC, neg("Zoom")], { ...extra, pesos: null }).cumple, false);
     const otro = bloque([gas, CC, R, MALO], extra);
-    assert.match(otro, /<b>Bloquea Prob\. Crítica<\/b>/);
-    assert.match(otro, /Gas es un stat combinado: se queda aunque no lo bloquees/);
+    assert.match(otro, /Gas es un stat combinado: se queda al ciclar, con o sin bloqueo/);
 });
 
 const PESOS_FUSION = { Toxin: 0.7, Heat: 0.7, "Critical Chance": 0.9, "Critical Damage": 0.9, Multishot: 0.6 };
@@ -264,7 +234,6 @@ test("con las dos fuentes en el riven, combinar ya cumple el objetivo", () => {
     assert.equal(planes[0].fuentes, null);
     assert.equal(planes[0].cumple, true);
     assert.equal(planes[0].total, 0);
-    assert.equal(planes[0].compensa, true);
 });
 
 test("con una fuente se bloquea hasta que salga la otra y luego se cicla con el combinado fijo", () => {
@@ -310,22 +279,22 @@ test("la pantalla separa las dos combinaciones de un mismo stat", () => {
     const c = combinarOverlay({ ...PUNTO_DEBIL, rolls: 9, tipo: "Rifle", isEs: true, objetivo: 10, stats: [pos("Damage"), pos("Toxin")] });
     assert.equal(c.objetivo, 9, "un objetivo guardado con la segunda combinación sigue valiendo");
     assert.equal(c.opciones.filter((o) => o.nombre === "Daño a Punto Débil").length, 1);
-    assert.equal(c.paso[0].texto, "Bloquea +Daño Base hasta Zoom o Multidisparo");
+    assert.equal(c.paso[0].texto, "Falta Zoom o Multidisparo (con +Daño Base bloqueado)");
     const html = objetivoFusionHtml(c, true);
     assert.match(html, /selected>Daño a Punto Débil · 2 combinaciones · [^<]*falta Zoom o Multidisparo<\/option>/);
     assert.match(html, /<li>Daño Base \+ Zoom<\/li><li>Daño Base \+ Multidisparo<\/li>/);
     const municion = combinarOverlay({ ...PUNTO_DEBIL, rolls: 9, tipo: "Rifle", isEs: true, stats: [pos("Magazine Capacity"), pos("Toxin"), pos("Cold")],
         objetivo: RECETAS_COMBINAR.findIndex((r) => r.resultado === "Ammo Efficiency") });
-    assert.equal(municion.paso[0].texto, "Bloquea +Capacidad Cargador hasta Vel. Recarga o (Retroceso + Munición Máxima)");
+    assert.equal(municion.paso[0].texto, "Falta Vel. Recarga o (Retroceso + Munición Máxima) (con +Capacidad Cargador bloqueado)");
     const ficha = tablaCicloHtml({ ...RIFLE, negOk: ["Zoom"], buscados: ["Damage", "Critical Damage"], tipo: "Rifle", isEs: true });
     assert.match(ficha, /Daño a Punto Débil<\/strong> = <span[^>]*>Daño Base \+ Zoom<\/span> o <span[^>]*>Daño Base \+ Multidisparo<\/span>/);
 });
 
-test("la ficha del riven pinta el consejo y los planes de combinar", () => {
+test("la ficha del riven pinta los costes y los planes de combinar", () => {
     const stats = [pos("Toxin"), pos("Crit Chance")];
-    const html = consejoCicloHtml({ ...OBJ_FUSION, rolls: 9, tipo: "Rifle", isEs: true, stats });
-    assert.match(html, /<summary>Combinar stats<\/summary>[\s\S]*Apuntar a un stat combinado/);
-    assert.match(html, /Bloquea \+Toxina hasta que salga Calor/);
+    const html = costesCicloHtml({ ...OBJ_FUSION, rolls: 9, tipo: "Rifle", isEs: true, stats });
+    assert.match(html, /<summary>Combinar stats<\/summary>[\s\S]*Coste de llegar con un stat combinado/);
+    assert.match(html, /Con \+Toxina bloqueado, sacar Calor/);
 });
 
 test("el overlay avisa cuando los stats actuales se pueden combinar", () => {
@@ -363,7 +332,7 @@ test("con un objetivo elegido cada carta dice qué le falta para llegar", () => 
     const falta = combinarOverlay({ ...base, stats: [pos("Electric"), pos("Damage"), pos("Multishot")] });
     assert.equal(falta.titulo, "Buscas: Radiación");
     assert.equal(falta.objetivo, 3);
-    assert.equal(falta.paso[0].texto, "Bloquea +Electricidad hasta Calor");
+    assert.equal(falta.paso[0].texto, "Falta Calor (con +Electricidad bloqueado)");
     assert.match(falta.paso[1].texto, /^~\d+ ciclos$/);
     assert.match(falta.paso[2].texto, / kuva$/);
 
@@ -377,7 +346,7 @@ test("con un objetivo elegido cada carta dice qué le falta para llegar", () => 
     assert.deepEqual(hecha.paso, [{ texto: "Objetivo cumplido: ya tiene Gas", tono: "verde" }]);
 
     const lejos = combinarOverlay({ ...base, objetivo: 6, stats: [pos("Electric"), pos("Damage")] });
-    assert.equal(lejos.paso[0].texto, "Cicla hasta Daño a Corpus + Daño a Grineer");
+    assert.equal(lejos.paso[0].texto, "Falta Daño a Corpus + Daño a Grineer");
 });
 
 test("un objetivo de otro tipo de arma se ignora", () => {
@@ -416,7 +385,7 @@ test("cada carta enseña sus combinados listos y su paso hacia el objetivo", () 
         stats: [pos("Toxin"), pos("Electric"), pos("Damage")] });
     const html = combinarCartaHtml(c);
     assert.match(html, /<div class="riven-combinar-lista"><span>Se puede hacer Corrosivo<\/span><\/div><div class="riven-combinar-paso"><span>Toxina \+ Electricidad<\/span><\/div>/);
-    assert.match(html, /<div class="riven-combinar-paso"><span>Bloquea \+Electricidad hasta Calor<\/span><strong>~\d+ ciclos · ~[\d.k]+ kuva<\/strong>/);
+    assert.match(html, /<div class="riven-combinar-paso"><span>Falta Calor \(con \+Electricidad bloqueado\)<\/span><strong>~\d+ ciclos · ~[\d.k]+ kuva<\/strong>/);
     const hecha = combinarOverlay({ ...OBJ_FUSION, rolls: 9, tipo: "Rifle", isEs: true, objetivo: 0, stats: [pos("Gas"), pos("Damage")] });
     assert.equal(combinarCartaHtml(hecha), '<div class="riven-combinar-carta"><div class="riven-combinar-paso"><span class="ok">Objetivo cumplido: ya tiene Gas</span></div></div>');
     assert.equal(combinarCartaHtml(null), "");
@@ -426,9 +395,9 @@ test("cada carta enseña sus combinados listos y su paso hacia el objetivo", () 
     assert.equal(combinarCartaHtml({ listas: [], paso: null, cerca: null }), "");
 });
 
-test("la versión breve del escáner da el consejo sin lista de stats ni plegables", () => {
+test("la versión breve del escáner da los costes sin lista de stats ni plegables", () => {
     const html = bloque([CD, Z, R], { breve: true, rotulo: "Nueva" });
-    assert.match(html, /Qué hacer con este riven · Nueva/);
-    assert.match(html, /Mejor opción/);
+    assert.match(html, /Stats y coste de ciclar · Nueva/);
+    assert.match(html, /Con bloqueo/);
     assert.doesNotMatch(html, /<details|riven-ciclo-stats/);
 });

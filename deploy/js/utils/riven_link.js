@@ -82,8 +82,8 @@ export function encodeRivenCtx(roll) {
   const rolls = roll.rolls == null || roll.rolls === "" ? null : (typeof roll.rolls === "boolean" ? NaN : Number(roll.rolls));
   if (rolls !== null && (!Number.isInteger(rolls) || rolls < MIN_ROLLS || rolls > MAX_ROLLS)) return null;
 
-  const mr = roll.mr == null || roll.mr === "" ? 16 : (typeof roll.mr === "boolean" ? NaN : Number(roll.mr));
-  if (!Number.isInteger(mr) || mr < MIN_MR || mr > MAX_MR) return null;
+  const mr = roll.mr == null || roll.mr === "" ? null : (typeof roll.mr === "boolean" ? NaN : Number(roll.mr));
+  if (mr !== null && (!Number.isInteger(mr) || mr < MIN_MR || mr > MAX_MR)) return null;
 
   if (!Array.isArray(roll.stats)) return null;
   const seen = new Set();
@@ -110,7 +110,7 @@ export function encodeRivenCtx(roll) {
 
   if (positives.length < 2 || positives.length > 3) return null;
 
-  const parts = [weapon, VERSION, String(rank), polarity, rolls === null ? "-" : String(rolls), String(mr)];
+  const parts = [weapon, VERSION, String(rank), polarity, rolls === null ? "-" : String(rolls), mr === null ? "-" : String(mr)];
   for (const [slug, val] of positives) parts.push(slug, val);
   if (negative) parts.push(negative[0], negative[1]);
   return parts.join("~");
@@ -149,8 +149,8 @@ export function parseRivenCtx(ctx) {
   const rolls = parts[4] === "-" ? null : parseIntInRange(parts[4], MIN_ROLLS, MAX_ROLLS);
   if (parts[4] !== "-" && rolls === null) return fallback;
 
-  const mr = parseIntInRange(parts[5], MIN_MR, MAX_MR);
-  if (mr === null) return fallback;
+  const mr = parts[5] === "-" ? null : parseIntInRange(parts[5], MIN_MR, MAX_MR);
+  if (parts[5] !== "-" && mr === null) return fallback;
 
   const seen = new Set();
   const stats = [];

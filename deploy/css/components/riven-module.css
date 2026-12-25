@@ -959,6 +959,44 @@
 .guia-plegable > summary:hover { color: #cbd5e1; }
 .guia-plegable > div { padding-top: 3px; }
 .guia-punto { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.guia-punto-pocos { background: var(--riven-border-focus); }
+
+.riven-stat-pill-pocos {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  padding: 2px 6px;
+  border: 1px dashed var(--riven-border-focus);
+  border-radius: 4px;
+  color: var(--riven-text-dim);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.riven-stat-provisional {
+  margin-left: 5px;
+  padding: 1px 4px;
+  border: 1px solid var(--riven-gold);
+  border-radius: 3px;
+  color: var(--riven-gold);
+  font-size: 9px;
+  font-weight: 700;
+  text-shadow: none;
+  text-transform: uppercase;
+  cursor: help;
+}
+
+.riven-index-grupo-pocos { margin-bottom: 6px; }
+.riven-index-titulo-pocos {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  color: var(--riven-text-dim);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: help;
+}
 
 
 /* scoped to #index-filters-bar so a generic selector does not win app-wide after styles.css */
@@ -1072,7 +1110,6 @@
 }
 
 .riven-ciclo {
-    --estado: var(--riven-border);
     margin: 8px 0 4px;
     padding: 14px;
     border: 1px solid var(--riven-border);
@@ -1087,21 +1124,6 @@
 .riven-ciclo-objetivo {
     padding: 6px 8px;
     font-size: 12px;
-}
-
-.riven-ciclo.es-bloquea,
-.riven-ciclo-casos .es-bloquea {
-    --estado: var(--riven-gold);
-}
-
-.riven-ciclo.es-cicla,
-.riven-ciclo-casos .es-cicla {
-    --estado: var(--riven-cyan);
-}
-
-.riven-ciclo.es-quedatelo,
-.riven-ciclo-casos .es-quedatelo {
-    --estado: var(--wf-lfg);
 }
 
 .riven-ciclo-titulo,
@@ -1149,14 +1171,6 @@
     color: var(--riven-red);
 }
 
-.riven-ciclo-stats .fijo {
-    border-color: var(--riven-gold);
-}
-
-.riven-ciclo-stats .fijo small {
-    color: var(--riven-gold);
-}
-
 .riven-ciclo-opciones {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
@@ -1170,27 +1184,17 @@
     padding: 10px;
     border: 1px solid var(--riven-border);
     border-radius: var(--radius-ctl);
-    color: var(--riven-text-dim);
 }
 
-.riven-ciclo-opcion.gana {
-    border: 2px solid var(--estado);
-    color: var(--riven-text-main);
-}
-
-.riven-ciclo-opcion em {
-    font-size: 13px;
-    font-style: normal;
-    color: var(--estado);
-}
-
-.riven-ciclo-opcion b {
+.riven-ciclo-opcion strong {
     font-size: 17px;
     line-height: 1.25;
 }
 
+.riven-ciclo-opcion b,
 .riven-ciclo-opcion small {
     font-size: 13px;
+    color: var(--riven-text-dim);
 }
 
 .riven-ciclo-razon {
@@ -1222,7 +1226,7 @@
 
 .riven-ciclo-casos > div {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr;
     gap: 12px;
     padding: 8px 0;
     border-top: 1px solid var(--riven-border);
@@ -1237,16 +1241,6 @@
 
 .riven-ciclo-casos dd {
     margin: 0;
-}
-
-.riven-ciclo-casos b {
-    color: var(--estado);
-}
-
-.riven-ciclo-casos small {
-    display: block;
-    font-size: 13px;
-    color: var(--riven-text-dim);
 }
 
 .riven-ciclo-select {

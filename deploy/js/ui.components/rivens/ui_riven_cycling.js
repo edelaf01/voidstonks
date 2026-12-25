@@ -3,11 +3,10 @@ import { escapeHTML } from "../../utils/escape_html.js";
 import { fmtNumero } from "../../utils/formato.js";
 import { plantilla } from "../../utils/inventory/reward_labels.js";
 import { opcionesDeCartas } from "../../utils/rivens/riven_objetivo_fusion.js";
-import { calculateRivenGrade } from "../../utils/rivens/riven_logic.js";
 import { calidadStatEnArma } from "../../utils/rivens/riven_tasacion_visual.js";
 import { statsSinDatoPropio } from "../../utils/rivens/riven_weights.js";
 import {
-    claveStat, consejoDeCiclo, poolDeStats, costeCiclo, tipoDeArma,
+    claveStat, costesDelRiven, poolDeStats, costeCiclo, tipoDeArma,
     recetasDelTipo, combinacionesDe, evaluarCombinaciones, planesDeFusion,
     RECETAS_COMBINAR, posiblesFusiones, planDeResultado, esFusionado, recetasPorResultado, indiceDeResultado
 } from "../../utils/rivens/riven_cycling.js";
@@ -44,13 +43,14 @@ const textoFalta = (falta, isEs) => tx(isEs, `falta ${falta}`, `needs ${falta}`)
 
 export function textoKuva(kuva, isEs) {
     if (!Number.isFinite(kuva)) return tx(isEs, "imposible", "impossible");
-    return kuva >= 10000 ? `~${Math.round(kuva / 1000)}k` : `~${fmtNumero(Math.round(kuva), { useGrouping: "always" }, isEs ? "es" : "en")}`;
+    const numero = (n) => fmtNumero(Math.round(n), { useGrouping: "always" }, isEs ? "es" : "en");
+    return kuva >= 10000 ? `~${numero(kuva / 1000)}k` : `~${numero(kuva)}`;
 }
 
 export function textoCiclos(p, isEs) {
     if (!(p > 0)) return tx(isEs, "nunca sale", "never happens");
     const n = Math.max(1, Math.round(1 / p));
-    return tx(isEs, `~${n} ${n === 1 ? "ciclo" : "ciclos"}`, `~${n} ${n === 1 ? "cycle" : "cycles"}`);
+    return tx(isEs, `~${n} ${n === 1 ? "ciclo" : "ciclos"}`, `~${n} ${n === 1 ? "reroll" : "rerolls"}`);
 }
 
 function envolverCombinar(filas, isEs, intro) {
@@ -93,34 +93,24 @@ function combinarEvaluadoHtml(evaluaciones, typeIdx, isEs) {
 
 function planesHtml(planes, typeIdx, isEs) {
     if (!planes.length) return "";
-    const n = (c) => escapeHTML(nombreStat(c, typeIdx, isEs));
-    const cuanto = (o) => `${textoCiclos(o.p, isEs)} · ${textoKuva(o.kuva, isEs)} kuva`;
-    const filas = planes.slice(0, 2).map(({ resultado, receta: r, recetas, fuentes: f, cumple, despues: d, total, sinCombinar, compensa }) => {
-        const falta = f && escapeHTML(unaDe(f.faltan, typeIdx, isEs));
+    const t = textos(isEs);
+    const n = (c) => nombreStat(c, typeIdx, isEs);
+    const cuanto = (o) => `${textoCiclos(o.p, isEs)} · ${plantilla(t.kuva, { kuva: textoKuva(o.kuva, isEs) })}`;
+    const filas = planes.slice(0, 2).map(({ resultado, receta: r, recetas, fuentes: f, cumple, despues: d, total, sinCombinar }) => {
+        const stat = n(resultado);
         const lineas = [f
-            ? tx(isEs, `Bloquea +${n(f.bloquea)} hasta que salga ${falta}: ${cuanto(f)}`,
-                `Lock +${n(f.bloquea)} until ${falta} rolls: ${cuanto(f)}`)
-            : tx(isEs, `Ya tienes ${n(r.a)} y ${n(r.b)}: combínalos.`, `You already have ${n(r.a)} and ${n(r.b)}: splice them.`)];
-        if (cumple) lineas.push(tx(isEs, "Al combinar ya cumple el objetivo.", "Once spliced it meets the goal."));
-        else if (d.bloquea) {
-            lineas.push(tx(isEs, `Luego ${n(resultado)} se queda; bloquea además +${n(d.bloquea)}: ${cuanto(d)}`,
-                `Then ${n(resultado)} stays; also lock +${n(d.bloquea)}: ${cuanto(d)}`));
-        } else {
-            lineas.push(tx(isEs, `Luego ${n(resultado)} se queda al ciclar: ${cuanto(d)}; si sale un stat buscado, bloquéalo.`,
-                `Then ${n(resultado)} stays when cycling: ${cuanto(d)}; lock a wanted stat when one rolls.`));
-        }
-        const veredicto = compensa
-            ? tx(isEs, `${textoKuva(total, isEs)} kuva, menos que sin combinar (${textoKuva(sinCombinar, isEs)})`,
-                `${textoKuva(total, isEs)} kuva, less than without splicing (${textoKuva(sinCombinar, isEs)})`)
-            : tx(isEs, `${textoKuva(total, isEs)} kuva; sin combinar, ${textoKuva(sinCombinar, isEs)}`,
-                `${textoKuva(total, isEs)} kuva; without splicing, ${textoKuva(sinCombinar, isEs)}`);
-        return `<div class="riven-ciclo-receta"><strong>${n(resultado)}</strong> = ${viasHtml(recetas, typeIdx, isEs)} · ${veredicto}${lineas.map((l) => `<small>${l}</small>`).join("")}</div>`;
+            ? plantilla(t.planSacar, { bloqueado: n(f.bloquea), falta: unaDe(f.faltan, typeIdx, isEs), cuanto: cuanto(f) })
+            : plantilla(t.planYaTiene, { a: n(r.a), b: n(r.b) })];
+        if (cumple) lineas.push(t.planCumple);
+        else lineas.push(plantilla(d.bloquea ? t.planSigueBloqueado : t.planSigue, { stat, bloqueado: d.bloquea && n(d.bloquea), cuanto: cuanto(d) }));
+        const comparado = plantilla(t.planTotal, { kuva: textoKuva(total, isEs), sin: textoKuva(sinCombinar, isEs) });
+        return `<div class="riven-ciclo-receta"><strong>${escapeHTML(stat)}</strong> = ${viasHtml(recetas, typeIdx, isEs)} · ${escapeHTML(comparado)}${lineas.map((l) => `<small>${escapeHTML(l)}</small>`).join("")}</div>`;
     }).join("");
     return `
       <div class="riven-ciclo-combinar">
-        <div class="riven-ciclo-sub">${escapeHTML(textos(isEs).apuntar)}</div>
+        <div class="riven-ciclo-sub">${escapeHTML(t.apuntar)}</div>
         ${filas}
-        ${parrafo(textos(isEs).apuntarNota)}
+        ${parrafo(t.apuntarNota)}
       </div>`;
 }
 
@@ -140,9 +130,8 @@ function pasoDelObjetivo(plan, resultado, typeIdx, isEs) {
             : { texto: tx(isEs, `ya tiene ${n(plan.fusionado)}`, `already has ${n(plan.fusionado)}`), tono: "naranja" }];
     }
     const falta = unaDe(plan.faltan, typeIdx, isEs);
-    const paso = plan.estado === "falta"
-        ? tx(isEs, `Bloquea +${n(plan.bloquea)} hasta ${falta}`, `Lock +${n(plan.bloquea)} until ${falta}`)
-        : tx(isEs, `Cicla hasta ${falta}`, `Cycle until ${falta}`);
+    const t = textos(isEs);
+    const paso = plan.estado === "falta" ? plantilla(t.pasoConBloqueo, { falta, bloqueado: n(plan.bloquea) }) : plantilla(t.pasoSinBloqueo, { falta });
     return [{ texto: paso, tono: "blanco" }, { texto: textoCiclos(plan.p, isEs), tono: "gris" }, { texto: `${textoKuva(plan.kuva, isEs)} kuva`, tono: "gris" }];
 }
 
@@ -247,85 +236,75 @@ export function objetivoDelArma({ niveles, pesos, generico }, weaponName, typeId
 export function datosDeCiclo({ stats, arma, weaponName, tipo, rolls }) {
     const { nivelDe, ...objetivo } = objetivoDelArma(arma, weaponName, tipoDeArma(tipo));
     const conSigno = stats.map((s) => ({ ...s, isPositive: s.isPositive ?? s.value > 0 }));
-    const positivos = conSigno.filter((s) => s.isPositive).length;
     return {
         ...objetivo, tipo, rolls,
-        stats: conSigno.map((s) => ({
-            ...s,
-            nivel: nivelDe(s.name, s.isPositive),
-            calidad: calculateRivenGrade({ t: tipo }, s.name, s.projected ?? s.value, !s.isPositive, positivos, positivos < conSigno.length)?.pct,
-        })),
+        stats: conSigno.map((s) => ({ ...s, nivel: nivelDe(s.name, s.isPositive) })),
     };
 }
 
 export function cicloRivenHtml({ stats, arma, weaponName, tipo, rolls, isEs }) {
     if (!stats?.length) return "";
-    return consejoCicloHtml({ ...datosDeCiclo({ stats, arma, weaponName, tipo, rolls }), isEs });
+    return costesCicloHtml({ ...datosDeCiclo({ stats, arma, weaponName, tipo, rolls }), isEs });
 }
 
 const ETIQUETA_POSITIVO = { top: "fueraDeLosMejores", medio: "medio", sindato: "sinDatos" };
 const ETIQUETA_NEGATIVO = { ruinosa: "danino", media: "aceptable", sindato: "sinDatos", inofensiva: "noMolesta" };
 
-function etiquetaDeStat(stat, clave, consejo) {
-    if (consejo.accion === "bloquea" && clave === consejo.stat) return ["fijo", "bloquealo"];
+const etiquetaNegativo = (stat, clave, negOk) => ETIQUETA_NEGATIVO[stat.nivel] ?? (negOk.includes(clave) ? "noMolesta" : "danino");
+
+function etiquetaDeStat(stat, clave, datos) {
     if (stat.isPositive) {
-        const clase = consejo.buenos.includes(clave) ? "bueno" : "";
-        if (clave === consejo.fusionado) return [clase, "seQueda"];
+        const clase = datos.buenos.includes(clave) ? "bueno" : "";
+        if (clave === datos.fusionado) return [clase, "seQueda"];
         return [clase, clase || ETIQUETA_POSITIVO[stat.nivel] || "flojo"];
     }
-    const etiqueta = ETIQUETA_NEGATIVO[stat.nivel] ?? (consejo.arma.negOk.includes(clave) ? "noMolesta" : "danino");
+    const etiqueta = etiquetaNegativo(stat, clave, datos.arma.negOk);
     return [etiqueta === "danino" ? "malo" : "", etiqueta];
 }
 
-function statsHtml(stats, consejo, typeIdx, isEs) {
+function statsHtml(stats, datos, typeIdx, isEs) {
     const t = textos(isEs);
     const filas = stats.map((s) => {
         const clave = claveStat(s.name, typeIdx);
-        const [clase, etiqueta] = etiquetaDeStat(s, clave, consejo);
+        const [clase, etiqueta] = etiquetaDeStat(s, clave, datos);
         return `<li${clase ? ` class="${clase}"` : ""}><span>${s.isPositive ? "+" : "-"}${escapeHTML(nombreStat(clave, typeIdx, isEs))}</span><small>${escapeHTML(t[etiqueta])}</small></li>`;
     }).join("");
     return `<ul class="riven-ciclo-stats">${filas}</ul>`;
 }
 
-function tarjetaHtml({ titulo, etiqueta, opcion, ciclosHechos, bloqueado, isEs }) {
+function tarjetaHtml({ titulo, opcion, ciclosHechos, bloqueado, isEs }) {
     const t = textos(isEs);
     const n = Math.round(1 / opcion.p);
     const porCiclo = costeCiclo(ciclosHechos, bloqueado);
     const frenteAlPrecio = opcion.p > 0 ? opcion.kuva * opcion.p / porCiclo : 1;
-    const lineas = [
+    const lineas = Number.isFinite(opcion.kuva) ? [
         opcion.p > 0 ? (n > 1 ? plantilla(t.unoDeCada, { n }) : t.casiSiempre) : "",
         plantilla(t.porCiclo, { n: fmtNumero(porCiclo, { useGrouping: "always" }, isEs ? "es" : "en") }),
         frenteAlPrecio < 0.9 ? t.mediaMenor : frenteAlPrecio > 1.1 ? t.mediaMayor : "",
-    ].filter(Boolean);
-    return `<div class="riven-ciclo-opcion${etiqueta ? " gana" : ""}">${etiqueta ? `<em>${escapeHTML(etiqueta)}</em>` : ""}<b>${escapeHTML(titulo)}</b><strong>${escapeHTML(plantilla(t.kuva, { kuva: textoKuva(opcion.kuva, isEs) }))}</strong>${lineas.map((l) => `<small>${escapeHTML(l)}</small>`).join("")}</div>`;
+    ].filter(Boolean) : [];
+    return `<div class="riven-ciclo-opcion"><b>${escapeHTML(titulo)}</b><strong>${escapeHTML(kuvaDe(opcion, isEs))}</strong>${lineas.map((l) => `<small>${escapeHTML(l)}</small>`).join("")}</div>`;
 }
 
-function opcionesHtml(consejo, typeIdx, ciclosHechos, isEs) {
+const kuvaDe = ({ kuva }, isEs) => (Number.isFinite(kuva) ? plantilla(textos(isEs).kuva, { kuva: textoKuva(kuva, isEs) }) : textoKuva(kuva, isEs));
+
+function opcionesHtml({ opciones, objetivo }, ciclosHechos, isEs) {
+    if (!opciones) return "";
     const t = textos(isEs);
-    if (consejo.accion === "quedatelo") return `<div class="riven-ciclo-opciones"><div class="riven-ciclo-opcion gana"><b>${escapeHTML(t.quedatelo)}</b></div></div>`;
-    const { sinBloqueo, bloqueo } = consejo.opciones;
-    const gana = consejo.motivo === "casiIgual" ? t.casiIgual : t.mejorOpcion;
-    const bloquea = consejo.accion === "bloquea";
-    const tarjetas = [tarjetaHtml({ titulo: t.cicla, etiqueta: bloquea ? "" : gana, opcion: sinBloqueo, ciclosHechos, bloqueado: false, isEs })];
-    if (bloqueo) {
-        const titulo = plantilla(t.bloquea, { stat: nombreStat(consejo.stat, typeIdx, isEs) });
-        tarjetas.push(tarjetaHtml({ titulo, etiqueta: bloquea ? gana : "", opcion: bloqueo, ciclosHechos, bloqueado: true, isEs }));
-    }
-    if (bloquea) tarjetas.reverse();
-    return `${parrafo(mediaTexto(consejo.meta, t), "riven-ciclo-intro")}<div class="riven-ciclo-opciones">${tarjetas.join("")}</div>`;
+    const { sinBloqueo, bloqueo } = opciones;
+    const tarjetas = [tarjetaHtml({ titulo: t.sinBloqueo, opcion: sinBloqueo, ciclosHechos, bloqueado: false, isEs })];
+    if (bloqueo) tarjetas.push(tarjetaHtml({ titulo: t.conBloqueo, opcion: bloqueo, ciclosHechos, bloqueado: true, isEs }));
+    return `${parrafo(mediaTexto(objetivo, t), "riven-ciclo-intro")}<div class="riven-ciclo-opciones">${tarjetas.join("")}</div>`;
 }
 
-const mediaTexto = (meta, t) => (meta === 1 ? t.mediaUno : plantilla(t.media, { n: meta }));
+const mediaTexto = (objetivo, t) => (objetivo === 1 ? t.mediaUno : plantilla(t.media, { n: objetivo }));
 
-function razonDelConsejo({ motivo, aciertos, meta, config, arma }, stats, t) {
-    if (motivo === "faltaUno") return plantilla(t.motivoBloquea, { n: config.pos });
-    if (motivo === "negativo") return aciertos === 1 ? t.motivoNegativoUno : plantilla(t.motivoNegativo, { n: aciertos });
-    if (motivo === "cumple") {
-        const sinDatos = stats.some((s) => !s.isPositive && s.nivel === "sindato") ? "SinDatos" : "";
-        return plantilla(t[`motivoQuedatelo${meta === 1 ? "Uno" : ""}${sinDatos}`], { n: aciertos });
-    }
-    if (motivo === "nada" && stats.some((s) => s.isPositive && s.nivel === "top")) return plantilla(t.motivoFuera, { n: arma.buscados.length });
-    return t[{ nada: "motivoNada", dosPositivos: "motivoDosPositivos", noCompensa: "motivoNoCompensa", casiIgual: "motivoCasiIgual", soloCombinado: "motivoSoloCombinado" }[motivo]];
+function resumenDelRiven({ aciertos, buenos, arma }, stats, typeIdx, t) {
+    const negativo = stats.find((s) => !s.isPositive);
+    const etiqueta = negativo && etiquetaNegativo(negativo, claveStat(negativo.name, typeIdx), arma.negOk);
+    const tiene = aciertos === 0
+        ? (stats.some((s) => s.isPositive && s.nivel === "top") ? plantilla(t.fueraDeTodos, { n: arma.buscados.length }) : t.tieneNinguno)
+        : buenos.length === 1 ? t.tieneElUnico : plantilla(t.tiene, { n: aciertos });
+    return [tiene, { danino: t.negativoBaja, sinDatos: t.negativoSinDatos }[etiqueta]].filter(Boolean).join(" ");
 }
 
 function comoSeCalculaHtml(buenos, typeIdx, isEs) {
@@ -335,29 +314,26 @@ function comoSeCalculaHtml(buenos, typeIdx, isEs) {
 
 const combinarPlegado = (html, t) => plegable(t.combinar, html && parrafo(t.combinarIntro, "riven-ciclo-intro") + html);
 
-const CLASE_ACCION = { bloquea: "es-bloquea", cicla: "es-cicla", quedatelo: "es-quedatelo" };
-
-export function consejoCicloHtml({ stats, rolls, tipo, buscados, negOk, isEs, rotulo = "", pesos = null, breve = false }) {
+export function costesCicloHtml({ stats, rolls, tipo, buscados, negOk, isEs, rotulo = "", pesos = null, breve = false }) {
     const typeIdx = tipoDeArma(tipo);
     const t = textos(isEs);
     const ciclosHechos = Number.isFinite(rolls) ? rolls : CICLOS_SI_NO_SE_SABE;
-    const c = consejoDeCiclo({ stats, typeIdx, buscados, negOk, ciclosHechos, pesos });
+    const c = costesDelRiven({ stats, typeIdx, buscados, negOk, ciclosHechos, pesos });
     const partes = [`<h4 class="riven-ciclo-titulo">${escapeHTML(rotulo ? `${t.titulo} · ${rotulo}` : t.titulo)}</h4>`];
-    if (!c.accion) partes.push(parrafo(t[c.motivo], "riven-ciclo-razon"));
+    if (c.falta) partes.push(parrafo(t[c.falta], "riven-ciclo-razon"));
     else {
-        const avisos = [
-            c.siguiente ? plantilla(t.siguiente, { kuva: textoKuva(c.siguiente, isEs) }) : "",
-            c.fusionado && c.motivo !== "soloCombinado" && !c.cumple ? plantilla(t.combinadoSeQueda, { stat: nombreStat(c.fusionado, typeIdx, isEs) }) : "",
-            c.cumple || breve ? "" : t.rechaza,
-            Number.isFinite(rolls) || (c.cumple && !c.siguiente) ? "" : t.sinContador,
-        ];
-        partes.push(breve ? "" : statsHtml(stats, c, typeIdx, isEs), opcionesHtml(c, typeIdx, ciclosHechos, isEs),
-            parrafo(razonDelConsejo(c, stats, t), "riven-ciclo-razon"), ...avisos.map((x) => parrafo(x)),
+        const notas = c.opciones ? [
+            c.opciones.bloqueo && c.config.pos === 2 ? t.conDosPositivos : "",
+            c.fusionado ? plantilla(t.combinadoSeQueda, { stat: nombreStat(c.fusionado, typeIdx, isEs) }) : "",
+            Number.isFinite(rolls) ? "" : t.sinContador,
+        ] : [];
+        partes.push(breve ? "" : statsHtml(stats, c, typeIdx, isEs), parrafo(resumenDelRiven(c, stats, typeIdx, t), "riven-ciclo-razon"),
+            opcionesHtml(c, ciclosHechos, isEs), ...notas.map((x) => parrafo(x)),
             breve ? "" : comoSeCalculaHtml(c.buenos, typeIdx, isEs));
     }
     if (!breve) partes.push(combinarPlegado(combinarDelRoll({ stats, typeIdx, pesos, buscados, negOk, isEs, ciclosHechos }), t));
     return `
-      <section class="riven-ciclo ${CLASE_ACCION[c.accion] ?? "sin-consejo"}">
+      <section class="riven-ciclo">
         ${partes.filter(Boolean).join("\n        ")}
       </section>`;
 }
@@ -371,7 +347,7 @@ function filasDeFicha(buenos, typeIdx, negOk) {
         ...(negativo ? [{ name: negativo, isPositive: false }] : []),
     ];
     const filas = buenos.length === 1
-        ? [["nada", riven(0, 3)], danino && ["unoNegativo", riven(1, 3, danino)], ["uno", riven(1, 3)]]
+        ? [["nada", riven(0, 3)], danino && ["unoNegativo", riven(1, 3, danino)]]
         : [["nada", riven(0, 3)], ["unoTres", riven(1, 3)], ["unoDos", riven(1, 2)], danino && ["dosNegativo", riven(2, 3, danino)], ["dos", riven(2, 3)]];
     return filas.filter(Boolean);
 }
@@ -379,16 +355,14 @@ function filasDeFicha(buenos, typeIdx, negOk) {
 export function tablaCicloHtml({ tipo, buscados, negOk, pesos = null, isEs }) {
     const typeIdx = tipoDeArma(tipo);
     const t = textos(isEs);
-    const consejo = (stats) => consejoDeCiclo({ stats, typeIdx, buscados, negOk, pesos, ciclosHechos: CICLOS_SI_NO_SE_SABE });
-    const { buenos } = consejo([]);
+    const costes = (stats) => costesDelRiven({ stats, typeIdx, buscados, negOk, pesos, ciclosHechos: CICLOS_SI_NO_SE_SABE });
+    const { buenos } = costes([]);
     if (buenos.length === 0) return "";
     const inofensivos = negOk.map((s) => claveStat(s, typeIdx));
+    const celda = (opcion) => `<dd>${escapeHTML(opcion ? textoKuva(opcion.kuva, isEs) : "-")}</dd>`;
     const filas = filasDeFicha(buenos, typeIdx, inofensivos).map(([nombre, stats]) => {
-        const c = consejo(stats);
-        const opcion = c.accion === "bloquea" ? c.opciones.bloqueo : c.opciones?.sinBloqueo;
-        const cuanto = opcion ? `<small>${escapeHTML(plantilla(t.kuva, { kuva: textoKuva(opcion.kuva, isEs) }))}</small>` : "";
-        const que = c.accion === "bloquea" ? t.bloqueaBueno : t[c.accion];
-        return `<div class="${CLASE_ACCION[c.accion]}"><dt>${escapeHTML(t.filas[nombre])}</dt><dd><b>${escapeHTML(que)}</b>${cuanto}</dd></div>`;
+        const { opciones } = costes(stats);
+        return opciones ? `<div><dt>${escapeHTML(t.filas[nombre])}</dt>${celda(opciones.sinBloqueo)}${celda(opciones.bloqueo)}</div>` : "";
     }).join("");
     const queridos = buscados.map((s) => claveStat(s, typeIdx));
     const utiles = new Set([...queridos, ...NEG_INOFENSIVOS.map((s) => claveStat(s, typeIdx))]);
@@ -399,7 +373,7 @@ export function tablaCicloHtml({ tipo, buscados, negOk, pesos = null, isEs }) {
         <h4 class="riven-ciclo-titulo">${escapeHTML(t.tituloArma)}</h4>
         ${parrafo(mediaTexto(Math.min(2, buenos.length), t), "riven-ciclo-intro")}
         <dl class="riven-ciclo-casos">
-          <div class="cab"><dt>${escapeHTML(t.siTiene)}</dt><dd>${escapeHTML(t.hazEsto)}</dd></div>
+          <div class="cab"><dt>${escapeHTML(t.siTiene)}</dt><dd>${escapeHTML(t.sinBloqueo)}</dd><dd>${escapeHTML(t.conBloqueo)}</dd></div>
           ${filas}
         </dl>
         ${comoSeCalculaHtml(buenos, typeIdx, isEs)}

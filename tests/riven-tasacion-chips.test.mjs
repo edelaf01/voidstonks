@@ -38,11 +38,11 @@ test("renderMlChip renderiza avisos de muestra y soporta elementos sin setAttrib
   const { estCard, ml } = createMockEstCard();
 
   renderMlChip(estCard, { mape: 20 }, { confianza: "alta", aviso: "trash", fuente: "de10" }, true);
-  assert.equal(ml.innerHTML.includes("Roll de gama baja: precio orientativo"), true);
-  assert.equal(ml.getAttribute("data-tooltip").includes("Roll de gama baja"), true);
+  assert.equal(ml.innerHTML.includes("Stats poco buscados"), true);
+  assert.equal(ml.getAttribute("data-tooltip").includes("Stats poco buscados"), true);
 
   renderMlChip(estCard, { mape: 20 }, { confianza: "alta", aviso: "trash", fuente: "de10" }, false);
-  assert.equal(ml.innerHTML.includes("Low-end roll: ballpark price"), true);
+  assert.equal(ml.innerHTML.includes("Stats with little demand"), true);
 
   renderMlChip(estCard, { mape: 20 }, { confianza: "alta", aviso: "pocosDatos", fuente: "de10" }, true);
   assert.equal(ml.innerHTML.includes("Pocos datos del arma"), true);
@@ -130,18 +130,18 @@ test("renderMlChip con aviso trash y confianza baja clasifica por mape y siempre
   assert.equal(mlEs42.innerHTML.includes("Confianza media"), true);
   assert.equal((mlEs42.innerHTML.match(/tas-pip lleno/g) || []).length, 2);
   assert.equal(mlEs42.innerHTML.includes("tas-aviso"), true);
-  assert.equal(mlEs42.innerHTML.includes("Roll de gama baja"), true);
+  assert.equal(mlEs42.innerHTML.includes("Stats poco buscados"), true);
   assert.equal(mlEs42.innerHTML.includes('<b class="tas-alerta">!</b>'), true);
-  assert.equal(mlEs42.getAttribute("data-tooltip").includes("Roll de gama baja"), true);
+  assert.equal(mlEs42.getAttribute("data-tooltip").includes("Stats poco buscados"), true);
 
   const { estCard: cardEn42, ml: mlEn42 } = createMockEstCard();
   renderMlChip(cardEn42, { mape: 42 }, bandQ, false);
   assert.equal(mlEn42.innerHTML.includes("Medium confidence"), true);
   assert.equal((mlEn42.innerHTML.match(/tas-pip lleno/g) || []).length, 2);
   assert.equal(mlEn42.innerHTML.includes("tas-aviso"), true);
-  assert.equal(mlEn42.innerHTML.includes("Low-end roll"), true);
+  assert.equal(mlEn42.innerHTML.includes("Stats with little demand"), true);
   assert.equal(mlEn42.innerHTML.includes('<b class="tas-alerta">!</b>'), true);
-  assert.equal(mlEn42.getAttribute("data-tooltip").includes("Low-end roll"), true);
+  assert.equal(mlEn42.getAttribute("data-tooltip").includes("Stats with little demand"), true);
 
   const { estCard: cardEs90, ml: mlEs90 } = createMockEstCard();
   renderMlChip(cardEs90, { mape: 90 }, bandQ, true);

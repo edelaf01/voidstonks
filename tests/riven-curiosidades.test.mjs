@@ -234,6 +234,8 @@ const mockPayload = {
       pop_de: 5,
       fuente: "de",
     },
+    { arma: "lacerten", fecha: "2026-10-08", desde: "2026-10-01", tipo: "subida_venta", pct: 30, de: 50, a: 65, fuente: "de" },
+    { arma: "vondar", fecha: "2026-10-08", desde: "2026-10-01", tipo: "subida_venta", pct: 30, de: 50, a: 65, fuente: "de" },
     {
       arma: "lato",
       fecha: "2026-10-08",
@@ -401,6 +403,25 @@ test("las curiosidades siguen al arma entre la pagina y el tasador y no se reini
   await pausa();
   assert.equal(panel.classList.contains("hidden"), false);
   assert.equal(panel._frase.innerHTML, primera);
+});
+
+test("un arma sin meta no deja las curiosidades de la anterior y ensena las suyas si las tiene", async () => {
+  const panel = containers.rivenCuriosidadesArma;
+  state.rivenIndexData = { Lacerten: { name: "Lacerten", official_median: 60 } };
+
+  renderMetaStats("Lacerten", "Melee");
+  await pausa();
+  assert.equal(panel.classList.contains("hidden"), false);
+  assert.match(panel._frase.innerHTML, /lacerten/i);
+
+  renderMetaStats("Haalvu", "Rifle");
+  await pausa();
+  assert.equal(panel.classList.contains("hidden"), true);
+
+  renderMetaStats("Vondar", "Melee");
+  await pausa();
+  assert.equal(panel.classList.contains("hidden"), false);
+  assert.match(panel._frase.innerHTML, /vondar/i);
 });
 
 test("integracion con fetch y DOM mockeados renderiza eventos DE y globales ignorando legacy", async () => {

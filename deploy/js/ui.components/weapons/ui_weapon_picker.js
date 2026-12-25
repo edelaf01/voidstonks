@@ -274,6 +274,7 @@ export function creaSelectorArma({ raiz, idPrefijo, textos, alElegir, detalle, a
 
       const img = document.createElement("img");
       img.alt = "";
+      img.loading = "lazy";
       img.src = srcImagen(name);
       img.onerror = () => {
         img.onerror = null;

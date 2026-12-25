@@ -54,6 +54,7 @@ import {
   calculateRivenPotential,
   calculateAdvancedPredictivePrice,
   calculateHybridTiers,
+  sameWeaponName,
   STAT_TIER_TOP,
   STAT_TIER_MID
 } from "../../utils/rivens/riven_logic.js";
@@ -66,11 +67,14 @@ import {
   DEFAULT_WEAPON_SVG,
 } from "../../utils/ui_utils.js";
 import { escapeHTML, showToast } from "../ui_components.js";
+import { creaNodo } from "../ui_ventana.js";
 import { errorHtml } from "../ui_error.js";
 import { onTap, isTouchPointer } from "../../utils/tap.js";
 import { normalizeStatName, generateRivenName } from "../../utils/rivens/riven_naming.js";
 import { nivelVolatilidad, etiquetaVolatilidad, textoExtraPorCiclar } from "../../utils/rivens/riven_metrics.js";
 import { metaConPesosDeFamilia } from "../../utils/rivens/riven_weights.js";
+import { cargarCombinados } from "../../utils/rivens/riven_combinados.js";
+import { ORIGENES } from "../../utils/preguntas/adversarios_datos.js";
 export { normalizeStatName, stopCuriosidades, getNakedName };
 
 globalThis.DEFAULT_WEAPON_SVG = DEFAULT_WEAPON_SVG;
@@ -361,7 +365,7 @@ async function fetchAndRenderHistory(weaponName) {
   }
 
   const [historyData, hayChart] = await Promise.all([
-    getWeaponHistory(weaponName),
+    getWeaponHistory(weaponName).then((datos) => datos ?? []),
     cargaChart().then(() => true, () => false),
   ]);
   if (turno !== turnoHistorial) return;
@@ -758,8 +762,16 @@ export function renderRivenPreview(weaponName) {
   }
 }
 
+function traduceVitrina() {
+  const panel = document.getElementById("riven-preview-panel");
+  const t = TEXTS[state.currentLang].rivenVitrina;
+  panel?.querySelectorAll("[data-vitrina]").forEach((el) => {
+    el.textContent = t[el.dataset.vitrina];
+  });
+}
+
 function renderEmptyShowcase(panel) {
-  const isEs = state.currentLang === "es";
+  const t = TEXTS[state.currentLang].rivenVitrina;
 
   if (!state.allRivenNames || state.allRivenNames.length === 0) {
     state.allRivenNames = Object.keys(state.weaponMap || {}).sort((a, b) =>
@@ -770,20 +782,14 @@ function renderEmptyShowcase(panel) {
   const weapons = state.allRivenNames;
   if (!weapons || weapons.length === 0) {
     panel.innerHTML = `
-      <div class="vs-empty">
-        ${isEs ? "Selecciona un arma..." : "Select a weapon..."}
-      </div>`;
+      <div class="vs-empty" data-vitrina="vacio">${t.vacio}</div>`;
     return;
   }
 
   panel.innerHTML = `
     <div class="empty-showcase-container" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 100%; padding: 0 20px; box-sizing: border-box; text-align: center;">
-      <div style="font-size: 1.15rem; font-weight: 800; color: var(--wf-gold-text); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1.5px; text-shadow: 0 0 10px rgba(220,179,255,0.15);">
-        ${isEs ? "ANALIZADOR DE RIVENS" : "RIVEN ANALYZER"}
-      </div>
-      <div style="font-size: 0.7rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 25px;">
-        ${isEs ? "Selecciona un arma para tasar su valor" : "Select a weapon to appraise its value"}
-      </div>
+      <div style="font-size: 1.15rem; font-weight: 800; color: var(--wf-gold-text); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1.5px; text-shadow: 0 0 10px rgba(220,179,255,0.15);" data-vitrina="titulo">${t.titulo}</div>
+      <div style="font-size: 0.7rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 25px;" data-vitrina="sub">${t.sub}</div>
       
       <div style="display: flex; gap: 15px; justify-content: center; width: 100%; margin-bottom: 25px; flex-wrap: wrap;"><!-- nombres a dos líneas: la tarjeta mide 110px y "Proboscis Cernos" se quedaba en "Proboscis C…" -->
         <div class="showcase-card" id="showcase-card-0" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 15px 10px; display: flex; flex-direction: column; align-items: center; width: 110px; transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer;" onmouseover="this.style.background='rgba(155, 89, 182, 0.08)'; this.style.borderColor='rgba(155, 89, 182, 0.35)'; this.style.boxShadow='0 0 15px rgba(155, 89, 182, 0.2)';" onmouseout="this.style.background='rgba(255,255,255,0.02)'; this.style.borderColor='rgba(255,255,255,0.05)'; this.style.boxShadow='none';">
@@ -800,9 +806,7 @@ function renderEmptyShowcase(panel) {
         </div>
       </div>
       
-      <div style="font-size: 0.65rem; color: var(--label-color); text-transform: uppercase; letter-spacing: 0.5px;">
-        ${isEs ? "Armas populares en el mercado" : "Popular market weapons"}
-      </div>
+      <div style="font-size: 0.65rem; color: var(--label-color); text-transform: uppercase; letter-spacing: 0.5px;" data-vitrina="populares">${t.populares}</div>
     </div>`;
 
   const activeWeapons = [];
@@ -1196,25 +1200,17 @@ function buildStatsHtml(weaponName) {
 
 function buildTooltipHtml(weaponName, details) {
   if (!weaponName) return "";
-  const nameUpper = weaponName.toUpperCase();
-  const isLichPrefix =
-    nameUpper.startsWith("KUVA") ||
-    nameUpper.startsWith("TENET") ||
-    nameUpper.startsWith("CODA");
-  const isShopItem = details?.components?.some((c) =>
-    c.name.toUpperCase().includes("HOLOKEY"),
-  );
-  const isLichWeapon = isLichPrefix && !isShopItem;
+  const lichSource = lichSourceOf(weaponName);
 
   const weaponWikiUrl = `https://wiki.warframe.com/w/${encodeURIComponent(weaponName)}`;
   const t = TEXTS[state.currentLang];
 
   let contentHtml = "";
-  if (details && details.components?.length && !isLichWeapon) {
+  if (details && details.components?.length && !lichSource) {
     contentHtml += buildComponentsHtml(details.components);
     contentHtml += buildDropsHtml(details.components);
-  } else if (isLichWeapon) {
-    contentHtml += buildLichHtml(nameUpper);
+  } else if (lichSource) {
+    contentHtml += buildLichHtml(lichSource);
   }
 
   if (!contentHtml && !getCombatStats(weaponName)) return "";
@@ -1304,20 +1300,22 @@ function buildDropsHtml(components) {
   return html;
 }
 
-function buildLichHtml(nameUpper) {
+const LICH_WIKI = {
+  kuva: "Kuva_Lich",
+  tenet: "Sisters_of_Parvos",
+  coda: "Technocyte_Coda",
+  glast: "Ergo_Glast",
+};
+
+export function lichSourceOf(weaponName) {
+  if (ORIGENES[weaponName]?.some(([fuente]) => fuente === "glast")) return "glast";
+  return /^(?:dual )?(kuva|tenet|coda) /i.exec(weaponName)?.[1].toLowerCase() || null;
+}
+
+function buildLichHtml(source) {
   const t = TEXTS[state.currentLang];
-  let sourceName = t.lichSources.unknown,
-    sourceUrl = "";
-  if (nameUpper.startsWith("KUVA")) {
-    sourceName = t.lichSources.kuva;
-    sourceUrl = "https://wiki.warframe.com/w/Kuva_Lich";
-  } else if (nameUpper.startsWith("TENET")) {
-    sourceName = t.lichSources.tenet;
-    sourceUrl = "https://wiki.warframe.com/w/Sisters_of_Parvos";
-  } else if (nameUpper.startsWith("CODA")) {
-    sourceName = t.lichSources.coda;
-    sourceUrl = "https://wiki.warframe.com/w/Technocyte_Coda";
-  }
+  const sourceName = t.lichSources[source];
+  const sourceUrl = `https://wiki.warframe.com/w/${LICH_WIKI[source]}`;
   return `<div class="tooltip-section"><span class="tooltip-section-title">${t.requirements}</span><div class="tooltip-drop-row" style="justify-content:center; padding:8px 0; border:none;"><span style="color:#dcb3ff; text-align:center;">Source: <a href="${sourceUrl}" target="_blank" class="wiki-link" style="color:var(--wf-gold-text);">${sourceName}</a></span></div></div>`;
 }
 
@@ -1329,8 +1327,8 @@ export function renderRivenCardHTML(container, data) {
   const imgUrl = data.imgUrl || DEFAULT_WEAPON_DATA_URL;
   const title = data.title || "Riven Mod";
   const stats = data.stats || [];
-  const mr = data.masteryRank || 16;
-  const rolls = data.rolls || 0;
+  const mr = data.masteryRank;
+  const rollsHtml = data.rolls == null ? "" : `<span class="riven-cycle-icon riven-card-rolls">${isEs ? "Ciclos" : "Rolls"} ${data.rolls}</span>`;
   const weaponName = data.weaponName || "";
   const editable = Boolean(data.editable);
   const weaponType = data.weaponType || state.weaponMap?.[weaponName]?.t;
@@ -1436,8 +1434,8 @@ export function renderRivenCardHTML(container, data) {
       </div>
 
       <div class="riven-footer">
-        <span class="riven-card-mr">MR ${mr}</span>
-        <span class="riven-cycle-icon riven-card-rolls">${isEs ? "Ciclos" : "Rolls"} ${rolls}</span>
+        ${mr ? `<span class="riven-card-mr">MR ${mr}</span>` : ""}
+        ${rollsHtml}
       </div>
     </div>
   `;
@@ -1951,6 +1949,7 @@ export function handleRivenInput() {
 
           const imgUrl = getWeaponImagePath(name, getWeaponDetails(name));
           const img = document.createElement("img");
+          img.loading = "lazy";
           img.src = imgUrl;
           img.style = "width: 40px; height: 24px; object-fit: contain; border-radius: 2px; background: rgba(0,0,0,0.1);";
           img.onerror = () => { img.src = DEFAULT_WEAPON_DATA_URL; };
@@ -1969,16 +1968,16 @@ export function handleRivenInput() {
 }
 
 function preparaHistorial(weaponName) {
+  const deLaFamilia = (h) => h && getRivenSlug(h.weaponName) === getRivenSlug(weaponName);
   const actual = state.currentWeaponHistory;
-  if (actual && getRivenSlug(actual.weaponName) === getRivenSlug(weaponName)) {
-    if (actual.data?.length) {
-      state.currentWeaponHistory = { ...actual, weaponName };
-      return;
-    }
-    if (actual === historialPedido) {
-      actual.weaponName = weaponName;
-      return;
-    }
+  const cargado = [actual, state.hudWeaponHistory].find((h) => deLaFamilia(h) && !h.loading && h.data);
+  if (cargado) {
+    state.currentWeaponHistory = { ...cargado, weaponName };
+    return;
+  }
+  if (deLaFamilia(actual) && actual === historialPedido) {
+    actual.weaponName = weaponName;
+    return;
   }
   const pedido = { weaponName, data: [], loading: true };
   historialPedido = pedido;
@@ -1987,7 +1986,8 @@ function preparaHistorial(weaponName) {
     .then((historyData) => {
       if (state.currentWeaponHistory !== pedido) return;
       historialPedido = null;
-      state.currentWeaponHistory = { weaponName: pedido.weaponName, data: historyData || [], loading: false };
+      state.currentWeaponHistory = { weaponName: pedido.weaponName, data: historyData, loading: false };
+      refreshCurrentRivenMetaStats(pedido.weaponName);
       calculateModalGrade();
     })
     .catch((err) => {
@@ -2007,7 +2007,7 @@ export function selectRivenWeapon(name) {
   clearTimeout(rivenDebounceTimer);
   document.getElementById("rivenDropdown")?.classList.add("hidden");
 
-  const oldName = input.value;
+  const oldName = armaElegida;
   const oldNaked = getNakedName(oldName);
   const newNaked = getNakedName(name);
   const isSameFamily = oldName && oldNaked === newNaked;
@@ -2033,7 +2033,6 @@ export function selectRivenWeapon(name) {
     return;
   }
 
-  const cambiaVariante = armaElegida && isSameFamily;
   armaElegida = name;
   input.value = name;
   syncCtxHash("riven", name);
@@ -2042,6 +2041,7 @@ export function selectRivenWeapon(name) {
   if (clearBtn) clearBtn.style.display = "block";
 
   renderRivenPreview(name);
+  preparaHistorial(name);
   const weaponData = state.weaponMap?.[name];
   if (weaponData) {
     if (!isSameFamily) {
@@ -2050,9 +2050,6 @@ export function selectRivenWeapon(name) {
     renderMetaStats(name, weaponData.t);
   }
   fetchRivenAverage(name);
-
-  if (!isSameFamily) state.currentWeaponHistory = null;
-  preparaHistorial(name);
 
   if (isSameFamily && typeof calculateModalGrade === "function") {
     calculateModalGrade();
@@ -2071,8 +2068,8 @@ export function selectRivenWeapon(name) {
 
   const indexSearchInput = document.getElementById("indexSearchInput");
   if (indexSearchInput) {
-    if (!cambiaVariante || indexSearchInput.value === oldName) indexSearchInput.value = name;
-    filterRivenIndex(!cambiaVariante);
+    if (!isSameFamily || indexSearchInput.value === oldName) indexSearchInput.value = name;
+    filterRivenIndex(!isSameFamily);
   }
 }
 
@@ -2220,7 +2217,7 @@ function readGradingMeta() {
   const mrRaw = mrEl && mrEl.value !== ""
     ? Number.parseInt(mrEl.value, 10)
     : (activeRoll?.mr != null ? Number(activeRoll.mr) : gradingMeta.mr);
-  const mr = Number.isFinite(mrRaw) ? mrRaw : 16;
+  const mr = Number.isFinite(mrRaw) ? mrRaw : null;
   return { polarity, rolls, mr };
 }
 
@@ -2365,16 +2362,15 @@ export function calculateModalGrade() {
         }));
         const rollsInput = document.getElementById("g-rolls");
         const mrInput = document.getElementById("g-mr");
-        if (rollsInput) activeRoll.rolls = Number(rollsInput.value || 0);
-        if (mrInput) activeRoll.mr = Number(mrInput.value || 16);
+        if (rollsInput) activeRoll.rolls = rollsInput.value === "" ? null : Number(rollsInput.value);
+        if (mrInput) activeRoll.mr = mrInput.value === "" ? null : Number(mrInput.value);
       }
     }
 
     const modalPreviewContainer = document.getElementById("modal-riven-preview-container");
     if (modalPreviewContainer) {
       const focoCarta = capturarFocoCarta(modalPreviewContainer);
-      const { polarity: polarityValue, rolls: rollsMeta, mr: mrValue } = readGradingMeta();
-      const rollsValue = rollsMeta ?? 0;
+      const { polarity: polarityValue, rolls: rollsValue, mr: mrValue } = readGradingMeta();
       const imgPath = getWeaponImagePath(weaponName, weaponData);
 
       const positiveStats = stats.filter((s) => s.value > 0);
@@ -2393,8 +2389,6 @@ export function calculateModalGrade() {
 
         const renderRollPreview = (container, roll, editable) => {
           const rollPol = roll.polarity || polarityValue;
-          const rollRolls = roll.rolls || 0;
-          const rollMr = roll.mr || mrValue;
           const rollStats = roll.stats || [];
           const rollPosStats = rollStats.filter(s => s.isPositive != null ? !!s.isPositive : s.value > 0);
           const rollGenName = generateRivenName(weaponName, rollPosStats, weaponData, rollPosStats.length, rollStats.some(s => s.isPositive != null ? !s.isPositive : s.value < 0), currentRank) || (weaponName + " Riven");
@@ -2408,8 +2402,8 @@ export function calculateModalGrade() {
             weaponType: weaponData?.t,
             editable,
             stats: rollStats,
-            masteryRank: rollMr,
-            rolls: rollRolls
+            masteryRank: roll.mr,
+            rolls: roll.rolls
           });
         };
 
@@ -2529,9 +2523,10 @@ export function calculateModalGrade() {
     gridContainer.className = "results-layout-grid";
     const statsTable = buildStatsTable(stats, weaponData, buffCount, hasNeg, state.currentLang === "es", { meta, weaponName, escala: scaleFactor });
     const previewBox = document.getElementById("modal-riven-preview-container");
-    if (previewBox) {
-      statsTable.classList.add("beside-card");
-      previewBox.appendChild(statsTable);
+    const columnaLateral = previewBox ? creaNodo("div", "gr-lateral") : null;
+    if (columnaLateral) {
+      columnaLateral.appendChild(statsTable);
+      previewBox.appendChild(columnaLateral);
     } else {
       const statsCol = document.createElement("div");
       statsCol.className = "results-stats-col";
@@ -2565,7 +2560,7 @@ export function calculateModalGrade() {
 
     const isEs = state.currentLang === "es";
 
-    const warningHtml = buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, stats, isEs });
+    const warningHtml = buildAppraisalWarningsHtml({ desirabilityMultiplier, stats, isEs });
     estCard.innerHTML = buildAppraisalCardHTML({
       tier, tierColor,
       minPrice: appraisal.suggestedMin,
@@ -2581,7 +2576,7 @@ export function calculateModalGrade() {
       .filter((s) => Number.isFinite(s.value) && s.value !== 0)
       .map((s) => ({ name: s.name, value: s.value, isPositive: s.value > 0 }));
     const tipoCiclo = weaponData?.t || meta?.t;
-    estCard.insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, arma: nivelesDelArma(meta, weaponName, tipoCiclo), weaponName, tipo: tipoCiclo, rolls: rollsForAppraisal, isEs }));
+    (columnaLateral ?? estCard).insertAdjacentHTML("beforeend", cicloRivenHtml({ stats, arma: nivelesDelArma(meta, weaponName, tipoCiclo), weaponName, tipo: tipoCiclo, rolls: rollsForAppraisal, isEs }));
     parchearTasacion({
       estCard,
       appraisal,
@@ -2959,8 +2954,8 @@ function switchGradingRoll(index) {
 
     const rollsInput = document.getElementById("g-rolls");
     const mrInput = document.getElementById("g-mr");
-    if (rollsInput) currentActive.rolls = Number(rollsInput.value || 0);
-    if (mrInput) currentActive.mr = Number(mrInput.value || 16);
+    if (rollsInput) currentActive.rolls = rollsInput.value === "" ? null : Number(rollsInput.value);
+    if (mrInput) currentActive.mr = mrInput.value === "" ? null : Number(mrInput.value);
   }
 
   globalThis.activeGradingRolls.activeIndex = index;
@@ -3051,6 +3046,7 @@ export function openGradingModal() {
   populateRivenSelects(data.t);
   document.getElementById("grading-modal-results").classList.add("hidden");
   limpiarHuecoComparables(!!globalThis.activeGradingRolls);
+  if (!sameWeaponName(state.currentWeaponHistory?.weaponName, name) || (!state.currentWeaponHistory.loading && !state.currentWeaponHistory.data)) preparaHistorial(name);
   renderMetaStats(name, data.t, "modal-meta-stats-container");
 
   const comparePanel = document.getElementById("gr-panel-compare");
@@ -3168,8 +3164,8 @@ export function updateSortHelpTooltip() {
 
   const tooltips = {
     popularity: {
-      es: "Las armas cuyos rivens más se mueven. Empieza por aquí si quieres vender rápido: hay compradores buscando.",
-      en: "The weapons whose rivens change hands most. Start here if you want a quick sale: buyers are actively looking."
+      es: "Las armas cuyos rivens más se mueven.",
+      en: "The weapons whose rivens change hands most."
     },
     "price-official": {
       es: "Ordena por lo que se PAGA de verdad, según las ventas que publica Digital Extremes. Es el dato más fiable que existe, aunque va de rivens sin ciclar.",
@@ -3241,6 +3237,7 @@ export function updateIndexTranslations() {
   if (loadingText) loadingText.innerText = isEs ? "Cargando tendencias del mercado..." : "Loading market trends...";
 
   updateSortHelpTooltip();
+  traduceVitrina();
 
   if (typeof renderHistoryWithRange === "function") {
     renderHistoryWithRange();
@@ -3256,8 +3253,20 @@ function loadMoreRivenIndex() {
   filterRivenIndex(false);
 };
 
+function asegurarCombinados() {
+  if (state.rivenCombinados) return;
+  cargarCombinados().then(datos => {
+    if (!datos) return;
+    refreshCurrentRivenMetaStats();
+    if (state.rivenIndexData && document.querySelector(".index-item-details")) {
+      filterRivenIndex(false);
+    }
+  });
+}
+
 export async function initRivenMarketIndex() {
   updateIndexTranslations();
+  asegurarCombinados();
 
   const currentWeapon = document.getElementById("rivenWeaponInput")?.value?.trim();
   if (!currentWeapon) {
@@ -3959,8 +3968,11 @@ export function renderRivenIndexList(items, countHtml = "") {
     let detailsHtml = "";
     if (isExpanded) {
       const tipo = state.weaponMap[activeRenderingName]?.t;
-      const { best: bestPos, mid: midPos, meh: worstPos, bestNeg, midNeg, worstNeg } = nivelesDeStats(
+      const { best: bestPos, mid: midPos, meh: worstPos, pocos: fewPos, provisionales, bestNeg, midNeg, worstNeg } = nivelesDeStats(
         metaConPesosDeFamilia(getMetaStats(activeRenderingName, tipo) || { ...val }, activeRenderingName), activeRenderingName, tipo);
+      const t = TEXTS[state.currentLang] || TEXTS.en;
+      const provSet = new Set(provisionales || []);
+      const badgeProv = `<span class="riven-stat-provisional" data-tooltip="${escapeHTML(t.rivenStatProvisionalTip)}">${escapeHTML(t.rivenProvisional)}</span>`;
 
       detailsHtml = `
         <div class="index-item-details" style="background: rgba(255,255,255,0.015); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 12px; box-shadow: inset 0 0 15px rgba(0,0,0,0.2); display: block; border-top: none; margin-top: 8px;">
@@ -3981,7 +3993,7 @@ export function renderRivenIndexList(items, countHtml = "") {
                 <div>
                   ${bestPos.length > 0 ? bestPos.map(s => `
                     <span style="background: rgba(0, 255, 120, 0.15); border: 1px solid rgba(0, 255, 120, 0.45); color: #00ff78; text-shadow: 0 0 6px rgba(0, 255, 120, 0.5); box-shadow: 0 0 8px rgba(0, 255, 120, 0.15); padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: bold;">
-                      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${etiquetaNivelStat("best", isEs)}</span>+ ${escapeHTML(getLocalizedStatName(s))}
+                      <span style="font-size: 9px; background: #00ff78; color: #000; padding: 1px 4px; border-radius: 3px; margin-right: 5px; font-weight: 900; text-transform: uppercase;">${etiquetaNivelStat("best", isEs)}</span>+ ${escapeHTML(getLocalizedStatName(s))}${provSet.has(s) ? badgeProv : ""}
                     </span>
                   `).join("") : `<span style="font-size: 0.75rem; color: var(--label-color);">N/A</span>`}
                 </div>
@@ -4015,6 +4027,19 @@ export function renderRivenIndexList(items, countHtml = "") {
                     <span style="background: rgba(148, 163, 184, 0.08); border: 1px solid rgba(148, 163, 184, 0.18); color: #94a3b8; padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-right: 4px; display: inline-block; margin-bottom: 4px; font-weight: 500;">
                       + ${escapeHTML(getLocalizedStatName(s))}
                     </span>
+                  `).join("")}
+                </div>
+              </div>` : ""}
+
+              ${(fewPos || []).length > 0 ? `
+              <div class="riven-index-grupo-pocos">
+                <div class="riven-index-titulo-pocos" data-tooltip="${escapeHTML(t.rivenFewListingsTip)}">
+                  <span class="guia-punto guia-punto-pocos"></span>
+                  ${escapeHTML(t.rivenFewListings)}
+                </div>
+                <div>
+                  ${fewPos.map(s => `
+                    <span class="riven-stat-pill-pocos">+ ${escapeHTML(getLocalizedStatName(s))}</span>
                   `).join("")}
                 </div>
               </div>` : ""}
@@ -4062,7 +4087,7 @@ export function renderRivenIndexList(items, countHtml = "") {
               <div style="margin-bottom: 6px;">
                 <div style="font-size: 9px; color: #ef4444; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; display: flex; align-items: center; gap: 4px;">
                   <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ef4444;"></span>
-                  ${isEs ? "PEORES NEGATIVOS (EVITAR, BAJAN EL PRECIO)" : "WORST NEGATIVES (AVOID, HURTS VALUE)"}
+                  ${isEs ? "PEORES NEGATIVOS (BAJAN EL PRECIO)" : "WORST NEGATIVES (LOWER THE PRICE)"}
                 </div>
                 <div>
                   ${worstNeg.map(s => `

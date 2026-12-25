@@ -27,12 +27,12 @@ test("el historial llega tal cual cuando el worker responde", async () => {
   assert.equal(h[0].median, 120);
 });
 
-test("un fallo del worker devuelve lista vacía, no una excepción", async () => {
+test("un fallo del worker devuelve null, no una excepción ni una lista vacía", async () => {
   responde({}, 502);
-  assert.deepEqual(await getWeaponHistory("Kuva Bramma"), []);
+  assert.equal(await getWeaponHistory("Kuva Bramma"), null);
 
   responder = async () => { throw new Error("sin red"); };
-  assert.deepEqual(await getWeaponHistory("Kuva Bramma"), []);
+  assert.equal(await getWeaponHistory("Kuva Bramma"), null);
 });
 
 test("lo que no sea una lista se normaliza a lista vacía", async () => {

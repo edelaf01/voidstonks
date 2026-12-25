@@ -133,7 +133,7 @@ export function appraiseParsedRiven(weaponName, stats, meta = null) {
     stats.map(s => ({ name: s.name, value: s.isPositive ? s.value : -s.value })),
     m, weaponData
   );
-  const tiers = calculateHybridTiers(m, state.currentWeaponHistory ?? null);
+  const tiers = calculateHybridTiers(m, state.hudWeaponHistory ?? null);
   const itemAttributes = stats.map(s => {
     const internalName = normalizeStatName(s.name, weaponData.t);
     const rangeInfo = getRivenStatRange(weaponData, internalName, !s.isPositive, buffCount, hasNeg) || { min: 0, max: 0 };

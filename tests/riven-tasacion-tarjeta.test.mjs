@@ -537,38 +537,27 @@ test("buildAppraisalCardHTML no pinta banda ni pista antes de tener el precio de
   assert.equal(html.includes("tas-banda-pista"), false);
 });
 
-test("buildAppraisalWarningsHtml genera avisos segun combo y deseabilidad", () => {
+test("buildAppraisalWarningsHtml genera avisos segun la deseabilidad", () => {
   const prevLang = state.currentLang;
   try {
     state.currentLang = "es";
-    const avisoCombo = buildAppraisalWarningsHtml({
-      appraisal: { comboName: "Corrosive" }, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 200, isEs: true,
-    });
-    assert.equal(avisoCombo.includes("Sinergia elemental (Corrosive)"), true);
-
-    state.currentLang = "en";
-    const avisoComboEn = buildAppraisalWarningsHtml({
-      appraisal: { comboName: "Corrosive" }, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 200, isEs: false,
-    });
-    assert.equal(avisoComboEn.includes("Elemental synergy (Corrosive)"), true);
-
     const avisoSinNeg = buildAppraisalWarningsHtml({
-      appraisal: {}, desirabilityMultiplier: 0.3, stats: [{ value: 50 }], priceCalculated: 200, isEs: true,
+      desirabilityMultiplier: 0.3, stats: [{ value: 50 }], isEs: true,
     });
     assert.equal(avisoSinNeg.includes("Sin negativa: stats más débiles"), true);
 
     const avisoConNeg = buildAppraisalWarningsHtml({
-      appraisal: {}, desirabilityMultiplier: 0.3, stats: [{ value: -50 }], priceCalculated: 200, isEs: true,
+      desirabilityMultiplier: 0.3, stats: [{ value: -50 }], isEs: true,
     });
     assert.equal(avisoConNeg.includes("Penalización fuerte: stats poco buscados"), true);
 
     const avisoMeta = buildAppraisalWarningsHtml({
-      appraisal: {}, desirabilityMultiplier: 0.9, stats: [], priceCalculated: 200, isEs: true,
+      desirabilityMultiplier: 0.9, stats: [], isEs: true,
     });
     assert.equal(avisoMeta.includes("Coincide con stats meta"), true);
 
     const avisoNeutro = buildAppraisalWarningsHtml({
-      appraisal: {}, desirabilityMultiplier: 0.6, stats: [], priceCalculated: 200, isEs: true,
+      desirabilityMultiplier: 0.6, stats: [], isEs: true,
     });
     assert.equal(avisoNeutro, "");
   } finally {

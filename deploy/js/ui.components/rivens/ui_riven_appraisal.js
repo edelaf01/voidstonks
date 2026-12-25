@@ -29,23 +29,12 @@ import { fechaWfmRivens, rotuloBanda, rotuloConfianza } from "../../utils/rivens
 import { getMetaStats, fetchSimilarRivens } from "../../services/rivens/riven_market.service.js?v=1.9";
 import { computeDesirabilityMultiplier, plusPorCiclar } from "../../services/rivens/riven_appraisal.service.js";
 import { metaConPesosDeFamilia, statsSinDatoPropio } from "../../utils/rivens/riven_weights.js";
-import { nivelesDeStats } from "./ui_riven_meta_stats.js";
+import { nivelesDeStats, avisoHistorialHtml } from "./ui_riven_meta_stats.js";
 import { cicloRivenHtml } from "./ui_riven_cycling.js";
 
 const PLAT = '<span class="plat-icon-inline" aria-hidden="true"></span>';
 const PLAT_HERO = '<span class="plat-icon-inline tas-plat" aria-hidden="true"></span>';
 let _hayFueraDeRango = false;
-
-const AVISO_BANDA = {
-    trash: {
-        es: "Roll de gama baja: precio orientativo (usa la banda, no el valor único).",
-        en: "Low-end roll: ballpark price (use the band, not the single value).",
-    },
-    pocosDatos: {
-        es: "Pocos datos del arma: precio orientativo.",
-        en: "Little data for this weapon: ballpark price.",
-    },
-};
 
 function htmlBanda(low, fair, high, isEs) {
   if (!Number.isFinite(low) || !Number.isFinite(fair) || !Number.isFinite(high)) return "";
@@ -200,17 +189,9 @@ export function textoNivelTirada(pos, isNeg, calidadNivel, fusionado, isEs) {
   return fusionado ? base : `${base} · ${Math.round(pos.bondad * 100)}%`;
 }
 
-export function buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, stats, isEs }) {
+export function buildAppraisalWarningsHtml({ desirabilityMultiplier, stats, isEs }) {
   let warningHtml = "";
-  if (appraisal.comboName) {
-    const title = isEs
-      ? `Sinergia elemental (${appraisal.comboName})`
-      : `Elemental synergy (${appraisal.comboName})`;
-    const desc = isEs
-      ? `Esta combinación de elementos sube el precio porque libera un slot de mod.`
-      : `This element combo raises the price because it frees up a mod slot.`;
-    warningHtml = `<details class="gsc-flag green"><summary>${title}</summary><div>${desc}</div></details>`;
-  } else if (desirabilityMultiplier < 0.5) {
+  if (desirabilityMultiplier < 0.5) {
     const _sinNeg = !stats.some(s => s.value < 0);
     warningHtml = _sinNeg
       ? `<div class="gsc-flag-line amber">${isEs ? "Sin negativa: stats más débiles (no godroll)" : "No negative: weaker stats (not a godroll)"}</div>`
@@ -224,9 +205,7 @@ export function buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, 
 // the data-* hooks are the contract for the async ML patch and must always exist here
 export function buildAppraisalCardHTML({ demanda, precioTipico, warningHtml, isEs, withSimilarButton, histLoading, fueraDeRango = _hayFueraDeRango }) {
   const txt = TEXTS[isEs ? "es" : "en"];
-  const histHint = histLoading
-    ? `<span class="tas-hist"><span class="gsc-hist-loading"></span>${isEs ? "actualizando historial…" : "updating history…"}</span>`
-    : "";
+  const histHint = histLoading ? avisoHistorialHtml(isEs) : "";
   const similarHtml = withSimilarButton ? `
     <button id="btn-search-similar-rivens" class="btn btn-secondary" style="margin-top: 10px; width: 100%; font-size: 11px; padding: 6px 12px; border-radius: 4px; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(155, 89, 182, 0.2); border: 1px solid rgba(155, 89, 182, 0.4); color: #dcb3ff; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='rgba(155, 89, 182, 0.4)'" onmouseout="this.style.background='rgba(155, 89, 182, 0.2)'">
       <img src="assets/dmg/DmgVoidSmall64.webp" style="width:16px; height:16px; object-fit:contain;"> ${isEs ? "Buscar Rivens Similares" : "Search Similar Rivens"}
@@ -380,13 +359,11 @@ export function renderMlChip(estCard, prec, bandQ, isEs, tasacion = null) {
   if (!el) return;
   const fuente = tasacion?.fuente ?? bandQ.fuente;
   const nivel = tasacion ? tasacion.confianza : nivelConfianza({ mape: prec?.mape, confianza: bandQ.confianza });
-  const aviso = bandQ.aviso;
+  const aviso = TEXTS[isEs ? "es" : "en"].rivenAvisoBanda[bandQ.aviso];
   const texto = textoConfianzaTasacion(nivel, isEs);
   const rotulo = rotuloBanda(fuente, isEs);
   const alerta = (tasacion ? tasacion.confianza : bandQ.confianza) === "baja" ? ' <b class="tas-alerta">!</b>' : "";
-  const avisoHtml = AVISO_BANDA[aviso]
-    ? `<span class="tas-aviso">${AVISO_BANDA[aviso][isEs ? "es" : "en"]}</span>`
-    : "";
+  const avisoHtml = aviso ? `<span class="tas-aviso">${aviso}</span>` : "";
   const rangoDetalle = tasacion
     ? (isEs
       ? `${rotulo.largo}: venta rápida ~${tasacion.horquilla[0]} platino · precio justo ~${tasacion.precio} platino · alto ~${tasacion.horquilla[1]} platino · ${rotuloConfianza(tasacion.confianza, tasacion.n, tasacion.fecha, true)}`
@@ -394,7 +371,7 @@ export function renderMlChip(estCard, prec, bandQ, isEs, tasacion = null) {
     : (isEs
       ? `${rotulo.largo}: venta rápida ~${bandQ.p25} platino · precio justo ~${bandQ.p50} platino · buen roll ~${bandQ.p80} platino · godroll ~${bandQ.p95} platino`
       : `${rotulo.largo}: quick sale ~${bandQ.p25} platinum · fair price ~${bandQ.p50} platinum · good roll ~${bandQ.p80} platinum · godroll ~${bandQ.p95} platinum`);
-  const detalle = rangoDetalle + (AVISO_BANDA[aviso] ? ` · ${AVISO_BANDA[aviso][isEs ? "es" : "en"]}` : "");
+  const detalle = rangoDetalle + (aviso ? ` · ${aviso}` : "");
   el.setAttribute?.("data-tooltip", detalle);
   el.innerHTML = `${rotulo.corto}: ${pipsConfianza(nivel)}<b>${texto}</b>${alerta}${avisoHtml}`;
 }
@@ -411,7 +388,7 @@ export function renderMarketChip(estCard, mk, isEs, wfmFecha = mk?.wfm_fecha) {
     (mk.refFiable && mk.ratio >= 2)
       ? (isEs ? `piden ${mk.ratio}× lo que se paga` : `asking ${mk.ratio}× what gets paid`) + (fechaWfm ? ` (${fechaWfm})` : "") : null,
   ].filter(Boolean).join(" · ");
-  el.innerHTML = `<span class="gsc-dot" style="background:${col}; box-shadow:0 0 6px ${col};"></span> <b>${mk.label}</b>${extras ? ` <span style="opacity:.85;">· ${extras}</span>` : ""}`;
+  el.innerHTML = `<span><span class="gsc-dot" style="background:${col}; box-shadow:0 0 6px ${col};"></span> <b>${mk.label}</b>${extras ? `<span style="opacity:.85;">&nbsp;· ${extras}</span>` : ""}</span>`;
 }
 
 export function parchearTasacion({ estCard, appraisal, weaponName, weaponData, meta, basePrice, precioTipico, itemAttributes, isEs, conComparables, rolls, onResult = null }) {
@@ -615,7 +592,7 @@ export function generateRollResultsDOM(roll, weaponData, weaponName, currentRank
   const estCard = document.createElement("div");
   estCard.className = "grade-summary-card gsc";
 
-  const warningHtml = buildAppraisalWarningsHtml({ appraisal, desirabilityMultiplier, stats, isEs });
+  const warningHtml = buildAppraisalWarningsHtml({ desirabilityMultiplier, stats, isEs });
   estCard.innerHTML = buildAppraisalCardHTML({
     tier,
     tierColor,
