@@ -9,6 +9,7 @@ import { trackBestSetForRelic } from "./ui_set_tracker.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { ducatRatio, formatDucatRatio } from "./ui_ducanator.js";
 import { separaReliquias } from "../../utils/inventory/pieza_guardable.js";
+import { preparaDeshacer } from "../../utils/inventory/cambios_inventario.js";
 import { inventorySignature } from "../../utils/inventory/inventory_signature.js";
 import { goalMetaHtml, renderInvGoalChips, relicRuns, compareByGoalSets } from "./ui_inventory_goals.js";
 import { calculateRelicValue } from "../../services/inventory/relics.service.js";
@@ -71,7 +72,9 @@ export function clearInventory() {
     : t.purgeConfirmRelics || "OROKIN PURGE: Delete ALL saved Relics?";
 
   showCustomConfirm(confirmMsg, () => {
-    const prev = structuredClone(isParts ? state.primeInventory : state.inventory);
+    const revierte = isParts
+      ? preparaDeshacer(state.primeInventory, {})
+      : preparaDeshacer(state.inventory, []);
     if (isParts) {
       state.primeInventory = {};
       inventarioCambiado();
@@ -86,8 +89,8 @@ export function clearInventory() {
       action: {
         label: u.label,
         onClick: () => {
-          if (isParts) state.primeInventory = prev;
-          else state.inventory = prev;
+          if (isParts) state.primeInventory = revierte(state.primeInventory);
+          else state.inventory = revierte(state.inventory);
           saveAppState();
           inventarioCambiado();
         },
@@ -562,8 +565,8 @@ export function importInventory() {
         }
 
         showCustomConfirm(t.confirmImportAll, () => {
-          const prevInv = structuredClone(state.inventory);
-          const prevPrime = structuredClone(state.primeInventory);
+          const revierteInv = preparaDeshacer(state.inventory, separadas.reliquias);
+          const reviertePrime = preparaDeshacer(state.primeInventory, separadas.piezas);
           state.inventory = separadas.reliquias;
           state.primeInventory = separadas.piezas;
           saveAppState();
@@ -574,8 +577,8 @@ export function importInventory() {
             action: {
               label: u.label,
               onClick: () => {
-                state.inventory = prevInv;
-                state.primeInventory = prevPrime;
+                state.inventory = revierteInv(state.inventory);
+                state.primeInventory = reviertePrime(state.primeInventory);
                 saveAppState();
                 inventarioCambiado();
               },
@@ -603,8 +606,7 @@ export function importInventory() {
         }
 
         showCustomConfirm((t.confirmImportRelics || "").replace("{n}", cleanRelics.length), () => {
-          const prevInv = structuredClone(state.inventory);
-          const prevPrime = structuredClone(state.primeInventory);
+          const revierteInv = preparaDeshacer(state.inventory, cleanRelics);
           state.inventory = cleanRelics;
           saveAppState();
           inventarioCambiado();
@@ -614,8 +616,7 @@ export function importInventory() {
             action: {
               label: u.label,
               onClick: () => {
-                state.inventory = prevInv;
-                state.primeInventory = prevPrime;
+                state.inventory = revierteInv(state.inventory);
                 saveAppState();
                 inventarioCambiado();
               },

@@ -3,6 +3,7 @@ import { filaArcano, esContextoArcanos } from "../utils/inventory/arcanos_disolu
 import { DEBUG_ACTIVO } from "../utils/debug_log.js";
 import { state, saveAppState } from "../state.js";
 import { applyRewardCommit, undoRewardCommit, aplicaTradeo } from "../utils/inventory/reward_commit.js";
+import { preparaDeshacer } from "../utils/inventory/cambios_inventario.js";
 import { pendingManualAdds, ultimaEleccion } from "./reward_sync.js";
 import { showToast } from "../ui.components/ui_components.js";
 import { TEXTS, DROP_CHANCES } from "../config.js";
@@ -127,6 +128,7 @@ export async function startLiveSession() {
       return;
     }
     liveStream = stream;
+    avisa("escaner-activo");
 
     const video = document.getElementById("live-video");
     video.srcObject = liveStream;
@@ -448,7 +450,7 @@ DucatKioskService.onSale = (venta) => {
   const t = TEXTS[state.currentLang].scanner;
   const { inventario, restadas, ausentes } = applyDucatSale(state.primeInventory, venta);
   console.log(`[KIOSKO] venta descontada: ${restadas.map((r) => `${r.qty}× ${r.name} (quedan ${r.quedan})`).join(", ") || "nada"}${ausentes.length ? ` · sin stock registrado: ${ausentes.join(", ")}` : ""}`);
-  const previo = valoresPrevios(state.primeInventory, restadas.map((r) => r.name));
+  const revierte = preparaDeshacer(state.primeInventory, inventario);
   const recuperaSesion = fotoSesion();
   state.primeInventory = inventario;
   for (const { name } of venta) {
@@ -464,7 +466,7 @@ DucatKioskService.onSale = (venta) => {
   const texto = (t.ducatSold || "Sold: {items}").replace("{items}", lista) + faltan;
   if (!restadas.length) { showToast(texto, { duration: 8000 }); return; }
   avisaConDeshacer(texto, "venta-ducados", () => {
-    state.primeInventory = undoRewardCommit(state.primeInventory, previo);
+    state.primeInventory = revierte(state.primeInventory);
     recuperaSesion();
   }, t.ducatUndone);
 };
@@ -475,6 +477,7 @@ BusquedaInventarioService.onCero = (tipo, nombres, consulta) => {
   if (tipo === "reliquias") {
     const previas = mergeRelicCounts(state.inventory, ScannerService.sessionRelics).filter((e) => nombres.includes(relicKey(e.name)));
     lista = previas.map((e) => e.name);
+    const revierte = preparaDeshacer(previas, []);
     state.inventory = mergeRelicCounts(state.inventory, new Map(nombres.map((k) => [k, 0])));
     for (const k of [...ScannerService.sessionRelics.keys()]) {
       if (nombres.includes(relicKey(k))) {
@@ -482,17 +485,19 @@ BusquedaInventarioService.onCero = (tipo, nombres, consulta) => {
         ScannerService.relicQtyVotes.delete(k);
       }
     }
-    deshacer = () => { state.inventory = mergeRelicCounts(state.inventory, new Map(previas.map((e) => [e.name, e.count]))); };
+    deshacer = () => { state.inventory = revierte(state.inventory); };
   } else {
     const antes = vuelcaSesion(state.primeInventory, ScannerService.sessionInventory);
-    const previo = new Map(nombres.map((n) => [n, antes[n]]));
+    const tocadas = Object.fromEntries(nombres.filter((n) => Object.hasOwn(antes, n)).map((n) => [n, antes[n]]));
+    const ceros = Object.fromEntries(nombres.map((n) => [n, 0]));
+    const revierte = preparaDeshacer(tocadas, ceros);
     lista = nombres;
-    state.primeInventory = { ...state.primeInventory, ...Object.fromEntries(nombres.map((n) => [n, 0])) };
+    state.primeInventory = { ...state.primeInventory, ...ceros };
     for (const n of nombres) {
       ScannerService.sessionInventory.delete(n);
       ScannerService.qtyVotes.delete(n);
     }
-    deshacer = () => { state.primeInventory = undoRewardCommit(state.primeInventory, previo); };
+    deshacer = () => { state.primeInventory = revierte(state.primeInventory); };
   }
   saveAppState();
   globalThis.inventarioCambiado?.();
@@ -516,6 +521,7 @@ escucha("construido", (nombre) => {
   const { inventario, restadas, ausentes, previo, piezas } = aplicaConstruccion(
     state.primeInventory, nombre, state.setsDatabase, getRequiredCount);
   if (!piezas.length) return;
+  const revierte = preparaDeshacer(previo, inventario);
   const t = TEXTS[state.currentLang].scanner;
   const sessionInventory = ScannerService.sessionInventory, qtyVotes = ScannerService.qtyVotes;
   const sesion = piezas.map(({ name }) => ({
@@ -534,7 +540,7 @@ escucha("construido", (nombre) => {
   const lista = restadas.map((r) => `${r.qty}× ${r.name}`).join(", ") || "-";
   const faltan = ausentes.length ? (t.ducatSoldMissing || "").replace("{missing}", ausentes.join(", ")) : "";
   avisaConDeshacer((t.foundryBuilt || "Foundry: used {items}").replace("{items}", lista) + faltan, "fundicion", () => {
-    state.primeInventory = previo;
+    state.primeInventory = revierte(state.primeInventory);
     for (const { name, inv, votos } of sesion) {
       if (inv) ScannerService.sessionInventory.set(name, inv.v);
       if (votos) ScannerService.qtyVotes.set(name, votos.v);
@@ -583,9 +589,10 @@ function commitMissionCompleteRewards(items, gastada = null) {
   state.primeInventory = inventario;
   pendingManualAdds.length = 0;
 
- const relicPrevio = (state.inventory || []).map((i) => (typeof i === "string" ? i : { ...i }));
+  const relicPrevio = (state.inventory || []).map((i) => (typeof i === "string" ? i : { ...i }));
   if (reliquias.length) state.inventory = sumaReliquias(state.inventory, reliquias);
   if (gastada) state.inventory = restaReliquia(state.inventory, gastada);
+  const revierteReliquias = preparaDeshacer(relicPrevio, state.inventory);
   const movidas = [...añadidas, ...reliquias.map((r) => (r.qty > 1 ? `${r.name} ×${r.qty}` : r.name))];
   if (gastada) movidas.push(`−1 ${gastada}`);
   if (!movidas.length) return;
@@ -595,7 +602,7 @@ function commitMissionCompleteRewards(items, gastada = null) {
   if (eligiendoReliquia) pintaReliquias();
   avisaConDeshacer(`${t.mcAdded}: ${movidas.join(", ")}`, "mc-rewards", () => {
     state.primeInventory = undoRewardCommit(state.primeInventory, previo);
-    state.inventory = relicPrevio;
+    state.inventory = revierteReliquias(state.inventory);
   });
 }
 
@@ -609,16 +616,13 @@ function gastaReliquiaAbierta(nombre, delLog = false) {
   const previo = (state.inventory || []).map((i) => (typeof i === "string" ? i : { ...i }));
   const nuevo = restaReliquia(state.inventory, nombre);
   if (unidades(nuevo) === unidades(previo)) return;
+  const revierte = preparaDeshacer(previo, nuevo);
   state.inventory = nuevo;
   saveAppState();
   globalThis.inventarioCambiado?.();
   if (eligiendoReliquia) pintaReliquias();
   const t = TEXTS[state.currentLang].scanner;
-  avisaConDeshacer(`${t.relicSpent}: ${nombre}`, "reliquia-gastada", () => { state.inventory = previo; });
-}
-
-function valoresPrevios(inventario, nombres) {
-  return new Map(nombres.map((n) => [n, Object.hasOwn(inventario || {}, n) ? inventario[n] : undefined]));
+  avisaConDeshacer(`${t.relicSpent}: ${nombre}`, "reliquia-gastada", () => { state.inventory = revierte(state.inventory); });
 }
 
 function fotoSesion() {
@@ -657,20 +661,21 @@ globalThis.saveLiveInventory = () => {
   const sh = TEXTS[state.currentLang].scannerHUD;
   const haySesion = ScannerService.sessionInventory.size + ScannerService.sessionRelics.size > 0;
   const recuperaSesion = fotoSesion();
-  const previo = valoresPrevios(state.primeInventory, [...ScannerService.sessionInventory.keys()]);
-  const cuentas = new Map(mergeRelicCounts(state.inventory, []).map((e) => [relicKey(e.name), e.count]));
-  const reliquias = new Map([...ScannerService.sessionRelics.keys()].map((n) => [n, cuentas.get(relicKey(n)) || 0]));
-  state.primeInventory = vuelcaSesion(state.primeInventory, ScannerService.sessionInventory);
+  const nuevasPiezas = vuelcaSesion(state.primeInventory, ScannerService.sessionInventory);
+  const reviertePiezas = preparaDeshacer(state.primeInventory, nuevasPiezas);
+  state.primeInventory = nuevasPiezas;
   ScannerService.sessionInventory.clear();
 
-  state.inventory = mergeRelicCounts(state.inventory, ScannerService.sessionRelics);
+  const nuevasReliquias = mergeRelicCounts(state.inventory, ScannerService.sessionRelics);
+  const revierteReliquias = preparaDeshacer(state.inventory, nuevasReliquias);
+  state.inventory = nuevasReliquias;
   ScannerService.sessionRelics.clear();
   ScannerService.relicQtyVotes.clear();
 
   if (haySesion) {
     avisaConDeshacer(sh.saved, "sesion-escaner", () => {
-      state.primeInventory = undoRewardCommit(state.primeInventory, previo);
-      state.inventory = mergeRelicCounts(state.inventory, reliquias);
+      state.primeInventory = reviertePiezas(state.primeInventory);
+      state.inventory = revierteReliquias(state.inventory);
       recuperaSesion();
     }, sh.saveUndone);
   } else showToast(sh.saved);

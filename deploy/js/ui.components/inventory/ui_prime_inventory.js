@@ -20,6 +20,7 @@ import { getPartDucats, formatDucatRatio } from "./ui_ducanator.js";
 import { calculateGroupSubtotal, arbitrajeSet } from "../../services/inventory/inventory_value.service.js";
 import { initLivePrices, repaintLivePrices } from "./ui_inventory_live.js";
 import { esPiezaGuardable } from "../../utils/inventory/pieza_guardable.js";
+import { preparaDeshacer } from "../../utils/inventory/cambios_inventario.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { avisa } from "../../utils/ganchos.js";
 
@@ -154,26 +155,26 @@ export function modifyPrimePart(name, amount) {
 export function deletePrimeSet(setName) {
   const t = TEXTS[state.currentLang].inventory;
   showCustomConfirm(`${t.confirmDeleteSet || "Delete entire set?"} (${etiquetaGrupo(setName)})`, () => {
-    const removed = [];
+    const antes = { ...state.primeInventory };
+    let borradas = 0;
     Object.keys(state.primeInventory).forEach((name) => {
       if (getSetName(name) === setName) {
-        removed.push([name, state.primeInventory[name]]);
+        borradas++;
         delete state.primeInventory[name];
       }
     });
 
     saveAppState();
     globalThis.inventarioCambiado?.();
-    if (removed.length > 0) {
+    if (borradas > 0) {
+      const revierte = preparaDeshacer(antes, state.primeInventory);
       const u = TEXTS[state.currentLang].undo;
       showToast(u.setDeleted, {
         tag: "undo-prime-set",
         action: {
           label: u.label,
           onClick: () => {
-            removed.forEach(([name, qty]) => {
-              state.primeInventory[name] = qty;
-            });
+            state.primeInventory = revierte(state.primeInventory);
             saveAppState();
             globalThis.inventarioCambiado?.();
           },
@@ -193,14 +194,13 @@ export function decrementPrimeSet(setName) {
 
   if (allPossibleParts.length === 0) return;
 
-  const prevParts = new Map();
+  const antes = { ...state.primeInventory };
   let anyRemoved = false;
   allPossibleParts.forEach(p => {
     const partName = p.replace(/\s*\d+x$/, "").trim();
     const requiredCount = getRequiredCount(setName, partName);
 
     if (state.primeInventory[partName]) {
-      if (!prevParts.has(partName)) prevParts.set(partName, state.primeInventory[partName]);
       state.primeInventory[partName] = Math.max(0, state.primeInventory[partName] - requiredCount);
       anyRemoved = true;
       if (state.primeInventory[partName] === 0) {
@@ -210,6 +210,7 @@ export function decrementPrimeSet(setName) {
   });
 
   if (anyRemoved) {
+    const revierte = preparaDeshacer(antes, state.primeInventory);
     saveAppState();
     globalThis.inventarioCambiado?.();
     const u = TEXTS[state.currentLang].undo;
@@ -218,9 +219,7 @@ export function decrementPrimeSet(setName) {
       action: {
         label: u.label,
         onClick: () => {
-          prevParts.forEach((qty, name) => {
-            state.primeInventory[name] = qty;
-          });
+          state.primeInventory = revierte(state.primeInventory);
           saveAppState();
           globalThis.inventarioCambiado?.();
         },

@@ -1,0 +1,720 @@
+import { state, aplicaInventarioRemoto, refrescaDeOtraPestana } from "../../state.js";
+import { escucha } from "../../utils/ganchos.js";
+import {
+  VERSION_SYNC,
+  PREFIJO_ARCHIVO_INV,
+  validaArchivoSync,
+  deduceCambios,
+  mezclaDocumentos,
+  mezclaPrimeraConexion,
+  aplicacionDeDocumento,
+} from "../../utils/inventory/sync_inventario.js";
+import { creaClienteDrive } from "../../repositories/drive.repository.js";
+import { creaAuthDrive } from "../../repositories/drive_auth.repository.js";
+import { serverNow, isClockSynced } from "../server_clock.service.js";
+
+export const CLAVE_SYNC_COPIA = "vs_drive_sync_copia";
+export const CLAVE_SYNC_ESTADO = "vs_drive_sync_estado";
+
+const NOMBRE_BLOQUEO = "voidstonks-drive-sync";
+const DEBOUNCE_SUBIDA_MS = 2000;
+const MAX_ESPERA_SUBIDA_MS = 5000;
+const SONDEO_MS = 5000;
+const LISTADO_MS = 60_000;
+const REINTENTO_BASE_MS = 2000;
+const REINTENTO_MAX_MS = 5 * 60 * 1000;
+const MAX_BYTES = 1024 * 1024;
+
+function generaIdDispositivo() {
+  const bytes = new Uint8Array(12);
+  if (globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function creaSyncDrive({
+  auth = creaAuthDrive(),
+  drive,
+  storage = () => globalThis.localStorage,
+  locks = () => globalThis.navigator?.locks,
+  enLinea = () => globalThis.navigator?.onLine !== false,
+  ahora = () => Date.now(),
+  reloj = () => (isClockSynced() ? serverNow() : ahora()),
+  azar = Math.random,
+  leeEstado = () => ({ inventory: state.inventory, primeInventory: state.primeInventory }),
+  aplicaInventario = aplicaInventarioRemoto,
+  refresca = refrescaDeOtraPestana,
+  escuchaGancho = escucha,
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (id) => clearTimeout(id),
+} = {}) {
+  const cliente = drive || creaClienteDrive({ getToken: () => obteToken() });
+
+  let estado = "desconectado";
+  let esLider = false;
+  let visible = true;
+  let escanerActivo = false;
+  let conectado = false;
+  let borrando = false;
+  let versionFutura = false;
+  let pendienteSubida = false;
+  let pendienteDesde = null;
+  let subidaEnVuelo = Promise.resolve();
+  let timerSubida = null;
+  let timerSondeo = null;
+  let timerReintento = null;
+  let intentosFallidos = 0;
+  let ultimoListado = 0;
+  let ocupada = false;
+  let sesion = 0;
+  let intentoConexion = 0;
+  let sueltaBloqueo = null;
+  let esperandoBloqueo = false;
+  let metaMemoria = null;
+  const conocidos = new Map();
+  const malosAvisados = new Set();
+  const oyentesEstado = new Set();
+  const oyentesAviso = new Set();
+  const desuscripciones = [];
+
+  const nombrePropio = (disp) => `${PREFIJO_ARCHIVO_INV}${disp}.json`;
+
+  function leeMeta() {
+    if (metaMemoria) return structuredClone(metaMemoria);
+    try {
+      const crudo = storage()?.getItem(CLAVE_SYNC_COPIA);
+      if (!crudo) return null;
+      const d = JSON.parse(crudo);
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+      return d;
+    } catch (e) {
+      console.warn("[sync] copia local ilegible:", e);
+      return null;
+    }
+  }
+
+  function guardaMeta(meta) {
+    try {
+      storage()?.setItem(CLAVE_SYNC_COPIA, JSON.stringify(meta));
+      metaMemoria = null;
+    } catch (e) {
+      metaMemoria = structuredClone(meta);
+      console.warn("[sync] no se pudo guardar copia local:", e);
+    }
+  }
+
+  function aseguraMeta() {
+    const actual = leeMeta();
+    if (actual?.dispositivo) return actual;
+    const nueva = {
+      dispositivo: generaIdDispositivo(),
+      archivoPropioId: null,
+      conectado: false,
+      copia: null,
+    };
+    guardaMeta(nueva);
+    return nueva;
+  }
+
+  function publicaEstado(nuevo) {
+    if (estado === nuevo) return;
+    estado = nuevo;
+    if (esLider || nuevo === "desconectado") {
+      try {
+        storage()?.setItem(CLAVE_SYNC_ESTADO, JSON.stringify({ estado: nuevo }));
+      } catch (e) {
+        console.warn("[sync] no se pudo publicar estado:", e);
+      }
+    }
+    for (const fn of oyentesEstado) fn(nuevo);
+  }
+
+  function emiteAviso(aviso) {
+    for (const fn of oyentesAviso) fn(aviso);
+  }
+
+  async function obteToken() {
+    const vigente = auth.tokenVigente();
+    if (vigente) return vigente;
+    const r = await auth.renovar();
+    return r.ok ? r.accessToken : null;
+  }
+
+  async function pideConReintentoAuth(fn) {
+    let res = await fn();
+    if (res.status === 401) {
+      auth.invalidaToken();
+      if (auth.esEscritorio()) {
+        const ren = await auth.renovar();
+        if (ren.ok) res = await fn();
+        else if (ren.motivo === "red") return { ok: false, status: 0, red: true, retryAfter: 0 };
+      }
+    }
+    return res;
+  }
+
+  function paraTimers() {
+    if (timerSubida) { clearTimer(timerSubida); timerSubida = null; }
+    if (timerSondeo) { clearTimer(timerSondeo); timerSondeo = null; }
+    if (timerReintento) { clearTimer(timerReintento); timerReintento = null; }
+  }
+
+  function calculaBackoff(retryAfter = 0) {
+    intentosFallidos++;
+    const base = Math.min(REINTENTO_MAX_MS, REINTENTO_BASE_MS * (2 ** Math.min(intentosFallidos - 1, 10)));
+    const conAzar = Math.min(REINTENTO_MAX_MS, Math.round(base * (0.75 + azar() * 0.5)));
+    return Math.min(REINTENTO_MAX_MS, Math.max(conAzar, Math.max(0, Number(retryAfter) || 0) * 1000));
+  }
+
+  function manejaError(res) {
+    if (res.status === 401) {
+      auth.invalidaToken();
+      publicaEstado("reconectar");
+      sueltaLiderazgo();
+      return;
+    }
+    const espera = calculaBackoff(res.retryAfter);
+    publicaEstado("sin_conexion");
+    paraTimers();
+    timerReintento = setTimer(() => {
+      timerReintento = null;
+      if (!conectado || !esLider || versionFutura || estado === "reconectar") return;
+      if (pendienteSubida) return subeSiHaceFalta();
+      if (visible) return sincronizaCompleta();
+    }, espera);
+  }
+
+  function programaSondeo() {
+    if (timerSondeo) clearTimer(timerSondeo);
+    timerSondeo = null;
+    if (!conectado || !esLider || !visible || estado === "reconectar" || versionFutura || timerReintento) return;
+    timerSondeo = setTimer(() => {
+      timerSondeo = null;
+      tickSondeo();
+    }, SONDEO_MS);
+  }
+
+  function puedeSubirAhora() {
+    return visible || borrando || escanerActivo || auth.esEscritorio();
+  }
+
+  function programaSubida() {
+    if (!conectado || !esLider || !pendienteSubida || estado === "reconectar" || versionFutura) return;
+    if (!puedeSubirAhora()) return;
+    if (timerReintento) return;
+    const t = ahora();
+    if (pendienteDesde === null) pendienteDesde = t;
+    const restanteMax = Math.max(0, MAX_ESPERA_SUBIDA_MS - (t - pendienteDesde));
+    const espera = Math.min(DEBOUNCE_SUBIDA_MS, restanteMax);
+    if (timerSubida) clearTimer(timerSubida);
+    timerSubida = setTimer(() => {
+      timerSubida = null;
+      subeSiHaceFalta();
+    }, espera);
+  }
+
+  function avisaArchivoMalo(id, modifiedTime) {
+    const clave = `${id}:${modifiedTime || ""}`;
+    if (malosAvisados.has(clave)) return;
+    malosAvisados.add(clave);
+    emiteAviso({ tipo: "archivo_malo" });
+  }
+
+  function marcaVersionFutura() {
+    paraTimers();
+    publicaEstado("actualizar");
+    if (versionFutura) return;
+    versionFutura = true;
+    emiteAviso({ tipo: "version_futura" });
+  }
+
+  async function descargaYValida(archivo) {
+    if (archivo.size > MAX_BYTES) {
+      avisaArchivoMalo(archivo.id, archivo.modifiedTime);
+      return { ok: false, motivo: "invalido" };
+    }
+    const r = await pideConReintentoAuth(() => cliente.descargar(archivo.id));
+    if (!r.ok) {
+      if (r.demasiadoGrande) {
+        avisaArchivoMalo(archivo.id, archivo.modifiedTime);
+        return { ok: false, motivo: "invalido" };
+      }
+      return { ok: false, motivo: "error", res: r };
+    }
+    const v = validaArchivoSync(r.texto, reloj());
+    if (!v.ok) {
+      if (v.motivo === "version_futura") return v;
+      avisaArchivoMalo(archivo.id, archivo.modifiedTime);
+      return { ok: false, motivo: "invalido" };
+    }
+    return { ok: true, datos: v.datos };
+  }
+
+  function enviaCopia(dispositivo, archivoPropioId, texto) {
+    const crea = () => cliente.crear(nombrePropio(dispositivo), texto);
+    return pideConReintentoAuth(async () => {
+      if (!archivoPropioId) return crea();
+      const res = await cliente.actualizar(archivoPropioId, texto);
+      return res.status === 404 ? crea() : res;
+    });
+  }
+
+  async function subeCopia({ dispositivo, archivoPropioId, copia }, cortada) {
+    const texto = JSON.stringify({
+      v: VERSION_SYNC,
+      dispositivo,
+      reliquias: copia.reliquias,
+      piezas: copia.piezas,
+    });
+    const envio = enviaCopia(dispositivo, archivoPropioId, texto);
+    subidaEnVuelo = envio.catch(() => null);
+    const res = await envio;
+    if (cortada()) return false;
+    if (!res.ok) {
+      manejaError(res);
+      return false;
+    }
+    const actual = aseguraMeta();
+    if (!actual.conectado) return false;
+    actual.archivoPropioId = res.archivo.id;
+    actual.pendiente = JSON.stringify(actual.copia) !== JSON.stringify(copia);
+    guardaMeta(actual);
+    pendienteSubida = actual.pendiente;
+    pendienteDesde = pendienteSubida ? ahora() : null;
+    return true;
+  }
+
+  function capturaCambiosLocales() {
+    const meta = aseguraMeta();
+    if (!meta.copia) return meta;
+    const { inventory, primeInventory } = leeEstado();
+    const res = deduceCambios(meta.copia, inventory, primeInventory, reloj());
+    if (res.cambio) {
+      meta.copia = { reliquias: res.reliquias, piezas: res.piezas };
+      meta.pendiente = true;
+      guardaMeta(meta);
+    }
+    pendienteSubida = Boolean(meta.pendiente);
+    return meta;
+  }
+
+  function mezclaRemotos(docs) {
+    const meta = capturaCambiosLocales();
+    if (!docs.length || !meta.copia) return meta;
+    const mezclado = mezclaDocumentos([
+      { dispositivo: meta.dispositivo, reliquias: meta.copia.reliquias, piezas: meta.copia.piezas },
+      ...docs,
+    ]);
+    const { inventory, primeInventory } = leeEstado();
+    const aplicado = aplicacionDeDocumento(mezclado, inventory, primeInventory);
+    meta.copia = mezclado;
+    guardaMeta(meta);
+    aplicaInventario(aplicado);
+    return meta;
+  }
+
+  async function sincronizaCompleta() {
+    if (!conectado || !esLider || ocupada || versionFutura) return;
+    if (!enLinea()) {
+      publicaEstado("sin_conexion");
+      return;
+    }
+    ocupada = true;
+    paraTimers();
+    const propia = sesion;
+    const cortada = () => propia !== sesion;
+    publicaEstado("sincronizando");
+    try {
+      const listado = await pideConReintentoAuth(() => cliente.listar(PREFIJO_ARCHIVO_INV));
+      if (cortada()) return;
+      if (!listado.ok) {
+        manejaError(listado);
+        return;
+      }
+      ultimoListado = ahora();
+      let meta = aseguraMeta();
+      const miNombre = nombrePropio(meta.dispositivo);
+      const propio = listado.archivos.find((f) => f.name === miNombre) || null;
+      const ajenos = listado.archivos.filter((f) => f.name !== miNombre);
+
+      meta.archivoPropioId = propio?.id || null;
+      if (!propio && meta.copia) meta.pendiente = true;
+      guardaMeta(meta);
+
+      const idsActuales = new Set(ajenos.map((f) => f.id));
+      for (const id of [...conocidos.keys()]) {
+        if (!idsActuales.has(id)) conocidos.delete(id);
+      }
+
+      const docsRemotos = [];
+      for (const f of ajenos) {
+        const previo = conocidos.get(f.id);
+        if (previo && previo.modifiedTime === f.modifiedTime && previo.doc) {
+          docsRemotos.push(previo.doc);
+          continue;
+        }
+        const desc = await descargaYValida(f);
+        if (cortada()) return;
+        if (desc.motivo === "version_futura") {
+          marcaVersionFutura();
+          return;
+        }
+        if (desc.motivo === "error") {
+          manejaError(desc.res);
+          return;
+        }
+        if (desc.ok) {
+          conocidos.set(f.id, { name: f.name, modifiedTime: f.modifiedTime, doc: desc.datos });
+          docsRemotos.push(desc.datos);
+        } else {
+          conocidos.set(f.id, { name: f.name, modifiedTime: f.modifiedTime, doc: null });
+        }
+      }
+
+      meta = aseguraMeta();
+      if (!meta.copia) {
+        const { inventory, primeInventory } = leeEstado();
+        const primera = mezclaPrimeraConexion(docsRemotos, inventory, primeInventory, reloj());
+        meta.copia = { reliquias: primera.reliquias, piezas: primera.piezas };
+        meta.pendiente = true;
+        guardaMeta(meta);
+        pendienteSubida = true;
+        if (primera.desdeRemoto) {
+          aplicaInventario({ inventory: primera.inventory, primeInventory: primera.primeInventory });
+        }
+        if (primera.huboDiferencias) {
+          emiteAviso({
+            tipo: "primera_mezcla",
+            revierteInv: primera.revierteInv,
+            reviertePrime: primera.reviertePrime,
+          });
+        }
+      } else {
+        meta = mezclaRemotos(docsRemotos);
+      }
+
+      if (pendienteSubida && !(await subeCopia(meta, cortada))) return;
+      terminaVuelta();
+    } finally {
+      if (!cortada()) ocupada = false;
+    }
+  }
+
+  function terminaVuelta() {
+    intentosFallidos = 0;
+    publicaEstado("sincronizado");
+    if (pendienteSubida) programaSubida();
+    programaSondeo();
+  }
+
+  async function tickSondeo() {
+    if (!conectado || !esLider || !visible || ocupada || estado === "reconectar" || versionFutura) return;
+    if (!enLinea()) {
+      publicaEstado("sin_conexion");
+      return;
+    }
+    if (ahora() - ultimoListado >= LISTADO_MS || !aseguraMeta().copia) {
+      await sincronizaCompleta();
+      return;
+    }
+    ocupada = true;
+    const propia = sesion;
+    const cortada = () => propia !== sesion;
+    try {
+      const docsCambiados = [];
+      for (const [id, info] of [...conocidos]) {
+        const r = await pideConReintentoAuth(() => cliente.meta(id));
+        if (cortada()) return;
+        if (r.status === 404) {
+          conocidos.delete(id);
+          continue;
+        }
+        if (!r.ok) {
+          manejaError(r);
+          return;
+        }
+        if (r.archivo.modifiedTime === info.modifiedTime) continue;
+        const desc = await descargaYValida(r.archivo);
+        if (cortada()) return;
+        if (desc.motivo === "version_futura") {
+          marcaVersionFutura();
+          return;
+        }
+        if (desc.motivo === "error") {
+          manejaError(desc.res);
+          return;
+        }
+        conocidos.set(id, {
+          name: r.archivo.name || info.name,
+          modifiedTime: r.archivo.modifiedTime,
+          doc: desc.ok ? desc.datos : null,
+        });
+        if (desc.ok) docsCambiados.push(desc.datos);
+      }
+      if (docsCambiados.length) mezclaRemotos(docsCambiados);
+      terminaVuelta();
+    } finally {
+      if (!cortada()) ocupada = false;
+    }
+  }
+
+  async function subeSiHaceFalta() {
+    if (!conectado || !esLider || ocupada || estado === "reconectar" || versionFutura) return;
+    const meta = capturaCambiosLocales();
+    if (!pendienteSubida) return;
+    if (!meta.copia || !meta.archivoPropioId) {
+      await sincronizaCompleta();
+      return;
+    }
+    if (!enLinea()) {
+      publicaEstado("sin_conexion");
+      return;
+    }
+    ocupada = true;
+    paraTimers();
+    const propia = sesion;
+    const cortada = () => propia !== sesion;
+    publicaEstado("sincronizando");
+    try {
+      if (await subeCopia(meta, cortada)) terminaVuelta();
+    } finally {
+      if (!cortada()) ocupada = false;
+    }
+  }
+
+  function sueltaLiderazgo() {
+    paraTimers();
+    sesion++;
+    ocupada = false;
+    esLider = false;
+    if (sueltaBloqueo) {
+      const fn = sueltaBloqueo;
+      sueltaBloqueo = null;
+      subidaEnVuelo.then(fn);
+    }
+  }
+
+  async function subeYSuelta() {
+    await subeSiHaceFalta();
+    if (!puedeSubirAhora()) sueltaLiderazgo();
+  }
+
+  function paraLocal() {
+    conectado = false;
+    pendienteSubida = false;
+    pendienteDesde = null;
+    intentosFallidos = 0;
+    versionFutura = false;
+    conocidos.clear();
+    malosAvisados.clear();
+    sueltaLiderazgo();
+  }
+
+  function tomaLiderazgo() {
+    if (!conectado || !puedeSubirAhora()) return Promise.resolve();
+    if (esLider) return sincronizaCompleta();
+    const lk = locks();
+    if (!lk?.request) {
+      esLider = true;
+      refresca();
+      return sincronizaCompleta();
+    }
+    if (esperandoBloqueo) return Promise.resolve();
+    esperandoBloqueo = true;
+    lk.request(NOMBRE_BLOQUEO, () => new Promise((resolve) => {
+      esperandoBloqueo = false;
+      if (!conectado || !puedeSubirAhora()) {
+        resolve();
+        return;
+      }
+      sueltaBloqueo = resolve;
+      esLider = true;
+      refresca();
+      sincronizaCompleta();
+    })).catch((e) => {
+      esperandoBloqueo = false;
+      console.warn("[sync] bloqueo entre pestañas:", e);
+    });
+    return Promise.resolve();
+  }
+
+  function conectaGanchos() {
+    if (desuscripciones.length) return;
+    desuscripciones.push(escuchaGancho("estado-guardado", ({ origen } = {}) => {
+      if (origen === "remoto" || !conectado) return;
+      capturaCambiosLocales();
+      if (pendienteSubida) programaSubida();
+    }));
+    desuscripciones.push(escuchaGancho("escaner-activo", () => {
+      escanerActivo = true;
+      if (!esLider) tomaLiderazgo();
+      else if (pendienteSubida) programaSubida();
+    }));
+    desuscripciones.push(escuchaGancho("escaner-parado", () => {
+      escanerActivo = false;
+      if (!puedeSubirAhora()) subeYSuelta();
+    }));
+  }
+
+  function alEstadoExterno(valor) {
+    if (typeof valor !== "string") return;
+    try {
+      const d = JSON.parse(valor);
+      if (d?.estado === "desconectado") {
+        if (leeMeta()?.conectado) return;
+        paraLocal();
+        auth.invalidaToken();
+      }
+      if (!esLider && typeof d?.estado === "string" && d.estado !== estado) {
+        estado = d.estado;
+        for (const fn of oyentesEstado) fn(estado);
+      }
+    } catch (e) {
+      console.warn("[sync] estado externo ilegible:", e);
+    }
+  }
+
+  function copiaEstadoDelLider() {
+    if (!esLider) alEstadoExterno(storage()?.getItem(CLAVE_SYNC_ESTADO));
+  }
+
+  async function iniciar() {
+    if (!auth.disponible()) return;
+    conectaGanchos();
+    if (!leeMeta()?.conectado) {
+      if (conectado) paraLocal();
+      publicaEstado("desconectado");
+      return;
+    }
+    conectado = true;
+    const haySesion = await auth.tieneSesionGuardada();
+    if (!conectado) return;
+    if (!haySesion) {
+      publicaEstado("reconectar");
+      return;
+    }
+    copiaEstadoDelLider();
+    await tomaLiderazgo();
+  }
+
+  return {
+    disponible: () => auth.disponible(),
+    estado: () => estado,
+    suscribeEstado(fn) {
+      oyentesEstado.add(fn);
+      return () => oyentesEstado.delete(fn);
+    },
+    suscribeAviso(fn) {
+      oyentesAviso.add(fn);
+      return () => oyentesAviso.delete(fn);
+    },
+
+    iniciar,
+
+    async conectar() {
+      if (!auth.disponible()) return { ok: false, motivo: "no_configurado" };
+      conectaGanchos();
+      publicaEstado("sincronizando");
+      const intento = ++intentoConexion;
+      const r = await auth.conectar();
+      if (intento !== intentoConexion) {
+        if (r.ok && !conectado) await auth.desconectar();
+        return { ok: false, motivo: "cancelado" };
+      }
+      if (!r.ok) {
+        const meta = leeMeta();
+        publicaEstado(meta?.conectado ? "reconectar" : "desconectado");
+        if (r.motivo === "sin_permiso") emiteAviso({ tipo: "sin_permiso" });
+        else emiteAviso({ tipo: "error_conectar" });
+        return r;
+      }
+      const meta = aseguraMeta();
+      meta.conectado = true;
+      guardaMeta(meta);
+      conectado = true;
+      versionFutura = false;
+      intentosFallidos = 0;
+      await tomaLiderazgo();
+      copiaEstadoDelLider();
+      return { ok: true };
+    },
+
+    async desconectar({ revocar = false } = {}) {
+      intentoConexion++;
+      paraLocal();
+      const meta = leeMeta();
+      if (meta) {
+        meta.conectado = false;
+        meta.copia = null;
+        meta.pendiente = false;
+        meta.archivoPropioId = null;
+        guardaMeta(meta);
+      }
+      publicaEstado("desconectado");
+      await auth.desconectar({ revocar });
+    },
+
+    async borrarCopia() {
+      if (!auth.disponible()) return { ok: false, motivo: "no_configurado" };
+      paraTimers();
+      sesion++;
+      ocupada = true;
+      borrando = true;
+      const falla = (res) => {
+        ocupada = false;
+        borrando = false;
+        if (conectado) manejaError(res);
+        if (!puedeSubirAhora()) sueltaLiderazgo();
+        return { ok: false, status: res.status };
+      };
+      await subidaEnVuelo;
+      const listado = await pideConReintentoAuth(() => cliente.listar(PREFIJO_ARCHIVO_INV));
+      if (!listado.ok) return falla(listado);
+      for (const f of listado.archivos) {
+        const r = await pideConReintentoAuth(() => cliente.borrar(f.id));
+        if (!r.ok) return falla(r);
+      }
+      borrando = false;
+      await this.desconectar({ revocar: true });
+      return { ok: true };
+    },
+
+    setVisible(si) {
+      const nuevo = Boolean(si);
+      if (visible === nuevo) return undefined;
+      visible = nuevo;
+      if (visible) return iniciar();
+      if (timerSondeo) { clearTimer(timerSondeo); timerSondeo = null; }
+      return puedeSubirAhora() ? undefined : subeYSuelta();
+    },
+
+    setEnLinea(si) {
+      if (!conectado || !esLider) return;
+      if (!si) {
+        if (timerSondeo) { clearTimer(timerSondeo); timerSondeo = null; }
+        publicaEstado("sin_conexion");
+      } else if (estado !== "reconectar" && !versionFutura) {
+        intentosFallidos = 0;
+        if (timerReintento) { clearTimer(timerReintento); timerReintento = null; }
+        sincronizaCompleta();
+      }
+    },
+
+    alEstadoExterno,
+
+    sincronizaAhora: () => sincronizaCompleta(),
+    sondeaAhora: () => tickSondeo(),
+    subeAhora: () => subeSiHaceFalta(),
+
+    detener() {
+      sueltaLiderazgo();
+      for (const fn of desuscripciones.splice(0)) fn();
+    },
+  };
+}
+
+export const syncDrive = creaSyncDrive();
+export const syncDisponible = () => syncDrive.disponible();

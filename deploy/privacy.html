@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <title>Privacy Policy / Política de Privacidad - VoidStonks</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Privacy policy for VoidStonks: data usage, cookies and third-party advertising. Política de privacidad de VoidStonks." />
+  <meta name="description" content="Privacy policy for VoidStonks: what data is handled, Google Drive sync and your rights. Política de privacidad de VoidStonks." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://voidstonks.com/privacy.html" />
   <link rel="icon" type="image/png" href="https://wiki.warframe.com/images/VoidTraces.png" />
@@ -59,13 +59,51 @@
         use <a href="https://voidstonks.com/">voidstonks.com</a> and the VoidStonks desktop app.
       </p>
 
-      <h2>1. Data we collect</h2>
       <p>
-        VoidStonks <strong>requires no sign-up or account</strong> and does not collect personally
-        identifiable data on our servers. Your settings, inventory and progress are stored
-        <strong>locally in your browser</strong> (localStorage). To look up prices, our servers receive
-        the names of the items, including the ones in your inventory, but not how many you have.
+        VoidStonks is run by a solo developer in Spain, who is the data controller. Contact:
+        <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>.
       </p>
+
+      <h2>1. Data we handle</h2>
+      <p>
+        VoidStonks <strong>requires no sign-up or account</strong>. Your settings, inventory and
+        progress are stored <strong>in your browser</strong> or in the desktop app's folder. The app
+        also keeps an error log on your computer.
+      </p>
+      <p>
+        When the website or the app requests data from our servers, they receive your IP address,
+        technical browser details and the names of the items you look up, including the ones in your
+        inventory. They do not receive how many you have. We use the IP address to limit the number
+        of requests. Technical logs are kept at Cloudflare, our provider, for up to 7 days.
+      </p>
+
+      <h3 id="google-drive">Google Drive sync (optional)</h3>
+      <p>
+        If you connect Google in the inventory panel, we save a copy of your inventory in a hidden
+        folder in your own Drive. It contains the names of your relics and parts, how many you have,
+        when each one changed and a random identifier for each device. We cannot see your other files
+        or your profile, and the copy does not pass through our servers. We only use it to sync your
+        devices. We do not share it or use it for advertising.
+      </p>
+      <p>
+        On the website, Google access is kept in the browser tab and expires after about an hour. In
+        the desktop app it is encrypted with your system's keychain. If there is no keychain, it is
+        lost when you close the app.
+      </p>
+      <p>
+        "Disconnect" stops syncing on that device, but the copy and the permission stay in your Google
+        account. "Delete copy" removes the files from Drive and withdraws the permission; you need to
+        be connected to use it. You can also disconnect VoidStonks from Google Drive, under Settings,
+        Manage apps.
+      </p>
+
+      <h3>Why we use data and for how long</h3>
+      <ul>
+        <li>To give you the prices and data you ask for, and to sync your inventory if you turn that on: this is necessary to provide the service.</li>
+        <li>To limit requests and detect errors or abuse: this is our legitimate interest in keeping the service running. Logs last up to 7 days.</li>
+        <li>To answer your emails: we keep them for as long as needed to help you.</li>
+      </ul>
+      <p>Data stored on your device and in your Drive stays there until you delete it.</p>
       <p>
         The optional Warframe.market connection described in section 2, which you have to start
         yourself, does not go through us: the desktop app talks directly to warframe.market and
@@ -118,6 +156,8 @@
       </p>
       <ul>
         <li><a href="https://warframe.market/" target="_blank" rel="noopener">Warframe.market</a>: new market orders as they are posted (ws.warframe.market) and one backup icon. On the website, nothing from your inventory is sent to it. The desktop app also uses api.warframe.market for the item catalog and prices, and sends it the names of the items it looks up, including ones you own. If you sign in, it also receives your sign-in details, your session token and the orders you post or change, with their item, price and quantity.</li>
+        <li>Cloudflare: hosts the website and our servers.</li>
+        <li>Google Drive (optional): only if you connect Google, to store the copy described in section 1.</li>
         <li>VoidStonks' own servers: api.voidstonks.com (game data such as relics, missions and fissures, and prices) and rivens.voidstonks.com (riven data). They receive the names of the items and weapons you look up or have in your inventory. api.voidstonks.com also uses your IP address to limit how many requests are made.</li>
         <li>GitHub: raw.githubusercontent.com, to check whether the game's drop tables have changed and as a backup for one icon, and api.github.com, to list the app versions and tell the desktop app when there is a new one.</li>
         <li>jsDelivr (cdn.jsdelivr.net): public weapon data from the WFCD project.</li>
@@ -125,34 +165,31 @@
         <li>flagcdn.com: the flags in the language selector.</li>
         <li>wiki.warframe.com: some icons.</li>
       </ul>
+      <p>
+        Cloudflare, Google, GitHub and the other services on this list may process data outside the
+        European Union, including in the United States. Cloudflare relies on the EU-U.S. Data Privacy
+        Framework and the European Commission's standard contractual clauses. The others apply their
+        own policies.
+      </p>
 
       <h2>5. Advertising &amp; cookies</h2>
       <p>
-        This site displays ads through <strong>Google AdSense</strong>. Third-party vendors, including
-        Google, use cookies to serve ads based on your prior visits to this and other websites.
+        VoidStonks does not currently show ads or use advertising cookies. If that changes, we will
+        update this policy and ask for your permission first where required.
       </p>
-      <ul>
-        <li>
-          Google uses the <em>DoubleClick</em> cookie to serve interest-based ads. You can opt out of
-          personalized advertising at
-          <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">Google Ads Settings</a>.
-        </li>
-        <li>
-          Learn how Google uses data:
-          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">policies.google.com/technologies/partner-sites</a>.
-        </li>
-        <li>
-          If you are in the <strong>EEA, UK or Switzerland</strong>, a consent notice (CMP) will be
-          shown so you can accept or reject the use of cookies for advertising.
-        </li>
-      </ul>
 
-      <h2>6. Your choices</h2>
+      <h2>6. Your rights and choices</h2>
       <p>
-        You can erase all local app data by clearing your browser storage for this site, and you can
-        manage or withdraw your advertising consent at any time via the site's privacy notice. In the
-        desktop app, that data lives in the app's data folder (for example ~/.config/VoidStonks on
-        Linux or %APPDATA%\VoidStonks on Windows), and deleting that folder erases it.
+        You can ask to access, correct, delete, restrict or port your data, or object to its use, by
+        writing to <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>. We will reply within
+        one month. You can also complain to the Spanish Data Protection Agency
+        (<a href="https://www.aepd.es/" target="_blank" rel="noopener">www.aepd.es</a>).
+      </p>
+      <p>
+        To erase local data, clear your browser storage for this site. In the desktop app, that data
+        lives in the app's data folder (for example ~/.config/VoidStonks on Linux or
+        %APPDATA%\VoidStonks on Windows), and deleting that folder erases it. This does not delete the
+        copy in Google Drive.
       </p>
 
       <h2>7. Contact</h2>
@@ -185,13 +222,51 @@
         escritorio de VoidStonks.
       </p>
 
-      <h2>1. Datos que recogemos</h2>
       <p>
-        VoidStonks <strong>no requiere registro ni cuenta</strong> y no recopila datos personales
-        identificables en nuestros servidores. Tu configuración, inventario y progreso se guardan
-        <strong>localmente en tu navegador</strong> (localStorage). Para consultar precios, nuestros
-        servidores reciben los nombres de los objetos, incluidos los de tu inventario, pero no cuántos tienes.
+        VoidStonks lo lleva un desarrollador independiente en España, responsable de los datos. Contacto:
+        <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>.
       </p>
+
+      <h2>1. Datos que tratamos</h2>
+      <p>
+        VoidStonks <strong>no requiere registro ni cuenta</strong>. Tu configuración, tu inventario y
+        tu progreso se guardan <strong>en tu navegador</strong> o en la carpeta de la app de
+        escritorio, que también guarda un registro de errores en tu ordenador.
+      </p>
+      <p>
+        Cuando la web o la app piden datos a nuestros servidores, estos reciben tu dirección IP, datos
+        técnicos del navegador y los nombres de los objetos que consultas, incluidos los de tu
+        inventario. No reciben cuántos tienes. Usamos la IP para limitar el número de peticiones. Los
+        registros técnicos se guardan en Cloudflare, nuestro proveedor, durante un máximo de 7 días.
+      </p>
+
+      <h3 id="google-drive-es">Sincronización con Google Drive (opcional)</h3>
+      <p>
+        Si conectas Google desde el panel de inventario, guardamos una copia de tu inventario en una
+        carpeta oculta de tu propio Drive. Contiene los nombres de tus reliquias y piezas, cuántas
+        tienes, cuándo cambió cada una y un identificador aleatorio de cada dispositivo. No vemos tus
+        demás archivos ni tu perfil, y la copia no pasa por nuestros servidores. Solo la usamos para
+        sincronizar tus dispositivos. No la compartimos ni la usamos para publicidad.
+      </p>
+      <p>
+        En la web, el acceso a Google se guarda en la pestaña y caduca en una hora aproximadamente. En
+        la app de escritorio se guarda cifrado con el llavero del sistema. Si no hay llavero, se pierde
+        al cerrar la app.
+      </p>
+      <p>
+        «Desconectar» detiene la sincronización en ese dispositivo, pero la copia y el permiso siguen en
+        tu cuenta de Google. «Borrar copia» elimina los archivos de Drive y retira el permiso; para
+        usarlo tienes que estar conectado. También puedes desconectar VoidStonks desde Google Drive, en
+        Configuración, Gestionar aplicaciones.
+      </p>
+
+      <h3>Para qué usamos los datos y durante cuánto tiempo</h3>
+      <ul>
+        <li>Darte los precios y datos que pides y sincronizar tu inventario si lo activas: es necesario para prestarte el servicio.</li>
+        <li>Limitar peticiones y detectar fallos o abusos: es nuestro interés legítimo en que el servicio funcione. Los registros duran un máximo de 7 días.</li>
+        <li>Responder a tus correos: los conservamos mientras hagan falta para atenderte.</li>
+      </ul>
+      <p>Los datos guardados en tu equipo y en tu Drive se quedan ahí hasta que los borres.</p>
       <p>
         La conexión opcional con Warframe.market que se describe en el apartado 2, y que tienes que
         iniciar tú, no pasa por nosotros: la app de escritorio habla directamente con
@@ -245,6 +320,8 @@
       </p>
       <ul>
         <li><a href="https://warframe.market/" target="_blank" rel="noopener">Warframe.market</a>: las órdenes nuevas del mercado según se publican (ws.warframe.market) y un icono de reserva. En la web no recibe nada de tu inventario. La app de escritorio usa además api.warframe.market para el catálogo de objetos y los precios, y le envía los nombres de los objetos que consulta, incluidos algunos que tienes. Si inicias sesión, también recibe tus datos de acceso, tu token de sesión y las órdenes que publicas o cambias, con su objeto, precio y cantidad.</li>
+        <li>Cloudflare: aloja la web y nuestros servidores.</li>
+        <li>Google Drive (opcional): solo si conectas Google, para guardar la copia que se describe en el apartado 1.</li>
         <li>Los servidores propios de VoidStonks: api.voidstonks.com (datos del juego como reliquias, misiones y fisuras, y precios) y rivens.voidstonks.com (datos de rivens). Reciben los nombres de los objetos y armas que consultas o tienes en tu inventario. api.voidstonks.com usa además tu dirección IP para limitar cuántas peticiones se hacen.</li>
         <li>GitHub: raw.githubusercontent.com, para saber si han cambiado las tablas de drops del juego y como reserva para un icono, y api.github.com, para listar las versiones de la app y avisar a la de escritorio cuando hay una nueva.</li>
         <li>jsDelivr (cdn.jsdelivr.net): datos públicos de armas del proyecto WFCD.</li>
@@ -252,36 +329,31 @@
         <li>flagcdn.com: las banderas del selector de idioma.</li>
         <li>wiki.warframe.com: algunos iconos.</li>
       </ul>
+      <p>
+        Cloudflare, Google, GitHub y los demás servicios de esta lista pueden tratar datos fuera de la
+        Unión Europea, incluido Estados Unidos. Cloudflare aplica el Marco de Privacidad de Datos UE-EE.
+        UU. y las cláusulas contractuales tipo de la Comisión Europea. Los demás aplican sus propias
+        políticas.
+      </p>
 
       <h2>5. Publicidad y cookies</h2>
       <p>
-        Este sitio muestra anuncios a través de <strong>Google AdSense</strong>. Proveedores
-        externos, incluido Google, usan cookies para mostrar anuncios basados en tus visitas a este
-        y otros sitios web.
+        Ahora mismo VoidStonks no muestra anuncios ni usa cookies publicitarias. Si eso cambia,
+        actualizaremos esta política y te pediremos permiso antes cuando haga falta.
       </p>
-      <ul>
-        <li>
-          Google usa la cookie <em>DoubleClick</em> para publicar anuncios según tu interés. Puedes
-          desactivar la publicidad personalizada en
-          <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">Configuración de anuncios de Google</a>.
-        </li>
-        <li>
-          Más información sobre cómo Google usa los datos:
-          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">policies.google.com/technologies/partner-sites</a>.
-        </li>
-        <li>
-          Si te encuentras en el <strong>EEE, Reino Unido o Suiza</strong>, se te mostrará un aviso de
-          consentimiento (CMP) para aceptar o rechazar el uso de cookies con fines publicitarios.
-        </li>
-      </ul>
 
-      <h2>6. Tus opciones</h2>
+      <h2>6. Tus derechos y opciones</h2>
       <p>
-        Puedes borrar todos los datos locales de la app limpiando el almacenamiento del navegador
-        para este sitio, y gestionar o retirar tu consentimiento publicitario en cualquier momento
-        desde el aviso de privacidad del sitio. En la app de escritorio, esos datos están en su carpeta
-        de datos (por ejemplo, ~/.config/VoidStonks en Linux o %APPDATA%\VoidStonks en Windows) y se
-        borran borrando esa carpeta.
+        Puedes pedir acceso a tus datos, corregirlos, borrarlos, limitar su uso, oponerte o pedir su
+        portabilidad escribiendo a <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>.
+        Responderemos en el plazo de un mes. También puedes reclamar ante la Agencia Española de
+        Protección de Datos (<a href="https://www.aepd.es/" target="_blank" rel="noopener">www.aepd.es</a>).
+      </p>
+      <p>
+        Para borrar los datos locales, limpia el almacenamiento del navegador para este sitio. En la app
+        de escritorio están en su carpeta de datos (por ejemplo, ~/.config/VoidStonks en Linux o
+        %APPDATA%\VoidStonks en Windows) y desaparecen al eliminar esa carpeta. La copia de Google
+        Drive no se borra con esto.
       </p>
 
       <h2>7. Contacto</h2>

@@ -61,6 +61,7 @@ import { initHoy } from "./ui.components/ui_hoy.js";
 import { aplicarHashInicial } from "./utils/deeplinks.js";
 import { initFarmLinks } from "./utils/farm_links.js";
 import { iniciaArrozal } from "./ui.components/ui_arrozal_ajuste.js";
+import { initDriveSync } from "./ui.components/inventory/ui_drive_sync.js";
 
 let escanerVivo = null;
 const cargaEscaner = () => (escanerVivo ||= import("./scanner/live_scanner.js"));
@@ -76,6 +77,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const { domValues } = loadAppState();
   appLoaded = true;
   hydrateDOM(domValues);
+  initDriveSync();
   updateProfitLabel();
   checkUpdates();
   if (!esEscritorio()) initCanvas();

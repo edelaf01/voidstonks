@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("voidstonksNativo", {
   paneles: (datos) => ipcRenderer.invoke("vs:paneles", datos, idiomaActual()),
   atajoEscaneo: (activo) => ipcRenderer.invoke("vs:atajo", Boolean(activo)),
   wfm: (tipo, peticion) => ipcRenderer.invoke("vs:wfm", String(tipo), peticion),
+  google: (accion, datos) => ipcRenderer.invoke("vs:google", String(accion), datos, idiomaActual()),
   actualizacion: () => ipcRenderer.invoke("vs:actualizacion"),
   abrirReleases: () => ipcRenderer.invoke("vs:abrir-releases"),
   alAccion(fn) {

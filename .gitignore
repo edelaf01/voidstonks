@@ -61,6 +61,8 @@ tests/appraisal_results.json
 /extension.crx
 # Claves privadas.
 *.pem
+/desktop/electron/secretos/
+client_secret*.json
 __pycache__/
 *.pyc
 .github/readme/originales/

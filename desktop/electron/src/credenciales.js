@@ -25,13 +25,25 @@ const validas = (d) =>
   PLATAFORMAS.has(d.platform) &&
   (d.nombre === null || (typeof d.nombre === "string" && d.nombre.length <= 64));
 
+const normalizaWfm = (datos) => {
+  if (!datos || typeof datos !== "object") return null;
+  const d = {
+    email: datos.email,
+    password: datos.password,
+    platform: datos.platform,
+    nombre: typeof datos.nombre === "string" ? datos.nombre.slice(0, 64) : null
+  };
+  return validas(d) ? d : null;
+};
+
 export function creaCredenciales({
   ruta,
   cifrado,
   leeFichero = readFile,
   escribeFichero = writeFile,
   renombra = rename,
-  borraFichero = (r) => rm(r, { force: true })
+  borraFichero = (r) => rm(r, { force: true }),
+  normaliza = normalizaWfm
 }) {
   const borra = () => borraFichero(ruta).catch(() => {});
   let secuencia = 0;
@@ -52,15 +64,15 @@ export function creaCredenciales({
         return null;
       }
       try {
-        const d = JSON.parse(texto);
-        if (validas(d)) return { email: d.email, password: d.password, platform: d.platform, nombre: d.nombre };
+        const d = normaliza(JSON.parse(texto));
+        if (d) return d;
       } catch { }
       await borra();
       return null;
     },
-    async guarda({ email, password, platform, nombre = null }) {
-      const d = { email, password, platform, nombre: typeof nombre === "string" ? nombre.slice(0, 64) : null };
-      if (!cifrado.disponible() || !validas(d)) return false;
+    async guarda(datos) {
+      const d = normaliza(datos);
+      if (!cifrado.disponible() || !d) return false;
       const cifrados = cifrado.cifra(JSON.stringify(d));
       const temporal = `${ruta}.${process.pid}.${++secuencia}.${Math.random().toString(36).slice(2, 8)}.tmp`;
       try {

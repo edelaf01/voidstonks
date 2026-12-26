@@ -1,12 +1,13 @@
 // adds mission end rewards to the prime parts inventory
 
 import { esPiezaGuardable } from "./pieza_guardable.js";
+import { preparaDeshacer } from "./cambios_inventario.js";
 
 const contadorDe = (valor) => (Number.isFinite(Number(valor)) ? Number(valor) : 0);
+const deshechos = new WeakSet();
 
 export function applyRewardCommit(primeInventory, items, pendingManualAdds = []) {
     const inventario = { ...primeInventory };
-    const previo = new Map();
     const anadidas = [];
     const pendientes = [...pendingManualAdds];
 
@@ -24,18 +25,14 @@ export function applyRewardCommit(primeInventory, items, pendingManualAdds = [])
         const suma = manual === -1 ? qty : qty - 1;
         if (suma <= 0) continue;
 
-        if (!previo.has(name)) {
-            previo.set(name, Object.hasOwn(inventario, name) ? inventario[name] : undefined);
-        }
         inventario[name] = contadorDe(inventario[name]) + suma;
         anadidas.push(suma > 1 ? `${name} ×${suma}` : name);
     }
-    return { inventario, previo, anadidas, pendientes };
+    return { inventario, previo: preparaDeshacer(primeInventory, inventario), anadidas, pendientes };
 }
 
 export function aplicaTradeo(primeInventory, { doy = [], recibo = [] } = {}) {
     const inventario = { ...primeInventory };
-    const previo = new Map();
     const movidas = [];
     for (const [lista, signo] of [[doy, -1], [recibo, 1]]) {
         for (const { tipo, name, qty = 1 } of lista) {
@@ -43,21 +40,17 @@ export function aplicaTradeo(primeInventory, { doy = [], recibo = [] } = {}) {
             const antes = contadorDe(inventario[name]);
             const despues = Math.max(0, antes + signo * qty);
             if (despues === antes) continue;
-            if (!previo.has(name)) previo.set(name, Object.hasOwn(inventario, name) ? inventario[name] : undefined);
             inventario[name] = despues;
             movidas.push(`${signo > 0 ? "+" : "−"}${name}${qty > 1 ? ` ×${qty}` : ""}`);
         }
     }
-    return { inventario, previo, movidas };
+    return { inventario, previo: preparaDeshacer(primeInventory, inventario), movidas };
 }
 
 export function undoRewardCommit(primeInventory, previo) {
-    const inventario = { ...primeInventory };
-    for (const [name, valor] of previo) {
-        if (valor === undefined) delete inventario[name];
-        else inventario[name] = valor;
-    }
-    return inventario;
+    if (typeof previo !== "function" || deshechos.has(previo)) return { ...primeInventory };
+    deshechos.add(previo);
+    return previo(primeInventory);
 }
 
 export function pickManualReward(primeInventory, pendientes, previa, nueva, aplicaYa = true) {

@@ -28,6 +28,14 @@ export function pideWfmAlLanzador(tipo, peticion) {
   return puente().wfm(tipo, peticion);
 }
 
+export function googleEnLanzador() {
+  return typeof puente()?.google === "function";
+}
+
+export function pideGoogleAlLanzador(accion, datos) {
+  return puente().google(accion, datos);
+}
+
 export function escucharAccionesDelOverlay(fn) {
   return puente()?.alAccion?.(fn) || (() => {});
 }

@@ -1505,6 +1505,7 @@ span[data-lang].show {
   margin: 26px 0 6px;
   color: var(--text-strong);
   font-size: 1.05rem;
+  scroll-margin-top: 84px;
 }
 
 .doc-body > :first-child {

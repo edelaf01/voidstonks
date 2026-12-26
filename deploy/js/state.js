@@ -1,5 +1,16 @@
-import { rawState, get, set, subscribe } from "./store/state.store.js";
+import { rawState, set, subscribe } from "./store/state.store.js";
 import { exposeGlobals } from "./utils/global_registry.js";
+import { avisa } from "./utils/ganchos.js";
+import {
+  mapaReliquias,
+  clonaPiezas,
+  validaReliquias,
+  validaPiezas,
+  mezclaReliquias,
+  mezclaPiezas,
+  mismasReliquias,
+  mismasPiezas,
+} from "./utils/inventory/cambios_inventario.js";
 
 export const TABS = ["relic", "set", "riven", "lfg", "bounties", "vosfor", "ducat", "orders", "tools"];
 
@@ -87,6 +98,10 @@ export const CLAVE_GUARDADO ="voidStonks_save";
 let saveTimer = null;
 let hayCambios = false;
 let guardadoIlegible = null;
+let hayBase = false;
+let baseInv = new Map();
+let basePrime = {};
+let basePrefs = "";
 
 function apartaGuardado(crudo) {
   try {
@@ -119,8 +134,76 @@ function avisaGuardadoIlegible(clave) {
   globalThis.showToast?.(texto, { type: "warning", tag: "guardado-ilegible", duration: 30000 });
 }
 
+function prefsGuardables() {
+  return {
+    lang: state.currentLang,
+    activeTab: state.activeTab,
+    invFilterTier: state.invFilterTier,
+    invGoal: state.invGoal,
+    invOnlyActive: state.invOnlyActive,
+    showEmptyPrime: !!state.settings?.showEmptyPrime,
+    currentInvView: state.currentInvView,
+    relicInput: state.selectedRelic || "",
+    refinement: state.refinement || "Rad",
+    lfgActivity: state.lfgActivity || "eidolon",
+    username: state.username || "",
+    mr: state.mr || 0,
+    currentActiveSet: state.currentActiveSet,
+    squadSize: state.squadSize,
+    activeSetParts: state.activeSetParts,
+    completedParts: Array.from(state.completedParts),
+    lfgPresets: state.lfgPresets,
+    tradePresets: state.tradePresets,
+    showAllFarms: state.showAllFarms,
+    autoSyncRewards: state.autoSyncRewards,
+    autoAddMissionRewards: state.autoAddMissionRewards,
+    autoCopyScanResults: state.autoCopyScanResults,
+    scannerModsMode: state.scannerModsMode,
+    visionSettings: state.visionSettings,
+  };
+}
+
+function fijaBase() {
+  baseInv = mapaReliquias(state.inventory);
+  basePrime = clonaPiezas(state.primeInventory);
+  basePrefs = JSON.stringify(prefsGuardables());
+  hayBase = true;
+}
+
+function hayDiferenciaLocal() {
+  if (!hayBase) return false;
+  return JSON.stringify(prefsGuardables()) !== basePrefs
+    || !mismasReliquias(state.inventory, baseInv)
+    || !mismasPiezas(state.primeInventory, basePrime);
+}
+
+function leeRemoto(crudo) {
+  if (typeof crudo !== "string" || !crudo) return null;
+  let data;
+  try {
+    data = JSON.parse(crudo);
+  } catch (e) {
+    console.warn("[state] guardado ajeno ilegible:", e);
+    return null;
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  return {
+    inv: Object.hasOwn(data, "inventory") ? validaReliquias(data.inventory) : undefined,
+    prime: Object.hasOwn(data, "primeInventory") ? validaPiezas(data.primeInventory) : undefined,
+  };
+}
+
+function leeRemotoAlmacenado() {
+  try {
+    return leeRemoto(localStorage.getItem(CLAVE_GUARDADO));
+  } catch (e) {
+    console.warn("[state] no se pudo leer el guardado previo:", e);
+    return null;
+  }
+}
+
 export function flushAppState() {
-  if (!hayCambios) return false;
+  if (!hayCambios && !hayDiferenciaLocal()) return false;
   clearTimeout(saveTimer);
   escribeGuardado();
   return true;
@@ -132,7 +215,7 @@ export function saveAppState() {
 }
 
 export function saveOnHide() {
-  if (!flushAppState()) programaGuardado();
+  return flushAppState();
 }
 
 function programaGuardado() {
@@ -140,7 +223,7 @@ function programaGuardado() {
   saveTimer = setTimeout(escribeGuardado, 1000);
 }
 
-function escribeGuardado() {
+function escribeGuardado(origen = "local") {
     saveTimer = null;
     if (guardadoIlegible !== null) {
       const clave = apartaGuardado(guardadoIlegible);
@@ -148,38 +231,29 @@ function escribeGuardado() {
       if (!clave) return;
       guardadoIlegible = null;
     }
+    const remoto = leeRemotoAlmacenado();
+    const invFinal = remoto?.inv ? mezclaReliquias(baseInv, state.inventory, remoto.inv) : state.inventory;
+    const primeFinal = remoto?.prime ? mezclaPiezas(basePrime, state.primeInventory, remoto.prime) : state.primeInventory;
+    const prefs = prefsGuardables();
     const data = {
-      lang: state.currentLang,
-      activeTab: state.activeTab,
-      invFilterTier: state.invFilterTier,
-      invGoal: state.invGoal,
-      invOnlyActive: state.invOnlyActive,
-      showEmptyPrime: !!state.settings?.showEmptyPrime,
-      currentInvView: state.currentInvView,
-      relicInput: state.selectedRelic || "",
-      refinement: state.refinement || "Rad",
-      lfgActivity: state.lfgActivity || "eidolon",
-      username: state.username || "",
-      mr: state.mr || 0,
-      currentActiveSet: state.currentActiveSet,
-      squadSize: state.squadSize,
-      activeSetParts: state.activeSetParts,
-      completedParts: Array.from(state.completedParts),
-      lfgPresets: state.lfgPresets,
-      tradePresets: state.tradePresets,
-      inventory: state.inventory,
-      showAllFarms: state.showAllFarms,
-      primeInventory: state.primeInventory,
-      autoSyncRewards: state.autoSyncRewards,
-      autoAddMissionRewards: state.autoAddMissionRewards,
-      autoCopyScanResults: state.autoCopyScanResults,
-      scannerModsMode: state.scannerModsMode,
-      visionSettings: state.visionSettings,
+      ...prefs,
+      inventory: invFinal,
+      primeInventory: primeFinal,
     };
 
     try {
       localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(data));
       hayCambios = false;
+      const cambioInv = Boolean(remoto?.inv) && !mismasReliquias(state.inventory, invFinal);
+      const cambioPrime = Boolean(remoto?.prime) && !mismasPiezas(state.primeInventory, primeFinal);
+      if (cambioInv) state.inventory = invFinal;
+      if (cambioPrime) state.primeInventory = primeFinal;
+      baseInv = mapaReliquias(invFinal);
+      basePrime = clonaPiezas(primeFinal);
+      basePrefs = JSON.stringify(prefs);
+      hayBase = true;
+      if (origen !== "remoto" && (cambioInv || cambioPrime)) globalThis.inventarioCambiado?.();
+      avisa("estado-guardado", { origen: cambioInv || cambioPrime ? "otra-pestana" : origen });
     } catch (e) {
       console.error("[state] no se pudo guardar en localStorage:", e);
       globalThis.showToast?.(
@@ -189,6 +263,56 @@ function escribeGuardado() {
       );
     }
 }
+
+export function aplicaInventarioRemoto({ inventory, primeInventory } = {}) {
+  let cambio = false;
+  if (inventory !== undefined && !mismasReliquias(state.inventory, inventory)) {
+    state.inventory = inventory;
+    cambio = true;
+  }
+  if (primeInventory !== undefined && !mismasPiezas(state.primeInventory, primeInventory)) {
+    state.primeInventory = primeInventory;
+    cambio = true;
+  }
+  if (!cambio) return false;
+  clearTimeout(saveTimer);
+  escribeGuardado("remoto");
+  globalThis.inventarioCambiado?.();
+  return true;
+}
+
+function alCambiarGuardado(ev) {
+  if (ev.key !== CLAVE_GUARDADO || typeof ev.newValue !== "string") return;
+  refrescaDeOtraPestana();
+}
+
+export function refrescaDeOtraPestana() {
+  const remoto = leeRemotoAlmacenado();
+  if (!remoto) return;
+  let cambio = false;
+  if (remoto.inv) {
+    const mezclado = mezclaReliquias(baseInv, state.inventory, remoto.inv);
+    if (!mismasReliquias(state.inventory, mezclado)) {
+      state.inventory = mezclado;
+      cambio = true;
+    }
+    baseInv = remoto.inv;
+  }
+  if (remoto.prime) {
+    const mezclado = mezclaPiezas(basePrime, state.primeInventory, remoto.prime);
+    if (!mismasPiezas(state.primeInventory, mezclado)) {
+      state.primeInventory = mezclado;
+      cambio = true;
+    }
+    basePrime = remoto.prime;
+  }
+  if (cambio) {
+    globalThis.inventarioCambiado?.();
+    avisa("estado-guardado", { origen: "otra-pestana" });
+  }
+}
+
+globalThis.addEventListener?.("storage", alCambiarGuardado);
 function detectLang() {
   const nav = globalThis.navigator;
   const preferidos = nav?.languages?.length ? nav.languages : [nav?.language];
@@ -201,10 +325,15 @@ function detectLang() {
 }
 
 export function loadAppState() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  hayCambios = false;
+  guardadoIlegible = null;
   const saved = localStorage.getItem(CLAVE_GUARDADO);
   const domValues = {};
   if (!saved) {
     state.currentLang = detectLang();
+    fijaBase();
     return { activeTab: "relic", domValues };
   }
 
@@ -257,6 +386,7 @@ export function loadAppState() {
     avisaGuardadoIlegible(clave);
   }
 
+  fijaBase();
   return { activeTab: state.activeTab || "relic", domValues };
 }
 

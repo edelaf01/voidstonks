@@ -20,6 +20,9 @@ function resolveWorkerUrl() {
 
 export const WORKER_URL = resolveWorkerUrl();
 export const APP_VERSION = "4.0.0";
+export const GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
+export const GOOGLE_CLIENT_ID_WEB = "846590462819-vampjfcbnddv16o4rscmpc8kamgf3s50.apps.googleusercontent.com";
+export const GOOGLE_CLIENT_ID_DESKTOP = "846590462819-i4qcjqunq4mi8198mi4i5k5pvis65hcr.apps.googleusercontent.com";
 export const WFM_RIVENS_HASTA = "2026-10-08";
 export const RIVEN_DISPOSITION = 1.2;
 export { TEXTS } from "./assets/texts.js";

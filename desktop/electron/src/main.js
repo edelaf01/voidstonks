@@ -14,6 +14,7 @@ import { creaZoom, zoomPorDefecto } from "./zoom.js";
 import { HOSTS_PROPIOS, conCorsDeLaApp } from "./cors.js";
 import { creaWfm } from "./wfm.js";
 import { cifradoDeElectron, creaCredenciales } from "./credenciales.js";
+import { creaGoogleAuth, leeSecretoGoogle, normalizaRefreshGoogle } from "./google_auth.js";
 import { comprobarActualizacion, URL_RELEASES } from "./actualizaciones.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -86,7 +87,13 @@ app.whenReady().then(async () => {
     }
   }
   const permisos = creaPermisos(path.join(app.getPath("userData"), "permisos.json"));
-  const credenciales = creaCredenciales({ ruta: path.join(app.getPath("userData"), "wfm-credenciales.bin"), cifrado: cifradoDeElectron(safeStorage) });
+  const cifrado = cifradoDeElectron(safeStorage);
+  const credenciales = creaCredenciales({ ruta: path.join(app.getPath("userData"), "wfm-credenciales.bin"), cifrado });
+  const credencialesGoogle = creaCredenciales({
+    ruta: path.join(app.getPath("userData"), "google-drive.bin"),
+    cifrado,
+    normaliza: normalizaRefreshGoogle,
+  });
   const wfm = creaWfm({ fetch: globalThis.fetch, rutaCatalogo: path.join(app.getPath("userData"), "wfm-catalogo.json"), credenciales });
   const overlay = creaOverlay({
     url: `${origen}${PREFIJO_OVERLAY}index.html`,
@@ -298,10 +305,25 @@ app.whenReady().then(async () => {
     principal.show();
     resuelveVentanaLista();
   });
+  const abreExterno = (url) => {
+    try {
+      const { protocol } = new URL(url);
+      if (protocol === "http:" || protocol === "https:") shell.openExternal(url).catch((err) => console.error("[externo]", err));
+    } catch { }
+  };
+  const googleAuth = creaGoogleAuth({
+    fetch: globalThis.fetch,
+    abreExterno,
+    credenciales: credencialesGoogle,
+    leeSecreto: () => leeSecretoGoogle(path.join(RAIZ_PAQUETE, "secretos", "google-escritorio.json")),
+  });
+  ipcMain.handle("vs:google", (e, accion, datos, idioma) =>
+    esDeLaApp(e) && typeof accion === "string" ? googleAuth.ejecuta(accion, datos, idiomaDe(idioma)) : null);
   const limpiaPrincipal = () => {
     paraTodosLosSeguidores();
     vigia.paraTodos();
     reiniciaWfm();
+    googleAuth.cancela();
     quitaAtajo();
     overlay.cierra();
   };
@@ -322,12 +344,6 @@ app.whenReady().then(async () => {
       else if (input.key === "0") wc.setZoomFactor(zoom.reinicia());
     }
   });
-  const abreExterno = (url) => {
-    try {
-      const { protocol } = new URL(url);
-      if (protocol === "http:" || protocol === "https:") shell.openExternal(url).catch((err) => console.error("[externo]", err));
-    } catch { }
-  };
   const esPaginaAparte = (url) => {
     try {
       const { protocol, origin, pathname } = new URL(url);
@@ -400,6 +416,7 @@ app.whenReady().then(async () => {
     vigia.paraTodos();
     abortaWfm.abort();
     abortaActualizacion.abort();
+    googleAuth.cancela();
     quitaAtajo();
     overlay.cierra();
     servidor.cerrar();
