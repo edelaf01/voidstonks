@@ -94,10 +94,18 @@ const estaAbierto = (e, id) => id === (e.donde ?? TERRENO_INICIO) || Object.hasO
 const parcelasDe = (e, id) => (id === (e.donde ?? TERRENO_INICIO) ? e.parcelas : e.guardados?.[id] ?? []);
 export const todasParcelas = (e) => [e.parcelas, ...Object.values(e.guardados ?? {})].flat();
 
+const calidades = new WeakMap();
+
 function calidadCampo(parcelas, fuerza) {
+  let clave = `${fuerza}`;
+  for (const { c, viva } of parcelas) clave += `|${c}:${viva ? 1 : 0}`;
+  const guardada = calidades.get(parcelas);
+  if (guardada?.clave === clave) return guardada.valor;
   const campo = pasivasDe({ parcelas }, fuerza);
   const v = parcelas.length ? parcelas.reduce((s, p, i) => s + (p.viva ? (1 + campo[i].bono) * (1 + campo[i].vel) : 0), 0) / parcelas.length : 0;
-  return NUMEROS.campo.tablero + NUMEROS.campo.peso * (v - NUMEROS.campo.tablero);
+  const valor = NUMEROS.campo.tablero + NUMEROS.campo.peso * (v - NUMEROS.campo.tablero);
+  calidades.set(parcelas, { clave, valor });
+  return valor;
 }
 
 function bonoCampo(e) {
@@ -136,7 +144,7 @@ export function premioVisita(e) {
 
 const tamanoPedido = (e) => Math.min(1, ((e.pedidos + 1) / REGLAS.pedidoArranque) ** 2);
 
-export const premioPedido = (e) => produccion(e) * REGLAS.pedidoPremioMinutos * tamanoPedido(e) * efecto(e, "trato");
+export const premioPedido = (e, prod = produccion(e)) => prod * REGLAS.pedidoPremioMinutos * tamanoPedido(e) * efecto(e, "trato");
 
 function contexto(e) {
   const replanta = nivelDe(e, "resiembra") > 0;
@@ -288,12 +296,12 @@ export function suma(e, valor, res) {
   e.pedido ??= pedidoNuevo(e);
 }
 
-function entrega(e, c, res) {
+function entrega(e, c, res, prod) {
   const p = e.pedido;
   if (!p?.elegido) return;
   p.lleva += CULTIVOS[c].min * (p.elegido === c ? REGLAS.pedidoElegido : 1);
   if (p.lleva < p.meta) return;
-  const premio = premioPedido(e);
+  const premio = premioPedido(e, prod);
   e.pedidos++;
   e.sellos++;
   res.pedidos.push({ c: p.elegido, premio });
@@ -303,10 +311,10 @@ function entrega(e, c, res) {
 
 export const avanceDe = (e, p) => (p.lista > p.ini ? Math.min(1, Math.max(0, (e.t - p.ini) / (p.lista - p.ini))) : 1);
 
-function corta(e, i, t, res, ctx) {
+function corta(e, i, t, res, ctx, prod) {
   const p = e.parcelas[i];
   const { c, oro } = p;
-  const valor = oro ? (produccion(e) * CULTIVOS[c].min * REGLAS.oroParte) / e.parcelas.length : 0;
+  const valor = oro ? ((prod ?? produccion(e)) * CULTIVOS[c].min * REGLAS.oroParte) / e.parcelas.length : 0;
   e.cosechas ??= {};
   e.cosechas[c] = (e.cosechas[c] ?? 0) + 1;
   res.cortes.push({ i, c, valor, ayuda: ctx.campo[i].prima > 0, oro });
@@ -314,7 +322,7 @@ function corta(e, i, t, res, ctx) {
   if (ctx.replanta) siembra(e, i, t, ctx);
   else p.viva = false;
   if (valor) suma(e, valor, res);
-  entrega(e, c, res);
+  entrega(e, c, res, prod);
 }
 
 function citaVisita(e, t, azar) {
@@ -361,6 +369,7 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   const ctx = contexto(e);
   const { parcelas } = e;
   if (ctx.replanta && parcelas.some((p) => !p.viva)) mudaCampo(e, ctx, () => parcelas.forEach((p, i) => p.viva || siembra(e, i, e.t, ctx)));
+  const prod = produccion(e);
   for (;;) {
     let i = 0;
     for (let j = 1; j < parcelas.length; j++) if (parcelas[j].lista < parcelas[i].lista) i = j;
@@ -374,14 +383,14 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
       if (facciones.length) llegaVisita(e, facciones, azar);
       else e.proximaVisita = null;
     } else {
-      corta(e, i, t, res, ctx);
+      corta(e, i, t, res, ctx, prod);
       e.libre = t + ctx.ritmo;
     }
   }
   e.t = fin;
   if (res.ms > 0) {
     for (const campo of Object.values(e.guardados ?? {})) mueveRelojes(campo, res.ms);
-    suma(e, (produccion(e) * res.ms) / MINUTO_ARROZAL, res);
+    suma(e, (prod * res.ms) / MINUTO_ARROZAL, res);
   }
   if (!e.visita && e.proximaVisita === null && visitan.length && e.vida >= REGLAS.visitasDesde) citaVisita(e, fin, azar);
   if (res.topado) desplaza(e, ahora - fin);

@@ -680,6 +680,81 @@ test("el bono de producción y sumaria suman los terrenos que no se ven y Forma 
   assert.deepEqual([e.terrenos, e.guardados.lua.length, e.parcelas[0].polo], [{ casa: 4, lua: 4 }, 4, true]);
 });
 
+test("la producción memorizada coincide con la de una partida recién copiada tras cada cambio", () => {
+  const e = avanzada("L");
+  Object.assign(e, { formas: 2, grano: 1e18, vida: 1e18 });
+  assert.ok(abreTerreno(e, "lua"));
+  const coincide = () => {
+    const copia = structuredClone(e);
+    assert.equal(porEdificios(e), porEdificios(copia));
+    assert.equal(sumaria(e, "G", 3), sumaria(copia, "G", 3));
+  };
+  coincide();
+  const antes = porEdificios(e);
+  plantaEn(e, [[0, "S"], [1, "C"]]);
+  assert.notEqual(porEdificios(e), antes);
+  coincide();
+  assert.equal(compra(e, "parcela", 2), 2);
+  coincide();
+  e.parcelas[0].viva = false;
+  coincide();
+  e.rango = RANGO_MAXIMO;
+  coincide();
+  e.mejoras.lindes = 2;
+  coincide();
+  e.mejoras.vecindad = 1;
+  coincide();
+  assert.ok(viajaA(e, "lua"));
+  coincide();
+});
+
+test("avanza reutilizando la producción da exactamente los mismos valores con azar fijo", () => {
+  const azar = () => 0.4;
+  const saca = (e, res) => ({
+    e: { t: e.t, libre: e.libre, grano: e.grano, vida: e.vida, siembras: e.siembras, cosechas: e.cosechas, pedidos: e.pedidos, sellos: e.sellos, pedido: e.pedido, visita: e.visita, proximaVisita: e.proximaVisita, parcelas: e.parcelas },
+    res,
+  });
+  const monta = (conPedido, conVisita, vacias, max) => {
+    const e = avanzada("L");
+    e.mejoras = max ? { resiembra: 1, voidy: 10, manos: 1, silo: 2, oro: 3 } : { resiembra: 1, voidy: 5 };
+    plantaEn(e, vacias ? [[1, "C"], [3, "G"]] : [[0, "G"], [1, "C"], [2, "G"], [3, "C"]]);
+    if (conPedido) e.pedido = { lados: ["G", "C"], elegido: "G", lleva: 0, meta: 100 };
+    if (conVisita) e.proximaVisita = T0 + 30 * MINUTO_ARROZAL;
+    return e;
+  };
+  const corteG = { i: 0, c: "G", valor: 0, ayuda: false, oro: false };
+  const casos = [
+    [80, false, false, true, false, {
+      e: { t: 1800000000080, libre: 1800000000000, grano: 4250000011247573.5, vida: 4250000011247573.5, siembras: 0, cosechas: {}, pedidos: 0, sellos: 0, pedido: { lados: ["G", "C"], elegido: null, lleva: 0, meta: 15 }, visita: null, proximaVisita: null, parcelas: [{ c: "G", viva: true, ini: 1800000000000, lista: 1800000006000, polo: false, oro: false }, { c: "C", viva: true, ini: 1800000000000, lista: 1800000023076.923, polo: false, oro: false }, { c: "G", viva: true, ini: 1800000000000, lista: 1800000006000, polo: false, oro: false }, { c: "G", viva: true, ini: 1800000000000, lista: 1800000006000, polo: false, oro: false }] },
+      res: { ms: 80, grano: 11247573.338605441, pedidos: [], cortes: [], ropa: [], topado: false },
+    }],
+    [60 * MINUTO_ARROZAL, true, true, true, false, {
+      e: { t: 1800003600000, libre: 1800003601521.022, grano: 4250507458875237.5, vida: 4250507458875237.5, siembras: 0, cosechas: { G: 1689, C: 153 }, pedidos: 1, sellos: 1, pedido: { lados: ["O", "I"], elegido: null, lleva: 0, meta: 60 }, visita: { c: "G", paleta: 0, especial: false, semilla: 858993459, golpes: 1 }, proximaVisita: null, parcelas: [{ c: "G", viva: true, ini: 1800003595521.022, lista: 1800003601521.022, polo: false, oro: false }, { c: "C", viva: true, ini: 1800003584095.5608, lista: 1800003607172.484, polo: false, oro: false }, { c: "G", viva: true, ini: 1800003597904.0479, lista: 1800003603904.0479, polo: false, oro: false }, { c: "G", viva: true, ini: 1800003599712.535, lista: 1800003605712.535, polo: false, oro: false }] },
+      res: { ms: 3600000, grano: 507458875237.8627, pedidos: [{ c: "G", premio: 1318075000.617825 }], cortes: [[2, "G", false], [3, "G", false], [0, "G", false], [1, "C", true], [2, "G", false], [3, "G", false], [0, "G", false], [2, "G", false], [3, "G", false], [0, "G", false], [2, "G", false], [3, "G", false]].map(([i, c, ayuda]) => ({ i, c, valor: 0, ayuda, oro: false })), ropa: ["cabeza_grineer"], topado: false },
+    }],
+    [72 * HORA_ARROZAL, true, true, false, true, {
+      e: { t: 1800259200000, libre: 1800259199747.629, grano: 4288662044744774, vida: 4288662044744774, siembras: 105985, cosechas: { G: 86111, C: 19870 }, pedidos: 1, sellos: 1, pedido: { lados: ["O", "I"], elegido: null, lleva: 0, meta: 60 }, visita: { c: "G", paleta: 0, especial: false, semilla: 858993459, golpes: 1 }, proximaVisita: null, parcelas: [{ c: "G", viva: true, ini: 1800259199328.58, lista: 1800259205328.58, polo: false, oro: false }, { c: "C", viva: true, ini: 1800259174071.4336, lista: 1800259200158.3901, polo: false, oro: false }, { c: "G", viva: true, ini: 1800259194316.5693, lista: 1800259200316.5693, polo: false, oro: false }, { c: "C", viva: true, ini: 1800259174909.5312, lista: 1800259200996.4878, polo: false, oro: false }] },
+      res: { ms: 259200000, grano: 38662044747183.82, pedidos: [{ c: "G", premio: 1317536165.4835923 }], cortes: [[2, "G", false], [1, "C", true], [3, "C", true], [0, "G", false], [2, "G", false], [0, "G", false], [2, "G", false], [0, "G", false], [2, "G", false], [0, "G", false], [2, "G", false], [0, "G", false]].map(([i, c, ayuda], k) => (k === 8 ? { i, c, valor: 105402893.2386874, ayuda, oro: true } : { ...corteG, i, c, ayuda })), ropa: ["cabeza_grineer", "cabeza_corpus"], topado: false },
+    }],
+    [72 * HORA_ARROZAL, false, false, true, true, {
+      e: { t: 1800259200000, libre: 1800259200249.0903, grano: 4288196653611081.5, vida: 4288196653611081.5, siembras: 140801, cosechas: { G: 129597, C: 11200 }, pedidos: 0, sellos: 0, pedido: { lados: ["G", "C"], elegido: null, lleva: 0, meta: 15 }, visita: null, proximaVisita: null, parcelas: [{ c: "G", viva: true, ini: 1800259194334.0696, lista: 1800259200334.0696, polo: false, oro: false }, { c: "C", viva: true, ini: 1800259199830.0415, lista: 1800259222906.9646, polo: false, oro: false }, { c: "G", viva: true, ini: 1800259195172.1672, lista: 1800259201172.1672, polo: false, oro: false }, { c: "G", viva: true, ini: 1800259196010.265, lista: 1800259202010.265, polo: false, oro: true }] },
+      res: { ms: 259200000, grano: 38196653611903.55, pedidos: [], cortes: [[2, "G", false], [3, "G", false], [0, "G", false], [2, "G", false], [3, "G", false], [0, "G", false], [2, "G", false], [3, "G", false], [0, "G", false], [2, "G", false], [3, "G", false], [1, "C", true]].map(([i, c, ayuda], k) => (k === 3 ? { i, c, valor: 105446000.04942602, ayuda, oro: true } : { ...corteG, i, c, ayuda })), ropa: ["cabeza_grineer", "cabeza_corpus"], topado: false },
+    }],
+  ];
+  for (const [ms, ped, vis, vac, max, esperado] of casos) {
+    const e = monta(ped, vis, vac, max);
+    const res = avanza(e, T0 + ms, { azar, visitan: vis ? ["G", "C"] : [] });
+    assert.deepEqual(saca(e, res), esperado);
+  }
+  const sinResiembra = avanzada("L");
+  sinResiembra.mejoras = {};
+  plantaEn(sinResiembra, [[0, "G"], [1, "C"], [2, "G"], [3, "C"]]);
+  sinResiembra.t = T0 + 10 * MINUTO_ARROZAL;
+  sinResiembra.pedido = { lados: ["G", "C"], elegido: "G", lleva: 0.1, meta: 0.2 };
+  const rt = toca(sinResiembra, 0);
+  assert.deepEqual(rt.pedidos, [{ c: "G", premio: 1303995438.12889 }]);
+});
+
 test("guardar y abrir conserva varios terrenos y una v4 sin campos nuevos abre igual en casa", () => {
   const e = avanzada("L");
   Object.assign(e, { formas: 2, grano: 1e18, vida: 1e18 });
