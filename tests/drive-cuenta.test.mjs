@@ -754,3 +754,42 @@ test("fallos al resolver cuenta no suben datos, conservan otra_cuenta y meta, re
   assert.deepEqual(dParcial.leeCopiaAnterior().primeInventory, { "Ash Prime Chassis": 2 });
   assert.equal(JSON.parse(dParcial.leeCopiaAnterior().arrozal).grano, 750);
 });
+
+test("guardaMeta evita escrituras idénticas pero vuelve a escribir si otro cambia la clave", () => {
+  const mapa = new Map();
+  let escrituras = 0;
+  const cuenta = creaCuentaDrive({
+    storage: () => ({
+      getItem: (k) => (mapa.has(k) ? mapa.get(k) : null),
+      setItem: (k, v) => {
+        escrituras++;
+        mapa.set(k, String(v));
+      },
+      removeItem: (k) => mapa.delete(k),
+    }),
+  });
+  const meta = { dispositivo: "d1", archivoPropioId: null, conectado: true, copia: null, cuenta: "c1" };
+  assert.equal(cuenta.guardaMeta(meta), true);
+  assert.equal(escrituras, 1);
+  assert.equal(cuenta.guardaMeta(meta), true);
+  assert.equal(escrituras, 1);
+  mapa.set(CLAVE_SYNC_COPIA, JSON.stringify({ ...meta, cuenta: "otra" }));
+  assert.equal(cuenta.guardaMeta(meta), true);
+  assert.equal(escrituras, 2);
+  assert.equal(JSON.parse(mapa.get(CLAVE_SYNC_COPIA)).cuenta, "c1");
+  assert.equal(creaCuentaDrive({ storage: () => null }).guardaMeta(meta), true);
+});
+
+test("las peticiones de Drive usan cache no-store", async () => {
+  let opciones = null;
+  const drive = creaClienteDrive({
+    fetch: async (_url, init) => {
+      opciones = init;
+      return new Response(JSON.stringify({ user: { permissionId: "c1" } }), { status: 200 });
+    },
+    getToken: async () => "tok",
+  });
+  const res = await drive.cuenta();
+  assert.equal(res.ok, true);
+  assert.equal(opciones.cache, "no-store");
+});

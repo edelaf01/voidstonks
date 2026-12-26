@@ -20,6 +20,7 @@ export function creaClienteDrive({ fetch: fetchFn = globalThis.fetch, getToken }
         method,
         headers: { Authorization: `Bearer ${token}`, ...headers },
         body,
+        cache: "no-store",
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       return { ok: res.ok, status: res.status, retryAfter: retryAfterDe(res), red: false, res };

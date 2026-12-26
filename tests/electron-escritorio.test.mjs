@@ -286,16 +286,96 @@ test("con Warframe solo se lee: ni entrada, ni procesos, y lo nativo que escribe
   assert.deepEqual([...eelog.matchAll(/abrir\(ruta, "(\w+)"\)/g)].map((m) => m[1]), ["r"]);
 });
 
-test("la consola de la app se guarda con su hora y no crece sin límite", async () => {
+test("la consola de la app se guarda con su hora y no crece sin límite", () => {
   const ruta = path.join(temporal(), "consola.log");
   const anota = creaRegistroConsola(ruta, { ahora: () => new Date("2026-10-03T09:46:09.123Z"), max: 120 });
   anota("info", "[MC] 18 casillas\nsegunda línea");
-  await new Promise((r) => setTimeout(r, 50));
+  anota.vuelca();
   assert.equal(fs.readFileSync(ruta, "utf8"), "2026-10-03T09:46:09.123Z info [MC] 18 casillas | segunda línea\n");
   for (let i = 0; i < 4; i++) anota("warning", "x".repeat(40));
-  await new Promise((r) => setTimeout(r, 50));
   assert.ok(fs.existsSync(`${ruta}.1`), "pasado el tope se rota a .1");
   assert.ok(fs.statSync(ruta).size <= 120);
+});
+
+test("las líneas normales esperan al temporizador y conservan su hora", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const ruta = path.join(temporal(), "consola.log");
+  let ms = Date.parse("2026-10-03T09:00:00.000Z");
+  const anota = creaRegistroConsola(ruta, { ahora: () => new Date(ms), espera: 1000 });
+  anota("info", "primera");
+  t.mock.timers.tick(600);
+  ms += 600;
+  anota("debug", "segunda");
+  assert.equal(fs.readFileSync(ruta, "utf8"), "");
+  t.mock.timers.tick(399);
+  assert.equal(fs.readFileSync(ruta, "utf8"), "");
+  ms += 400;
+  t.mock.timers.tick(1);
+  assert.equal(
+    fs.readFileSync(ruta, "utf8"),
+    "2026-10-03T09:00:00.000Z info primera\n2026-10-03T09:00:00.600Z debug segunda\n",
+  );
+});
+
+test("un aviso o error saca lo pendiente por delante, en orden y en una sola escritura", (t) => {
+  const ruta = path.join(temporal(), "consola.log");
+  const anota = creaRegistroConsola(ruta, { ahora: () => new Date("2026-10-03T09:00:00.000Z") });
+  const write = t.mock.method(fs, "writeSync");
+  anota("info", "uno");
+  anota(1, "dos");
+  assert.equal(write.mock.callCount(), 0);
+  anota("warning", "tres");
+  assert.equal(write.mock.callCount(), 1);
+  anota("info", "cuatro");
+  anota(3, "cinco");
+  assert.equal(write.mock.callCount(), 2);
+  assert.equal(
+    fs.readFileSync(ruta, "utf8"),
+    "2026-10-03T09:00:00.000Z info uno\n2026-10-03T09:00:00.000Z 1 dos\n2026-10-03T09:00:00.000Z warning tres\n2026-10-03T09:00:00.000Z info cuatro\n2026-10-03T09:00:00.000Z 3 cinco\n",
+  );
+});
+
+test("un lote grande no deja el fichero por encima de max y rota antes de escribir", () => {
+  const ruta = path.join(temporal(), "consola.log");
+  const anota = creaRegistroConsola(ruta, {
+    ahora: () => new Date("2026-10-03T09:00:00.000Z"),
+    max: 100,
+    tope: 80,
+  });
+  anota("info", "á".repeat(20));
+  anota.vuelca();
+  assert.equal(fs.statSync(ruta).size, 71);
+  anota("info", "é".repeat(5));
+  anota("info", "ó".repeat(5));
+  assert.ok(fs.existsSync(`${ruta}.1`));
+  assert.equal(fs.statSync(`${ruta}.1`).size, 71);
+  assert.equal(fs.statSync(ruta).size, 82);
+  assert.equal(
+    fs.readFileSync(ruta, "utf8"),
+    `2026-10-03T09:00:00.000Z info ${"é".repeat(5)}\n2026-10-03T09:00:00.000Z info ${"ó".repeat(5)}\n`,
+  );
+});
+
+test("un fallo de disco no lanza y las líneas salen en el siguiente volcado sin duplicarse", (t) => {
+  const ruta = path.join(temporal(), "consola.log");
+  const anota = creaRegistroConsola(ruta, { ahora: () => new Date("2026-10-03T09:00:00.000Z") });
+  const original = fs.writeSync;
+  let paso = 0;
+  t.mock.method(fs, "writeSync", (fd, buf, offset, length) => {
+    paso++;
+    if (paso === 1) return original.call(fs, fd, buf, offset, Math.min(10, length));
+    if (paso === 2) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+    return original.call(fs, fd, buf, offset, length);
+  });
+  anota("info", "primera");
+  anota("info", "segunda");
+  assert.doesNotThrow(() => anota.vuelca());
+  assert.equal(fs.statSync(ruta).size, 10);
+  anota.vuelca();
+  assert.equal(
+    fs.readFileSync(ruta, "utf8"),
+    "2026-10-03T09:00:00.000Z info primera\n2026-10-03T09:00:00.000Z info segunda\n",
+  );
 });
 
 test("el overlay solo carga imágenes de assets/ de la propia app", () => {

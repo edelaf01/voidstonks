@@ -292,6 +292,12 @@ app.whenReady().then(async () => {
   const wc = principal.webContents;
   const anota = creaRegistroConsola(path.join(app.getPath("userData"), "consola.log"));
   wc.on("console-message", (e, nivel, mensaje) => anota(e.level ?? nivel, e.message ?? mensaje));
+  app.on("quit", anota.vuelca);
+  process.on("exit", anota.vuelca);
+  process.on("uncaughtExceptionMonitor", anota.vuelca);
+  wc.on("render-process-gone", anota.vuelca);
+  principal.on("closed", anota.vuelca);
+  principal.on("session-end", anota.vuelca);
   const zoom = creaZoom(path.join(app.getPath("userData"), "zoom.json"), { porDefecto: zoomPorDefecto(screen.getPrimaryDisplay().size.width) });
   wc.on("did-finish-load", () => wc.setZoomFactor(zoom.get()));
   let resuelveVentanaLista;

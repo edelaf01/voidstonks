@@ -36,6 +36,7 @@ const {
 } = await import("../deploy/js/state.js");
 const { preparaDeshacer } = await import("../deploy/js/utils/inventory/cambios_inventario.js");
 const { applyRewardCommit, undoRewardCommit } = await import("../deploy/js/utils/inventory/reward_commit.js");
+const { escucha } = await import("../deploy/js/utils/ganchos.js");
 
 const disparaStorage = (newValue, key = CLAVE_GUARDADO) => {
   store.set(key, newValue);
@@ -355,4 +356,32 @@ test("deshacer aplica la diferencia inversa sin bajar de 0 si el mismo objeto ca
 
   const { previo: previoNueva } = applyRewardCommit({}, [{ name: "Nikana Prime Blade", qty: 2 }]);
   assert.deepEqual(undoRewardCommit({ "Nikana Prime Blade": 1 }, previoNueva), {});
+});
+
+test("guardar lo mismo que ya está en disco no llama a setItem pero avisa, y escribe si otro cambia la clave", () => {
+  loadAppState();
+  saveAppState();
+  assert.equal(flushAppState(), true);
+  assert.equal(escrituras, 1);
+
+  const avisos = [];
+  const quita = escucha("estado-guardado", (d) => avisos.push(d));
+  try {
+    saveAppState();
+    assert.equal(flushAppState(), true);
+    assert.equal(escrituras, 1);
+    assert.deepEqual(avisos, [{ origen: "local" }]);
+
+    const ajeno = JSON.parse(store.get(CLAVE_GUARDADO));
+    ajeno.lang = state.currentLang === "es" ? "en" : "es";
+    store.set(CLAVE_GUARDADO, JSON.stringify(ajeno));
+
+    saveAppState();
+    assert.equal(flushAppState(), true);
+    assert.equal(escrituras, 2);
+    assert.equal(leeDeDisco().lang, state.currentLang);
+    assert.deepEqual(avisos, [{ origen: "local" }, { origen: "local" }]);
+  } finally {
+    quita();
+  }
 });

@@ -616,3 +616,29 @@ test("al volver a la vista sin cambios ajenos el guardado de A acaba subido", as
   await bloqueado.sync.setVisible(false);
   assert.equal(bloqueado.leeMetaArz().sucia, true);
 });
+
+test("los metadatos iguales no se vuelven a escribir", () => {
+  const sim = creaDriveSimulado();
+  let escrituras = 0;
+  const cuentaEscrituras = (k) => {
+    if (k === CLAVE_ARROZAL_SYNC) escrituras++;
+    return false;
+  };
+
+  const igual = JSON.stringify({ reloj: {}, sucia: false });
+  const a = creaDispositivo(sim, {
+    ls: new Map([[CLAVE_ARROZAL_SYNC, igual]]),
+    fallaEscritura: cuentaEscrituras,
+  });
+  assert.equal(escrituras, 0);
+  assert.equal(a.ls.get(CLAVE_ARROZAL_SYNC), igual);
+  a.sync.detener();
+
+  const b = creaDispositivo(sim, {
+    ls: new Map([[CLAVE_ARROZAL_SYNC, JSON.stringify({ reloj: { "disp-a": 1 }, sucia: true })]]),
+    fallaEscritura: cuentaEscrituras,
+  });
+  assert.equal(escrituras, 1);
+  assert.deepEqual(b.leeMetaArz(), { reloj: {}, sucia: false });
+  b.sync.detener();
+});

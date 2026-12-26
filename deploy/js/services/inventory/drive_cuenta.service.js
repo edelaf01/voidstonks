@@ -49,7 +49,9 @@ export function creaCuentaDrive({
 
   function guardaMeta(meta, { enMemoria = true } = {}) {
     try {
-      storage()?.setItem(CLAVE_SYNC_COPIA, JSON.stringify(meta));
+      const st = storage();
+      const texto = JSON.stringify(meta);
+      if (st && st.getItem(CLAVE_SYNC_COPIA) !== texto) st.setItem(CLAVE_SYNC_COPIA, texto);
       metaMemoria = null;
       return true;
     } catch (e) {

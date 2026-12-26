@@ -81,7 +81,9 @@ export function creaSyncArrozal({
   function guardaMeta(meta, { enMemoria = true } = {}) {
     const limpia = { reloj: { ...meta.reloj }, sucia: Boolean(meta.sucia) };
     try {
-      storage()?.setItem(CLAVE_ARROZAL_SYNC, JSON.stringify(limpia));
+      const st = storage();
+      const texto = JSON.stringify(limpia);
+      if (st && st.getItem(CLAVE_ARROZAL_SYNC) !== texto) st.setItem(CLAVE_ARROZAL_SYNC, texto);
       metaMemoria = null;
       return true;
     } catch (e) {

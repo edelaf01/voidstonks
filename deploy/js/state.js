@@ -194,9 +194,9 @@ function leeRemoto(crudo) {
   };
 }
 
-function leeRemotoAlmacenado() {
+function leeCrudoGuardado() {
   try {
-    return leeRemoto(localStorage.getItem(CLAVE_GUARDADO));
+    return localStorage.getItem(CLAVE_GUARDADO);
   } catch (e) {
     console.warn("[state] no se pudo leer el guardado previo:", e);
     return null;
@@ -232,7 +232,8 @@ function escribeGuardado(origen = "local") {
       if (!clave) return false;
       guardadoIlegible = null;
     }
-    const remoto = leeRemotoAlmacenado();
+    const crudo = leeCrudoGuardado();
+    const remoto = leeRemoto(crudo);
     const invFinal = remoto?.inv ? mezclaReliquias(baseInv, state.inventory, remoto.inv) : state.inventory;
     const primeFinal = remoto?.prime ? mezclaPiezas(basePrime, state.primeInventory, remoto.prime) : state.primeInventory;
     const prefs = prefsGuardables();
@@ -243,7 +244,8 @@ function escribeGuardado(origen = "local") {
     };
 
     try {
-      localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(data));
+      const texto = JSON.stringify(data);
+      if (crudo !== texto) localStorage.setItem(CLAVE_GUARDADO, texto);
       hayCambios = false;
       const cambioInv = Boolean(remoto?.inv) && !mismasReliquias(state.inventory, invFinal);
       const cambioPrime = Boolean(remoto?.prime) && !mismasPiezas(state.primeInventory, primeFinal);
@@ -297,7 +299,7 @@ function alCambiarGuardado(ev) {
 }
 
 export function refrescaDeOtraPestana() {
-  const remoto = leeRemotoAlmacenado();
+  const remoto = leeRemoto(leeCrudoGuardado());
   if (!remoto) return;
   let cambio = false;
   if (remoto.inv) {
