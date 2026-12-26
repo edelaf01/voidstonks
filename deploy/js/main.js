@@ -21,6 +21,11 @@ import {
   toggleLangDropdown,
   setLanguageManual,
   cargaRivens,
+  abreVosfor,
+  cargaOrdenes,
+  cargaGranjas,
+  cargaSets,
+  cargaHud,
 } from "./ui.js?v=2.4";
 import { initFissurePanel } from "./ui.components/farms/ui_fissures.js?v=1.1";
 import {
@@ -41,8 +46,6 @@ if ("serviceWorker" in navigator) {
     }
   });
 }
-import { initVosforTab } from "./ui.components/ui_vosfor.js?v=3.0";
-import "./ui.components/market/ui_orders.js?v=1.5";
 import "./ui.components/farms/ui_goals.js";
 import "./ui.components/farms/ui_goals_panel.js";
 import { initTabFan } from "./ui.components/ui_tab_fan.js?v=1.1";
@@ -51,11 +54,13 @@ import { esEscritorio } from "./utils/shell.js";
 import { initKeyboardClicks } from "./utils/tap.js";
 import { conDepuracion } from "./services/desktop.service.js";
 import { initSwipeNav } from "./utils/swipe_nav.js";
-import { initPalette } from "./ui.components/ui_palette.js";
+import { initPalette } from "./ui.components/ui_palette_atajos.js";
 import { initTutorial } from "./ui.components/ui_tutorial.js";
 import { vigilaVentanas } from "./ui.components/ui_ventana.js";
 import { abreHojaEscaner, cierraHojaEscaner, quitaResultados } from "./scanner/scan_sheet.js";
 import { TEXTS } from "./config.js";
+import { isLoggedIn, wfmPrivado } from "./services/market/wfm_auth.service.js";
+import { getAlarmPrefs } from "./services/farms/alerts.service.js";
 import { initDataFreshness } from "./ui.components/ui_data_freshness.js";
 import { initHoy } from "./ui.components/ui_hoy.js";
 import { aplicarHashInicial } from "./utils/deeplinks.js";
@@ -98,7 +103,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   setupScannerDrawer();
   initPiP();
-  initVosforTab().catch(console.error);
 
   changeLanguage();
   initTabRouting();
@@ -152,6 +156,7 @@ function setupScannerDrawer() {
     } else {
       noticePanel.classList.remove("hidden");
       toggleBtn.classList.add("active");
+      cargaHud().catch(console.error);
     }
   });
 
@@ -183,12 +188,15 @@ async function loadAsyncData() {
     preloadPricesToMemory().catch(console.error);
     ensurePriceSnapshot().catch(console.error);
     const armasDeRiven = fetchRivenWeapons();
+    const ordenes = wfmPrivado() || isLoggedIn() ? cargaOrdenes().catch(console.error) : null;
+    if (getAlarmPrefs().rules.length) cargaGranjas().catch(console.error);
     await downloadRelics(Promise.all([fetchPrimeManifest(), fetchSetsCatalogo()]));
     if (state.selectedRelic) {
       const input = document.getElementById("relicInput");
       if (input) input.value = state.selectedRelic;
       manualRelicUpdate();
     }
+    await ordenes;
     renderSetTracker();
     if (state.activeTab !== "inventory") renderPrimeInventory();
 
@@ -199,8 +207,16 @@ async function loadAsyncData() {
     globalThis.renderGoalsPanel?.();
 
     warmupPrices().catch(console.error);
+    setTimeout(() => {
+      if (!document.getElementById("vosfor-packs")) abreVosfor();
+      cargaGranjas().catch(console.error);
+      cargaOrdenes().catch(console.error);
+    }, 3000);
   } catch (error) {
     console.error("Error crítico cargando datos:", error);
+  } finally {
+    cargaSets().catch(console.error);
+    cargaHud().catch(console.error);
   }
 }
 

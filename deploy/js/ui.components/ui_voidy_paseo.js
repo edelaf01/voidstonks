@@ -1,7 +1,7 @@
 import { TEXTS } from "../config.js";
 import { state } from "../state.js";
 import { BARRAS, BLOQUES, selectorRespuesta } from "../utils/voidy_paseo.js";
-import { openPalette } from "./ui_palette.js";
+import { openPalette } from "./ui_palette_atajos.js";
 import { relevo, resalta } from "./ui_voidy.js";
 import { creaVivo } from "./ui_voidy_vivo.js";
 

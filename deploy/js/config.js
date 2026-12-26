@@ -26,7 +26,6 @@ export const GOOGLE_CLIENT_ID_DESKTOP = "846590462819-i4qcjqunq4mi8198mi4i5k5pvi
 export const WFM_RIVENS_HASTA = "2026-10-08";
 export const RIVEN_DISPOSITION = 1.2;
 export { TEXTS } from "./assets/texts.js";
-export { UPDATE_HISTORY_DATA } from "./assets/update_history.js";
 export const TIER_URLS = {
   Lith: "assets/relic_tiers/lith.webp",
   Meso: "assets/relic_tiers/meso.webp",

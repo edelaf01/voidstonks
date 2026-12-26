@@ -10,6 +10,7 @@ on:
       - 'deploy/**'
       - 'desktop/electron/**'
       - 'scripts-actu/build-dist.mjs'
+      - 'scripts-actu/build-empaqueta.mjs'
       - '.github/workflows/desktop-build.yml'
   release:
     types: [published]

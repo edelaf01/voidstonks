@@ -28,6 +28,11 @@
       "output": "out",
       "buildResources": "build"
     },
+    "electronLanguages": [
+      "en-US",
+      "es",
+      "es-419"
+    ],
     "files": [
       "src/**",
       "overlay/**",

@@ -10,8 +10,9 @@ import { autocompleta } from "../utils/preguntas/autocompletar.js";
 import { leeSoloH } from "../utils/preguntas/lfg_jerga.js";
 import { RECORRIDOS, completaRecorrido, destinoRecorrido, pideRecorrido, pideRopa } from "../utils/recorrido.js";
 import { iconoReliquia, preparaPreguntas, textosPreguntas } from "../services/preguntas.service.js";
-import { creaNodo, rotulaBoton } from "./ui_ventana.js";
+import { creaNodo } from "./ui_ventana.js";
 import { aplicaDatosLFG } from "./ui_lfg.js";
+import { aplicaPaseo, PASEO_KEY } from "./ui_palette_atajos.js";
 import { creaFicha, creaMiniatura, grupoMontadas, gruposDePregunta } from "./ui_preguntas.js";
 import { creaVoidy, menosMovimiento } from "./ui_voidy.js";
 
@@ -22,7 +23,6 @@ const THRESHOLD = 0.5;
 const RECENTS_KEY = "vs:palette:recientes";
 const MAX_RECENTS = 6;
 const VALID_KINDS = new Set(["tab", "relic", "set", "riven"]);
-const PASEO_KEY = "vs:voidy:paseo";
 const LADO_VOIDY = 48;
 const TOQUES_SORPRESA = 5;
 const ESPERA_HUMOR = 600;
@@ -32,7 +32,6 @@ let input = null;
 let sombra = null;
 let list = null;
 let hint = null;
-let trigger = null;
 let results = [];
 let active = 0;
 let lastFocus = null;
@@ -51,37 +50,6 @@ let paseoBoton = null;
 let paseoAviso = null;
 
 const t =() => (TEXTS[state.currentLang] || TEXTS.es).palette || TEXTS.es.palette;
-
-const BLOCKING_MODAL = [
-  ".tutorial-veil:not(.hidden)",
-  "#scan-success-modal:not(.hidden)",
-  "#grading-modal:not(.hidden)",
-  "#update-modal:not(.hidden)",
-  "#calibration-modal:not(.hidden)",
-  "#orokin-confirm-modal:not(.hidden)",
-  "#orokin-prompt-modal:not(.hidden)",
-  "#ds-permisos:not(.hidden)",
-  ".orders-modal-backdrop:not(.hidden)",
-  '[role="dialog"]',
-  '[aria-modal="true"]',
-].join(",");
-
-export function esEditable(el) {
-  if (!(el instanceof Element)) return false;
-  if (el instanceof HTMLElement && el.isContentEditable) return true;
-  return Boolean(el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
-}
-
-export function hayModalAbierto() {
-  if (document.body.classList.contains("tutorial-open")) return true;
-  for (const el of document.querySelectorAll(BLOCKING_MODAL)) {
-    if (veil?.contains(el)) continue;
-    if (el.closest(".hidden, [hidden], .closed")) continue;
-    if (getComputedStyle(el).display === "none") continue;
-    return true;
-  }
-  return false;
-}
 
 function buildThumb(r) {
   if (r.kind === "tab") return creaMiniatura(document.getElementById(`btn-${r.id}`)?.querySelector("img.tab-icon-img")?.getAttribute("src"));
@@ -197,7 +165,7 @@ function ropaItem() {
 }
 
 async function abreRopa() {
-  close();
+  closePalette();
   try {
     const { personalizaVoidy } = await import("./ui_arrozal_ajuste.js");
     await personalizaVoidy();
@@ -207,7 +175,7 @@ async function abreRopa() {
 }
 
 async function empiezaRecorrido(id) {
-  close();
+  closePalette();
   try {
     const { ensenaPestana } = await import("./ui_voidy_guia.js");
     ensenaPestana(id);
@@ -445,16 +413,6 @@ function pintaPaseo() {
   paseoAviso.classList.toggle("hidden", !encendido || !menosMovimiento());
 }
 
-async function aplicaPaseo(encendido) {
-  try {
-    const paseo = await import("./ui_voidy_paseo.js");
-    if (encendido) paseo.enciendePaseo(hayModalAbierto);
-    else paseo.apagaPaseo();
-  } catch (error) {
-    console.warn("[voidy]", error);
-  }
-}
-
 function build() {
   veil = document.createElement("div");
   veil.className = "palette-veil hidden";
@@ -494,7 +452,7 @@ function build() {
   veil.querySelector(".palette-cabecera").prepend(voidy.nodo);
   ficha = creaFicha({ voidy, alVolver, alAbrir });
   list.after(ficha.nodo);
-  veil.addEventListener("pointerdown", (e) => { if (e.target === veil) close(); });
+  veil.addEventListener("pointerdown", (e) => { if (e.target === veil) closePalette(); });
   input.addEventListener("input", alEscribir);
   paseoBoton.addEventListener("click", cambiaPaseo);
   ropaBoton.addEventListener("click", abreRopa);
@@ -551,7 +509,7 @@ function onKeydown(e) {
     e.preventDefault();
     if (ficha.abierta()) ficha.vuelve();
     else if (input.value.trim() && listaVisible()) escondeLista();
-    else close();
+    else closePalette();
   } else if (e.key === "Tab") {
     if (!completaTexto(e)) atrapaTab(e);
   } else if (ficha.abierta() || e.target !== input) {
@@ -579,7 +537,7 @@ function onKeydown(e) {
   }
 }
 
-export function openPalette() {
+export function abrePaleta() {
   if (!veil) build();
   if (!veil.classList.contains("hidden")) return;
   lastFocus = document.activeElement;
@@ -595,7 +553,7 @@ export function openPalette() {
   input.focus();
 }
 
-function close(restore = true) {
+export function closePalette(restore = true) {
   if (!veil || veil.classList.contains("hidden")) return;
   if (veil.contains(document.activeElement)) document.activeElement.blur?.();
   clearTimeout(relojHumor);
@@ -652,38 +610,14 @@ function choose(i, copia = false) {
 function vete(r, destino) {
   const previo = lastFocus;
   recordRecent(r);
-  close(false);
+  closePalette(false);
   globalThis.navegarA?.(destino);
   resolverFocoDestino(r, previo)?.focus?.();
 }
 
-export function initPalette() {
-  trigger = document.getElementById("btn-palette-trigger");
-  if (trigger) {
-    rotulaBoton(trigger, t());
-    trigger.addEventListener("click", () => openPalette());
-  }
-  state.subscribe("currentLang", () => {
-    rotulaBoton(trigger, t());
-    if (!estaAbierta()) return;
-    applyTexts();
-    if (listaVisible()) refresh();
-    ficha.repinta();
-  });
-  if (leePref(PASEO_KEY) === "1") aplicaPaseo(true);
-  document.addEventListener("keydown", (e) => {
-    const abierta = estaAbierta();
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
-      if (!abierta && hayModalAbierto()) return;
-      e.preventDefault();
-      if (abierta) close();
-      else openPalette();
-      return;
-    }
-    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented) {
-      if (abierta || hayModalAbierto() || esEditable(e.target) || esEditable(document.activeElement)) return;
-      e.preventDefault();
-      openPalette();
-    }
-  });
-}
+state.subscribe("currentLang", () => {
+  if (!estaAbierta()) return;
+  applyTexts();
+  if (listaVisible()) refresh();
+  ficha.repinta();
+});

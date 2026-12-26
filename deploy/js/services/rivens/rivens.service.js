@@ -54,8 +54,6 @@ export async function fetchRivenWeapons() {
                 }
             }
 
-            cargaCombatStats();
-
             if (typeof globalThis.refreshCurrentRivenMetaStats === "function") {
                 globalThis.refreshCurrentRivenMetaStats();
             }
@@ -115,8 +113,6 @@ export async function fetchRivenWeapons() {
         
         const { updateDucatsDB } = await import("../inventory/relics.service.js");
         updateDucatsDB(data);
-        
-        cargaCombatStats();
     } catch (e) {
         console.error("Error weapons local:", e);
     }

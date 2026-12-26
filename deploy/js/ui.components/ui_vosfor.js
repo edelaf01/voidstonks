@@ -41,9 +41,9 @@ import {
     realizableR0,
     realizableMax,
     PACK_COST,
-    arcaneUnitValue,
-    fetchArcanePricesUpdated
+    arcaneUnitValue
 } from "../services/vosfor.service.js?v=2.7";
+import { ensureArcanePricesUpdated, getArcanePricesAge, refrescaFechaArcanos } from "../services/market/precios_arcanos.service.js";
 import { errorHtml } from "./ui_error.js";
 
 const platIcon = (size = 13) => `<img src="assets/relic_contents/platinum.webp" class="vos-icon vos-icon--${size}" alt="pl">`;
@@ -106,8 +106,6 @@ function sellSpeedChip(avgVolume) {
 }
 
 let vosData = null;
-let arcanePricesUpdated = null;
-let arcanePricesReq = null;
 let expandedPack = null;
 let expandAllPacks = false;
 const cerradosAMano = new Set();
@@ -1796,28 +1794,12 @@ function toolBodyHtml(key, bestRate = bestPackRate(vosData)) {
     return "";
 }
 
-function loadArcanePricesUpdated() {
-    if (arcanePricesReq) return arcanePricesReq;
-    arcanePricesReq = fetchArcanePricesUpdated().then((u) => {
-        if (!u || !Number.isFinite(Date.parse(u))) return;
-        arcanePricesUpdated = u;
-        if (document.getElementById("vosfor-packs")) renderVosforPacks();
-    });
-    return arcanePricesReq;
-}
-
-export function ensureArcanePricesUpdated() {
-    return loadArcanePricesUpdated();
-}
-
-export function getArcanePricesAge() {
-    const ts = arcanePricesUpdated ? Date.parse(arcanePricesUpdated) : NaN;
-    return Number.isFinite(ts) ? Math.max(0, Date.now() - ts) : null;
+function repintaConFecha() {
+    if (getArcanePricesAge() !== null && document.getElementById("vosfor-packs")) renderVosforPacks();
 }
 
 function staleArcanePricesHtml(t) {
-    const ts = arcanePricesUpdated ? Date.parse(arcanePricesUpdated) : NaN;
-    const age = Number.isFinite(ts) ? Date.now() - ts : 0;
+    const age = getArcanePricesAge() ?? 0;
     if (age <= 172800000) return "";
     const days = Math.floor(age / 86400000);
     return `<div class="vos-data-note vos-data-stale">${escapeHTML((t.staleArcanePrices || "").replace("{n}", String(days)))}</div>`;
@@ -1829,7 +1811,6 @@ export function renderVosforPacks() {
         renderVosforTab();
         return;
     }
-    loadArcanePricesUpdated();
     const t = vosT();
     const bestRate = bestPackRate(vosData);
 
@@ -1960,6 +1941,7 @@ export async function initVosforTab() {
     await renderVosforTab();
     if (!vosData) return;
 
+    if (getArcanePricesAge() === null) ensureArcanePricesUpdated().then(repintaConFecha).catch(console.error);
     requestAllPacks().catch(console.error);
     requestPackStats({ id: "hex", items: HEX_ARCANES }, true).catch(console.error);
     ensureSellArcSlug();
@@ -1973,8 +1955,7 @@ export async function initVosforTab() {
             console.log("Global 1-hour arcane refresh triggered.");
             if (!vosData) return;
             refrescaArcanos([...HEX_ARCANES, ...slugsDeSindicatos(vosData)]).catch(console.error);
-            arcanePricesReq = null;
-            loadArcanePricesUpdated();
+            refrescaFechaArcanos().then(repintaConFecha).catch(console.error);
         }, 1 * 60 * 60 * 1000);
     }
 }

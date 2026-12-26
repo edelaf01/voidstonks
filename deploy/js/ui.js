@@ -13,27 +13,24 @@ import {
   generateMessage,
   updateProfitLabel,
 } from "./ui.components/inventory/ui_relics.js";
-import { initSetSearchHelp } from "./ui.components/inventory/ui_sets.js?v=2.0";
 import { renderSetTracker } from "./ui.components/inventory/ui_set_tracker.js";
 import {
   updateLFGUI,
   renderLFGPresets,
   renderTradePresets,
 } from "./ui.components/ui_lfg.js";
-import { initVosforTab, renderVosforTab } from "./ui.components/ui_vosfor.js?v=3.0";
 import { initFissurePanel, updateRecommendedMissions } from "./ui.components/farms/ui_fissures.js?v=1.1";
 import { exposeGlobals } from "./utils/global_registry.js";
 import { readTabHash, writeTabHash, onTabHashChange } from "./utils/tab_hash.js";
 import { updateGuideLink } from "./ui.components/ui_hints.js";
 import { state, saveAppState, TABS } from "./state.js";
 import { aplicarCtx, refreshDeeplinkTexts } from "./utils/deeplinks.js";
+import { cargaCombatStats } from "./services/rivens/rivens.service.js";
 import { carcasaActiva } from "./utils/shell.js";
 import { getRelicStatus } from "./utils/ui_utils.js";
-import { renderFarmsTab, stopFarmsTimers } from "./ui.components/farms/ui_farms.js";
 import { renderFarmRoutes } from "./ui.components/farms/ui_farm_routes.js";
 import { renderInventory, updateInventoryPanelLabels } from "./ui.components/inventory/ui_inventory.js";
 import { renderPrimeInventory } from "./ui.components/inventory/ui_prime_inventory.js";
-import { ScannerHUD, renderOcrEngine } from "./ui.components/ui_scanner_hud.js";
 import { setupPriceBadgeCopy } from "./ui.components/ui_price_badge_copy.js";
 import { updateScannerLabels } from "./ui.components/ui_scanner_labels.js";
 globalThis.TEXTS = TEXTS;
@@ -56,10 +53,43 @@ export function cargaRivens() {
   rivensUI ||= import("./ui.components/rivens/ui_rivens.js").then((m) => {
     m.populateRivenSelects();
     updateRivenSelects(TEXTS[state.currentLang]);
+    cargaCombatStats().then(() => globalThis.refreshCurrentRivenMetaStats?.()).catch(console.error);
     return m;
   });
   return rivensUI;
 }
+
+function cargaUnaVez(pide) {
+  let modulo = null;
+  return () => {
+    modulo ||= pide().catch((error) => {
+      modulo = null;
+      throw error;
+    });
+    return modulo;
+  };
+}
+
+const cargaVosfor = cargaUnaVez(() => import("./ui.components/ui_vosfor.js?v=3.0"));
+export const cargaOrdenes = cargaUnaVez(() => import("./ui.components/market/ui_orders.js?v=1.5"));
+export const abreVosfor = () => cargaVosfor().then((m) => m.initVosforTab()).catch(console.error);
+export const cargaGranjas = cargaUnaVez(() => import("./ui.components/farms/ui_farms.js"));
+let setsUI = null;
+let hudUI = null;
+export const cargaSets = cargaUnaVez(() => import("./ui.components/inventory/ui_sets.js?v=2.0").then((m) => { setsUI = m; m.initSetSearchHelp(); return m; }));
+export const cargaHud = cargaUnaVez(() => import("./ui.components/ui_scanner_hud.js").then((m) => { hudUI = m; repintaHud(); return m; }));
+const trasCargar = (carga, nombre) => (...args) => carga().then(() => globalThis[nombre](...args), (error) => { console.error(error); showToast((TEXTS[state.currentLang] || TEXTS.es).errFetch); });
+const abreHistorial = trasCargar(() => import("./ui.components/ui_scanner_modal.js"), "toggleScanHistoryDropdown");
+
+function repintaHud() {
+  if (!hudUI) return;
+  hudUI.renderOcrEngine();
+  const { ScannerHUD } = hudUI;
+  if (ScannerHUD && (ScannerHUD._ultimoTipo || state.squadRun)) ScannerHUD.updateContext(ScannerHUD._ultimoTipo || "IDLE");
+}
+
+const renderFarmsTab = () => cargaGranjas().then((m) => m.renderFarmsTab()).catch(console.error);
+const stopFarmsTimers = () => cargaGranjas().then((m) => m.stopFarmsTimers()).catch(console.error);
 
 function initTabContent(mode) {
   if (mode === "tools") import("./ui.components/ui_tools.js").then((m) => m.renderToolsTab()).catch(console.error);
@@ -72,11 +102,11 @@ function initTabContent(mode) {
       globalThis.searchSet({ alEntrar: true });
     }
   } else if (mode === "vosfor") {
-    initVosforTab().catch(console.error);
+    abreVosfor();
   } else if (mode === "ducat") {
     if (typeof globalThis.renderDucanatorTab === "function") globalThis.renderDucanatorTab();
   } else if (mode === "orders") {
-    if (typeof globalThis.initOrdersTab === "function") globalThis.initOrdersTab();
+    cargaOrdenes().then((m) => m.initOrdersTab()).catch(console.error);
   } else if (mode === "bounties") {
     renderFarmsTab();
   } else if (mode === "inventory") {
@@ -319,7 +349,7 @@ function updateStaticTexts(t) {
   setTooltip("lbl-squad", t.lblSquadHelp);
   setTooltip("lbl-missing", t.lblMissHelp);
   setText("lbl-search-item", t.lblItem);
-  initSetSearchHelp();
+  setsUI?.initSetSearchHelp();
   setText("lbl-riven-weapon", t.lblRivenW);
   const btnDir = document.getElementById("btn-index-sort-dir");
   if (btnDir) {
@@ -479,9 +509,7 @@ function triggerSideEffects(t) {
   if (typeof renderInventory === "function") renderInventory();
   if (typeof renderPrimeInventory === "function") renderPrimeInventory();
 
-  if (ScannerHUD && (ScannerHUD._ultimoTipo || state.squadRun)) {
-    ScannerHUD.updateContext(ScannerHUD._ultimoTipo || "IDLE");
-  }
+  repintaHud();
 
   const modal = document.getElementById("scan-success-modal");
   if (modal && !modal.classList.contains("hidden")) {
@@ -507,7 +535,6 @@ export function updateUILabels() {
   updateRivenSelects(t);
   updateScannerLabels(t);
   document.getElementById("btn-header-more")?.setAttribute("aria-label", t.headerMore);
-  renderOcrEngine();
   rivensUI?.then((m) => {
     m.populateRivenSelects(state.weaponMap?.[document.getElementById("rivenWeaponInput")?.value.trim()]?.t);
     updateRivenSelects(t);
@@ -517,7 +544,7 @@ export function updateUILabels() {
   }).catch(console.error);
   renderLFGPresets();
   renderTradePresets();
-  if (state.activeTab === "vosfor") renderVosforTab().catch(console.error);
+  if (state.activeTab === "vosfor") cargaVosfor().then((m) => m.renderVosforTab()).catch(console.error);
   if (state.activeTab === "ducat" && typeof globalThis.renderDucanatorTab === "function") {
     globalThis.renderDucanatorTab();
   }
@@ -745,6 +772,7 @@ exposeGlobals({
   updatePriceUI,
   manualRelicUpdate,
   openUpdateHistory,
+  switchFarmsSubview: (vista) => cargaGranjas().then((m) => m.switchFarmsSubview(vista)).catch(console.error),
 
   handleInvSearch: (val) => {
     state.invSearchVal = val.toLowerCase().trim();
@@ -753,5 +781,16 @@ exposeGlobals({
   selectRelicFromPreview,
   findRelicsForItem,
 }, "ui.js");
+exposeGlobals({
+  handleSetTyping: trasCargar(cargaSets, "handleSetTyping"),
+  searchSet: trasCargar(cargaSets, "searchSet"),
+  trackSetFromPart: trasCargar(cargaSets, "trackSetFromPart"),
+  openSetFromRelicReward: trasCargar(cargaSets, "openSetFromRelicReward"),
+  renderSetTracker,
+}, "ui.components/inventory/ui_sets.js");
+exposeGlobals({
+  setOcrEngine: trasCargar(cargaHud, "setOcrEngine"),
+  toggleScanHistoryDropdown: (event) => { event?.stopPropagation(); return abreHistorial(); },
+}, "ui.components/ui_scanner_hud.js");
 
 export { checkUpdates, initGlobalTooltipSystem, initDisclaimerSystem, closeUpdateModal } from "./ui.components/ui_components.js";

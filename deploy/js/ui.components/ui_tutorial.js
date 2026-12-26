@@ -1,7 +1,7 @@
 import { CLAVE_GUARDADO, state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { leePref, guardaPref } from "../services/ui_prefs.service.js";
-import { hayModalAbierto } from "./ui_palette.js";
+import { hayModalAbierto } from "./ui_palette_atajos.js";
 import { abreVentana, cierraVentana, rotulaBoton } from "./ui_ventana.js";
 
 const BIENVENIDA_KEY = "vs:voidy:bienvenida";

@@ -1,7 +1,6 @@
 import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { GOALS_TEXTS } from "../../assets/goals_texts.js";
-import { exposeGlobals } from "../../utils/global_registry.js";
 import { renderBountiesTab, stopBountyTimers } from "./ui_bounties.js";
 import { renderTradersTab, stopTradersTimers } from "./ui_traders.js";
 import { renderVendedoresSemanales, stopVendedoresSemanalesTimers } from "./ui_vendedores_semanales.js";
@@ -94,5 +93,3 @@ export function switchFarmsSubview(view) {
   setFarmsSubview(view);
   renderFarmsTab();
 }
-
-exposeGlobals({ switchFarmsSubview }, "ui.components/farms/ui_farms.js");

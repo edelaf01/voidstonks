@@ -607,6 +607,8 @@
   overflow: hidden;
   transition: border-color 0.2s, box-shadow 0.2s;
   margin-bottom: 8px;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 96px;
 }
 
 .index-item-card:hover {

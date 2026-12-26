@@ -6,7 +6,7 @@ import { EFECTOS_FISURA, FISURA, MEJORAS_FISURA } from "../utils/arrozal/reglas.
 import { fmtNumero, fmtRestante } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { alTocar, boton, escribe, grano, icono, rehaz } from "./ui_arrozal_tienda.js";
-import { esEditable, hayModalAbierto } from "./ui_palette.js";
+import { esEditable, hayModalAbierto } from "./ui_palette_atajos.js";
 import { creaNodo } from "./ui_ventana.js";
 
 const CLAVE_SIN_PRISA = "vs_arrozal_sin_prisa";

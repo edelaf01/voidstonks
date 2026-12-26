@@ -70,7 +70,7 @@ globalThis.document = {
 const { state } = await import("../deploy/js/state.js");
 const { modifyInv, addCurrentToInv, switchInvView, toggleInventoryPanel, inventarioCambiado } =
   await import("../deploy/js/ui.components/inventory/ui_inventory.js");
-const { modifyPrimePart } = await import("../deploy/js/ui.components/inventory/ui_prime_inventory.js");
+const { modifyPrimePart, toggleInvSet } = await import("../deploy/js/ui.components/inventory/ui_prime_inventory.js");
 const { syncRewardFromGame } = await import("../deploy/js/scanner/reward_sync.js");
 const { registraSets } = await import("../deploy/js/services/market/wfm_link.service.js");
 const { escucha } = await import("../deploy/js/utils/ganchos.js");
@@ -85,7 +85,13 @@ async function pintaReliquias(lista) {
   await espera();
 }
 
-before(() => toggleInventoryPanel(true));
+before(() => {
+  const grupo = elemento();
+  grupo.classList.add("collapsed");
+  nodos.set("set-group-AkstilettoPrime", grupo);
+  toggleInvSet("AkstilettoPrime");
+  toggleInventoryPanel(true);
+});
 
 beforeEach(async () => {
   state.invGoal = "recent";

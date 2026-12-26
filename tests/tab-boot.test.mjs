@@ -19,7 +19,7 @@ test("montar una pestaña es una función aparte, no un bloque dentro de switchT
         ["riven", "initRivenMarketIndex"],
         ["relic", "renderFarmRoutes"],
         ["set", "searchSet"],
-        ["vosfor", "initVosforTab"],
+        ["vosfor", "abreVosfor"],
         ["ducat", "renderDucanatorTab"],
         ["orders", "initOrdersTab"],
         ["bounties", "renderFarmsTab"],
@@ -28,6 +28,8 @@ test("montar una pestaña es una función aparte, no un bloque dentro de switchT
         assert.ok(init.includes(`"${modo}"`), `initTabContent no cubre ${modo}`);
         assert.ok(init.includes(llamada), `${modo} debería montar con ${llamada}`);
     }
+
+    assert.match(ui, /const abreVosfor = .*initVosforTab\(\)/);
 
     const switchBody = cuerpo(ui, "export function switchTab(mode)");
     assert.match(switchBody, /initTabContent\(mode\)/, "switchTab tiene que delegar");

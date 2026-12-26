@@ -15,7 +15,7 @@ globalThis.fetch = async (url) => {
 };
 
 const { state } = await import("../deploy/js/state.js");
-const { fetchRivenWeapons } = await import("../deploy/js/services/rivens/rivens.service.js");
+const { cargaCombatStats, fetchRivenWeapons } = await import("../deploy/js/services/rivens/rivens.service.js");
 
 const proyectil = (name, type) => ({ name, type, attacks: [{ name: "Normal Attack", shot_type: "Projectile" }] });
 const hitscan = (name, type) => ({ name, type, attacks: [{ name: "Normal Attack", shot_type: "Hit-Scan" }] });
@@ -41,8 +41,7 @@ before(async () => {
   console.error = () => {};
   try {
     await fetchRivenWeapons();
-    // fetchWeaponCombatStats is called without await from fetchRivenWeapons
-    for (let i = 0; i < 200 && !state.combatStatsDB; i++) await new Promise(r => setTimeout(r, 5));
+    await cargaCombatStats();
   } finally { console.error = ruido; }
   db = state.combatStatsDB;
 });

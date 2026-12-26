@@ -1,7 +1,7 @@
 import { state } from "../state.js";
 import { TEXTS } from "../config.js";
 import { ensurePriceSnapshot, getSnapshotAge } from "../services/market/prices.service.js";
-import { ensureArcanePricesUpdated, getArcanePricesAge } from "./ui_vosfor.js?v=3.0";
+import { ensureArcanePricesUpdated, getArcanePricesAge } from "../services/market/precios_arcanos.service.js";
 import { getTendenciasAge } from "../services/inventory/inventory.service.js";
 import { formatDataAge } from "../utils/edad_datos.js";
 import { exposeGlobals } from "../utils/global_registry.js";

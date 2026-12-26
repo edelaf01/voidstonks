@@ -99,6 +99,39 @@ export function cargarWfmMercado() {
     return _wfm;
 }
 
+function compactarArboles(arboles) {
+    let total = 0;
+    let maxNodos = 0;
+    for (let i = 0; i < arboles.length; i++) {
+        const len = arboles[i].L.length;
+        total += len;
+        if (len > maxNodos) maxNodos = len;
+    }
+    const raices = new Int32Array(arboles.length);
+    const IndiceHijo = maxNodos <= 32768 ? Int16Array : Int32Array;
+    const L = new IndiceHijo(total);
+    const R = new IndiceHijo(total);
+    const si = new Int16Array(total);
+    const dl = new Uint8Array(total);
+    const sc = new Float32Array(total);
+    let off = 0;
+    for (let i = 0; i < arboles.length; i++) {
+        const t = arboles[i];
+        const len = t.L.length;
+        raices[i] = off;
+        for (let j = 0; j < len; j++) {
+            const k = off + j;
+            L[k] = t.L[j];
+            R[k] = t.R[j];
+            si[k] = t.si[j];
+            dl[k] = t.dl[j] ? 1 : 0;
+            sc[k] = t.sc[j];
+        }
+        off += len;
+    }
+    return { raices, L, R, si, dl, sc };
+}
+
 export function prepararNivelTirada(datos) {
     if (!datos || !datos.armas || !datos.modelo || !datos.efectos) return null;
     const familias = new Map();
@@ -110,8 +143,13 @@ export function prepararNivelTirada(datos) {
         const b = baseFamilia(slugArma(a));
         if (!familias.has(b)) familias.set(b, a);
     }
+    const arboles = datos.modelo.arboles;
+    const modelo = Array.isArray(arboles)
+        ? { ...datos.modelo, arboles: arboles.some(Array.isArray) ? arboles.map(q => Array.isArray(q) ? compactarArboles(q) : q) : arboles }
+        : datos.modelo;
     return {
         ...datos,
+        modelo,
         indice: new Map(Object.keys(datos.armas).map(a => [a.toLowerCase(), a])),
         familias
     };
@@ -252,14 +290,16 @@ export function caracteristicas(modelo, arma, positivos, negativo, registro = nu
 }
 
 export function recorrerArboles(base, arboles, x) {
+    const { raices, L, R, si, dl, sc } = arboles;
     let suma = Math.fround(base);
-    for (const t of arboles) {
-        let n = 0;
-        while (t.L[n] !== -1) {
-            const v = x[t.si[n]];
-            n = Number.isNaN(v) ? (t.dl[n] ? t.L[n] : t.R[n]) : (Math.fround(v) < Math.fround(t.sc[n]) ? t.L[n] : t.R[n]);
+    for (let i = 0; i < raices.length; i++) {
+        const raiz = raices[i];
+        let n = raiz;
+        while (L[n] !== -1) {
+            const v = x[si[n]];
+            n = raiz + (Number.isNaN(v) ? (dl[n] ? L[n] : R[n]) : (Math.fround(v) < sc[n] ? L[n] : R[n]));
         }
-        suma = Math.fround(suma + Math.fround(t.sc[n]));
+        suma = Math.fround(suma + sc[n]);
     }
     return suma;
 }

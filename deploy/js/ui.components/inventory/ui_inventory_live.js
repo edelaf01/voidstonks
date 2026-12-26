@@ -2,6 +2,7 @@ import { state } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { getSlug } from "../../utils/slugs.utils.js";
 import { getSetName } from "../../utils/ui_utils.js";
+import { llenaGruposDePrecio } from "./ui_prime_inventory_filas.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 
 let liveHooked = false;
@@ -36,6 +37,7 @@ export async function initLivePrices() {
 
 function paintLivePrice(slug, plat) {
   liveSeen.set(slug, plat);
+  llenaGruposDePrecio(slug);
   for (const badge of document.querySelectorAll(".price-badge-small[data-item]")) {
     if (getSlug(badge.dataset.item) !== slug) continue;
 
@@ -59,6 +61,7 @@ function paintLivePrice(slug, plat) {
 
 function paintStale(slug, diff) {
   staleSeen.set(slug, diff);
+  llenaGruposDePrecio(slug);
   const t = TEXTS[state.currentLang];
   const up = diff > 0;
   const pct = Math.round(Math.abs(diff) * 100);

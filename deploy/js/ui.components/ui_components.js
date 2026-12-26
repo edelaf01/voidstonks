@@ -1,7 +1,6 @@
 import {
   TEXTS,
   APP_VERSION,
-  UPDATE_HISTORY_DATA,
   TIER_URLS,
 } from "../config.js";
 import { state } from "../state.js";
@@ -279,12 +278,16 @@ export async function checkUpdates() {
   }
 }
 
-export function openUpdateHistory() {
+export async function openUpdateHistory() {
   const container = document.getElementById("update-history-content");
-  if (container) {
-    const history = UPDATE_HISTORY_DATA[state.currentLang] || UPDATE_HISTORY_DATA.en;
-    container.innerHTML = history;
+  if (!container) return;
+  try {
+    const { UPDATE_HISTORY_DATA } = await import("../assets/update_history.js");
+    container.innerHTML = UPDATE_HISTORY_DATA[state.currentLang] || UPDATE_HISTORY_DATA.en;
     document.getElementById("update-modal")?.classList.remove("hidden");
+  } catch (error) {
+    console.error("[novedades]", error);
+    showToast((TEXTS[state.currentLang] || TEXTS.es).errFetch);
   }
 }
 

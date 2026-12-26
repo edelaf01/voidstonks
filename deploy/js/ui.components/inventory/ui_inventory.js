@@ -11,11 +11,19 @@ import { ducatRatio, formatDucatRatio } from "./ui_ducanator.js";
 import { separaReliquias } from "../../utils/inventory/pieza_guardable.js";
 import { preparaDeshacer } from "../../utils/inventory/cambios_inventario.js";
 import { inventorySignature } from "../../utils/inventory/inventory_signature.js";
-import { goalMetaHtml, renderInvGoalChips, relicRuns, compareByGoalSets } from "./ui_inventory_goals.js";
+import { renderInvGoalChips, relicRuns, compareByGoalSets } from "./ui_inventory_goals.js";
 import { calculateRelicValue } from "../../services/inventory/relics.service.js";
 import { carcasaActiva } from "../../utils/shell.js";
-import { getRelicStatus, isRelicVaulted } from "../../utils/ui_utils.js";
+import { isRelicVaulted } from "../../utils/ui_utils.js";
 import { avisa } from "../../utils/ganchos.js";
+import {
+  nombreDe,
+  idSeguro,
+  porTandas,
+  filasGuardadas,
+  olvidaFilas,
+  creaPintorDeFilas,
+} from "./ui_inventory_filas.js";
 import {
   listaInventarioALaVista,
   renderPrimeInventory,
@@ -100,6 +108,13 @@ export function clearInventory() {
 }
 
 let lastInventoryHash = "";
+let pintadoAMedias = () => false;
+
+function empiezaPintado() {
+  const id = (globalThis.relicRenderId || 0) + 1;
+  globalThis.relicRenderId = id;
+  return () => globalThis.relicRenderId === id;
+}
 
 export async function renderInventory() {
   const list = document.getElementById("inventory-list");
@@ -110,21 +125,31 @@ export async function renderInventory() {
   syncInvTierChips();
   if (!listaInventarioALaVista("relics")) {
     lastInventoryHash = "";
+    empiezaPintado();
     return;
   }
 
   const goal = state.invGoal || "sets";
-  const newHash = inventorySignature(state.inventory) + state.invSearchVal + state.invFilterTier
-    + goal + state.invOnlyActive + state.currentLang + (state.refinement || "") + (state.squadSize || 4)
-    + JSON.stringify(state.primeInventory)
-    + Object.keys(state.relicStatusDB || {}).length + [...(state.activeResurgenceList || [])].join()
-    + "|" + Object.keys(state.relicsDatabase || {}).length + "|" + Object.keys(state.setsDatabase || {}).length;
+  const clave = [
+    inventorySignature(state.inventory),
+    goal,
+    state.currentLang,
+    state.refinement || "",
+    state.squadSize || 4,
+    JSON.stringify(state.primeInventory),
+    Object.keys(state.relicStatusDB || {}).length,
+    [...(state.activeResurgenceList || [])].join(),
+    Object.keys(state.relicsDatabase || {}).length,
+    Object.keys(state.setsDatabase || {}).length,
+  ].join("|");
+  const newHash = `${clave}|${state.invSearchVal}|${state.invFilterTier}|${state.invOnlyActive}`;
   if (newHash === lastInventoryHash && list.children.length > 0) {
     return;
   }
   lastInventoryHash = newHash;
 
   if (!state.inventory || state.inventory.length === 0) {
+    empiezaPintado();
     const inv = TEXTS[state.currentLang]?.inventory;
     list.innerHTML = emptyStateHtml(
       inv?.emptyRelics || "No relics saved yet.",
@@ -136,57 +161,59 @@ export async function renderInventory() {
 
   showLoadingIn(list, { label: TEXTS[state.currentLang]?.inventory?.loading || "LOADING INVENTORY..." });
 
-  globalThis.relicRenderId = (globalThis.relicRenderId || 0) + 1;
-  const currentRenderId = globalThis.relicRenderId;
+  const vigente = empiezaPintado();
+  pintadoAMedias = vigente;
+  const guardadas = filasGuardadas(clave);
 
   setTimeout(async () => {
-    if (globalThis.relicRenderId !== currentRenderId) return;
+    if (!vigente()) return;
 
+    const busqueda = state.invSearchVal ? state.invSearchVal.toUpperCase() : "";
     const filtered = state.inventory.filter((item) => {
-      const name = (typeof item === "string" ? item : item.name).toUpperCase();
-      if (
-        state.invSearchVal &&
-        !name.toLowerCase().includes(state.invSearchVal.toLowerCase())
-      )
-        return false;
+      const raw = nombreDe(item);
+      const name = raw.toUpperCase();
+      if (busqueda && !name.includes(busqueda)) return false;
       if (state.invFilterTier !== "ALL") {
         let tier = name.split(" ")[0];
         if (tier === "VANGUARD") tier = "AXI";
         if (tier !== state.invFilterTier) return false;
       }
-      if (state.invOnlyActive) {
-        const raw = typeof item === "string" ? item : item.name;
-        if (isRelicVaulted(raw)) return false;
-      }
+      if (state.invOnlyActive && isRelicVaulted(raw)) return false;
       return true;
     });
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="vs-empty">${escapeHTML(TEXTS[state.currentLang]?.inventory?.emptyFilter || "No matches for these filters.")}</div>`;
+      pintadoAMedias = () => false;
+      return;
+    }
 
     if (goal === "recent") {
       filtered.reverse();
     } else if (goal === "sets") {
-      const runs = new Map();
-      for (const item of filtered) {
-        const name = typeof item === "string" ? item : item.name;
-        runs.set(name, relicRuns(name, Math.max(1, Number.parseInt(item?.count, 10) || 1)));
-      }
+      const ok = await porTandas(filtered, vigente, (item) => {
+        const name = nombreDe(item);
+        if (!guardadas.runs.has(name)) {
+          guardadas.runs.set(name, relicRuns(name, Math.max(1, Number.parseInt(item?.count, 10) || 1)));
+        }
+      });
+      if (!ok) return;
       filtered.sort((a, b) => compareByGoalSets(
-        runs.get(typeof a === "string" ? a : a.name),
-        runs.get(typeof b === "string" ? b : b.name),
+        guardadas.runs.get(nombreDe(a)),
+        guardadas.runs.get(nombreDe(b)),
       ));
     } else {
       const valueMap = new Map();
 
       // in chunks: each relic asks ~6 drop prices, and a Promise.all blocked the thread
-      const ok = await forEachRelicChunk(filtered, currentRenderId, async (name) => {
+      const ok = await forEachRelicChunk(filtered, vigente, async (name) => {
         valueMap.set(name, await calculateRelicValue(name));
       });
       if (!ok) return;
 
       filtered.sort((a, b) => {
-        const nameA = typeof a === "string" ? a : a.name;
-        const nameB = typeof b === "string" ? b : b.name;
-        const valA = valueMap.get(nameA);
-        const valB = valueMap.get(nameB);
+        const valA = valueMap.get(nombreDe(a));
+        const valB = valueMap.get(nombreDe(b));
 
         if (!valA) return 1;
         if (!valB) return -1;
@@ -198,72 +225,47 @@ export async function renderInventory() {
       });
     }
 
-    const fragment = document.createDocumentFragment();
+    const pintaFila = creaPintorDeFilas(goal, guardadas.filas);
+    let fragmento = document.createDocumentFragment();
+    let primera = true;
 
-    filtered.forEach((item) => {
-      const itemName = typeof item === "string" ? item : (typeof item?.name === "string" ? item.name : "");
-      const count = Math.max(1, Number.parseInt(item?.count, 10) || 1);
-      const status = getRelicStatus(itemName);
-      const safeId = itemName.replaceAll(/[^a-zA-Z0-9]/g, "");
+    const ok = await porTandas(
+      filtered,
+      vigente,
+      (item) => {
+        fragmento.appendChild(pintaFila(item));
+      },
+      () => {
+        if (primera) {
+          list.innerHTML = "";
+          primera = false;
+        }
+        list.appendChild(fragmento);
+        fragmento = document.createDocumentFragment();
+      },
+    );
+    if (!ok) return;
 
-      const row = document.createElement("div");
-      row.className = "inv-row";
-      row.dataset.relic = itemName;
-
-      row.innerHTML = `
-            <div class="inv-name-group" data-action="select-relic-from-inv" data-relic="${escapeHTML(itemName)}">
-                <div class="inv-name">${escapeHTML(itemName)}</div>
-                <div class="inv-meta">
-                   <span class="relic-status-tag ${status.key}"${status.title ? ` title="${escapeHTML(status.title)}"` : ""}>${escapeHTML(status.text)}</span>
-                   <span id="duc-${safeId}" class="ducat-tag">... <span class="ducat-icon-inline"></span></span>
-                   <span id="ratio-${safeId}" class="ratio-tag" title="${escapeHTML((TEXTS[state.currentLang].ducanator || {}).effTitle || "Ducados por platino")}">...</span>
-                </div>
-                ${goal === "sets" ? `<div class="inv-goal-line">${goalMetaHtml(itemName, count)}</div>` : ""}
-            </div>
-            <div class="inv-price-tag">
-                <span id="price-${safeId}" class="price-val">...<span class="plat-icon"></span></span>
-                <span class="qty-label">x${count}</span>
-            </div>
-            <div class="inv-qty-controls">
-                <button class="inv-btn minus" data-action="modify-inv" data-relic="${escapeHTML(itemName)}" data-amount="-1" aria-label="${escapeHTML((TEXTS[state.currentLang].inventory.btnDecPart).replace("{part}", itemName))}">−</button>
-                <button class="inv-btn plus" data-action="modify-inv" data-relic="${escapeHTML(itemName)}" data-amount="1" aria-label="${escapeHTML((TEXTS[state.currentLang].inventory.btnIncPart).replace("{part}", itemName))}">+</button>
-            </div>
-      `;
-      fragment.appendChild(row);
-    });
-
-    if (globalThis.relicRenderId !== currentRenderId) return;
-
-    if (filtered.length === 0) {
-      list.innerHTML = `<div class="vs-empty">${escapeHTML(TEXTS[state.currentLang]?.inventory?.emptyFilter || "No matches for these filters.")}</div>`;
-      return;
-    }
-
-    list.innerHTML = "";
-    list.appendChild(fragment);
-
+    pintadoAMedias = () => false;
     triggerPriceFetch(filtered);
   }, 10);
 }
 
-async function forEachRelicChunk(relicList, renderId, fn) {
+async function forEachRelicChunk(relicList, vigente, fn) {
   const CHUNK = 25;
   for (let i = 0; i < relicList.length; i += CHUNK) {
-    if (globalThis.relicRenderId !== renderId) return false;
-    await Promise.all(relicList.slice(i, i + CHUNK).map((item) => {
-      const name = typeof item === "string" ? item : item.name;
-      return fn(name);
-    }));
+    if (!vigente()) return false;
+    await Promise.all(relicList.slice(i, i + CHUNK).map((item) => fn(nombreDe(item))));
     await new Promise((r) => setTimeout(r, 0));
   }
-  return globalThis.relicRenderId === renderId;
+  return vigente();
 }
 
 async function triggerPriceFetch(relicList) {
   const renderId = globalThis.relicRenderId;
-  await forEachRelicChunk(relicList, renderId, async (rName) => {
+  await forEachRelicChunk(relicList, () => globalThis.relicRenderId === renderId, async (rName) => {
     const stats = await calculateRelicValue(rName);
-    const safeId = rName.replaceAll(/[^a-zA-Z0-9]/g, "");
+    const safeId = idSeguro(rName);
     const priceEl = document.getElementById(`price-${safeId}`);
     if (!priceEl) return;
     priceEl.innerHTML = `${stats.plat}<span class="plat-icon-inline"></span>`;
@@ -279,6 +281,7 @@ export function modifyInv(name, amount) {
   const oldLength = state.inventory ? state.inventory.length : 0;
   updateInventoryCount(name, amount);
   lastInventoryHash = "";
+  olvidaFilas();
   saveAppState();
   renderRelicInvCounter();
   showToast(qtyToast(name, amount));
@@ -292,13 +295,13 @@ export function modifyInv(name, amount) {
 
   if (state.inventory.length < oldLength) {
     if (row) row.remove();
-    if (!state.inventory.length || !document.getElementById("inventory-list")?.children.length) renderInventory();
+    if (!state.inventory.length || !document.getElementById("inventory-list")?.children.length || (!row && pintadoAMedias())) {
+      renderInventory();
+    }
     return;
   }
 
-  const itemMatch = state.inventory.find(
-    (i) => (typeof i === "string" ? i : i.name) === name
-  );
+  const itemMatch = state.inventory.find((i) => nombreDe(i) === name);
 
   if (!itemMatch) {
     renderInventory();

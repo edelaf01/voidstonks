@@ -313,7 +313,8 @@ test("los dos botones del subnav invocan una función publicada", () => {
   assert.match(htmlSrc, /data-subview="bounties"/);
   assert.match(htmlSrc, /data-subview="weapons"/);
   assert.match(htmlSrc, /globalThis\.switchFarmsSubview\('weapons'\)/);
-  assert.match(farmsSrc, /exposeGlobals\(\{ switchFarmsSubview \}/);
+  assert.match(read("../deploy/js/ui.js"), /exposeGlobals\(\{[^]*switchFarmsSubview: /);
+  assert.match(farmsSrc, /export function switchFarmsSubview/);
 });
 
 test("el HTML tiene el contenedor que rellena el render", () => {

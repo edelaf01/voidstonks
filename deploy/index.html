@@ -715,14 +715,21 @@
     </div>
 
     <div class="content-area">
-    <p id="tab-subtitle" class="tab-subtitle"></p>
+    <p id="tab-subtitle" class="tab-subtitle">&nbsp;</p>
       <div id="loading">
         <div id="loadingText">Loading...</div>
         <small id="loadingSub"></small>
       </div>
 
       <div id="mode-relic">
-        <section id="hoy-card" class="hoy-card"></section>
+        <section id="hoy-card" class="hoy-card hoy-card--reserva"></section>
+        <script>
+          try {
+            if (localStorage.getItem("voidstonks_hoy_collapsed") === "1") document.getElementById("hoy-card").classList.add("is-collapsed");
+          } catch (e) {
+            console.warn(e);
+          }
+        </script>
         <div class="form-group">
           <label>
             <span id="lbl-relic-name">Nombre de Reliquia</span>

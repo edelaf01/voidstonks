@@ -436,6 +436,50 @@ function _indexStats(stats) {
   return { statIdx, multIdx };
 }
 
+function _expandirFilasComparables(datos, ns, multIdx, inicio, count, ei0, eVal0, eLeft0, mc0) {
+  const mc = new Int32Array(mc0);
+  const filas = new Array(count);
+  let ei = ei0;
+  let eVal = eVal0;
+  let eLeft = eLeft0;
+  for (let j = 0; j < count; j++) {
+    const row = inicio + j;
+    if (eLeft === 0) {
+      eVal = datos.e[ei++];
+      eLeft = datos.e[ei++];
+    }
+    eLeft--;
+    const pos = datos.c[datos.g[row]];
+    const neg = datos.n[row];
+    const attrs = new Array((pos.length + (neg ? 1 : 0)) * 2);
+    let ai = 0;
+    for (let pi = 0; pi < pos.length; pi++) {
+      const idx = pos[pi];
+      const raw = datos.m[idx][mc[idx]++];
+      attrs[ai++] = idx;
+      attrs[ai++] = raw == null ? null : (multIdx.has(idx) ? raw : raw / 10);
+    }
+    if (neg) {
+      const idx = neg - 1;
+      const bucket = ns + idx;
+      const raw = datos.m[bucket][mc[bucket]++];
+      attrs[ai++] = -neg;
+      attrs[ai++] = raw == null ? null : (multIdx.has(idx) ? raw : raw / 10);
+    }
+    filas[j] = [datos.p[row], datos.t[row], eVal, attrs];
+  }
+  return filas;
+}
+
+function _crearArmaComparables(datos, ns, multIdx, ref, inicio, count, ei0, eVal0, eLeft0, mc0) {
+  return {
+    ref,
+    get filas() {
+      return _expandirFilasComparables(datos, ns, multIdx, inicio, count, ei0, eVal0, eLeft0, mc0);
+    },
+  };
+}
+
 function _unpackComparables(d) {
   if (!d) return null;
   if (d.version === 2) {
@@ -444,6 +488,7 @@ function _unpackComparables(d) {
     const { statIdx, multIdx } = _indexStats(stats);
     const ns = stats.length;
     const mc = new Int32Array(2 * ns);
+    const datos = { p: d.p, t: d.t, g: d.g, n: d.n, e: d.e, m: d.m, c: d.c };
     const armas = {};
     let row = 0;
     let rpos = 0;
@@ -456,8 +501,12 @@ function _unpackComparables(d) {
       for (; rpos < rEnd; rpos++) {
         ref[String(d.ri[rpos])] = d.rv[rpos];
       }
+      const inicio = row;
       const count = d.k[wi];
-      const filas = new Array(count);
+      const ei0 = ei;
+      const eVal0 = eVal;
+      const eLeft0 = eLeft;
+      const mc0 = new Int32Array(mc);
       for (let j = 0; j < count; j++, row++) {
         if (eLeft === 0) {
           eVal = d.e[ei++];
@@ -465,25 +514,15 @@ function _unpackComparables(d) {
         }
         eLeft--;
         const pos = d.c[d.g[row]];
-        const neg = d.n[row];
-        const attrs = new Array((pos.length + (neg ? 1 : 0)) * 2);
-        let ai = 0;
         for (let pi = 0; pi < pos.length; pi++) {
-          const idx = pos[pi];
-          const raw = d.m[idx][mc[idx]++];
-          attrs[ai++] = idx;
-          attrs[ai++] = raw == null ? null : (multIdx.has(idx) ? raw : raw / 10);
+          mc[pos[pi]]++;
         }
+        const neg = d.n[row];
         if (neg) {
-          const idx = neg - 1;
-          const bucket = ns + idx;
-          const raw = d.m[bucket][mc[bucket]++];
-          attrs[ai++] = -neg;
-          attrs[ai++] = raw == null ? null : (multIdx.has(idx) ? raw : raw / 10);
+          mc[ns + neg - 1]++;
         }
-        filas[j] = [d.p[row], d.t[row], eVal, attrs];
       }
-      armas[d.w[wi]] = { ref, filas };
+      armas[d.w[wi]] = _crearArmaComparables(datos, ns, multIdx, ref, inicio, count, ei0, eVal0, eLeft0, mc0);
     }
     return { version: d.version, fecha_datos: d.f, stats, armas, statIdx, multIdx };
   }
@@ -505,7 +544,8 @@ export async function comparablesRiven(weaponName, itemAttributes, weaponData = 
   const comp = await loadComparables();
   if (!comp) return null;
   const arma = _byWeapon(comp.armas, weaponName);
-  if (!arma || !Array.isArray(arma.filas) || arma.filas.length < 5) return null;
+  const filas = arma?.filas;
+  if (!Array.isArray(filas) || filas.length < 5) return null;
   const t = (weaponData && weaponData.t) || state.weaponMap?.[weaponName]?.t;
   const { positivos, negativo } = atributosAWfm(itemAttributes, tipoDeArma(t));
   const ref = arma.ref || {};
@@ -517,9 +557,9 @@ export async function comparablesRiven(weaponName, itemAttributes, weaponData = 
   }
   const qNeg = negativo ? (comp.statIdx.has(negativo[0]) ? comp.statIdx.get(negativo[0]) : -1) : null;
   const ln1Rq = Math.log(1 + Math.max(0, Number(rerolls) || 0));
-  const scored = new Array(arma.filas.length);
-  for (let fi = 0; fi < arma.filas.length; fi++) {
-    const [precio, tiradas, edadDias, paresRaw] = arma.filas[fi];
+  const scored = new Array(filas.length);
+  for (let fi = 0; fi < filas.length; fi++) {
+    const [precio, tiradas, edadDias, paresRaw] = filas[fi];
     const pares = paresRaw || [];
     let rPosCount = 0;
     let inter = 0;

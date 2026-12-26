@@ -2,8 +2,16 @@ import { state } from "../state.js";
 
 const REGIONES = { es: "es-ES", en: "en-US" };
 
+const formatos = new Map();
+
+function formatoNumero(lang, opciones) {
+    const clave = opciones ? lang + JSON.stringify(opciones) : lang;
+    if (!formatos.has(clave)) formatos.set(clave, new Intl.NumberFormat(REGIONES[lang], opciones));
+    return formatos.get(clave);
+}
+
 export function fmtNumero(n, opciones, lang = state.currentLang) {
-    return Number(n).toLocaleString(REGIONES[lang], opciones);
+    return formatoNumero(lang, opciones).format(Number(n));
 }
 
 export function fmtFecha(valor, opciones, lang = state.currentLang) {

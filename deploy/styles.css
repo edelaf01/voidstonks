@@ -584,6 +584,11 @@ body:has(#mobile-scan-overlay, #scan-results-sheet, #scanner-no-results-panel, #
   min-width: 0;
 }
 
+#inventory-list .inv-row {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 80px;
+}
+
 #inventory-list,
 .inventory-controls {
   flex: 0 0 auto;
@@ -5512,6 +5517,8 @@ body[data-lang="en"] .header-guide-cta .lang-en {
   background: rgba(0, 0, 0, 0.18);
   box-sizing: border-box;
   transition: background 0.15s;
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 49px;
 }
 .duc-row.is-fund {
   border-left-color: rgba(197, 168, 86, 0.5);

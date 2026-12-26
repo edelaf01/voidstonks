@@ -16,7 +16,7 @@ globalThis.fetch = async (url) => {
 };
 
 const { state } = await import("../deploy/js/state.js");
-const { fetchRivenWeapons } = await import("../deploy/js/services/rivens/rivens.service.js");
+const { cargaCombatStats, fetchRivenWeapons } = await import("../deploy/js/services/rivens/rivens.service.js");
 const { sueltaJson } = await import("../deploy/js/repositories/json.repository.js");
 
 function sueltaCatalogos() {
@@ -174,7 +174,7 @@ test("el panel de combate tipa como melee las melee que WFCD marca como Rifle", 
   state.combatStatsDB = null;
   try {
     await construir([arma("Braton")]);
-    for (let i = 0; i < 50 && !state.combatStatsDB?.Prova; i++) await new Promise((r) => setImmediate(r));
+    await cargaCombatStats();
     assert.equal(state.combatStatsDB.Prova.type, "Melee");
     assert.equal(state.combatStatsDB["Plague Kripath"].type, "Zaw Component");
     assert.equal(state.combatStatsDB.Braton.type, "Rifle");

@@ -6,9 +6,12 @@ import { join, extname, relative, sep, posix } from "node:path";
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { transform } from "esbuild";
+import { juntaHojas, grafoEstatico, ponPrecargas } from "./build-empaqueta.mjs";
 
 const SRC = "deploy";
 const OUT = "dist";
+const HOJA_UNICA = "css/app.css";
+const ENTRADA = "js/main.js";
 
 // wrangler pages deploy does not respect .assetsignore
 const NO_PUBLICAR = (ruta) => {
@@ -187,7 +190,8 @@ async function main() {
     for (const f of (await walk(OUT)).sort()) {
         const rel = relative(OUT, f).split(sep).join("/");
         const ext = extname(f);
-        if (ext === ".css") files.set(rel, await readFile(f));
+        if (ext === ".json") await writeFile(f, JSON.stringify(JSON.parse(await readFile(f, "utf8"))));
+        else if (ext === ".css") files.set(rel, (await transform(await readFile(f, "utf8"), { loader: "css", minify: true })).code);
         else if (ext === ".html") files.set(rel, await readFile(f, "utf8"));
         if (ext !== ".js") continue;
         if (SKIP(f.split("/").pop(), f)) {
@@ -205,8 +209,19 @@ async function main() {
         minified++;
     }
 
-    const { files: stamped, hashes, rewritten, unresolved, unreferenced } = stampContentHashes(files, vendored);
-    for (const [rel, content] of stamped) await writeFile(join(OUT, rel), content, "utf8");
+    const junta = juntaHojas(files.get("index.html"), files, HOJA_UNICA);
+    if (!junta) throw new Error("index.html no enlaza hojas de estilo que juntar");
+    files.set(HOJA_UNICA, junta.css);
+    const modulos = new Map([...files].filter(([ruta]) => ruta.endsWith(".js") && !vendored.has(ruta)));
+    files.set("index.html", ponPrecargas(junta.html, grafoEstatico(ENTRADA, modulos), ENTRADA));
+
+    const { files: stamped, hashes, rewritten, unresolved, unreferenced: sueltas } = stampContentHashes(files, vendored);
+    const juntadas = new Set(junta.rutas.filter((ruta) => sueltas.includes(ruta)));
+    const unreferenced = sueltas.filter((ruta) => !juntadas.has(ruta));
+    for (const [rel, content] of files) {
+        if (juntadas.has(rel)) await rm(join(OUT, rel));
+        else if (!vendored.has(rel)) await writeFile(join(OUT, rel), stamped.get(rel) ?? content, "utf8");
+    }
 
     console.log(`[build-dist] Minificados ${minified} JS, saltados ${vendored.size} (vendored).`);
     console.log(`[build-dist] ${hashes.size} ficheros con hash, ${rewritten} referencias selladas. Salida en ${OUT}/`);

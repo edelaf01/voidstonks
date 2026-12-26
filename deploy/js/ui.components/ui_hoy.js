@@ -511,6 +511,10 @@ function renderHoy() {
   if (keepHead) card.querySelector(".hoy-head")?.focus();
 }
 
+function sueltaReserva() {
+  document.getElementById("hoy-card")?.classList.remove("hoy-card--reserva");
+}
+
 async function refreshHoy() {
   const gen = ++loadGen;
   const inv = hasPrimeInventory();
@@ -544,6 +548,7 @@ async function refreshHoy() {
     loaded: true,
   };
   renderHoy();
+  if (Object.keys(state.setsDatabase || {}).length) sueltaReserva();
 }
 
 function irA(tab, ctx = "") {
@@ -600,6 +605,7 @@ export function initHoy() {
 
   card.addEventListener("click", (e) => {
     if (e.target.closest(".hoy-head")) {
+      sueltaReserva();
       setCollapsed(!isCollapsed());
       renderHoy();
       card.querySelector(".hoy-head")?.focus();
@@ -646,7 +652,7 @@ export function initHoy() {
     if (tab === "relic" && planDirty) refreshHoy();
   });
   refreshHoy();
-  setIntervalVisible(refreshHoy, REFRESH_MS);
+  setIntervalVisible(() => refreshHoy().then(sueltaReserva), REFRESH_MS);
 }
 
 exposeGlobals({ renderHoy }, "ui.components/ui_hoy.js");

@@ -7,6 +7,14 @@
   border-radius: var(--radius-box);
 }
 
+.hoy-card--reserva {
+  min-height: 27.25rem;
+}
+
+.hoy-card--reserva.is-collapsed {
+  min-height: 2.5rem;
+}
+
 .hoy-head {
   display: flex;
   align-items: center;
@@ -273,6 +281,12 @@
 
 .hoy-foot--warn {
   color: var(--wf-gold-text, #c5a856);
+}
+
+@media (max-width: 1000px) {
+  .hoy-card--reserva {
+    min-height: 37rem;
+  }
 }
 
 @media (max-width: 600px) {

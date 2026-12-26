@@ -16,13 +16,13 @@ import {
 } from "../../utils/ui_utils.js";
 import { generateDotsHtml } from "../ui_tooltips.js";
 import { renderFarmRoutes } from "../farms/ui_farm_routes.js";
-import { getPartDucats, formatDucatRatio } from "./ui_ducanator.js";
+import { contenidoGrupoHtml, llenaGrupo } from "./ui_prime_inventory_filas.js";
 import { calculateGroupSubtotal, arbitrajeSet } from "../../services/inventory/inventory_value.service.js";
 import { initLivePrices, repaintLivePrices } from "./ui_inventory_live.js";
 import { esPiezaGuardable } from "../../utils/inventory/pieza_guardable.js";
 import { preparaDeshacer } from "../../utils/inventory/cambios_inventario.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
-import { avisa } from "../../utils/ganchos.js";
+import { avisa, escucha } from "../../utils/ganchos.js";
 
 const TARGET_SVG_INLINE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="22" height="22" style="filter:drop-shadow(0 0 2px rgba(0,204,204,0.5));">
   <defs>
@@ -234,8 +234,12 @@ const openSetGroups = new Set();
 export function toggleInvSet(safeSetId) {
   const el = document.getElementById(`set-group-${safeSetId}`);
   if (!el) return;
-  if (el.classList.toggle("collapsed")) openSetGroups.delete(safeSetId);
-  else openSetGroups.add(safeSetId);
+  if (el.classList.toggle("collapsed")) {
+    openSetGroups.delete(safeSetId);
+    return;
+  }
+  openSetGroups.add(safeSetId);
+  if (llenaGrupo(el)) repaintLivePrices();
 }
 
 export function openSetDetail(setName) {
@@ -303,6 +307,7 @@ export function renderPrimeInventory() {
     });
   }
 
+  const ownedRelics = new Set((state.inventory || []).map(r => (typeof r === "string" ? r : r.name).replace(/\s+Relic$/i, "").toUpperCase()));
   const setMetrics = new Map();
   setNames.forEach(setName => {
     if (setName === "Otros") {
@@ -342,7 +347,6 @@ export function renderPrimeInventory() {
     });
 
     let farmablePieces = 0;
-    const ownedRelics = new Set((state.inventory || []).map(r => (typeof r === "string" ? r : r.name).replace(/\s+Relic$/i, "").toUpperCase()));
     allPossibleParts.forEach(p => {
       const owned = state.primeInventory[p] || 0;
       const required = getRequiredCount(setName, p);
@@ -430,28 +434,14 @@ export function renderPrimeInventory() {
       if (globalThis.primeRenderId !== currentRenderId) return;
 
       const fragment = document.createDocumentFragment();
-      const chunkSize = 5;
-      const end = Math.min(currentIndex + chunkSize, setNames.length);
+      const tope = performance.now() + 8;
 
-      for (; currentIndex < end; currentIndex++) {
+      for (; currentIndex < setNames.length && performance.now() < tope; currentIndex++) {
         const setName = setNames[currentIndex];
         const safeSetId = setName.replaceAll(/[^a-zA-Z0-9]/g, "");
 
-        groups[setName].sort((a, b) => a.name.length - b.name.length);
-
-        let numSets = 0;
-        let allPossibleParts = [];
-        if (setName !== "Otros") {
-          if (state.setsDatabase?.[setName]) {
-            allPossibleParts = state.setsDatabase[setName];
-          } else {
-            allPossibleParts = globalThis.setPartsCache?.get(setName) || [];
-          }
-          numSets = setMetrics.get(setName).numSets;
-        }
-        const rowParts = setName === "Otros" ? groups[setName].map(p => p.name) : allPossibleParts;
-        const maxRequired = rowParts.reduce((m, p) => Math.max(m, getRequiredCount(setName, p)), 1);
-        const dotsPlaceholder = `<div class="inv-dots-ph" aria-hidden="true">${generateDotsHtml(0, maxRequired)}</div><div class="inv-dots-ph inv-qty-ph" aria-hidden="true">${generateDotsHtml(88, 1)}</div>`;
+        const { numSets } = setMetrics.get(setName);
+        const abierto = openSetGroups.has(safeSetId);
 
         const invT = TEXTS[state.currentLang].inventory;
         const badgeTip = numSets === 1 ? invT.setTipCompletosUno : (invT.setTipCompletos || "").replace("{n}", numSets);
@@ -459,7 +449,7 @@ export function renderPrimeInventory() {
         const marketAria = (invT.cardTipMarketSet || "").replace("{set}", setName);
 
         let groupHtml = `
-      <div class="inv-set-group${openSetGroups.has(safeSetId) ? "" : " collapsed"}" id="set-group-${safeSetId}" data-set="${escapeHTML(setName)}">
+      <div class="inv-set-group${abierto ? "" : " collapsed"}" id="set-group-${safeSetId}" data-set="${escapeHTML(setName)}">
         <div class="inv-set-header" data-action="toggle-inv-set" data-setid="${safeSetId}" style="cursor:pointer;">
           <div class="header-controls">
             <div style="display:flex; gap:4px;">
@@ -494,70 +484,7 @@ export function renderPrimeInventory() {
           </div>
           ${momentoSlots.fase}
         </div>
-        <div class="inv-set-content">
-          ${rowParts
-            .map((partName) => {
-              const qty = Number.parseInt(state.primeInventory[partName], 10) || 0;
-              const safeId = partName.replaceAll(/[^a-zA-Z0-9]/g, "");
-              const shortName = partName.replace(setName, "").trim() || (TEXTS[state.currentLang].lblBlueprint || "Blueprint");
-              const requiredCount = getRequiredCount(setName, partName);
-              const dotsHtml = generateDotsHtml(qty, requiredCount);
-
-              return `
-              <div class="inv-row-mini">
-                <div class="row-main"${setName === "Otros" ? "" : ` data-action="open-set-detail" data-setname="${escapeHTML(setName)}" style="cursor:pointer;"`}>
-                  ${(() => {
-                  const partIcon = getItemIcon(partName);
-                  return partIcon
-                    ? `<img src="${partIcon}" class="item-icon-mini" loading="lazy" onerror="this.style.visibility='hidden'">`
-                    : `<span class="item-icon-mini" style="visibility:hidden;" aria-hidden="true"></span>`;
-                })()}
-                   <div class="name-column">
-                     <span class="part-name">${escapeHTML(shortName)}</span>
-                     <div class="inv-dots-row">
-                     ${dotsPlaceholder}
-                     <div class="live-tracker" data-part="${escapeHTML(partName)}" data-req="${requiredCount}">
-                        ${dotsHtml}
-                     </div>
-                     </div>
-                  </div>
-                </div>
-
-                <div class="row-info">
-                   <a href="https://warframe.market/items/${getSlug(partName)}" target="_blank" rel="noopener noreferrer" class="market-link-icon-mini" data-tooltip="${escapeHTML(invT.setTipMarketParte)}" aria-label="${escapeHTML((invT.cardTipMarketSet || "").replace("{set}", partName))}" onclick="event.stopPropagation()">↗</a>
-                   <span class="ratio-tag" id="ratio-p-${safeId}" data-tooltip="${escapeHTML((TEXTS[state.currentLang].ducanator || {}).effTitle || "Ducados por platino")}">${(() => {
-                  const dv = getPartDucats(partName);
-                  const cached = globalThis.MEMORY_CACHE?.get(getSlug(partName));
-                  const p = (cached !== undefined && !Number.isNaN(Number.parseInt(cached, 10))) ? Number.parseInt(cached, 10) : null;
-                  return p !== null ? formatDucatRatio(dv, p) : "";
-                })()}</span>
-                   <span class="price-badge-small" id="price-p-${safeId}" data-qty="${qty}" data-item="${escapeHTML(partName)}">${(() => {
-                  const cached = globalThis.MEMORY_CACHE?.get(getSlug(partName));
-                  if (cached !== undefined && !Number.isNaN(Number.parseInt(cached, 10))) return Number.parseInt(cached, 10);
-                  const slug = getSlug(partName);
-                  getPriceValue(partName, slug).then((price) => {
-                    const badgeEl = document.getElementById(`price-p-${safeId}`);
-                    if (badgeEl) {
-                      badgeEl.innerHTML = `${price} <span class="plat-icon-inline"></span>`;
-                      badgeEl.classList.remove("price-loading-blink");
-                      updatePrimeTotalValue();
-                    }
-                    const ratioEl = document.getElementById(`ratio-p-${safeId}`);
-                    if (ratioEl) ratioEl.innerHTML = formatDucatRatio(getPartDucats(partName), price);
-                  });
-                  return "...";
-                })()} <span class="plat-icon-inline"></span></span>
-                </div>
-
-                <div class="inv-qty-controls-mini">
-                  <button class="inv-btn-small" data-action="modify-prime-part" data-part="${escapeHTML(partName)}" data-amount="-1" aria-label="${escapeHTML((invT.btnDecPart || "Remove 1 {part}").replace("{part}", partName))}">−</button>
-                  <span class="qty-num" data-part="${escapeHTML(partName)}">${qty}</span>
-                  <button class="inv-btn-small" data-action="modify-prime-part" data-part="${escapeHTML(partName)}" data-amount="1" aria-label="${escapeHTML((invT.btnIncPart || "Add 1 {part}").replace("{part}", partName))}">+</button>
-                </div>
-              </div>`;
-            })
-            .join("")}
-        </div>
+        ${contenidoGrupoHtml(setName, abierto)}
       </div>`;
 
         const tempDiv = document.createElement("div");
@@ -568,11 +495,11 @@ export function renderPrimeInventory() {
       const nuevos = [...fragment.children];
       list.appendChild(fragment);
       nuevos.forEach(pintaMomento);
-      updatePrimeTotalValue();
 
       if (currentIndex < setNames.length) {
         requestAnimationFrame(renderChunk);
       } else {
+        updatePrimeTotalValue();
         setNames.forEach((setName) => {
           if (setName === "Otros") return;
           const safeSetId = setName.replaceAll(/[^a-zA-Z0-9]/g, "");
@@ -704,6 +631,14 @@ export async function updatePrimeTotalValue() {
   initLivePrices();
   repaintLivePrices();
 }
+
+let totalPendiente = null;
+escucha("precio-pieza", () => {
+  totalPendiente ||= setTimeout(() => {
+    totalPendiente = null;
+    updatePrimeTotalValue();
+  }, 50);
+});
 
 let searchDebounce;
 export function handlePrimeInvSearch() {
