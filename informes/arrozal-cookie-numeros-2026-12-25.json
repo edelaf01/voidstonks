@@ -1,0 +1,1555 @@
+{
+  "version": "v3",
+  "fecha": "2026-12-25",
+  "reglasGenerales": {
+    "conservaPlantasEnForma": true,
+    "conservaMejorasUnicasEnForma": true,
+    "conservaPactosEnForma": true,
+    "multMejoraUnica": 2,
+    "pactoBonoPorPlanta": 0.006,
+    "pactoPidePlantas": 5,
+    "rangoCosteBase": 60,
+    "rangoFactor": 2.165,
+    "rangoFormaEncarece": 2.5,
+    "pasivaCorpus": "Porcentaje propio (+18 % por vecina de otra facción, sin multiplicar por base[j]/base[i]); en Valles del Orbe comercia con toda su fila."
+  },
+  "facciones": [
+    {
+      "clave": "G",
+      "id": "grineer",
+      "costeBase": 10,
+      "factor": 1.22,
+      "granoPorMinutoYPlanta": 6,
+      "minutosCrecimiento": 0.1,
+      "xCosecha": 0.00057,
+      "desbloqueo": 0
+    },
+    {
+      "clave": "C",
+      "id": "corpus",
+      "costeBase": 50,
+      "factor": 1.22,
+      "granoPorMinutoYPlanta": 25,
+      "minutosCrecimiento": 0.5,
+      "xCosecha": 0.00285,
+      "desbloqueo": 35
+    },
+    {
+      "clave": "I",
+      "id": "infestado",
+      "costeBase": 520,
+      "factor": 1.22,
+      "granoPorMinutoYPlanta": 105,
+      "minutosCrecimiento": 2,
+      "xCosecha": 0.0114,
+      "desbloqueo": 650
+    },
+    {
+      "clave": "O",
+      "id": "corrupto",
+      "costeBase": 22000,
+      "factor": 1.22,
+      "granoPorMinutoYPlanta": 440,
+      "minutosCrecimiento": 5,
+      "xCosecha": 0.0285,
+      "desbloqueo": 50000
+    },
+    {
+      "clave": "S",
+      "id": "sentient",
+      "costeBase": 1200000,
+      "factor": 1.22,
+      "granoPorMinutoYPlanta": 1850,
+      "minutosCrecimiento": 12,
+      "xCosecha": 0.0684,
+      "desbloqueo": 3000000
+    },
+    {
+      "clave": "N",
+      "id": "narmer",
+      "costeBase": 75000000,
+      "factor": 1.22,
+      "granoPorMinutoYPlanta": 7800,
+      "minutosCrecimiento": 20,
+      "xCosecha": 0.114,
+      "desbloqueo": 200000000
+    },
+    {
+      "clave": "M",
+      "id": "murmur",
+      "costeBase": 5000000000,
+      "factor": 1.22,
+      "granoPorMinutoYPlanta": 33000,
+      "minutosCrecimiento": 30,
+      "xCosecha": 0.171,
+      "desbloqueo": 15000000000
+    },
+    {
+      "clave": "R",
+      "id": "techrot",
+      "costeBase": 350000000000,
+      "factor": 1.22,
+      "granoPorMinutoYPlanta": 140000,
+      "minutosCrecimiento": 45,
+      "xCosecha": 0.2565,
+      "desbloqueo": 1200000000000
+    },
+    {
+      "clave": "L",
+      "id": "scaldra",
+      "costeBase": 25000000000000,
+      "factor": 1.22,
+      "granoPorMinutoYPlanta": 600000,
+      "minutosCrecimiento": 60,
+      "xCosecha": 0.342,
+      "desbloqueo": 100000000000000
+    }
+  ],
+  "mejorasUnicas": [
+    {
+      "id": "mej_G_1",
+      "faccion": "G",
+      "umbralPlantas": 1,
+      "coste": 20,
+      "efecto": "×2 a la producción de grineer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_G_5",
+      "faccion": "G",
+      "umbralPlantas": 5,
+      "coste": 180,
+      "efecto": "×2 a la producción de grineer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_G_25",
+      "faccion": "G",
+      "umbralPlantas": 25,
+      "coste": 30000,
+      "efecto": "×2 a la producción de grineer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_G_50",
+      "faccion": "G",
+      "umbralPlantas": 50,
+      "coste": 10000000,
+      "efecto": "×2 a la producción de grineer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_G_100",
+      "faccion": "G",
+      "umbralPlantas": 100,
+      "coste": 430000000000,
+      "efecto": "×2 a la producción de grineer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_C_1",
+      "faccion": "C",
+      "umbralPlantas": 1,
+      "coste": 100,
+      "efecto": "×2 a la producción de corpus",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_C_5",
+      "faccion": "C",
+      "umbralPlantas": 5,
+      "coste": 890,
+      "efecto": "×2 a la producción de corpus",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_C_25",
+      "faccion": "C",
+      "umbralPlantas": 25,
+      "coste": 150000,
+      "efecto": "×2 a la producción de corpus",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_C_50",
+      "faccion": "C",
+      "umbralPlantas": 50,
+      "coste": 51000000,
+      "efecto": "×2 a la producción de corpus",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_C_100",
+      "faccion": "C",
+      "umbralPlantas": 100,
+      "coste": 2100000000000,
+      "efecto": "×2 a la producción de corpus",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_I_1",
+      "faccion": "I",
+      "umbralPlantas": 1,
+      "coste": 1000,
+      "efecto": "×2 a la producción de infestado",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_I_5",
+      "faccion": "I",
+      "umbralPlantas": 5,
+      "coste": 9200,
+      "efecto": "×2 a la producción de infestado",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_I_25",
+      "faccion": "I",
+      "umbralPlantas": 25,
+      "coste": 1500000,
+      "efecto": "×2 a la producción de infestado",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_I_50",
+      "faccion": "I",
+      "umbralPlantas": 50,
+      "coste": 530000000,
+      "efecto": "×2 a la producción de infestado",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_I_100",
+      "faccion": "I",
+      "umbralPlantas": 100,
+      "coste": 22000000000000,
+      "efecto": "×2 a la producción de infestado",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_O_1",
+      "faccion": "O",
+      "umbralPlantas": 1,
+      "coste": 44000,
+      "efecto": "×2 a la producción de corrupto",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_O_5",
+      "faccion": "O",
+      "umbralPlantas": 5,
+      "coste": 390000,
+      "efecto": "×2 a la producción de corrupto",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_O_25",
+      "faccion": "O",
+      "umbralPlantas": 25,
+      "coste": 65000000,
+      "efecto": "×2 a la producción de corrupto",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_O_50",
+      "faccion": "O",
+      "umbralPlantas": 50,
+      "coste": 23000000000,
+      "efecto": "×2 a la producción de corrupto",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_O_100",
+      "faccion": "O",
+      "umbralPlantas": 100,
+      "coste": 940000000000000,
+      "efecto": "×2 a la producción de corrupto",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_S_1",
+      "faccion": "S",
+      "umbralPlantas": 1,
+      "coste": 2400000,
+      "efecto": "×2 a la producción de sentient",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_S_5",
+      "faccion": "S",
+      "umbralPlantas": 5,
+      "coste": 21000000,
+      "efecto": "×2 a la producción de sentient",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_S_25",
+      "faccion": "S",
+      "umbralPlantas": 25,
+      "coste": 3500000000,
+      "efecto": "×2 a la producción de sentient",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_S_50",
+      "faccion": "S",
+      "umbralPlantas": 50,
+      "coste": 1200000000000,
+      "efecto": "×2 a la producción de sentient",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_S_100",
+      "faccion": "S",
+      "umbralPlantas": 100,
+      "coste": 51000000000000000,
+      "efecto": "×2 a la producción de sentient",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_N_1",
+      "faccion": "N",
+      "umbralPlantas": 1,
+      "coste": 150000000,
+      "efecto": "×2 a la producción de narmer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_N_5",
+      "faccion": "N",
+      "umbralPlantas": 5,
+      "coste": 1300000000,
+      "efecto": "×2 a la producción de narmer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_N_25",
+      "faccion": "N",
+      "umbralPlantas": 25,
+      "coste": 220000000000,
+      "efecto": "×2 a la producción de narmer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_N_50",
+      "faccion": "N",
+      "umbralPlantas": 50,
+      "coste": 77000000000000,
+      "efecto": "×2 a la producción de narmer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_N_100",
+      "faccion": "N",
+      "umbralPlantas": 100,
+      "coste": 3200000000000000000,
+      "efecto": "×2 a la producción de narmer",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_M_1",
+      "faccion": "M",
+      "umbralPlantas": 1,
+      "coste": 10000000000,
+      "efecto": "×2 a la producción de murmur",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_M_5",
+      "faccion": "M",
+      "umbralPlantas": 5,
+      "coste": 89000000000,
+      "efecto": "×2 a la producción de murmur",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_M_25",
+      "faccion": "M",
+      "umbralPlantas": 25,
+      "coste": 15000000000000,
+      "efecto": "×2 a la producción de murmur",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_M_50",
+      "faccion": "M",
+      "umbralPlantas": 50,
+      "coste": 5100000000000000,
+      "efecto": "×2 a la producción de murmur",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_M_100",
+      "faccion": "M",
+      "umbralPlantas": 100,
+      "coste": 210000000000000000000,
+      "efecto": "×2 a la producción de murmur",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_R_1",
+      "faccion": "R",
+      "umbralPlantas": 1,
+      "coste": 700000000000,
+      "efecto": "×2 a la producción de techrot",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_R_5",
+      "faccion": "R",
+      "umbralPlantas": 5,
+      "coste": 6200000000000,
+      "efecto": "×2 a la producción de techrot",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_R_25",
+      "faccion": "R",
+      "umbralPlantas": 25,
+      "coste": 1000000000000000,
+      "efecto": "×2 a la producción de techrot",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_R_50",
+      "faccion": "R",
+      "umbralPlantas": 50,
+      "coste": 360000000000000000,
+      "efecto": "×2 a la producción de techrot",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_R_100",
+      "faccion": "R",
+      "umbralPlantas": 100,
+      "coste": 1.5e+22,
+      "efecto": "×2 a la producción de techrot",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_L_1",
+      "faccion": "L",
+      "umbralPlantas": 1,
+      "coste": 50000000000000,
+      "efecto": "×2 a la producción de scaldra",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_L_5",
+      "faccion": "L",
+      "umbralPlantas": 5,
+      "coste": 440000000000000,
+      "efecto": "×2 a la producción de scaldra",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_L_25",
+      "faccion": "L",
+      "umbralPlantas": 25,
+      "coste": 74000000000000000,
+      "efecto": "×2 a la producción de scaldra",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_L_50",
+      "faccion": "L",
+      "umbralPlantas": 50,
+      "coste": 26000000000000000000,
+      "efecto": "×2 a la producción de scaldra",
+      "multiplicador": 2
+    },
+    {
+      "id": "mej_L_100",
+      "faccion": "L",
+      "umbralPlantas": 100,
+      "coste": 1.1000000000000001e+24,
+      "efecto": "×2 a la producción de scaldra",
+      "multiplicador": 2
+    }
+  ],
+  "pactos": [
+    {
+      "id": "pactoGC",
+      "facciones": [
+        "G",
+        "C"
+      ],
+      "pidePlantasPorFaccion": 5,
+      "coste": 4000,
+      "efecto": "+0.6 % a cada facción del pacto por cada planta de las otras facciones del pacto"
+    },
+    {
+      "id": "pactoIO",
+      "facciones": [
+        "I",
+        "O"
+      ],
+      "pidePlantasPorFaccion": 5,
+      "coste": 800000,
+      "efecto": "+0.6 % a cada facción del pacto por cada planta de las otras facciones del pacto"
+    },
+    {
+      "id": "pactoSN",
+      "facciones": [
+        "S",
+        "N"
+      ],
+      "pidePlantasPorFaccion": 5,
+      "coste": 200000000,
+      "efecto": "+0.6 % a cada facción del pacto por cada planta de las otras facciones del pacto"
+    },
+    {
+      "id": "pactoMR",
+      "facciones": [
+        "M",
+        "R",
+        "L"
+      ],
+      "pidePlantasPorFaccion": 5,
+      "coste": 500000000000,
+      "efecto": "+0.6 % a cada facción del pacto por cada planta de las otras facciones del pacto"
+    }
+  ],
+  "terrenos": [
+    {
+      "id": "casa",
+      "nombre": "Casa",
+      "coste": 0,
+      "multiplicadorCosecha": 1,
+      "parcelasInicio": 4,
+      "parcelasMax": 16,
+      "costeParcelaBase": 45,
+      "factorParcela": 2.4,
+      "destaca": null,
+      "regla": "Corpus: +18 % por cada vecina de otra facción."
+    },
+    {
+      "id": "lua",
+      "nombre": "Lua",
+      "coste": 850000000000,
+      "multiplicadorCosecha": 1.75,
+      "parcelasInicio": 4,
+      "parcelasMax": 16,
+      "costeParcelaBase": 150000000000,
+      "factorParcela": 2.1,
+      "destaca": {
+        "faccion": "S",
+        "mult": 2.2
+      },
+      "regla": "Los bordes se tocan. Sentient: cosecha ×2,2."
+    },
+    {
+      "id": "orbe",
+      "nombre": "Valles del Orbe",
+      "coste": 5500000000000,
+      "multiplicadorCosecha": 2.5,
+      "parcelasInicio": 4,
+      "parcelasMax": 16,
+      "costeParcelaBase": 1000000000000,
+      "factorParcela": 2.1,
+      "destaca": {
+        "faccion": "C",
+        "mult": 1.8
+      },
+      "regla": "Corpus comercia con toda su fila. Corpus: cosecha ×1,8."
+    }
+  ],
+  "estadosSimulacionNormalBarato": {
+    "perfil": "normal",
+    "estrategia": "barato",
+    "campoModo": "optimo",
+    "semilla": 101,
+    "estados": {
+      "min20": {
+        "tiempoMinutos": 20,
+        "grano": 85,
+        "granoAcumulado": 15731,
+        "formas": 0,
+        "rango": 3,
+        "produccionPorMinuto": {
+          "total": 5781.35,
+          "fija": 5614.36,
+          "campo": 149.04,
+          "campoPorTerreno": {
+            "casa": 149.04
+          },
+          "molino": 17.96
+        },
+        "plantasPorFaccion": {
+          "G": 21,
+          "C": 13,
+          "I": 1,
+          "O": 0,
+          "S": 0,
+          "N": 0,
+          "M": 0,
+          "R": 0,
+          "L": 0
+        },
+        "granoPorMinutoDeUnaPlanta": {
+          "G": 107.03,
+          "C": 222.97,
+          "I": 468.23,
+          "O": 1962.13,
+          "S": 8249.85,
+          "N": 34783.17,
+          "M": 147159.56,
+          "R": 624313.27,
+          "L": 2675628.29
+        },
+        "costeSiguientePlanta": {
+          "G": 651,
+          "C": 664,
+          "I": 635,
+          "O": 22000,
+          "S": 1200000,
+          "N": 75000000,
+          "M": 5000000000,
+          "R": 350000000000,
+          "L": 25000000000000
+        },
+        "porcentajeFijaPorFaccion": {
+          "G": 40.03,
+          "C": 51.63,
+          "I": 8.34,
+          "O": 0,
+          "S": 0,
+          "N": 0,
+          "M": 0,
+          "R": 0,
+          "L": 0
+        },
+        "porcentajeTotalPorFaccion": {
+          "G": 39.46,
+          "C": 52.42,
+          "I": 8.12,
+          "O": 0,
+          "S": 0,
+          "N": 0,
+          "M": 0,
+          "R": 0,
+          "L": 0
+        },
+        "parcelasPlantadasPorTerreno": {
+          "casa": [
+            {
+              "faccion": "C",
+              "polaridad": false
+            },
+            {
+              "faccion": "C",
+              "polaridad": false
+            },
+            {
+              "faccion": "G",
+              "polaridad": false
+            },
+            {
+              "faccion": "C",
+              "polaridad": false
+            },
+            {
+              "faccion": "C",
+              "polaridad": false
+            },
+            {
+              "faccion": "G",
+              "polaridad": false
+            },
+            {
+              "faccion": "C",
+              "polaridad": false
+            }
+          ]
+        },
+        "mejorasCompradas": {
+          "unicas": [
+            "mej_G_1",
+            "mej_C_1",
+            "mej_G_5"
+          ],
+          "pactos": [],
+          "terrenos": [],
+          "campo": {
+            "parcelasCasa": 7,
+            "rango": 3,
+            "resiembra": 1,
+            "toque": 15,
+            "voidy": 5,
+            "abono": 17,
+            "arrastre": 1,
+            "riego": 5,
+            "trato": 1,
+            "molino": 5
+          }
+        },
+        "mejorasDisponibles": [
+          {
+            "tipo": "unica",
+            "id": "mej_C_5",
+            "coste": 890
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_I_1",
+            "coste": 1000
+          },
+          {
+            "tipo": "pacto",
+            "id": "pactoGC",
+            "coste": 4000
+          },
+          {
+            "tipo": "campo",
+            "id": "toque",
+            "coste": 722
+          },
+          {
+            "tipo": "campo",
+            "id": "voidy",
+            "coste": 1275
+          },
+          {
+            "tipo": "campo",
+            "id": "abono",
+            "coste": 620
+          },
+          {
+            "tipo": "campo",
+            "id": "parcela",
+            "coste": 623
+          },
+          {
+            "tipo": "campo",
+            "id": "rango",
+            "coste": 609
+          },
+          {
+            "tipo": "campo",
+            "id": "riego",
+            "coste": 577
+          },
+          {
+            "tipo": "campo",
+            "id": "molino",
+            "coste": 669
+          },
+          {
+            "tipo": "campo",
+            "id": "mezcla",
+            "coste": 900
+          },
+          {
+            "tipo": "campo",
+            "id": "lindes",
+            "coste": 1500
+          },
+          {
+            "tipo": "campo",
+            "id": "farolillos",
+            "coste": 700
+          },
+          {
+            "tipo": "campo",
+            "id": "silo",
+            "coste": 4000
+          }
+        ]
+      },
+      "dia2": {
+        "tiempoMinutos": 2880,
+        "grano": 491658758585,
+        "granoAcumulado": 1304856736000,
+        "formas": 0,
+        "rango": 26,
+        "produccionPorMinuto": {
+          "total": 919061682.05,
+          "fija": 712018891.38,
+          "campo": 104669523.59,
+          "campoPorTerreno": {
+            "casa": 104669523.59
+          },
+          "molino": 102373267.08
+        },
+        "plantasPorFaccion": {
+          "G": 107,
+          "C": 99,
+          "I": 88,
+          "O": 69,
+          "S": 49,
+          "N": 28,
+          "M": 7,
+          "R": 0,
+          "L": 0
+        },
+        "granoPorMinutoDeUnaPlanta": {
+          "G": 35135.36,
+          "C": 150805.77,
+          "I": 545435.64,
+          "O": 1234954.18,
+          "S": 3969075.71,
+          "N": 9269871.1,
+          "M": 15154051.56,
+          "R": 32144957.86,
+          "L": 137764105.11
+        },
+        "costeSiguientePlanta": {
+          "G": 17398102383,
+          "C": 17725285585,
+          "I": 20685615270,
+          "O": 20010180096,
+          "S": 20455634216,
+          "N": 19639775644,
+          "M": 20113554151,
+          "R": 350000000000,
+          "L": 25000000000000
+        },
+        "porcentajeFijaPorFaccion": {
+          "G": 0.53,
+          "C": 2.1,
+          "I": 6.74,
+          "O": 11.97,
+          "S": 27.31,
+          "N": 36.45,
+          "M": 14.9,
+          "R": 0,
+          "L": 0
+        },
+        "porcentajeTotalPorFaccion": {
+          "G": 0.47,
+          "C": 1.83,
+          "I": 5.88,
+          "O": 10.43,
+          "S": 32.84,
+          "N": 35.36,
+          "M": 13.19,
+          "R": 0,
+          "L": 0
+        },
+        "parcelasPlantadasPorTerreno": {
+          "casa": [
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": false
+            },
+            {
+              "faccion": "M",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": false
+            },
+            {
+              "faccion": "G",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            }
+          ]
+        },
+        "mejorasCompradas": {
+          "unicas": [
+            "mej_G_1",
+            "mej_C_1",
+            "mej_G_5",
+            "mej_C_5",
+            "mej_I_1",
+            "mej_I_5",
+            "mej_G_25",
+            "mej_O_1",
+            "mej_C_25",
+            "mej_O_5",
+            "mej_I_25",
+            "mej_S_1",
+            "mej_G_50",
+            "mej_S_5",
+            "mej_C_50",
+            "mej_O_25",
+            "mej_N_1",
+            "mej_I_50",
+            "mej_N_5",
+            "mej_S_25",
+            "mej_M_1"
+          ],
+          "pactos": [
+            "pactoGC",
+            "pactoIO",
+            "pactoSN"
+          ],
+          "terrenos": [],
+          "campo": {
+            "parcelasCasa": 16,
+            "rango": 26,
+            "resiembra": 1,
+            "toque": 40,
+            "voidy": 10,
+            "abono": 97,
+            "arrastre": 1,
+            "riego": 50,
+            "trato": 2,
+            "molino": 71,
+            "farolillos": 3,
+            "mezcla": 1,
+            "campana": 2,
+            "lindes": 6,
+            "silo": 2,
+            "ofrenda": 1
+          }
+        },
+        "mejorasDisponibles": [
+          {
+            "tipo": "unica",
+            "id": "mej_G_100",
+            "coste": 430000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_O_50",
+            "coste": 23000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_N_25",
+            "coste": 220000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_M_5",
+            "coste": 89000000000
+          },
+          {
+            "tipo": "terreno",
+            "id": "terreno_lua",
+            "coste": 850000000000
+          },
+          {
+            "tipo": "campo",
+            "id": "abono",
+            "coste": 18451150166
+          },
+          {
+            "tipo": "campo",
+            "id": "rango",
+            "coste": 31626903125
+          },
+          {
+            "tipo": "campo",
+            "id": "molino",
+            "coste": 22143716818
+          }
+        ]
+      },
+      "dia6": {
+        "tiempoMinutos": 8640,
+        "grano": 4831340841103,
+        "granoAcumulado": 36833002952820,
+        "formas": 1,
+        "rango": 29,
+        "produccionPorMinuto": {
+          "total": 8998306022.65,
+          "fija": 6830556021.59,
+          "campo": 1005863117.99,
+          "campoPorTerreno": {
+            "casa": 1005863117.99
+          },
+          "molino": 1161886883.07
+        },
+        "plantasPorFaccion": {
+          "G": 126,
+          "C": 118,
+          "I": 106,
+          "O": 87,
+          "S": 67,
+          "N": 46,
+          "M": 25,
+          "R": 3,
+          "L": 0
+        },
+        "granoPorMinutoDeUnaPlanta": {
+          "G": 215241.62,
+          "C": 461022.01,
+          "I": 1678267.14,
+          "O": 7559500.75,
+          "S": 12395086.04,
+          "N": 57420868.81,
+          "M": 86638532.44,
+          "R": 91889352.59,
+          "L": 393811511.09
+        },
+        "costeSiguientePlanta": {
+          "G": 760919414426,
+          "C": 775229023904,
+          "I": 741558462194,
+          "O": 717344791828,
+          "S": 733313873169,
+          "N": 704066165504,
+          "M": 721050647543,
+          "R": 635546800000,
+          "L": 25000000000000
+        },
+        "porcentajeFijaPorFaccion": {
+          "G": 0.4,
+          "C": 0.8,
+          "I": 2.6,
+          "O": 9.63,
+          "S": 12.16,
+          "N": 38.67,
+          "M": 31.71,
+          "R": 4.04,
+          "L": 0
+        },
+        "porcentajeTotalPorFaccion": {
+          "G": 0.35,
+          "C": 0.69,
+          "I": 2.27,
+          "O": 8.39,
+          "S": 10.6,
+          "N": 37.8,
+          "M": 36.38,
+          "R": 3.52,
+          "L": 0
+        },
+        "parcelasPlantadasPorTerreno": {
+          "casa": [
+            {
+              "faccion": "M",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "M",
+              "polaridad": true
+            },
+            {
+              "faccion": "M",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "M",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "M",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "M",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "M",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "M",
+              "polaridad": false
+            }
+          ]
+        },
+        "mejorasCompradas": {
+          "unicas": [
+            "mej_G_1",
+            "mej_C_1",
+            "mej_G_5",
+            "mej_C_5",
+            "mej_I_1",
+            "mej_I_5",
+            "mej_G_25",
+            "mej_O_1",
+            "mej_C_25",
+            "mej_O_5",
+            "mej_I_25",
+            "mej_S_1",
+            "mej_G_50",
+            "mej_S_5",
+            "mej_C_50",
+            "mej_O_25",
+            "mej_N_1",
+            "mej_I_50",
+            "mej_N_5",
+            "mej_S_25",
+            "mej_M_1",
+            "mej_O_50",
+            "mej_M_5",
+            "mej_N_25",
+            "mej_G_100"
+          ],
+          "pactos": [
+            "pactoGC",
+            "pactoIO",
+            "pactoSN"
+          ],
+          "terrenos": [],
+          "campo": {
+            "parcelasCasa": 16,
+            "rango": 29,
+            "resiembra": 1,
+            "toque": 40,
+            "voidy": 10,
+            "abono": 114,
+            "arrastre": 1,
+            "riego": 50,
+            "trato": 3,
+            "molino": 84,
+            "farolillos": 3,
+            "mezcla": 1,
+            "campana": 3,
+            "lindes": 6,
+            "silo": 2,
+            "ofrenda": 2,
+            "recuerdo": 1
+          }
+        },
+        "mejorasDisponibles": [
+          {
+            "tipo": "unica",
+            "id": "mej_C_100",
+            "coste": 2100000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_I_100",
+            "coste": 22000000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_S_50",
+            "coste": 1200000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_M_25",
+            "coste": 15000000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_R_1",
+            "coste": 700000000000
+          },
+          {
+            "tipo": "terreno",
+            "id": "terreno_lua",
+            "coste": 850000000000
+          },
+          {
+            "tipo": "campo",
+            "id": "abono",
+            "coste": 714812422146
+          },
+          {
+            "tipo": "campo",
+            "id": "rango",
+            "coste": 802362049529
+          },
+          {
+            "tipo": "campo",
+            "id": "molino",
+            "coste": 670678059152
+          }
+        ]
+      },
+      "dia14": {
+        "tiempoMinutos": 20160,
+        "grano": 39229887799835,
+        "granoAcumulado": 490876045095027,
+        "formas": 4,
+        "rango": 29,
+        "produccionPorMinuto": {
+          "total": 67443233473.9,
+          "fija": 38113168460.88,
+          "campo": 22075200120.76,
+          "campoPorTerreno": {
+            "casa": 6730798656.13,
+            "lua": 9429034446.94,
+            "orbe": 5915367017.68
+          },
+          "molino": 7254864892.26
+        },
+        "plantasPorFaccion": {
+          "G": 138,
+          "C": 130,
+          "I": 118,
+          "O": 100,
+          "S": 79,
+          "N": 59,
+          "M": 38,
+          "R": 16,
+          "L": 0
+        },
+        "granoPorMinutoDeUnaPlanta": {
+          "G": 611353.72,
+          "C": 2631826.12,
+          "I": 4683758.35,
+          "O": 21300653.03,
+          "S": 66496456.02,
+          "N": 156662912.92,
+          "M": 193689255.28,
+          "R": 821711992.09,
+          "L": 880405705.81
+        },
+        "costeSiguientePlanta": {
+          "G": 8272878252866,
+          "C": 8428455380759,
+          "I": 8062381848593,
+          "O": 9514933301800,
+          "S": 7972744917333,
+          "N": 9338804269772,
+          "M": 9564088143877,
+          "R": 8429956530061,
+          "L": 25000000000000
+        },
+        "porcentajeFijaPorFaccion": {
+          "G": 0.22,
+          "C": 0.9,
+          "I": 1.45,
+          "O": 5.59,
+          "S": 13.78,
+          "N": 24.25,
+          "M": 19.31,
+          "R": 34.5,
+          "L": 0
+        },
+        "porcentajeTotalPorFaccion": {
+          "G": 0.15,
+          "C": 0.57,
+          "I": 0.92,
+          "O": 3.54,
+          "S": 22.23,
+          "N": 20.73,
+          "M": 13.23,
+          "R": 38.64,
+          "L": 0
+        },
+        "parcelasPlantadasPorTerreno": {
+          "casa": [
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": true
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "G",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            }
+          ],
+          "lua": [
+            {
+              "faccion": "G",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": true
+            },
+            {
+              "faccion": "M",
+              "polaridad": false
+            },
+            {
+              "faccion": "G",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "M",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": true
+            },
+            {
+              "faccion": "S",
+              "polaridad": true
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "S",
+              "polaridad": false
+            }
+          ],
+          "orbe": [
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            },
+            {
+              "faccion": "N",
+              "polaridad": false
+            },
+            {
+              "faccion": "R",
+              "polaridad": false
+            }
+          ]
+        },
+        "mejorasCompradas": {
+          "unicas": [
+            "mej_G_1",
+            "mej_C_1",
+            "mej_G_5",
+            "mej_C_5",
+            "mej_I_1",
+            "mej_I_5",
+            "mej_G_25",
+            "mej_O_1",
+            "mej_C_25",
+            "mej_O_5",
+            "mej_I_25",
+            "mej_S_1",
+            "mej_G_50",
+            "mej_S_5",
+            "mej_C_50",
+            "mej_O_25",
+            "mej_N_1",
+            "mej_I_50",
+            "mej_N_5",
+            "mej_S_25",
+            "mej_M_1",
+            "mej_O_50",
+            "mej_M_5",
+            "mej_N_25",
+            "mej_G_100",
+            "mej_R_1",
+            "mej_S_50",
+            "mej_C_100",
+            "mej_R_5"
+          ],
+          "pactos": [
+            "pactoGC",
+            "pactoIO",
+            "pactoSN"
+          ],
+          "terrenos": [
+            "lua",
+            "orbe"
+          ],
+          "campo": {
+            "parcelasCasa": 16,
+            "rango": 29,
+            "resiembra": 1,
+            "toque": 40,
+            "voidy": 10,
+            "abono": 126,
+            "arrastre": 1,
+            "riego": 50,
+            "trato": 6,
+            "molino": 94,
+            "farolillos": 3,
+            "mezcla": 1,
+            "campana": 5,
+            "lindes": 6,
+            "silo": 2,
+            "ofrenda": 3,
+            "recuerdo": 1,
+            "vecindad": 1,
+            "alianza": 1,
+            "manos": 1
+          }
+        },
+        "mejorasDisponibles": [
+          {
+            "tipo": "unica",
+            "id": "mej_I_100",
+            "coste": 22000000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_O_100",
+            "coste": 940000000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_N_50",
+            "coste": 77000000000000
+          },
+          {
+            "tipo": "unica",
+            "id": "mej_M_25",
+            "coste": 15000000000000
+          },
+          {
+            "tipo": "parcela_terreno",
+            "id": "parcela_lua",
+            "coste": 12864918150001
+          },
+          {
+            "tipo": "parcela_terreno",
+            "id": "parcela_orbe",
+            "coste": 9261000000001
+          },
+          {
+            "tipo": "campo",
+            "id": "abono",
+            "coste": 9446095089322
+          },
+          {
+            "tipo": "campo",
+            "id": "rango",
+            "coste": 12536907023890
+          },
+          {
+            "tipo": "campo",
+            "id": "molino",
+            "coste": 9245866575079
+          }
+        ]
+      }
+    }
+  }
+}

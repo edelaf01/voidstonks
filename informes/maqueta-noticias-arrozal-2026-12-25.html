@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta de noticias — Arrozal de Voidy</title>
+<style>
+:root {
+  --pagina: #14161a;
+  --tarjeta: #1c1f24;
+  --campo: #1b1a3a;
+  --oscuro: #12111c;
+  --borde: #8a5a38;
+  --dorado: #ffd166;
+  --crema: #fff4c8;
+  --verde: #9ccb5a;
+  --apagado: #a9adb8;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px 16px 48px;
+  background: var(--pagina);
+  color: var(--crema);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.4;
+}
+
+.pagina {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.cabecera h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--dorado);
+}
+
+.cabecera-controles {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.contador {
+  font-size: 12px;
+  color: var(--apagado);
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-siguiente {
+  appearance: none;
+  border: 2px solid var(--dorado);
+  background: var(--campo);
+  color: var(--dorado);
+  font: 700 13px/1 system-ui, sans-serif;
+  padding: 9px 14px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--oscuro);
+}
+
+.btn-siguiente:hover {
+  background: var(--dorado);
+  color: var(--oscuro);
+}
+
+.btn-siguiente:active {
+  transform: translateY(1px);
+}
+
+.btn-siguiente:focus-visible,
+.pie-boton:focus-visible {
+  outline: 2px solid var(--dorado);
+  outline-offset: 2px;
+}
+
+.propuesta {
+  background: var(--tarjeta);
+  border: 1px solid #2b2f38;
+  padding: 20px 18px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.propuesta-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.propuesta-head h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--dorado);
+}
+
+.propuesta-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--apagado);
+}
+
+.casos {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.caso {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.caso-rotulo {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--apagado);
+}
+
+.marco {
+  width: 100%;
+  max-width: 700px;
+  background: var(--tarjeta);
+  border: 2px solid var(--borde);
+  box-shadow: 0 0 0 2px var(--oscuro);
+}
+
+.marco.movil {
+  max-width: 390px;
+}
+
+.campo {
+  height: 90px;
+  padding: 8px;
+  background: var(--oscuro);
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 6px;
+  border-bottom: 2px solid var(--borde);
+}
+
+.marco.movil .campo {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.parcela {
+  background: var(--campo);
+  border: 1px solid var(--dorado);
+  position: relative;
+}
+
+.parcela::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  background: var(--verde);
+  box-shadow: -10px 2px 0 var(--verde), 10px -2px 0 var(--verde);
+  opacity: 0.45;
+}
+
+.pie {
+  height: 44px;
+  background: var(--campo);
+  color: var(--crema);
+  font-size: 14px;
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  overflow: hidden;
+}
+
+.marco.movil .pie {
+  height: 64px;
+}
+
+.pie-boton {
+  appearance: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  background: var(--campo);
+}
+
+.pie-premio {
+  box-shadow: inset 0 0 0 2px var(--dorado);
+  background: linear-gradient(90deg, #27224b 0%, #1b1a3a 60%, #2c2544 100%);
+}
+
+.pie-premio:hover {
+  background: linear-gradient(90deg, #322a5a 0%, #25224b 60%, #3a3052 100%);
+}
+
+.pie-premio:active {
+  background: #2f2854;
+}
+
+.grano {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  background-image: url('../deploy/assets/arrozal/iconos.png');
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 128px 80px;
+  image-rendering: pixelated;
+}
+
+.premio-badge {
+  flex: 0 0 auto;
+  align-self: center;
+  margin: 0 8px;
+  padding: 4px 8px;
+  background: var(--dorado);
+  color: var(--oscuro);
+  border: 1px solid var(--oscuro);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.pie-periodico .premio-badge,
+.pie-telediario .premio-badge {
+  margin-right: 0;
+}
+
+.pie-premio.cobrado .premio-badge {
+  background: var(--verde);
+  color: var(--oscuro);
+}
+
+.rotulo-tag {
+  flex: 0 0 auto;
+  background: var(--dorado);
+  color: var(--oscuro);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 2px solid var(--oscuro);
+  white-space: nowrap;
+}
+
+.marco.movil .rotulo-tag {
+  width: 72px;
+  padding: 0 6px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.rotulo-ventana {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.rotulo-texto {
+  display: block;
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--crema);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marco.movil .rotulo-texto {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.rotulo-texto.entra {
+  animation: subir-titular 260ms ease-out both;
+}
+
+@keyframes subir-titular {
+  from {
+    transform: translateY(110%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.cinta-tag {
+  flex: 0 0 auto;
+  background: var(--oscuro);
+  color: var(--dorado);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0 11px;
+  display: flex;
+  align-items: center;
+  border-right: 2px solid var(--dorado);
+  white-space: nowrap;
+}
+
+.pie-premio .cinta-tag {
+  background: var(--dorado);
+  color: var(--oscuro);
+  border-right: 2px solid var(--oscuro);
+}
+
+.cinta-ventana {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.cinta-pista {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: rodar-cinta 34s linear infinite;
+}
+
+.pie-premio .cinta-pista {
+  animation-duration: 16s;
+}
+
+.pie-cinta:hover .cinta-pista,
+.pie-cinta:focus-within .cinta-pista {
+  animation-play-state: paused;
+}
+
+.cinta-bloque {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 14px;
+  white-space: nowrap;
+}
+
+.cinta-item {
+  font-size: 14px;
+  color: var(--crema);
+}
+
+.cinta-estatica {
+  display: none;
+  width: 100%;
+  padding: 0 12px;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--crema);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marco.movil .cinta-estatica {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+@keyframes rodar-cinta {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.pie-periodico {
+  background: var(--crema);
+  color: var(--oscuro);
+  font-family: Georgia, "Times New Roman", serif;
+  padding: 0 10px;
+  align-items: center;
+  gap: 10px;
+  border-top: 2px solid var(--oscuro);
+}
+
+.pie-periodico:hover {
+  background: #fff8dc;
+}
+
+.pie-periodico.pie-premio {
+  background: var(--crema);
+  box-shadow: inset 0 0 0 2px var(--dorado), inset 0 0 0 3px var(--oscuro);
+}
+
+.pie-periodico.pie-premio:hover {
+  background: #fff9e3;
+}
+
+.periodico-meta {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-right: 10px;
+  border-right: 1px solid var(--borde);
+  white-space: nowrap;
+}
+
+.periodico-cabecera {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--oscuro);
+}
+
+.periodico-edicion {
+  font-size: 11px;
+  color: #5b4328;
+  font-variant-numeric: tabular-nums;
+}
+
+.periodico-titular {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--oscuro);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.periodico-flecha {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--oscuro);
+  transition: transform 160ms ease;
+}
+
+.pie-periodico[aria-expanded="true"] .periodico-flecha {
+  transform: rotate(180deg);
+}
+
+.marco.movil .pie-periodico {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 10px;
+}
+
+.marco.movil .periodico-meta {
+  border-right: 0;
+  padding-right: 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--borde);
+  justify-content: space-between;
+  align-items: center;
+}
+
+.marco.movil .periodico-cabecera {
+  font-size: 11px;
+}
+
+.marco.movil .periodico-edicion {
+  font-size: 10px;
+}
+
+.marco.movil .periodico-titular {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.18;
+}
+
+.marco.movil .periodico-cab-izq {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.portada {
+  background: var(--crema);
+  color: var(--oscuro);
+  font-family: Georgia, "Times New Roman", serif;
+  border-top: 2px double var(--oscuro);
+  padding: 12px 14px 14px;
+}
+
+.portada[hidden] {
+  display: none;
+}
+
+.portada-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--oscuro);
+}
+
+.portada-titulo {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.portada-sub {
+  font-size: 11px;
+  color: #5b4328;
+}
+
+.portada-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.portada-lista li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  padding-bottom: 5px;
+  border-bottom: 1px dotted #b8a77d;
+}
+
+.portada-lista li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.portada-num {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5b4328;
+  font-variant-numeric: tabular-nums;
+}
+
+.portada-lista li:first-child .portada-txt {
+  font-weight: 700;
+}
+
+.pie-telediario {
+  padding: 0 10px 0 6px;
+  align-items: center;
+  gap: 10px;
+}
+
+.voidy-marco {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  background: var(--oscuro);
+  border: 2px solid var(--borde);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.pie-premio .voidy-marco {
+  border-color: var(--dorado);
+}
+
+.voidy-sprite {
+  width: 24px;
+  height: 24px;
+  background-image: url('../deploy/assets/arrozal/arrozal_base.png');
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 144px 72px;
+  image-rendering: pixelated;
+  animation: voidy-idle 1s steps(6) infinite;
+}
+
+.marco.movil .voidy-marco {
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+}
+
+.marco.movil .voidy-sprite {
+  width: 48px;
+  height: 48px;
+  background-size: 288px 144px;
+  animation-name: voidy-idle-2x;
+}
+
+@keyframes voidy-idle {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -144px 0;
+  }
+}
+
+@keyframes voidy-idle-2x {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -288px 0;
+  }
+}
+
+.tele-col {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.tele-etiqueta {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dorado);
+  line-height: 1.1;
+}
+
+.tele-titular {
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--crema);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marco.movil .tele-titular {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+@media (max-width: 520px) {
+  body {
+    padding: 16px 12px 36px;
+  }
+
+  .propuesta {
+    padding: 16px 12px 18px;
+  }
+
+  .periodico-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    padding-right: 8px;
+  }
+
+  .periodico-cabecera {
+    font-size: 11px;
+    line-height: 1.1;
+  }
+
+  .periodico-edicion {
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  .marco.movil .periodico-meta {
+    flex-direction: row;
+    align-items: center;
+    padding-right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotulo-texto.entra {
+    animation: none;
+  }
+
+  .cinta-pista {
+    display: none;
+    animation: none;
+  }
+
+  .cinta-estatica {
+    display: block;
+  }
+
+  .voidy-sprite {
+    animation: none;
+  }
+
+  .periodico-flecha {
+    transition: none;
+  }
+}
+</style>
+</head>
+<body>
+<main class="pagina">
+  <header class="cabecera">
+    <h1>Noticias del arrozal de Voidy</h1>
+    <div class="cabecera-controles">
+      <span class="contador" id="contador">1 / 8</span>
+      <button type="button" class="btn-siguiente" id="btn-siguiente">Siguiente noticia</button>
+    </div>
+  </header>
+
+  <section class="propuesta" aria-labelledby="t-a">
+    <div class="propuesta-head">
+      <h2 id="t-a">A. Rótulo</h2>
+      <p>Etiqueta dorada fija a la izquierda y titular que entra deslizándose desde abajo al cambiar.</p>
+    </div>
+    <div class="casos">
+      <div class="caso">
+        <span class="caso-rotulo">Escritorio · 700 px</span>
+        <div class="marco">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <div class="pie">
+            <span class="rotulo-tag">ÚLTIMA HORA</span>
+            <div class="rotulo-ventana">
+              <span class="rotulo-texto" data-titular="rotulo"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="caso">
+        <span class="caso-rotulo">Escritorio con premio · 700 px</span>
+        <div class="marco">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <button type="button" class="pie pie-boton pie-premio" data-premio>
+            <span class="rotulo-tag">ÚLTIMA HORA</span>
+            <span class="rotulo-ventana">
+              <span class="rotulo-texto">Las fisuras ya llaman antes de entrar.</span>
+            </span>
+            <span class="premio-badge"><span class="grano" aria-hidden="true"></span><span data-premio-txt>+2,4K</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="caso">
+        <span class="caso-rotulo">Móvil · 390 px</span>
+        <div class="marco movil">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <div class="pie">
+            <span class="rotulo-tag">ÚLTIMA HORA</span>
+            <div class="rotulo-ventana">
+              <span class="rotulo-texto" data-titular="rotulo"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="propuesta" aria-labelledby="t-b">
+    <div class="propuesta-head">
+      <h2 id="t-b">B. Cinta</h2>
+      <p>Etiqueta fija y titulares en continuo de derecha a izquierda separados por grano, pausables con el ratón.</p>
+    </div>
+    <div class="casos">
+      <div class="caso">
+        <span class="caso-rotulo">Escritorio · 700 px</span>
+        <div class="marco">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <div class="pie pie-cinta">
+            <span class="cinta-tag">NOTICIAS</span>
+            <div class="cinta-ventana">
+              <div class="cinta-pista" data-cinta></div>
+              <span class="cinta-estatica" data-titular="estatico"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="caso">
+        <span class="caso-rotulo">Escritorio con premio · 700 px</span>
+        <div class="marco">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <button type="button" class="pie pie-boton pie-cinta pie-premio" data-premio>
+            <span class="cinta-tag">NOTICIAS</span>
+            <span class="cinta-ventana">
+              <span class="cinta-pista" data-cinta-premio></span>
+              <span class="cinta-estatica">Las fisuras ya llaman antes de entrar.</span>
+            </span>
+            <span class="premio-badge"><span class="grano" aria-hidden="true"></span><span data-premio-txt>+2,4K</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="caso">
+        <span class="caso-rotulo">Móvil · 390 px</span>
+        <div class="marco movil">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <div class="pie pie-cinta">
+            <span class="cinta-tag">NOTICIAS</span>
+            <div class="cinta-ventana">
+              <div class="cinta-pista" data-cinta></div>
+              <span class="cinta-estatica" data-titular="estatico"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="propuesta" aria-labelledby="t-c">
+    <div class="propuesta-head">
+      <h2 id="t-c">C. Periódico</h2>
+      <p>Tira de papel crema con cabecera y edición que despliega debajo la portada con las 5 últimas noticias al pulsarla.</p>
+    </div>
+    <div class="casos">
+      <div class="caso">
+        <span class="caso-rotulo">Escritorio · 700 px</span>
+        <div class="marco">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <button type="button" class="pie pie-boton pie-periodico" aria-expanded="false" aria-controls="portada-escritorio" data-periodico>
+            <span class="periodico-meta">
+              <span class="periodico-cabecera">La Gaceta del Arrozal</span>
+              <span class="periodico-edicion" data-edicion></span>
+            </span>
+            <span class="periodico-titular" data-titular="periodico"></span>
+            <span class="periodico-flecha" aria-hidden="true"></span>
+          </button>
+          <div class="portada" id="portada-escritorio" hidden>
+            <div class="portada-encabezado">
+              <span class="portada-titulo">La Gaceta del Arrozal</span>
+              <span class="portada-sub">5 últimas noticias</span>
+            </div>
+            <ol class="portada-lista" data-portada-lista></ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="caso">
+        <span class="caso-rotulo">Escritorio con premio · 700 px</span>
+        <div class="marco">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <button type="button" class="pie pie-boton pie-periodico pie-premio" data-premio>
+            <span class="periodico-meta">
+              <span class="periodico-cabecera">La Gaceta del Arrozal</span>
+              <span class="periodico-edicion">Edición extra</span>
+            </span>
+            <span class="periodico-titular">Las fisuras ya llaman antes de entrar.</span>
+            <span class="premio-badge"><span class="grano" aria-hidden="true"></span><span data-premio-txt>+2,4K</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="caso">
+        <span class="caso-rotulo">Móvil · 390 px</span>
+        <div class="marco movil">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <button type="button" class="pie pie-boton pie-periodico" aria-expanded="false" aria-controls="portada-movil" data-periodico>
+            <span class="periodico-meta">
+              <span class="periodico-cab-izq">
+                <span class="periodico-cabecera">La Gaceta del Arrozal</span>
+                <span class="periodico-edicion" data-edicion></span>
+              </span>
+              <span class="periodico-flecha" aria-hidden="true"></span>
+            </span>
+            <span class="periodico-titular" data-titular="periodico"></span>
+          </button>
+          <div class="portada" id="portada-movil" hidden>
+            <div class="portada-encabezado">
+              <span class="portada-titulo">La Gaceta del Arrozal</span>
+              <span class="portada-sub">5 últimas noticias</span>
+            </div>
+            <ol class="portada-lista" data-portada-lista></ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="propuesta" aria-labelledby="t-d">
+    <div class="propuesta-head">
+      <h2 id="t-d">D. Telediario</h2>
+      <p>Voidy animado en su recuadro de presentador a la izquierda, cabecera encima y titular debajo.</p>
+    </div>
+    <div class="casos">
+      <div class="caso">
+        <span class="caso-rotulo">Escritorio · 700 px</span>
+        <div class="marco">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <div class="pie pie-telediario">
+            <div class="voidy-marco" aria-hidden="true"><span class="voidy-sprite"></span></div>
+            <div class="tele-col">
+              <span class="tele-etiqueta">VOIDY NOTICIAS</span>
+              <span class="tele-titular" data-titular="telediario"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="caso">
+        <span class="caso-rotulo">Escritorio con premio · 700 px</span>
+        <div class="marco">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <button type="button" class="pie pie-boton pie-telediario pie-premio" data-premio>
+            <span class="voidy-marco" aria-hidden="true"><span class="voidy-sprite"></span></span>
+            <span class="tele-col">
+              <span class="tele-etiqueta">VOIDY NOTICIAS</span>
+              <span class="tele-titular">Las fisuras ya llaman antes de entrar.</span>
+            </span>
+            <span class="premio-badge"><span class="grano" aria-hidden="true"></span><span data-premio-txt>+2,4K</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="caso">
+        <span class="caso-rotulo">Móvil · 390 px</span>
+        <div class="marco movil">
+          <div class="campo" aria-hidden="true">
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+            <div class="parcela"></div><div class="parcela"></div><div class="parcela"></div><div class="parcela"></div>
+          </div>
+          <div class="pie pie-telediario">
+            <div class="voidy-marco" aria-hidden="true"><span class="voidy-sprite"></span></div>
+            <div class="tele-col">
+              <span class="tele-etiqueta">VOIDY NOTICIAS</span>
+              <span class="tele-titular" data-titular="telediario"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TITULARES = [
+  "El molino ha pedido su propio molino.",
+  "Nef Anyo vende el agua del charco.",
+  "Simaris quiere escanear el arroz.",
+  "Grineer y Corpus discuten por la acequia.",
+  "Voidy saluda a un espantapájaros. Era un Tenno.",
+  "Clem.",
+  "Hydroid pasa por aquí. Dice que de casualidad.",
+  "El intruso dejó una mala reseña."
+];
+const TITULAR_PREMIO = "Las fisuras ya llaman antes de entrar.";
+
+let indice = 0;
+let edicion = 104;
+let historial = [
+  { num: 104, texto: TITULARES[0] },
+  { num: 103, texto: TITULARES[7] },
+  { num: 102, texto: TITULARES[6] },
+  { num: 101, texto: TITULARES[5] },
+  { num: 100, texto: TITULARES[4] }
+];
+let temporizador = null;
+
+function crearBloqueCinta(items) {
+  const bloque = document.createElement("span");
+  bloque.className = "cinta-bloque";
+  items.forEach((texto) => {
+    const t = document.createElement("span");
+    t.className = "cinta-item";
+    t.textContent = texto;
+    const g = document.createElement("span");
+    g.className = "grano";
+    g.setAttribute("aria-hidden", "true");
+    bloque.append(t, g);
+  });
+  return bloque;
+}
+
+function pintarCinta(pista, items) {
+  pista.replaceChildren(crearBloqueCinta(items), crearBloqueCinta(items));
+}
+
+function pintarPortadas() {
+  document.querySelectorAll("[data-portada-lista]").forEach((lista) => {
+    const nodos = historial.slice(0, 5).map((item) => {
+      const li = document.createElement("li");
+      const num = document.createElement("span");
+      num.className = "portada-num";
+      num.textContent = "N.º " + item.num;
+      const txt = document.createElement("span");
+      txt.className = "portada-txt";
+      txt.textContent = item.texto;
+      li.append(num, txt);
+      return li;
+    });
+    lista.replaceChildren(...nodos);
+  });
+}
+
+function aplicarTitular(animar, reiniciarCinta) {
+  const actual = TITULARES[indice];
+  document.getElementById("contador").textContent = (indice + 1) + " / " + TITULARES.length;
+
+  document.querySelectorAll("[data-titular]").forEach((el) => {
+    el.textContent = actual;
+    if (el.dataset.titular === "rotulo" && animar) {
+      el.classList.remove("entra");
+      void el.offsetWidth;
+      el.classList.add("entra");
+    }
+  });
+
+  document.querySelectorAll("[data-edicion]").forEach((el) => {
+    el.textContent = "N.º " + edicion;
+  });
+
+  if (reiniciarCinta) {
+    const ordenados = TITULARES.slice(indice).concat(TITULARES.slice(0, indice));
+    document.querySelectorAll("[data-cinta]").forEach((pista) => {
+      pintarCinta(pista, ordenados);
+      pista.style.animation = "none";
+      void pista.offsetWidth;
+      pista.style.animation = "";
+    });
+  }
+
+  pintarPortadas();
+}
+
+function siguienteNoticia(reiniciarCinta) {
+  indice = (indice + 1) % TITULARES.length;
+  edicion += 1;
+  historial.unshift({ num: edicion, texto: TITULARES[indice] });
+  historial = historial.slice(0, 5);
+  aplicarTitular(true, reiniciarCinta);
+}
+
+function reiniciarRotacion() {
+  clearInterval(temporizador);
+  temporizador = setInterval(() => siguienteNoticia(false), 5000);
+}
+
+document.querySelectorAll("[data-cinta-premio]").forEach((pista) => {
+  pintarCinta(pista, [TITULAR_PREMIO, TITULAR_PREMIO, TITULAR_PREMIO]);
+});
+
+document.getElementById("btn-siguiente").addEventListener("click", () => {
+  siguienteNoticia(true);
+  reiniciarRotacion();
+});
+
+document.querySelectorAll("[data-periodico]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const abierto = btn.getAttribute("aria-expanded") === "true";
+    const panel = document.getElementById(btn.getAttribute("aria-controls"));
+    btn.setAttribute("aria-expanded", String(!abierto));
+    panel.hidden = abierto;
+  });
+});
+
+document.querySelectorAll("[data-premio]").forEach((btn) => {
+  let resetId = null;
+  btn.addEventListener("click", () => {
+    const etiqueta = btn.querySelector("[data-premio-txt]");
+    btn.classList.add("cobrado");
+    etiqueta.textContent = "Recogido";
+    clearTimeout(resetId);
+    resetId = setTimeout(() => {
+      btn.classList.remove("cobrado");
+      etiqueta.textContent = "+2,4K";
+    }, 1400);
+  });
+});
+
+aplicarTitular(false, true);
+reiniciarRotacion();
+</script>
+</body>
+</html>

@@ -1,0 +1,3155 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoidStonks · Melee Duplicate — Herramientas</title>
+  <style>
+    :root {
+      --wf-bg: #0f1115;
+      --wf-input-bg: #0a0b0d;
+      --wf-border-ctl: #444;
+      --wf-border-box: #333;
+      --wf-forma: #a8b5c2;
+      --wf-riven: #a235e2;
+      --radius-ctl: 4px;
+      --radius-box: 6px;
+      --active-theme-color: #5fa8d3;
+      --md-accent: var(--active-theme-color);
+      --md-accent-hi: color-mix(in srgb, var(--md-accent) 72%, #fff);
+      --md-accent-soft: color-mix(in srgb, var(--md-accent) 14%, transparent);
+      --md-accent-mid: color-mix(in srgb, var(--md-accent) 44%, transparent);
+      --md-warn: #f09038;
+      --md-danger: #ff4a4a;
+      --md-riven-hi: #dfbfff;
+      --md-recess: rgba(11, 13, 18, 0.92);
+      --md-text: #e8eaed;
+      --md-muted: #9da6b5;
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: var(--md-accent) var(--wf-bg);
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--md-text);
+      background-color: var(--wf-bg);
+      background-image:
+        linear-gradient(180deg, rgba(10, 12, 17, 0.88) 0%, rgba(13, 15, 20, 0.95) 56%, rgba(11, 13, 18, 0.98) 100%),
+        url("../deploy/assets/fondo.webp");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button,
+    input,
+    select {
+      font-family: inherit;
+    }
+
+    button:focus-visible,
+    summary:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--md-accent);
+      outline-offset: 2px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .md-page {
+      position: relative;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+    }
+
+    .md-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--wf-border-box);
+    }
+
+    .md-crumb {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--md-muted);
+      min-width: 0;
+    }
+
+    .md-crumb-gem {
+      width: 8px;
+      height: 8px;
+      background: var(--md-accent);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .md-crumb-sep {
+      color: var(--wf-border-ctl);
+    }
+
+    .md-crumb-cur {
+      color: var(--md-text);
+    }
+
+    .md-lang {
+      display: inline-flex;
+      gap: 2px;
+      background: var(--wf-input-bg);
+      border: 1px solid var(--wf-border-ctl);
+      border-radius: var(--radius-ctl);
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .md-lang-btn {
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--md-muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .md-lang-btn.is-active {
+      background: var(--md-accent);
+      color: #071118;
+    }
+
+    .md-shell {
+      position: relative;
+      border-radius: var(--radius-box);
+      border: 1px solid color-mix(in srgb, var(--md-accent) 28%, var(--wf-border-box));
+      border-top: 2px solid var(--md-accent);
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--md-accent) 8%, #10141c) 0%,
+        rgba(15, 18, 24, 0.96) 44%,
+        rgba(12, 14, 19, 0.98) 100%
+      );
+      box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.52),
+        inset 0 1px 0 color-mix(in srgb, var(--md-accent) 22%, transparent);
+    }
+
+    .md-shell::before,
+    .md-shell::after {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .md-shell::before {
+      top: -2px;
+      left: -1px;
+      border-top: 2px solid var(--md-accent-hi);
+      border-left: 2px solid var(--md-accent);
+    }
+
+    .md-shell::after {
+      bottom: -1px;
+      right: -1px;
+      border-bottom: 2px solid color-mix(in srgb, var(--md-accent) 65%, var(--wf-forma));
+      border-right: 2px solid color-mix(in srgb, var(--md-accent) 65%, var(--wf-forma));
+    }
+
+    .md-head {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      flex-wrap: wrap;
+      padding: 14px 20px;
+      background: color-mix(in srgb, var(--md-accent) 6%, rgba(12, 15, 21, 0.55));
+      border-bottom: 1px solid var(--wf-border-box);
+      border-radius: var(--radius-box) var(--radius-box) 0 0;
+    }
+
+    .md-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .md-arcane {
+      width: 60px;
+      height: 42px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-ctl);
+      background: var(--md-recess);
+      border: 1px solid var(--md-accent-mid);
+      box-shadow: inset 0 0 12px var(--md-accent-soft);
+      padding: 4px;
+    }
+
+    .md-arcane img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .md-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .md-presets {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .md-preset {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+      padding: 4px 9px;
+      border-radius: var(--radius-ctl);
+      border: 1px solid var(--wf-border-ctl);
+      background: var(--wf-input-bg);
+      color: var(--md-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .md-preset-dot {
+      width: 5px;
+      height: 5px;
+      transform: rotate(45deg);
+      background: color-mix(in srgb, var(--md-accent) 45%, transparent);
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .md-preset b {
+      color: #c6d0de;
+      font-weight: 800;
+    }
+
+    .md-preset.is-active {
+      color: #fff;
+      border-color: var(--md-accent);
+      background: color-mix(in srgb, var(--md-accent) 20%, var(--wf-input-bg));
+    }
+
+    .md-preset.is-active .md-preset-dot {
+      background: var(--md-accent-hi);
+    }
+
+    .md-preset.is-active b {
+      color: var(--md-accent-hi);
+    }
+
+    .md-body {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(292px, 344px) minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    .md-controls {
+      padding: 16px 18px 18px;
+      border-right: 1px solid var(--wf-border-box);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      background: rgba(10, 12, 17, 0.42);
+    }
+
+    .md-box {
+      background: var(--md-recess);
+      border: 1px solid var(--wf-border-box);
+      border-radius: var(--radius-box);
+      padding: 10px 11px;
+    }
+
+    .md-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 6px;
+      font-size: 0.69rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--md-muted);
+    }
+
+    .md-weapon-box {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .md-weapon-bay {
+      position: relative;
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: var(--radius-ctl);
+      background: var(--wf-input-bg);
+      border: 1px solid color-mix(in srgb, var(--md-accent) 30%, var(--wf-border-box));
+      box-shadow: inset 0 0 10px var(--md-accent-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      overflow: hidden;
+    }
+
+    .md-weapon-bay.is-manual::after {
+      content: "";
+      width: 13px;
+      height: 13px;
+      border: 1.5px solid var(--md-accent);
+      transform: rotate(45deg);
+    }
+
+    .md-weapon-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .md-weapon-img[hidden] {
+      display: none;
+    }
+
+    .md-weapon-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .md-select,
+    .md-input {
+      width: 100%;
+      height: 36px;
+      background: var(--wf-input-bg);
+      color: #fff;
+      border: 1px solid var(--wf-border-ctl);
+      border-radius: var(--radius-ctl);
+      font-size: 0.88rem;
+      font-weight: 700;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .md-select {
+      padding: 0 26px 0 9px;
+      cursor: pointer;
+    }
+
+    .md-select:focus:not(:focus-visible),
+    .md-input:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    .md-select:focus,
+    .md-input:focus {
+      border-color: var(--md-accent);
+      box-shadow: 0 0 0 2px var(--md-accent-soft);
+    }
+
+    .md-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .md-stat-cell {
+      background: var(--md-recess);
+      border: 1px solid var(--wf-border-box);
+      border-radius: var(--radius-box);
+      padding: 9px 10px;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .md-stat-cell--riven.is-active {
+      border-color: color-mix(in srgb, var(--wf-riven) 60%, var(--wf-border-box));
+      background: color-mix(in srgb, var(--wf-riven) 11%, var(--md-recess));
+    }
+
+    .md-stat-cell--riven.is-active .md-label {
+      color: var(--md-riven-hi);
+    }
+
+    .md-stat-cell--riven .md-input:focus {
+      border-color: var(--wf-riven);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--wf-riven) 26%, transparent);
+    }
+
+    .md-riven-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: var(--radius-ctl);
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: color-mix(in srgb, var(--wf-riven) 22%, var(--wf-input-bg));
+      border: 1px solid color-mix(in srgb, var(--md-riven-hi) 42%, transparent);
+      color: var(--md-riven-hi);
+    }
+
+    .md-riven-tag[hidden] {
+      display: none;
+    }
+
+    .md-num-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .md-prefix {
+      position: absolute;
+      left: 9px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--md-riven-hi);
+      pointer-events: none;
+    }
+
+    .md-input {
+      padding: 0 24px 0 10px;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+    }
+
+    .md-input--prefixed {
+      padding-left: 22px;
+    }
+
+    .md-input::-webkit-inner-spin-button,
+    .md-input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .md-unit {
+      position: absolute;
+      right: 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--md-muted);
+      pointer-events: none;
+    }
+
+    .md-modes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-box);
+      background: var(--wf-input-bg);
+      border: 1px solid var(--wf-border-box);
+    }
+
+    .md-mode-btn {
+      border: 1px solid transparent;
+      border-radius: var(--radius-ctl);
+      background: transparent;
+      color: var(--md-muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 9px 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .md-mode-btn.is-active {
+      color: #fff;
+      border-color: var(--md-accent-mid);
+      background: color-mix(in srgb, var(--md-accent) 20%, #101924);
+      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--md-accent) 30%, transparent);
+    }
+
+    .md-heavy-box[hidden] {
+      display: none;
+    }
+
+    .md-eff-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: var(--radius-ctl);
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--md-accent-hi);
+      background: var(--md-accent-soft);
+      border: 1px solid var(--md-accent-mid);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .md-eff-chip[hidden] {
+      display: none;
+    }
+
+    .md-combo-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .md-combo-btn {
+      position: relative;
+      min-height: 30px;
+      border: 1px solid var(--wf-border-ctl);
+      border-radius: var(--radius-ctl);
+      background: var(--wf-input-bg);
+      color: var(--md-muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .md-combo-btn.is-floor {
+      background: color-mix(in srgb, var(--md-accent) 10%, var(--wf-input-bg));
+      border-color: color-mix(in srgb, var(--md-accent) 30%, var(--wf-border-box));
+      color: #a9cbe0;
+    }
+
+    .md-combo-btn.is-chosen {
+      border-style: dashed;
+      border-color: var(--md-accent-hi);
+      background: color-mix(in srgb, var(--md-accent) 18%, var(--wf-input-bg));
+      color: #fff;
+    }
+
+    .md-combo-btn.is-chosen::after {
+      content: "";
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      margin-left: -2px;
+      transform: rotate(45deg);
+      background: var(--md-accent-hi);
+    }
+
+    .md-combo-btn.is-active {
+      background: var(--md-accent);
+      border-color: var(--md-accent);
+      color: #071118;
+      font-weight: 800;
+    }
+
+    .md-combo-btn.is-eff-override {
+      border-color: var(--md-accent-hi);
+      background: var(--md-accent);
+      color: #071118;
+      font-weight: 800;
+    }
+
+    .md-buffs {
+      background: var(--md-recess);
+      border: 1px solid var(--wf-border-box);
+      border-radius: var(--radius-box);
+    }
+
+    .md-buffs-summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      user-select: none;
+      border-radius: var(--radius-box);
+      transition: background 0.15s ease;
+    }
+
+    .md-buffs-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .md-buffs-head {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--md-muted);
+      transition: color 0.15s ease;
+    }
+
+    .md-buffs[open] .md-buffs-head {
+      color: #fff;
+    }
+
+    .md-caret {
+      width: 6px;
+      height: 6px;
+      border-right: 1.8px solid currentColor;
+      border-bottom: 1.8px solid currentColor;
+      transform: rotate(-45deg);
+      transition: transform 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .md-buffs[open] .md-caret {
+      transform: rotate(45deg);
+    }
+
+    .md-buffs-badge {
+      padding: 2px 8px;
+      border-radius: var(--radius-ctl);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: var(--md-accent-soft);
+      border: 1px solid var(--md-accent-mid);
+      color: var(--md-accent-hi);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .md-buffs-badge[hidden] {
+      display: none;
+    }
+
+    .md-buffs-body {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding: 10px 11px 12px;
+      border-top: 1px solid var(--wf-border-box);
+    }
+
+    .md-buff-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .md-buff-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      padding: 7px 9px;
+      border-radius: var(--radius-ctl);
+      background: var(--wf-input-bg);
+      border: 1px solid var(--wf-border-box);
+      font-size: 0.79rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .md-buff-row.is-on {
+      border-color: var(--md-accent-mid);
+      background: color-mix(in srgb, var(--md-accent) 11%, var(--wf-input-bg));
+    }
+
+    .md-buff-row--stack {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+      cursor: default;
+    }
+
+    .md-buff-row[hidden] {
+      display: none;
+    }
+
+    .md-buff-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .md-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      border-radius: 3px;
+      border: 1px solid var(--wf-border-ctl);
+      background: var(--wf-input-bg);
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .md-check:checked {
+      background: var(--md-accent);
+      border-color: var(--md-accent-hi);
+    }
+
+    .md-check:checked::after {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 1px;
+      width: 4px;
+      height: 8px;
+      border: solid #071118;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    .md-dot {
+      width: 8px;
+      height: 8px;
+      border: 1.5px solid var(--md-muted);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+      margin: 0 3px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .md-buff-row.is-on .md-dot {
+      background: var(--md-accent);
+      border-color: var(--md-accent-hi);
+    }
+
+    .md-buff-name {
+      color: var(--md-muted);
+      line-height: 1.25;
+      min-width: 0;
+    }
+
+    .md-buff-name strong {
+      color: var(--md-text);
+      font-weight: 700;
+    }
+
+    .md-buff-val {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--md-accent-hi);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .md-seg3 {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      background: #07080b;
+      border: 1px solid var(--wf-border-box);
+      border-radius: var(--radius-ctl);
+      padding: 2px;
+    }
+
+    .md-seg3-btn {
+      flex: 1 1 auto;
+      border: 0;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--md-muted);
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 5px 7px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .md-seg3-btn.is-active {
+      background: var(--md-accent);
+      color: #071118;
+      font-weight: 800;
+    }
+
+    .md-step-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+
+    .md-seg-pips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      background: #07080b;
+      border: 1px solid var(--wf-border-box);
+      border-radius: var(--radius-ctl);
+      padding: 2px;
+    }
+
+    .md-seg-btn {
+      flex: 1 1 0;
+      min-width: 36px;
+      min-height: 28px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      background: transparent;
+      color: var(--md-muted);
+      font-size: 0.74rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .md-seg-btn.is-filled {
+      color: var(--md-text);
+      background: color-mix(in srgb, var(--md-accent) 13%, transparent);
+    }
+
+    .md-seg-btn.is-active {
+      background: var(--md-accent);
+      border-color: var(--md-accent-hi);
+      color: #071118;
+    }
+
+    .md-pip-mini {
+      width: 6px;
+      height: 6px;
+      transform: rotate(45deg);
+      border: 1px solid var(--md-muted);
+      background: transparent;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .md-seg-btn.is-filled .md-pip-mini {
+      background: var(--md-accent);
+      border-color: var(--md-accent-hi);
+    }
+
+    .md-seg-btn.is-active .md-pip-mini {
+      background: #071118;
+      border-color: #071118;
+    }
+
+    .md-stage {
+      padding: 16px 20px 20px;
+      min-width: 0;
+    }
+
+    .md-result {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .md-result[hidden] {
+      display: none;
+    }
+
+    .md-hero {
+      position: relative;
+      border-radius: var(--radius-box);
+      padding: 10px 14px 12px;
+      background: var(--md-recess);
+      border: 1px solid color-mix(in srgb, var(--md-accent) 30%, var(--wf-border-box));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .md-hero.is-over {
+      border-color: color-mix(in srgb, var(--md-warn) 56%, var(--wf-border-box));
+      background: color-mix(in srgb, var(--md-warn) 5%, var(--md-recess));
+    }
+
+    .md-hero.is-dead {
+      border-color: color-mix(in srgb, var(--md-danger) 58%, var(--wf-border-box));
+      background: color-mix(in srgb, var(--md-danger) 6%, var(--md-recess));
+    }
+
+    .md-gauge-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 318px;
+      aspect-ratio: 380 / 220;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .md-gauge-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .md-gauge-readout {
+      position: absolute;
+      left: 50%;
+      top: 59%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      pointer-events: none;
+      width: 60%;
+    }
+
+    .md-dup-eyebrow {
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--md-accent-hi);
+      margin-bottom: 2px;
+    }
+
+    .md-hero.is-over .md-dup-eyebrow {
+      color: #f8bc74;
+    }
+
+    .md-hero.is-dead .md-dup-eyebrow {
+      color: #ff9c9c;
+    }
+
+    .md-dup-val {
+      font-size: clamp(2.25rem, 5.4vw, 3.05rem);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      transition: color 0.18s ease;
+    }
+
+    .md-hero.is-short .md-dup-val {
+      color: #dce7f1;
+    }
+
+    .md-hero.is-over .md-dup-val {
+      color: #ffe3bf;
+    }
+
+    .md-hero.is-dead .md-dup-val {
+      color: #ffa3a3;
+    }
+
+    .md-cc-sub {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: var(--radius-ctl);
+      background: var(--wf-input-bg);
+      border: 1px solid var(--wf-border-box);
+      font-size: 0.74rem;
+      color: var(--md-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .md-cc-sub b {
+      color: #eef5fb;
+      font-weight: 800;
+    }
+
+    .md-hero.is-over .md-cc-sub {
+      border-color: color-mix(in srgb, var(--md-warn) 46%, var(--wf-border-box));
+      background: color-mix(in srgb, var(--md-warn) 10%, var(--wf-input-bg));
+    }
+
+    .md-hero.is-over .md-cc-sub b {
+      color: #f8be75;
+    }
+
+    .md-hero.is-dead .md-cc-sub {
+      border-color: color-mix(in srgb, var(--md-danger) 50%, var(--wf-border-box));
+      background: color-mix(in srgb, var(--md-danger) 12%, var(--wf-input-bg));
+    }
+
+    .md-hero.is-dead .md-cc-sub b {
+      color: #ff9f9f;
+    }
+
+    .md-hero-foot {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .md-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: var(--radius-ctl);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: var(--md-accent-soft);
+      border: 1px solid var(--md-accent-mid);
+      color: var(--md-accent-hi);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .md-count-dot {
+      width: 6px;
+      height: 6px;
+      background: currentColor;
+      transform: rotate(45deg);
+    }
+
+    .md-status-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: var(--radius-ctl);
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: var(--md-accent-soft);
+      border: 1px solid var(--md-accent-mid);
+      color: #d6eefb;
+    }
+
+    .md-status-tag.is-danger {
+      background: color-mix(in srgb, var(--md-danger) 15%, var(--wf-input-bg));
+      border-color: color-mix(in srgb, var(--md-danger) 55%, var(--wf-border-box));
+      color: #ffadad;
+    }
+
+    .md-status-tag[hidden] {
+      display: none;
+    }
+
+    .md-mods-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+      gap: 11px;
+    }
+
+    .md-mods-grid.is-single {
+      grid-template-columns: minmax(0, 236px);
+      justify-content: center;
+    }
+
+    .md-mods-grid:empty {
+      display: none;
+    }
+
+    .md-card {
+      --card-ink: #e8ecef;
+      --card-rim: #9aa7b8;
+      --card-top: #d4e2ef;
+      --card-pip: var(--md-accent-hi);
+      --card-bg-a: #1c222e;
+      --card-bg-b: #10141c;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-box);
+      border: 1px solid color-mix(in srgb, var(--card-rim) 62%, var(--wf-border-box));
+      outline: 1px solid color-mix(in srgb, var(--card-rim) 28%, transparent);
+      outline-offset: -5px;
+      background-color: var(--card-bg-b);
+      background-image:
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.024) 0 1px, transparent 1px 9px),
+        linear-gradient(165deg, var(--card-bg-a) 0%, var(--card-bg-b) 100%);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .md-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      margin-inline: auto;
+      width: 96px;
+      height: 9px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--card-rim) 78%, transparent) 32%,
+        var(--card-top) 50%,
+        color-mix(in srgb, var(--card-rim) 78%, transparent) 68%,
+        transparent 100%
+      );
+      clip-path: polygon(
+        0 4px,
+        calc(50% - 4px) 4px,
+        50% 0,
+        calc(50% + 4px) 4px,
+        100% 4px,
+        100% 5px,
+        calc(50% + 4px) 5px,
+        50% 9px,
+        calc(50% - 4px) 5px,
+        0 5px
+      );
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .md-card--bronze {
+      --card-ink: #ebbfaa;
+      --card-rim: #cd7f32;
+      --card-top: #e39a50;
+      --card-pip: #f2be8c;
+      --card-bg-a: #241b16;
+      --card-bg-b: #130f0d;
+    }
+
+    .md-card--silver {
+      --card-ink: #eef3f7;
+      --card-rim: #b8c6d4;
+      --card-top: #dce8f3;
+      --card-pip: var(--md-accent-hi);
+      --card-bg-a: #1d232d;
+      --card-bg-b: #10141b;
+    }
+
+    .md-card--gold {
+      --card-ink: #feebc1;
+      --card-rim: #d4af37;
+      --card-top: #f2d36b;
+      --card-pip: #fae08c;
+      --card-bg-a: #252015;
+      --card-bg-b: #13110c;
+    }
+
+    .md-card--amalgam {
+      --card-ink: #f4e8ce;
+      --card-rim: #c9a760;
+      --card-top: #9ad8f8;
+      --card-pip: #f2d58a;
+      --card-bg-a: #1d2229;
+      --card-bg-b: #121218;
+    }
+
+    .md-card--galvanized {
+      --card-ink: #eef7ff;
+      --card-rim: var(--md-accent);
+      --card-top: var(--md-accent-hi);
+      --card-pip: var(--md-accent-hi);
+      --card-bg-a: color-mix(in srgb, var(--md-accent) 14%, #151b24);
+      --card-bg-b: #0e131b;
+    }
+
+    .md-card--umbra {
+      --card-ink: #fbf0d0;
+      --card-rim: #d4af37;
+      --card-top: #f0cf65;
+      --card-pip: #f8de88;
+      --card-bg-a: #221d14;
+      --card-bg-b: #12100c;
+    }
+
+    .md-card--riven {
+      --card-ink: var(--md-riven-hi);
+      --card-rim: var(--wf-riven);
+      --card-top: #c775ff;
+      --card-pip: var(--md-riven-hi);
+      --card-bg-a: #2a1a3d;
+      --card-bg-b: #181024;
+    }
+
+    .md-card-media {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      margin: 7px 7px 0;
+      background: #0a0c11;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .md-card-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      display: block;
+      mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+    }
+
+    .md-card-img.is-fallback {
+      object-fit: contain;
+      object-position: center;
+      padding: 14px;
+      mask-image: none;
+      -webkit-mask-image: none;
+    }
+
+    .md-card-content {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .md-card-body {
+      padding: 9px 11px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .md-card-name {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--card-ink);
+      line-height: 1.2;
+      overflow-wrap: break-word;
+    }
+
+    .md-card-bonus {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--md-accent-hi);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+
+    .md-card--riven .md-card-bonus {
+      color: var(--md-riven-hi);
+    }
+
+    .md-card--umbra .md-card-bonus,
+    .md-card--gold .md-card-bonus {
+      color: #f3d780;
+    }
+
+    .md-card-ranks {
+      margin-top: auto;
+      padding: 7px 11px 10px;
+      border-top: 1px solid color-mix(in srgb, var(--card-rim) 26%, transparent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .md-rank-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: var(--radius-ctl);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      background: var(--wf-input-bg);
+      border: 1px solid color-mix(in srgb, var(--card-top) 75%, var(--wf-border-ctl));
+      flex-shrink: 0;
+    }
+
+    .md-rank-pips {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 2px 1px;
+    }
+
+    .md-rank-pips--10 {
+      gap: 5px;
+    }
+
+    .md-rank-pip {
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+      border: 1px solid color-mix(in srgb, var(--card-rim) 72%, transparent);
+      background: transparent;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .md-rank-pips--10 .md-rank-pip {
+      width: 5px;
+      height: 5px;
+    }
+
+    .md-rank-pip.is-lit {
+      background: var(--card-pip);
+      border-color: #fff;
+    }
+
+    .md-notes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 11px;
+      border-top: 1px solid var(--wf-border-box);
+    }
+
+    .md-notes[hidden] {
+      display: none;
+    }
+
+    .md-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: var(--radius-ctl);
+      background: var(--md-recess);
+      border: 1px solid var(--wf-border-box);
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--md-text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .md-note-gem {
+      width: 6px;
+      height: 6px;
+      transform: rotate(45deg);
+      background: var(--md-accent);
+      flex-shrink: 0;
+    }
+
+    .md-note--riven {
+      border-color: color-mix(in srgb, var(--wf-riven) 45%, var(--wf-border-box));
+      background: color-mix(in srgb, var(--wf-riven) 11%, var(--md-recess));
+      color: var(--md-riven-hi);
+    }
+
+    .md-note--riven .md-note-gem {
+      background: var(--md-riven-hi);
+    }
+
+    .md-note--combo .md-note-gem {
+      background: var(--md-accent-hi);
+    }
+
+    @media (hover: hover) {
+      .md-lang-btn:hover {
+        color: #fff;
+      }
+
+      .md-lang-btn.is-active:hover {
+        color: #071118;
+      }
+
+      .md-preset:hover {
+        color: #fff;
+        border-color: var(--md-accent-mid);
+        background: color-mix(in srgb, var(--md-accent) 12%, var(--wf-input-bg));
+      }
+
+      .md-preset:hover .md-preset-dot {
+        background: var(--md-accent);
+      }
+
+      .md-select:hover,
+      .md-input:hover {
+        border-color: #667080;
+      }
+
+      .md-mode-btn:hover {
+        color: #fff;
+      }
+
+      .md-combo-btn:hover {
+        color: #fff;
+        border-color: var(--md-accent-mid);
+      }
+
+      .md-combo-btn.is-active:hover,
+      .md-combo-btn.is-eff-override:hover {
+        color: #071118;
+      }
+
+      .md-buffs-summary:hover {
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .md-buffs-summary:hover .md-buffs-head {
+        color: #fff;
+      }
+
+      .md-buff-row:hover {
+        border-color: var(--md-accent-mid);
+      }
+
+      .md-seg3-btn:hover,
+      .md-seg-btn:hover {
+        color: #fff;
+      }
+
+      .md-seg3-btn.is-active:hover,
+      .md-seg-btn.is-active:hover {
+        color: #071118;
+      }
+
+      .md-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--card-top);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    @media (pointer: coarse) {
+      .md-lang-btn {
+        min-width: 40px;
+        min-height: 40px;
+      }
+
+      .md-preset {
+        min-height: 40px;
+        padding: 6px 10px;
+      }
+
+      .md-select,
+      .md-input {
+        min-height: 40px;
+      }
+
+      .md-mode-btn {
+        min-height: 42px;
+      }
+
+      .md-combo-btn {
+        min-height: 40px;
+        min-width: 40px;
+      }
+
+      .md-buffs-summary {
+        min-height: 44px;
+      }
+
+      .md-buff-row {
+        min-height: 44px;
+      }
+
+      .md-check {
+        width: 20px;
+        height: 20px;
+      }
+
+      .md-check:checked::after {
+        left: 6px;
+        top: 2px;
+        width: 5px;
+        height: 10px;
+      }
+
+      .md-seg3-btn,
+      .md-seg-btn {
+        min-height: 40px;
+        min-width: 40px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      [class*="md-"],
+      [class*="md-"]::before,
+      [class*="md-"]::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .md-body {
+        grid-template-columns: 1fr;
+      }
+
+      .md-controls {
+        border-right: 0;
+        border-bottom: 1px solid var(--wf-border-box);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .md-page {
+        padding: 12px 10px 30px;
+      }
+
+      .md-topbar {
+        margin-bottom: 10px;
+        padding-bottom: 8px;
+      }
+
+      .md-crumb {
+        font-size: 0.68rem;
+        letter-spacing: 0.09em;
+        gap: 6px;
+      }
+
+      .md-head {
+        padding: 12px 14px;
+      }
+
+      .md-title {
+        font-size: 1.08rem;
+      }
+
+      .md-presets {
+        width: 100%;
+      }
+
+      .md-preset {
+        font-size: 0.72rem;
+      }
+
+      .md-controls {
+        padding: 12px;
+        gap: 10px;
+      }
+
+      .md-stage {
+        padding: 12px 12px 16px;
+      }
+
+      .md-result {
+        gap: 12px;
+      }
+
+      .md-hero {
+        padding: 10px 8px 12px;
+      }
+
+      .md-mods-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+      }
+
+      .md-mods-grid.is-single {
+        grid-template-columns: minmax(0, 220px);
+      }
+    }
+
+    @media (max-width: 420px) {
+      .md-mods-grid,
+      .md-mods-grid.is-single {
+        grid-template-columns: 1fr;
+      }
+
+      .md-card {
+        flex-direction: row;
+        align-items: stretch;
+      }
+
+      .md-card::before {
+        width: 72px;
+      }
+
+      .md-card-media {
+        width: 84px;
+        aspect-ratio: auto;
+        min-height: 76px;
+        margin: 7px 0 7px 7px;
+        flex-shrink: 0;
+      }
+
+      .md-card-content {
+        justify-content: center;
+      }
+
+      .md-card-body {
+        padding: 8px 10px;
+      }
+
+      .md-card-ranks {
+        padding: 6px 10px 8px;
+        justify-content: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="md-page">
+    <header class="md-topbar">
+      <div class="md-crumb">
+        <span class="md-crumb-gem" aria-hidden="true"></span>
+        <span>VoidStonks</span>
+        <span class="md-crumb-sep" aria-hidden="true">/</span>
+        <span class="md-crumb-cur" id="md-crumb-tools">Herramientas</span>
+      </div>
+      <div class="md-lang" id="md-lang" role="group" aria-label="Idioma">
+        <button type="button" class="md-lang-btn is-active" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" class="md-lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+    </header>
+
+    <section class="md-shell" aria-labelledby="md-title">
+      <div class="md-head">
+        <div class="md-brand">
+          <div class="md-arcane">
+            <img src="../deploy/assets/relic_contents/melee_duplicate.webp" alt="" />
+          </div>
+          <h2 class="md-title" id="md-title">Melee Duplicate</h2>
+        </div>
+        <div class="md-presets" id="md-presets" role="group" aria-label="Armas de ejemplo"></div>
+      </div>
+
+      <div class="md-body">
+        <div class="md-controls">
+          <div class="md-box md-weapon-box">
+            <div class="md-weapon-bay" id="md-weapon-bay">
+              <img class="md-weapon-img" id="md-weapon-img" src="../deploy/assets/relic_contents/kronen_prime.webp" alt="" />
+            </div>
+            <div class="md-weapon-meta">
+              <label class="md-label" id="md-weapon-label" for="md-weapon">Arma</label>
+              <select class="md-select" id="md-weapon"></select>
+            </div>
+          </div>
+
+          <div class="md-stats-grid">
+            <div class="md-stat-cell">
+              <label class="md-label" id="md-cc-label" for="md-cc">CC base</label>
+              <div class="md-num-wrap">
+                <input class="md-input" id="md-cc" type="number" min="0" max="300" step="0.1" inputmode="decimal" value="22" />
+                <span class="md-unit" aria-hidden="true">%</span>
+              </div>
+            </div>
+
+            <div class="md-stat-cell md-stat-cell--riven" id="md-riven-cell">
+              <label class="md-label" for="md-riven">
+                <span id="md-riven-label">Riven CC</span>
+                <span class="md-riven-tag" id="md-riven-x2" hidden>×2</span>
+              </label>
+              <div class="md-num-wrap">
+                <span class="md-prefix" aria-hidden="true">+</span>
+                <input class="md-input md-input--prefixed" id="md-riven" type="number" min="0" max="600" step="0.1" inputmode="decimal" placeholder="0" />
+                <span class="md-unit" aria-hidden="true">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="md-modes" id="md-modes" role="group" aria-label="Modo de ataque">
+            <button type="button" class="md-mode-btn is-active" data-mode="combo" id="md-mode-combo" aria-pressed="true">Combo 12x</button>
+            <button type="button" class="md-mode-btn" data-mode="heavy" id="md-mode-heavy" aria-pressed="false">Pesado</button>
+          </div>
+
+          <div class="md-box md-heavy-box" id="md-heavy-box" hidden>
+            <div class="md-label">
+              <span id="md-heavy-label">Combo</span>
+              <span class="md-eff-chip" id="md-eff-chip" hidden></span>
+            </div>
+            <div class="md-combo-grid" id="md-combo-grid" role="group" aria-label="Multiplicador de combo"></div>
+          </div>
+
+          <details class="md-buffs" id="md-buffs">
+            <summary class="md-buffs-summary">
+              <span class="md-buffs-head">
+                <span class="md-caret" aria-hidden="true"></span>
+                <span id="md-buffs-title">Otros bonos</span>
+              </span>
+              <span class="md-buffs-badge" id="md-buffs-count" hidden></span>
+            </summary>
+            <div class="md-buffs-body">
+              <div class="md-buff-group">
+                <span class="md-label" id="md-grp-wf">Warframe</span>
+
+                <label class="md-buff-row" id="md-row-voruna">
+                  <span class="md-buff-left">
+                    <input class="md-check" type="checkbox" id="md-buff-voruna" />
+                    <span class="md-buff-name">Voruna · <strong>Shroud of Dynar</strong></span>
+                  </span>
+                  <span class="md-buff-val" id="md-val-voruna">+100 % fijo</span>
+                </label>
+
+                <div class="md-buff-row md-buff-row--stack" id="md-row-kullervo">
+                  <div class="md-step-top">
+                    <span class="md-buff-left">
+                      <span class="md-dot" aria-hidden="true"></span>
+                      <span class="md-buff-name">Kullervo · <strong>Wrathful Advance</strong></span>
+                    </span>
+                  </div>
+                  <div class="md-seg3" id="md-kull-seg" role="group" aria-label="Kullervo Wrathful Advance, probabilidad crítica fija">
+                    <button type="button" class="md-seg3-btn is-active" data-kull="0" id="md-kull-0" aria-pressed="true">No</button>
+                    <button type="button" class="md-seg3-btn" data-kull="100" id="md-kull-100" aria-pressed="false">Helminth +100 % fijo</button>
+                    <button type="button" class="md-seg3-btn" data-kull="200" id="md-kull-200" aria-pressed="false">+200 % fijo</button>
+                  </div>
+                </div>
+
+                <label class="md-buff-row" id="md-row-harrow">
+                  <span class="md-buff-left">
+                    <input class="md-check" type="checkbox" id="md-buff-harrow" />
+                    <span class="md-buff-name">Harrow · <strong>Covenant</strong></span>
+                  </span>
+                  <span class="md-buff-val" id="md-val-harrow">+50 % fijo</span>
+                </label>
+
+                <label class="md-buff-row" id="md-row-gyre">
+                  <span class="md-buff-left">
+                    <input class="md-check" type="checkbox" id="md-buff-gyre" />
+                    <span class="md-buff-name">Gyre · <strong>Cathode Grace</strong></span>
+                  </span>
+                  <span class="md-buff-val" id="md-val-gyre">+50 % mods</span>
+                </label>
+              </div>
+
+              <div class="md-buff-group">
+                <span class="md-label" id="md-grp-misc">Arcano y foco</span>
+
+                <label class="md-buff-row" id="md-row-avenger">
+                  <span class="md-buff-left">
+                    <input class="md-check" type="checkbox" id="md-buff-avenger" />
+                    <span class="md-buff-name"><strong>Arcane Avenger</strong></span>
+                  </span>
+                  <span class="md-buff-val" id="md-val-avenger">+45 % fijo</span>
+                </label>
+
+                <label class="md-buff-row" id="md-row-naramon">
+                  <span class="md-buff-left">
+                    <input class="md-check" type="checkbox" id="md-buff-naramon" />
+                    <span class="md-buff-name">Naramon · <strong>Killer's Rush</strong></span>
+                  </span>
+                  <span class="md-buff-val" id="md-val-naramon">+50 % mods</span>
+                </label>
+              </div>
+
+              <div class="md-buff-group">
+                <span class="md-label" id="md-grp-set">Set</span>
+
+                <div class="md-buff-row md-buff-row--stack" id="md-row-glad">
+                  <div class="md-step-top">
+                    <span class="md-buff-left">
+                      <span class="md-dot" aria-hidden="true"></span>
+                      <span class="md-buff-name"><strong id="md-glad-name">Piezas Gladiator</strong> <span id="md-glad-sub">(warframe)</span></span>
+                    </span>
+                    <span class="md-buff-val" id="md-val-glad">No</span>
+                  </div>
+                  <div class="md-seg-pips" id="md-glad-seg" role="group" aria-label="Piezas Gladiator en el warframe">
+                    <button type="button" class="md-seg-btn is-active" data-glad="0" aria-pressed="true" aria-label="Sin piezas Gladiator">0</button>
+                    <button type="button" class="md-seg-btn" data-glad="1" aria-pressed="false" aria-label="1 pieza Gladiator"><span class="md-pip-mini" aria-hidden="true"></span><span>1</span></button>
+                    <button type="button" class="md-seg-btn" data-glad="2" aria-pressed="false" aria-label="2 piezas Gladiator"><span class="md-pip-mini" aria-hidden="true"></span><span>2</span></button>
+                    <button type="button" class="md-seg-btn" data-glad="3" aria-pressed="false" aria-label="3 piezas Gladiator"><span class="md-pip-mini" aria-hidden="true"></span><span>3</span></button>
+                  </div>
+                </div>
+
+                <div class="md-buff-row md-buff-row--stack" id="md-row-reflex" hidden>
+                  <div class="md-step-top">
+                    <span class="md-buff-left">
+                      <span class="md-dot" aria-hidden="true"></span>
+                      <span class="md-buff-name"><strong>Galvanized Reflex</strong></span>
+                    </span>
+                    <span class="md-buff-val" id="md-val-reflex">No</span>
+                  </div>
+                  <div class="md-seg-pips" id="md-reflex-seg" role="group" aria-label="Cargas de Galvanized Reflex">
+                    <button type="button" class="md-seg-btn is-active" data-reflex="0" aria-pressed="true" aria-label="Sin Galvanized Reflex">0</button>
+                    <button type="button" class="md-seg-btn" data-reflex="1" aria-pressed="false" aria-label="1 carga de Galvanized Reflex, combo inicial 2x"><span class="md-pip-mini" aria-hidden="true"></span><span>1</span></button>
+                    <button type="button" class="md-seg-btn" data-reflex="2" aria-pressed="false" aria-label="2 cargas de Galvanized Reflex, combo inicial 3x"><span class="md-pip-mini" aria-hidden="true"></span><span>2</span></button>
+                    <button type="button" class="md-seg-btn" data-reflex="3" aria-pressed="false" aria-label="3 cargas de Galvanized Reflex, combo inicial 4x"><span class="md-pip-mini" aria-hidden="true"></span><span>3</span></button>
+                    <button type="button" class="md-seg-btn" data-reflex="4" aria-pressed="false" aria-label="4 cargas de Galvanized Reflex, combo inicial 5x"><span class="md-pip-mini" aria-hidden="true"></span><span>4</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="md-stage">
+          <p class="sr-only" id="md-live" aria-live="polite" aria-atomic="true"></p>
+
+          <div class="md-result" id="md-result">
+            <div class="md-hero" id="md-hero">
+              <div class="md-gauge-wrap" aria-hidden="true">
+                <svg class="md-gauge-svg" viewBox="0 0 380 220">
+                  <defs>
+                    <linearGradient id="md-grad-cool" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" style="stop-color: color-mix(in srgb, var(--md-accent) 62%, #0d1c29)" />
+                      <stop offset="58%" style="stop-color: var(--md-accent)" />
+                      <stop offset="100%" style="stop-color: var(--md-accent-hi)" />
+                    </linearGradient>
+                    <linearGradient id="md-grad-over" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#f7b148" />
+                      <stop offset="100%" stop-color="#ef5a28" />
+                    </linearGradient>
+                    <linearGradient id="md-grad-dead" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#e84a4a" />
+                      <stop offset="100%" stop-color="#ff2e4c" />
+                    </linearGradient>
+                  </defs>
+
+                  <g id="md-gauge-ticks"></g>
+
+                  <path id="md-inner-left" fill="none" stroke="var(--md-accent)" stroke-opacity="0.28" stroke-width="1.2" stroke-linecap="round" />
+                  <path id="md-inner-right" fill="none" stroke="var(--md-warn)" stroke-opacity="0.48" stroke-width="1.3" stroke-dasharray="3 4" stroke-linecap="round" />
+
+                  <path id="md-track-left" fill="none" stroke="var(--md-accent)" stroke-opacity="0.18" stroke-width="14" stroke-linecap="butt" />
+                  <path id="md-track-right" fill="none" stroke="var(--md-warn)" stroke-opacity="0.34" stroke-width="14" stroke-linecap="butt" />
+                  <path id="md-track-right-hat" fill="none" stroke="#ffb35c" stroke-opacity="0.56" stroke-width="11" stroke-dasharray="3 5" />
+                  <path id="md-track-right-out" fill="none" stroke="var(--md-warn)" stroke-opacity="0.82" stroke-width="1.2" />
+                  <path id="md-track-right-in" fill="none" stroke="var(--md-warn)" stroke-opacity="0.74" stroke-width="1.2" />
+
+                  <path id="md-arc-cool" fill="none" stroke="url(#md-grad-cool)" stroke-width="13" stroke-linecap="butt" />
+                  <path id="md-arc-over" fill="none" stroke="url(#md-grad-over)" stroke-width="13" stroke-linecap="butt" />
+
+                  <g id="md-apex-mark">
+                    <line x1="190" y1="36" x2="190" y2="54" stroke="#eef8ff" stroke-width="1.8" stroke-linecap="round" />
+                    <polygon points="190,24 194,29 190,34 186,29" fill="#eef8ff" />
+                  </g>
+
+                  <text id="md-lbl-0" x="56" y="212" fill="#9da6b5" font-size="12.5" font-weight="700" text-anchor="middle">0 %</text>
+                  <text id="md-lbl-100" x="190" y="15" fill="#daf2ff" font-size="13" font-weight="800" text-anchor="middle">100 %</text>
+                  <text id="md-lbl-200" x="326" y="212" fill="#f7b267" font-size="12.5" font-weight="700" text-anchor="middle">200 %</text>
+
+                  <g id="md-beacon">
+                    <circle cx="0" cy="0" r="7" fill="#091119" stroke="#eef8ff" stroke-width="2.2" />
+                    <circle cx="0" cy="0" r="2.6" fill="#eef8ff" />
+                  </g>
+                </svg>
+
+                <div class="md-gauge-readout">
+                  <span class="md-dup-eyebrow" id="md-dup-eyebrow">Duplicado</span>
+                  <span class="md-dup-val" id="md-dup-val">99 %</span>
+                  <span class="md-cc-sub">
+                    <span id="md-cc-sub-label">CC final</span>
+                    <b id="md-cc-sub-val">99 %</b>
+                  </span>
+                </div>
+              </div>
+
+              <div class="md-hero-foot">
+                <span class="md-count-pill">
+                  <span class="md-count-dot" aria-hidden="true"></span>
+                  <span id="md-mod-count">2 mods</span>
+                </span>
+                <span class="md-status-tag" id="md-status-tag" hidden></span>
+              </div>
+            </div>
+
+            <div class="md-mods-grid" id="md-mods"></div>
+
+            <div class="md-notes" id="md-notes" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const EPS = 1e-9;
+    const MANUAL_VALUE = "__manual__";
+    const FALLBACK_MOD_IMG = "../deploy/assets/mod.svg";
+    const CX = 190;
+    const CY = 144;
+    const R = 98;
+    const R_IN = 80;
+    const ARC_HALF_DEG = 115;
+    const HALF_LEN = (Math.PI * R * ARC_HALF_DEG) / 180;
+
+    const WEAPONS = [
+      { id: "lesion", name: "Lesion", cc: 15, comboMax: 12, img: "../deploy/assets/relic_contents/lesion.webp" },
+      { id: "kronen_prime", name: "Kronen Prime", cc: 22, comboMax: 12, img: "../deploy/assets/relic_contents/kronen_prime.webp" },
+      { id: "gram_prime", name: "Gram Prime", cc: 32, comboMax: 12, img: "../deploy/assets/relic_contents/gram_prime.webp" },
+      { id: "dual_heat_swords", name: "Dual Heat Swords", cc: 10, comboMax: 12, img: "../deploy/assets/relic_contents/dual_heat_swords.webp" },
+      { id: "ripkas", name: "Ripkas", cc: 20, comboMax: 12, img: "../deploy/assets/relic_contents/ripkas.webp" },
+      { id: "venka_prime", name: "Venka Prime", cc: 32, comboMax: 13, img: "../deploy/assets/relic_contents/venka_prime.webp" }
+    ];
+
+    const MOD_META = {
+      galvanized_steel: {
+        name: "Galvanized Steel",
+        img: "../deploy/assets/mods/galvanized_steel.webp",
+        tier: "galvanized",
+        maxRank: 10,
+        peso: 1
+      },
+      blood_rush: {
+        name: "Blood Rush",
+        img: "../deploy/assets/mods/blood_rush.webp",
+        tier: "silver",
+        maxRank: 10,
+        peso: 2
+      },
+      true_steel: {
+        name: "True Steel",
+        img: "../deploy/assets/mods/true_steel.webp",
+        tier: "bronze",
+        maxRank: 5,
+        peso: 3
+      },
+      amalgam_ripkas_true_steel: {
+        name: "Amalgam Ripkas True Steel",
+        img: "../deploy/assets/mods/amalgam_ripkas_true_steel.webp",
+        tier: "amalgam",
+        maxRank: 5,
+        peso: 4
+      },
+      gladiator_might: {
+        name: "Gladiator Might",
+        img: "../deploy/assets/mods/gladiator_might.webp",
+        tier: "silver",
+        maxRank: 0,
+        peso: 5
+      },
+      sacrificial_steel: {
+        name: "Sacrificial Steel",
+        img: "../deploy/assets/mods/sacrificial_steel.webp",
+        tier: "umbra",
+        maxRank: 10,
+        peso: 6
+      },
+      gladiator_vice: {
+        name: "Gladiator Vice",
+        img: null,
+        tier: "gold",
+        maxRank: 0,
+        peso: 7
+      },
+      gladiator_rush: {
+        name: "Gladiator Rush",
+        img: null,
+        tier: "bronze",
+        maxRank: 0,
+        peso: 8
+      },
+      sacrificial_pressure: {
+        name: "Sacrificial Pressure",
+        img: null,
+        tier: "umbra",
+        maxRank: 0,
+        peso: 9
+      },
+      riven: {
+        name: "Riven",
+        img: "../deploy/assets/mods/veiled_riven.webp",
+        tier: "riven",
+        maxRank: 0,
+        peso: 0
+      },
+      galvanized_reflex: {
+        name: "Galvanized Reflex",
+        img: null,
+        tier: "galvanized",
+        maxRank: 0,
+        peso: 0
+      }
+    };
+
+    const I18N = {
+      es: {
+        locale: "es-ES",
+        pct: " %",
+        pageTitle: "VoidStonks · Melee Duplicate — Herramientas",
+        crumbTools: "Herramientas",
+        langAria: "Idioma",
+        presetsAria: "Armas de ejemplo",
+        weaponLabel: "Arma",
+        manualWeapon: "(CC manual)",
+        ccLabel: "CC base",
+        rivenLabel: "Riven CC",
+        modesAria: "Modo de ataque",
+        modeCombo: (m) => "Combo " + m + "x",
+        modeHeavy: "Pesado",
+        heavyLabel: "Combo",
+        comboAria: "Multiplicador de combo",
+        effCombo: (c) => "Reflex → " + c + "x",
+        buffsTitle: "Otros bonos",
+        activeOne: "1 activo",
+        activeMany: (n) => n + " activos",
+        grpWf: "Warframe",
+        grpMisc: "Arcano y foco",
+        grpSet: "Set y pesado",
+        grpSetCombo: "Set",
+        vals: {
+          voruna: "+100 % fijo",
+          harrow: "+50 % fijo",
+          gyre: "+50 % mods",
+          avenger: "+45 % fijo",
+          naramon: "+50 % mods"
+        },
+        kullAria: "Kullervo Wrathful Advance, probabilidad crítica fija",
+        kull0: "No",
+        kull100: "Helminth +100 % fijo",
+        kull200: "+200 % fijo",
+        gladName: "Piezas Gladiator",
+        gladSub: "(warframe)",
+        gladAria: "Piezas Gladiator en el warframe",
+        gladOptAria: (n) => n === 0 ? "Sin piezas Gladiator" : n === 1 ? "1 pieza Gladiator" : n + " piezas Gladiator",
+        gladVal: (n, pct) => n === 0 ? "No" : "+" + pct,
+        reflexAria: "Cargas de Galvanized Reflex",
+        reflexOptAria: (s) => s === 0 ? "Sin Galvanized Reflex" : s + (s === 1 ? " carga" : " cargas") + " de Galvanized Reflex, combo inicial " + (s + 1) + "x",
+        reflexVal: (s) => s === 0 ? "No" : "→ " + (s + 1) + "x",
+        dupEyebrow: "Duplicado",
+        ccFinal: "CC final",
+        countOne: "1 mod",
+        countMany: (n) => n + " mods",
+        statusDead: "≥ 200 % · no duplica",
+        statusZero: "Sin mods extra",
+        bonusCc: (v) => "+" + v + " CC",
+        bonusHeavy: (v) => "+" + v + " · pesado",
+        bonusCombo: (v, c) => "+" + v + " · " + c + "x",
+        bonusSet: "Set ×1,25",
+        bonusReflex: (c) => "Combo ≥ " + c + "x",
+        altLine: (n, v) => "Con " + n + (n === 1 ? " mod: " : " mods: ") + v,
+        rivenIdeal: (v) => "Riven ideal: +" + v,
+        comboFrom: (c) => "100 % desde " + c + "x",
+        liveSummary: (dup, cc, countText, modNames, extra) =>
+          "Duplicado " + dup + ", CC final " + cc + ", " + countText +
+          (modNames ? ": " + modNames : "") + (extra ? ". " + extra : "") + "."
+      },
+      en: {
+        locale: "en-US",
+        pct: "%",
+        pageTitle: "VoidStonks · Melee Duplicate — Tools",
+        crumbTools: "Tools",
+        langAria: "Language",
+        presetsAria: "Sample weapons",
+        weaponLabel: "Weapon",
+        manualWeapon: "(Manual CC)",
+        ccLabel: "Base CC",
+        rivenLabel: "Riven CC",
+        modesAria: "Attack mode",
+        modeCombo: (m) => "Combo " + m + "x",
+        modeHeavy: "Heavy",
+        heavyLabel: "Combo",
+        comboAria: "Combo multiplier",
+        effCombo: (c) => "Reflex → " + c + "x",
+        buffsTitle: "Other buffs",
+        activeOne: "1 active",
+        activeMany: (n) => n + " active",
+        grpWf: "Warframe",
+        grpMisc: "Arcane & focus",
+        grpSet: "Set & heavy",
+        grpSetCombo: "Set",
+        vals: {
+          voruna: "+100% flat",
+          harrow: "+50% flat",
+          gyre: "+50% mods",
+          avenger: "+45% flat",
+          naramon: "+50% mods"
+        },
+        kullAria: "Kullervo Wrathful Advance, flat critical chance",
+        kull0: "Off",
+        kull100: "Helminth +100% flat",
+        kull200: "+200% flat",
+        gladName: "Gladiator pieces",
+        gladSub: "(warframe)",
+        gladAria: "Gladiator pieces on warframe",
+        gladOptAria: (n) => n === 0 ? "No Gladiator pieces" : n === 1 ? "1 Gladiator piece" : n + " Gladiator pieces",
+        gladVal: (n, pct) => n === 0 ? "Off" : "+" + pct,
+        reflexAria: "Galvanized Reflex stacks",
+        reflexOptAria: (s) => s === 0 ? "Galvanized Reflex off" : s + (s === 1 ? " Galvanized Reflex stack" : " Galvanized Reflex stacks") + ", initial combo " + (s + 1) + "x",
+        reflexVal: (s) => s === 0 ? "Off" : "→ " + (s + 1) + "x",
+        dupEyebrow: "Duplicate",
+        ccFinal: "Final CC",
+        countOne: "1 mod",
+        countMany: (n) => n + " mods",
+        statusDead: "≥ 200% · won't proc",
+        statusZero: "No extra mods",
+        bonusCc: (v) => "+" + v + " CC",
+        bonusHeavy: (v) => "+" + v + " · heavy",
+        bonusCombo: (v, c) => "+" + v + " · " + c + "x",
+        bonusSet: "Set ×1.25",
+        bonusReflex: (c) => "Combo ≥ " + c + "x",
+        altLine: (n, v) => "With " + n + (n === 1 ? " mod: " : " mods: ") + v,
+        rivenIdeal: (v) => "Ideal Riven: +" + v,
+        comboFrom: (c) => "100% from " + c + "x",
+        liveSummary: (dup, cc, countText, modNames, extra) =>
+          "Duplicate " + dup + ", Final CC " + cc + ", " + countText +
+          (modNames ? ": " + modNames : "") + (extra ? ". " + extra : "") + "."
+      }
+    };
+
+    const CHECK_KEYS = ["voruna", "harrow", "gyre", "avenger", "naramon"];
+
+    const state = {
+      lang: "es",
+      weaponId: "kronen_prime",
+      cc: 22,
+      rivenCC: 0,
+      mode: "combo",
+      heavyCombo: 1,
+      manual: false,
+      buffs: {
+        voruna: false,
+        kullervo: 0,
+        harrow: false,
+        gyre: false,
+        avenger: false,
+        naramon: false,
+        wfGlad: 0,
+        reflexStacks: 0
+      }
+    };
+
+    const anim = {
+      cc: 0,
+      dup: 0,
+      targetCC: 0,
+      targetDup: 0,
+      raf: 0,
+      initialized: false
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const el = {
+      crumbTools: $("md-crumb-tools"),
+      langWrap: $("md-lang"),
+      langBtns: Array.from(document.querySelectorAll(".md-lang-btn")),
+      presets: $("md-presets"),
+      weaponBay: $("md-weapon-bay"),
+      weaponImg: $("md-weapon-img"),
+      weaponLabel: $("md-weapon-label"),
+      weaponSelect: $("md-weapon"),
+      ccLabel: $("md-cc-label"),
+      ccInput: $("md-cc"),
+      rivenCell: $("md-riven-cell"),
+      rivenLabel: $("md-riven-label"),
+      rivenX2: $("md-riven-x2"),
+      rivenInput: $("md-riven"),
+      modes: $("md-modes"),
+      modeCombo: $("md-mode-combo"),
+      modeHeavy: $("md-mode-heavy"),
+      heavyBox: $("md-heavy-box"),
+      heavyLabel: $("md-heavy-label"),
+      effChip: $("md-eff-chip"),
+      comboGrid: $("md-combo-grid"),
+      buffsTitle: $("md-buffs-title"),
+      buffsCount: $("md-buffs-count"),
+      grpWf: $("md-grp-wf"),
+      grpMisc: $("md-grp-misc"),
+      grpSet: $("md-grp-set"),
+      kullRow: $("md-row-kullervo"),
+      kullSeg: $("md-kull-seg"),
+      kullBtns: Array.from(document.querySelectorAll(".md-seg3-btn")),
+      kull0: $("md-kull-0"),
+      kull100: $("md-kull-100"),
+      kull200: $("md-kull-200"),
+      gladRow: $("md-row-glad"),
+      gladName: $("md-glad-name"),
+      gladSub: $("md-glad-sub"),
+      gladVal: $("md-val-glad"),
+      gladSeg: $("md-glad-seg"),
+      gladBtns: Array.from(document.querySelectorAll("[data-glad]")),
+      reflexRow: $("md-row-reflex"),
+      reflexVal: $("md-val-reflex"),
+      reflexSeg: $("md-reflex-seg"),
+      reflexBtns: Array.from(document.querySelectorAll("[data-reflex]")),
+      live: $("md-live"),
+      result: $("md-result"),
+      hero: $("md-hero"),
+      dupEyebrow: $("md-dup-eyebrow"),
+      dupVal: $("md-dup-val"),
+      ccSubLabel: $("md-cc-sub-label"),
+      ccSubVal: $("md-cc-sub-val"),
+      modCount: $("md-mod-count"),
+      statusTag: $("md-status-tag"),
+      mods: $("md-mods"),
+      notes: $("md-notes"),
+      lbl0: $("md-lbl-0"),
+      lbl100: $("md-lbl-100"),
+      lbl200: $("md-lbl-200"),
+      ticks: $("md-gauge-ticks"),
+      innerLeft: $("md-inner-left"),
+      innerRight: $("md-inner-right"),
+      trackLeft: $("md-track-left"),
+      trackRight: $("md-track-right"),
+      trackRightHat: $("md-track-right-hat"),
+      trackRightOut: $("md-track-right-out"),
+      trackRightIn: $("md-track-right-in"),
+      arcCool: $("md-arc-cool"),
+      arcOver: $("md-arc-over"),
+      beacon: $("md-beacon")
+    };
+
+    const checkControls = Object.fromEntries(CHECK_KEYS.map((k) => [k, {
+      row: $("md-row-" + k),
+      input: $("md-buff-" + k),
+      val: $("md-val-" + k)
+    }]));
+
+    function polar(radius, degFromTop) {
+      const rad = ((degFromTop - 90) * Math.PI) / 180;
+      return {
+        x: CX + radius * Math.cos(rad),
+        y: CY + radius * Math.sin(rad)
+      };
+    }
+
+    function arcPath(radius, startDeg, endDeg) {
+      const a = polar(radius, startDeg);
+      const b = polar(radius, endDeg);
+      const large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+      return "M " + a.x.toFixed(2) + " " + a.y.toFixed(2) + " A " + radius + " " + radius + " 0 " + large + " 1 " + b.x.toFixed(2) + " " + b.y.toFixed(2);
+    }
+
+    function initGaugeGeometry() {
+      const leftD = arcPath(R, -ARC_HALF_DEG, 0);
+      const rightD = arcPath(R, 0, ARC_HALF_DEG);
+      el.trackLeft.setAttribute("d", leftD);
+      el.trackRight.setAttribute("d", rightD);
+      el.trackRightHat.setAttribute("d", rightD);
+      el.trackRightOut.setAttribute("d", arcPath(R + 7, 0, ARC_HALF_DEG));
+      el.trackRightIn.setAttribute("d", arcPath(R - 7, 0, ARC_HALF_DEG));
+      el.arcCool.setAttribute("d", leftD);
+      el.arcOver.setAttribute("d", rightD);
+      el.innerLeft.setAttribute("d", arcPath(R_IN, -(ARC_HALF_DEG - 2), -3));
+      el.innerRight.setAttribute("d", arcPath(R_IN, 3, ARC_HALF_DEG - 2));
+
+      [el.arcCool, el.arcOver].forEach((p) => {
+        p.style.strokeDasharray = String(HALF_LEN);
+        p.style.strokeDashoffset = String(HALF_LEN);
+      });
+
+      const ns = "http://www.w3.org/2000/svg";
+      const frag = document.createDocumentFragment();
+      for (let pct = 0; pct <= 200; pct += 10) {
+        if (pct === 100) continue;
+        const deg = -ARC_HALF_DEG + (pct / 200) * (ARC_HALF_DEG * 2);
+        const major = pct % 50 === 0;
+        const mid = pct % 25 === 0;
+        const r1 = R + 10;
+        const r2 = r1 + (major ? 8 : mid ? 5.5 : 3.5);
+        const p1 = polar(r1, deg);
+        const p2 = polar(r2, deg);
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", p1.x.toFixed(2));
+        line.setAttribute("y1", p1.y.toFixed(2));
+        line.setAttribute("x2", p2.x.toFixed(2));
+        line.setAttribute("y2", p2.y.toFixed(2));
+        const warm = pct > 100;
+        line.setAttribute("stroke", warm ? "var(--md-warn)" : "var(--md-accent-hi)");
+        line.setAttribute("stroke-opacity", warm ? (major ? "0.92" : "0.52") : (major ? "0.74" : "0.32"));
+        line.setAttribute("stroke-width", major ? "1.8" : "1");
+        line.setAttribute("stroke-linecap", "round");
+        frag.appendChild(line);
+      }
+      el.ticks.appendChild(frag);
+    }
+
+    function parseClamped(raw, min, max) {
+      if (raw.trim() === "") return null;
+      const n = Number.parseFloat(raw);
+      if (!Number.isFinite(n)) return null;
+      const clamped = Math.min(max, Math.max(min, n));
+      return clamped === 0 ? 0 : clamped;
+    }
+
+    function dupRate(cc) {
+      if (!Number.isFinite(cc) || cc <= 0) return 0;
+      if (cc <= 100) return cc;
+      if (cc < 200) return 200 - cc;
+      return 0;
+    }
+
+    function fmtNum(val, digits = 1) {
+      const rounded = Number(val.toFixed(digits));
+      const clean = Math.abs(rounded) < EPS ? 0 : rounded;
+      return clean.toLocaleString(I18N[state.lang].locale, { maximumFractionDigits: digits });
+    }
+
+    function fmtPct(val, digits = 1) {
+      return fmtNum(val, digits) + I18N[state.lang].pct;
+    }
+
+    function fmtCC(val) {
+      let n = Number(val.toFixed(1));
+      if (val < 100 - EPS && n >= 100) n = 99.9;
+      else if (val < 200 - EPS && n >= 200) n = 199.9;
+      return fmtPct(n, 1);
+    }
+
+    function fmtDup(val) {
+      let n = Number(val.toFixed(1));
+      if (val < 100 - EPS && n >= 100) n = 99.9;
+      if (val > EPS && n <= 0) n = 0.1;
+      return fmtPct(n, 1);
+    }
+
+    function currentComboMax() {
+      if (state.manual) return 12;
+      const w = WEAPONS.find((item) => item.id === state.weaponId);
+      return w ? w.comboMax : 12;
+    }
+
+    function compareTuples(a, b) {
+      const len = Math.min(a.length, b.length);
+      for (let i = 0; i < len; i++) {
+        if (a[i] !== b[i]) return a[i] - b[i];
+      }
+      return a.length - b.length;
+    }
+
+    function computeExternals(mode, combo) {
+      const b = state.buffs;
+      const isHeavy = mode === "heavy";
+      const heavyMult = isHeavy ? 2 : 1;
+      const reflexStacks = isHeavy ? b.reflexStacks : 0;
+      const reflexInitial = reflexStacks > 0 ? reflexStacks + 1 : 1;
+      const effectiveCombo = isHeavy ? Math.max(combo, reflexInitial) : combo;
+      const steps = Math.max(0, effectiveCombo - 1);
+      const flat = (b.voruna ? 100 : 0) + b.kullervo + (b.harrow ? 50 : 0) + (b.avenger ? 45 : 0);
+      const addPct = (b.gyre ? 50 : 0) + (b.naramon ? 50 : 0);
+      const rivenRaw = Number.isFinite(state.rivenCC) && state.rivenCC > 0 ? state.rivenCC : 0;
+      const rivenEff = rivenRaw * heavyMult;
+      const wfGladPct = 10 * b.wfGlad * steps;
+      const extMods = [];
+      if (rivenRaw > 0) {
+        extMods.push({
+          id: "riven",
+          pct: rivenEff,
+          kind: isHeavy ? "heavy" : "cc",
+          rank: 0,
+          maxRank: 0,
+          external: true
+        });
+      }
+      if (reflexStacks > 0) {
+        extMods.push({
+          id: "galvanized_reflex",
+          pct: 0,
+          kind: "reflex",
+          rank: 0,
+          maxRank: 0,
+          stacks: reflexStacks,
+          floorCombo: reflexInitial,
+          external: true
+        });
+      }
+      const activeBuffs =
+        (b.voruna ? 1 : 0) +
+        (b.kullervo > 0 ? 1 : 0) +
+        (b.harrow ? 1 : 0) +
+        (b.gyre ? 1 : 0) +
+        (b.avenger ? 1 : 0) +
+        (b.naramon ? 1 : 0) +
+        (b.wfGlad > 0 ? 1 : 0) +
+        (reflexStacks > 0 ? 1 : 0);
+
+      return {
+        isHeavy,
+        heavyMult,
+        effectiveCombo,
+        steps,
+        flat,
+        addPct,
+        rivenRaw,
+        rivenEff,
+        wfGladPct,
+        reflexStacks,
+        reflexInitial,
+        extMods,
+        activeBuffs
+      };
+    }
+
+    function solve() {
+      const safeBase = Number.isFinite(state.cc) && state.cc > 0 ? state.cc : 0;
+      const maxCombo = currentComboMax();
+      const baseCombo = state.mode === "heavy" ? Math.min(state.heavyCombo, maxCombo) : maxCombo;
+      const ext = computeExternals(state.mode, baseCombo);
+      const extPct = ext.rivenEff + ext.wfGladPct + ext.addPct;
+      const extCC = (safeBase * (100 + extPct)) / 100 + ext.flat;
+      const isRipkas = !state.manual && state.weaponId === "ripkas";
+
+      const steels = [null];
+      for (let r = 0; r <= 10; r++) {
+        const pct = 10 * (r + 1) * ext.heavyMult;
+        steels.push({
+          key: "galvanized_steel",
+          mods: [{ id: "galvanized_steel", pct, kind: ext.isHeavy ? "heavy" : "cc", rank: r, maxRank: 10 }],
+          pct,
+          order: [MOD_META.galvanized_steel.peso],
+          nonMax: r < 10 ? 1 : 0,
+          rankSum: r
+        });
+      }
+      for (let r = 0; r <= 5; r++) {
+        const pct = 20 * (r + 1) * ext.heavyMult;
+        steels.push({
+          key: "true_steel",
+          mods: [{ id: "true_steel", pct, kind: ext.isHeavy ? "heavy" : "cc", rank: r, maxRank: 5 }],
+          pct,
+          order: [MOD_META.true_steel.peso],
+          nonMax: r < 5 ? 1 : 0,
+          rankSum: r
+        });
+      }
+      if (isRipkas) {
+        for (let r = 0; r <= 5; r++) {
+          const pct = (187 / 6) * (r + 1) * ext.heavyMult;
+          steels.push({
+            key: "amalgam_ripkas_true_steel",
+            mods: [{ id: "amalgam_ripkas_true_steel", pct, kind: ext.isHeavy ? "heavy" : "cc", rank: r, maxRank: 5 }],
+            pct,
+            order: [MOD_META.amalgam_ripkas_true_steel.peso],
+            nonMax: r < 5 ? 1 : 0,
+            rankSum: r
+          });
+        }
+      }
+      for (let r = 0; r <= 10; r++) {
+        const soloPct = 20 * (r + 1) * ext.heavyMult;
+        steels.push({
+          key: "sacrificial_steel",
+          mods: [{ id: "sacrificial_steel", pct: soloPct, kind: ext.isHeavy ? "heavy" : "cc", rank: r, maxRank: 10 }],
+          pct: soloPct,
+          order: [MOD_META.sacrificial_steel.peso],
+          nonMax: r < 10 ? 1 : 0,
+          rankSum: r
+        });
+        const setPct = 25 * (r + 1) * ext.heavyMult;
+        steels.push({
+          key: "sacrificial_set",
+          mods: [
+            { id: "sacrificial_steel", pct: setPct, kind: ext.isHeavy ? "heavy" : "cc", rank: r, maxRank: 10 },
+            { id: "sacrificial_pressure", pct: 0, kind: "set", rank: 0, maxRank: 0 }
+          ],
+          pct: setPct,
+          order: [MOD_META.sacrificial_steel.peso, MOD_META.sacrificial_pressure.peso],
+          nonMax: r < 10 ? 1 : 0,
+          rankSum: r
+        });
+      }
+
+      const brs = [null];
+      if (ext.steps > 0) {
+        for (let r = 0; r <= 10; r++) {
+          const pct = (40 / 11) * (r + 1) * ext.steps;
+          brs.push({
+            key: "blood_rush",
+            mods: [{ id: "blood_rush", pct, kind: "combo", rank: r, maxRank: 10 }],
+            pct,
+            order: [MOD_META.blood_rush.peso],
+            nonMax: r < 10 ? 1 : 0,
+            rankSum: r
+          });
+        }
+      }
+
+      const glads = [null];
+      if (ext.steps > 0) {
+        const piecePct = 10 * ext.steps;
+        const g1 = { id: "gladiator_might", pct: piecePct, kind: "combo", rank: 0, maxRank: 0 };
+        const g2 = { id: "gladiator_vice", pct: piecePct, kind: "combo", rank: 0, maxRank: 0 };
+        const g3 = { id: "gladiator_rush", pct: piecePct, kind: "combo", rank: 0, maxRank: 0 };
+        glads.push({
+          key: "glad_1",
+          mods: [g1],
+          pct: piecePct,
+          order: [MOD_META.gladiator_might.peso],
+          nonMax: 0,
+          rankSum: 0
+        });
+        glads.push({
+          key: "glad_2",
+          mods: [g1, g2],
+          pct: piecePct * 2,
+          order: [MOD_META.gladiator_might.peso, MOD_META.gladiator_vice.peso],
+          nonMax: 0,
+          rankSum: 0
+        });
+        glads.push({
+          key: "glad_3",
+          mods: [g1, g2, g3],
+          pct: piecePct * 3,
+          order: [MOD_META.gladiator_might.peso, MOD_META.gladiator_vice.peso, MOD_META.gladiator_rush.peso],
+          nonMax: 0,
+          rankSum: 0
+        });
+      }
+
+      let winner;
+      let altNMinus1 = null;
+
+      if (extCC >= 100 - EPS || safeBase <= EPS) {
+        winner = {
+          addedMods: [],
+          addedCount: 0,
+          cc: extCC,
+          dup: dupRate(extCC),
+          order: [],
+          nonMax: 0,
+          rankSum: 0
+        };
+      } else {
+        const isBetter = (a, b) => {
+          if (!b) return true;
+          if (Math.abs(a.dup - b.dup) > EPS) return a.dup > b.dup;
+          if (a.addedCount !== b.addedCount) return a.addedCount < b.addedCount;
+          if (a.nonMax !== b.nonMax) return a.nonMax < b.nonMax;
+          const cmp = compareTuples(a.order, b.order);
+          if (cmp !== 0) return cmp < 0;
+          if (a.rankSum !== b.rankSum) return a.rankSum > b.rankSum;
+          return a.cc <= 100 + EPS && b.cc > 100 + EPS;
+        };
+
+        const bestByCount = [];
+        for (const st of steels) {
+          for (const br of brs) {
+            for (const gl of glads) {
+              const pct = (st ? st.pct : 0) + (br ? br.pct : 0) + (gl ? gl.pct : 0);
+              const cc = (safeBase * (100 + extPct + pct)) / 100 + ext.flat;
+              const dup = dupRate(cc);
+              const addedMods = [];
+              const order = [];
+              if (st) {
+                addedMods.push(...st.mods);
+                order.push(...st.order);
+              }
+              if (br) {
+                addedMods.push(...br.mods);
+                order.push(...br.order);
+              }
+              if (gl) {
+                addedMods.push(...gl.mods);
+                order.push(...gl.order);
+              }
+              order.sort((a, b) => a - b);
+              const cand = {
+                addedMods,
+                addedCount: addedMods.length,
+                cc,
+                dup,
+                order,
+                nonMax: (st ? st.nonMax : 0) + (br ? br.nonMax : 0) + (gl ? gl.nonMax : 0),
+                rankSum: (st ? st.rankSum : 0) + (br ? br.rankSum : 0) + (gl ? gl.rankSum : 0)
+              };
+              if (isBetter(cand, bestByCount[cand.addedCount])) {
+                bestByCount[cand.addedCount] = cand;
+              }
+            }
+          }
+        }
+
+        winner = null;
+        for (const c of bestByCount) {
+          if (c && isBetter(c, winner)) winner = c;
+        }
+        while (winner.addedCount > 0) {
+          const prev = bestByCount[winner.addedCount - 1];
+          if (!prev || winner.dup - prev.dup > 1 + EPS) break;
+          winner = prev;
+        }
+
+        if (winner.addedCount > 0 && winner.dup > EPS) {
+          const prev = bestByCount[winner.addedCount - 1];
+          if (prev && winner.dup - prev.dup <= 5 + EPS) {
+            altNMinus1 = {
+              totalMods: ext.extMods.length + prev.addedCount,
+              dup: prev.dup
+            };
+          }
+        }
+      }
+
+      let rivenIdeal = null;
+      if (ext.rivenRaw <= EPS && safeBase > EPS && extCC < 100 - EPS) {
+        const neededPct = (((100 - ext.flat) * 100) / safeBase) - 100 - ext.wfGladPct - ext.addPct;
+        const soloRiven = neededPct / ext.heavyMult;
+        if (soloRiven > EPS && soloRiven <= 250 + EPS) {
+          rivenIdeal = soloRiven;
+        }
+      }
+
+      let comboFrom = null;
+      if (state.mode === "combo" && safeBase > EPS && winner.cc >= 100 - EPS && winner.cc < 200 - EPS) {
+        const brMod = winner.addedMods.find((m) => m.id === "blood_rush");
+        const weapGladCount = winner.addedMods.filter((m) => m.id.startsWith("gladiator_")).length;
+        const totalGlad = state.buffs.wfGlad + weapGladCount;
+        if (brMod || totalGlad > 0) {
+          const staticModPct = winner.addedMods.reduce((acc, m) => (m.kind === "cc" || m.kind === "heavy" ? acc + m.pct : acc), 0);
+          for (let c = 1; c < maxCombo; c++) {
+            const st = c - 1;
+            const brP = brMod ? (40 / 11) * (brMod.rank + 1) * st : 0;
+            const glP = 10 * totalGlad * st;
+            const ccAt = (safeBase * (100 + ext.rivenEff + ext.addPct + staticModPct + brP + glP)) / 100 + ext.flat;
+            if (ccAt >= 100 - EPS) {
+              if (c > 1) comboFrom = c;
+              break;
+            }
+          }
+        }
+      }
+
+      const displayMods = [...ext.extMods, ...winner.addedMods];
+      return {
+        ext,
+        maxCombo,
+        cc: winner.cc,
+        dup: winner.dup,
+        addedCount: winner.addedCount,
+        totalMods: displayMods.length,
+        mods: displayMods,
+        altNMinus1,
+        rivenIdeal,
+        comboFrom,
+        extAlreadyOk: extCC >= 100 - EPS
+      };
+    }
+
+    function applyGaugeFrame(ccVal, dupVal) {
+      const clampedCC = Math.max(0, Math.min(200, ccVal));
+      const coolFrac = Math.min(100, clampedCC) / 100;
+      const overFrac = Math.max(0, clampedCC - 100) / 100;
+      const isDead = ccVal >= 200 - EPS;
+
+      el.arcCool.style.strokeDashoffset = String(HALF_LEN * (1 - coolFrac));
+      el.arcCool.style.opacity = coolFrac > 0.002 ? "1" : "0";
+
+      el.arcOver.style.strokeDashoffset = String(HALF_LEN * (1 - overFrac));
+      el.arcOver.setAttribute("stroke", isDead ? "url(#md-grad-dead)" : "url(#md-grad-over)");
+      el.arcOver.style.opacity = overFrac > 0.002 ? "1" : "0";
+
+      const angle = -ARC_HALF_DEG + (clampedCC / 200) * (ARC_HALF_DEG * 2);
+      const pt = polar(R, angle);
+      el.beacon.setAttribute("transform", "translate(" + pt.x.toFixed(2) + " " + pt.y.toFixed(2) + ")");
+      const beaconColor = isDead ? "#ff6868" : ccVal > 100 + EPS ? "#f7b35e" : "#eef8ff";
+      el.beacon.firstElementChild.setAttribute("stroke", beaconColor);
+      el.beacon.lastElementChild.setAttribute("fill", beaconColor);
+
+      el.dupVal.textContent = fmtDup(dupVal);
+      el.ccSubVal.textContent = fmtCC(ccVal);
+    }
+
+    function animateGauge(targetCC, targetDup) {
+      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      anim.targetCC = targetCC;
+      anim.targetDup = targetDup;
+      if (reduced || !anim.initialized) {
+        anim.initialized = true;
+        anim.cc = targetCC;
+        anim.dup = targetDup;
+        if (anim.raf) cancelAnimationFrame(anim.raf);
+        anim.raf = 0;
+        applyGaugeFrame(targetCC, targetDup);
+        return;
+      }
+      if (anim.raf) cancelAnimationFrame(anim.raf);
+      const startCC = anim.cc;
+      const startDup = anim.dup;
+      const t0 = performance.now();
+      const duration = 260;
+
+      function step(now) {
+        const p = Math.min(1, (now - t0) / duration);
+        const ease = 1 - Math.pow(1 - p, 3);
+        anim.cc = startCC + (anim.targetCC - startCC) * ease;
+        anim.dup = startDup + (anim.targetDup - startDup) * ease;
+        applyGaugeFrame(anim.cc, anim.dup);
+        if (p < 1) {
+          anim.raf = requestAnimationFrame(step);
+        } else {
+          anim.raf = 0;
+          anim.cc = anim.targetCC;
+          anim.dup = anim.targetDup;
+          applyGaugeFrame(anim.targetCC, anim.targetDup);
+        }
+      }
+      anim.raf = requestAnimationFrame(step);
+    }
+
+    function buildModCard(mod, effectiveCombo) {
+      const meta = MOD_META[mod.id];
+      const t = I18N[state.lang];
+      const card = document.createElement("article");
+      card.className = "md-card md-card--" + meta.tier;
+
+      const media = document.createElement("div");
+      media.className = "md-card-media";
+
+      const img = document.createElement("img");
+      img.className = "md-card-img" + (meta.img ? "" : " is-fallback");
+      img.src = meta.img || FALLBACK_MOD_IMG;
+      img.alt = "";
+      if (meta.img) {
+        img.addEventListener("error", () => {
+          img.src = FALLBACK_MOD_IMG;
+          img.classList.add("is-fallback");
+        }, { once: true });
+      }
+      media.appendChild(img);
+
+      const content = document.createElement("div");
+      content.className = "md-card-content";
+
+      const body = document.createElement("div");
+      body.className = "md-card-body";
+
+      const name = document.createElement("span");
+      name.className = "md-card-name";
+      name.textContent = meta.name;
+
+      const bonus = document.createElement("span");
+      bonus.className = "md-card-bonus";
+      if (mod.kind === "set") {
+        bonus.textContent = t.bonusSet;
+      } else if (mod.kind === "reflex") {
+        bonus.textContent = t.bonusReflex(mod.floorCombo);
+      } else if (mod.kind === "combo") {
+        bonus.textContent = t.bonusCombo(fmtPct(mod.pct, 1), effectiveCombo);
+      } else if (mod.kind === "heavy") {
+        bonus.textContent = t.bonusHeavy(fmtPct(mod.pct, 1));
+      } else {
+        bonus.textContent = t.bonusCc(fmtPct(mod.pct, 1));
+      }
+
+      body.append(name, bonus);
+      content.appendChild(body);
+
+      if (mod.maxRank > 0 && mod.rank < mod.maxRank) {
+        const ranks = document.createElement("div");
+        ranks.className = "md-card-ranks";
+
+        const tag = document.createElement("span");
+        tag.className = "md-rank-tag";
+        tag.textContent = "r" + mod.rank;
+
+        const pips = document.createElement("div");
+        pips.className = "md-rank-pips" + (mod.maxRank > 5 ? " md-rank-pips--10" : "");
+        pips.setAttribute("aria-hidden", "true");
+        for (let i = 0; i < mod.maxRank; i++) {
+          const pip = document.createElement("span");
+          pip.className = "md-rank-pip" + (i < mod.rank ? " is-lit" : "");
+          pips.appendChild(pip);
+        }
+
+        ranks.append(tag, pips);
+        content.appendChild(ranks);
+      }
+
+      card.append(media, content);
+      return card;
+    }
+
+    function syncComboGrid(maxCombo, effectiveCombo, reflexInitial) {
+      if (el.comboGrid.children.length !== maxCombo) {
+        const btns = [];
+        for (let c = 1; c <= maxCombo; c++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "md-combo-btn";
+          btn.dataset.combo = String(c);
+          btn.textContent = c + "x";
+          btn.addEventListener("click", () => {
+            state.heavyCombo = c;
+            render();
+          });
+          btns.push(btn);
+        }
+        el.comboGrid.replaceChildren(...btns);
+      }
+      const chosen = Math.min(state.heavyCombo, maxCombo);
+      const overridden = state.mode === "heavy" && reflexInitial > chosen;
+      el.comboGrid.querySelectorAll(".md-combo-btn").forEach((btn) => {
+        const c = Number(btn.dataset.combo);
+        const isChosen = c === chosen;
+        const isEffective = c === effectiveCombo;
+        const isFloor = overridden && c < effectiveCombo;
+        btn.classList.toggle("is-active", !overridden && isEffective);
+        btn.classList.toggle("is-eff-override", overridden && isEffective);
+        btn.classList.toggle("is-floor", isFloor);
+        btn.classList.toggle("is-chosen", overridden && isChosen);
+        btn.setAttribute("aria-pressed", String(isEffective));
+      });
+    }
+
+    function syncBuffsUI(ext) {
+      const t = I18N[state.lang];
+      const b = state.buffs;
+      for (const k of CHECK_KEYS) {
+        checkControls[k].input.checked = b[k];
+        checkControls[k].row.classList.toggle("is-on", b[k]);
+      }
+      el.kullRow.classList.toggle("is-on", b.kullervo > 0);
+      el.kullBtns.forEach((btn) => {
+        const on = Number(btn.dataset.kull) === b.kullervo;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", String(on));
+      });
+
+      el.gladRow.classList.toggle("is-on", b.wfGlad > 0);
+      el.gladVal.textContent = t.gladVal(b.wfGlad, fmtPct(ext.wfGladPct, 0));
+      el.gladBtns.forEach((btn) => {
+        const n = Number(btn.dataset.glad);
+        btn.classList.toggle("is-active", n === b.wfGlad);
+        btn.classList.toggle("is-filled", n > 0 && n <= b.wfGlad);
+        btn.setAttribute("aria-pressed", String(n === b.wfGlad));
+      });
+
+      const isHeavy = state.mode === "heavy";
+      el.reflexRow.hidden = !isHeavy;
+      el.grpSet.textContent = isHeavy ? t.grpSet : t.grpSetCombo;
+      el.reflexRow.classList.toggle("is-on", isHeavy && b.reflexStacks > 0);
+      el.reflexVal.textContent = t.reflexVal(b.reflexStacks);
+      el.reflexBtns.forEach((btn) => {
+        const s = Number(btn.dataset.reflex);
+        btn.classList.toggle("is-active", s === b.reflexStacks);
+        btn.classList.toggle("is-filled", s > 0 && s <= b.reflexStacks);
+        btn.setAttribute("aria-pressed", String(s === b.reflexStacks));
+      });
+
+      el.buffsCount.hidden = ext.activeBuffs === 0;
+      el.buffsCount.textContent = ext.activeBuffs === 0
+        ? ""
+        : ext.activeBuffs === 1 ? t.activeOne : t.activeMany(ext.activeBuffs);
+    }
+
+    function syncWeaponUI() {
+      if (state.manual) {
+        el.weaponSelect.value = MANUAL_VALUE;
+        el.weaponImg.hidden = true;
+        el.weaponBay.classList.add("is-manual");
+      } else {
+        const w = WEAPONS.find((item) => item.id === state.weaponId) || WEAPONS[0];
+        el.weaponSelect.value = w.id;
+        el.weaponImg.src = w.img;
+        el.weaponImg.hidden = false;
+        el.weaponBay.classList.remove("is-manual");
+      }
+      el.presets.querySelectorAll(".md-preset").forEach((btn) => {
+        const active = !state.manual && btn.dataset.weapon === state.weaponId;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function syncTexts() {
+      const t = I18N[state.lang];
+      document.documentElement.lang = state.lang;
+      document.title = t.pageTitle;
+      el.crumbTools.textContent = t.crumbTools;
+      el.langWrap.setAttribute("aria-label", t.langAria);
+      el.presets.setAttribute("aria-label", t.presetsAria);
+      el.weaponLabel.textContent = t.weaponLabel;
+      manualOpt.textContent = t.manualWeapon;
+      el.ccLabel.textContent = t.ccLabel;
+      el.rivenLabel.textContent = t.rivenLabel;
+      el.modes.setAttribute("aria-label", t.modesAria);
+      el.modeHeavy.textContent = t.modeHeavy;
+      el.heavyLabel.textContent = t.heavyLabel;
+      el.comboGrid.setAttribute("aria-label", t.comboAria);
+      el.buffsTitle.textContent = t.buffsTitle;
+      el.grpWf.textContent = t.grpWf;
+      el.grpMisc.textContent = t.grpMisc;
+      el.kullSeg.setAttribute("aria-label", t.kullAria);
+      el.kull0.textContent = t.kull0;
+      el.kull100.textContent = t.kull100;
+      el.kull200.textContent = t.kull200;
+      el.gladName.textContent = t.gladName;
+      el.gladSub.textContent = t.gladSub;
+      el.gladSeg.setAttribute("aria-label", t.gladAria);
+      el.gladBtns.forEach((btn) => {
+        btn.setAttribute("aria-label", t.gladOptAria(Number(btn.dataset.glad)));
+      });
+      el.reflexSeg.setAttribute("aria-label", t.reflexAria);
+      el.reflexBtns.forEach((btn) => {
+        btn.setAttribute("aria-label", t.reflexOptAria(Number(btn.dataset.reflex)));
+      });
+      el.dupEyebrow.textContent = t.dupEyebrow;
+      el.ccSubLabel.textContent = t.ccFinal;
+      el.lbl0.textContent = fmtPct(0, 0);
+      el.lbl100.textContent = fmtPct(100, 0);
+      el.lbl200.textContent = fmtPct(200, 0);
+
+      for (const k of CHECK_KEYS) {
+        checkControls[k].val.textContent = t.vals[k];
+      }
+
+      el.presets.querySelectorAll(".md-preset").forEach((btn) => {
+        const w = WEAPONS.find((item) => item.id === btn.dataset.weapon);
+        if (w) btn.querySelector("b").textContent = fmtPct(w.cc, 0);
+      });
+
+      el.langBtns.forEach((btn) => {
+        const active = btn.dataset.lang === state.lang;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function render() {
+      const t = I18N[state.lang];
+      const maxCombo = currentComboMax();
+      const baseCombo = state.mode === "heavy" ? Math.min(state.heavyCombo, maxCombo) : maxCombo;
+      const extPreview = computeExternals(state.mode, baseCombo);
+      const isHeavy = state.mode === "heavy";
+
+      el.modeCombo.textContent = t.modeCombo(maxCombo);
+      el.modeCombo.classList.toggle("is-active", !isHeavy);
+      el.modeCombo.setAttribute("aria-pressed", String(!isHeavy));
+      el.modeHeavy.classList.toggle("is-active", isHeavy);
+      el.modeHeavy.setAttribute("aria-pressed", String(isHeavy));
+
+      el.rivenCell.classList.toggle("is-active", extPreview.rivenRaw > EPS);
+      el.rivenX2.hidden = !isHeavy;
+
+      el.heavyBox.hidden = !isHeavy;
+      const overridden = isHeavy && extPreview.reflexInitial > Math.min(state.heavyCombo, maxCombo);
+      el.effChip.hidden = !overridden;
+      el.effChip.textContent = overridden ? t.effCombo(extPreview.effectiveCombo) : "";
+      syncComboGrid(maxCombo, extPreview.effectiveCombo, extPreview.reflexInitial);
+      syncBuffsUI(extPreview);
+
+      const hasCC = Number.isFinite(state.cc) && state.cc > EPS;
+      el.result.hidden = !hasCC;
+      if (!hasCC) {
+        if (anim.raf) cancelAnimationFrame(anim.raf);
+        anim.raf = 0;
+        anim.initialized = false;
+        el.live.textContent = "";
+        return;
+      }
+
+      const res = solve();
+      const isDead = res.cc >= 200 - EPS;
+      const isOver = res.cc > 100 + EPS && !isDead;
+      const isShort = res.cc < 95 - EPS;
+
+      el.hero.classList.toggle("is-over", isOver);
+      el.hero.classList.toggle("is-dead", isDead);
+      el.hero.classList.toggle("is-short", isShort);
+
+      animateGauge(res.cc, res.dup);
+
+      const countText = res.totalMods === 1 ? t.countOne : t.countMany(res.totalMods);
+      el.modCount.textContent = countText;
+
+      let statusText = "";
+      if (isDead) {
+        statusText = t.statusDead;
+        el.statusTag.textContent = statusText;
+        el.statusTag.className = "md-status-tag is-danger";
+        el.statusTag.hidden = false;
+      } else if (res.addedCount === 0 && res.extAlreadyOk && res.totalMods > 0) {
+        statusText = t.statusZero;
+        el.statusTag.textContent = statusText;
+        el.statusTag.className = "md-status-tag";
+        el.statusTag.hidden = false;
+      } else {
+        el.statusTag.textContent = "";
+        el.statusTag.hidden = true;
+      }
+
+      el.mods.classList.toggle("is-single", res.mods.length === 1);
+      el.mods.replaceChildren(...res.mods.map((m) => buildModCard(m, res.ext.effectiveCombo)));
+
+      const modNames = res.mods.map((m) => {
+        const baseName = MOD_META[m.id].name;
+        return m.maxRank > 0 && m.rank < m.maxRank ? baseName + " r" + m.rank : baseName;
+      }).join(", ");
+      el.live.textContent = t.liveSummary(fmtDup(res.dup), fmtCC(res.cc), countText, modNames, statusText);
+
+      const noteItems = [];
+      if (res.altNMinus1) {
+        const nEl = document.createElement("span");
+        nEl.className = "md-note";
+        nEl.innerHTML = '<span class="md-note-gem" aria-hidden="true"></span><span></span>';
+        nEl.lastElementChild.textContent = t.altLine(res.altNMinus1.totalMods, fmtDup(res.altNMinus1.dup));
+        noteItems.push(nEl);
+      }
+      if (res.rivenIdeal !== null) {
+        const rEl = document.createElement("span");
+        rEl.className = "md-note md-note--riven";
+        rEl.innerHTML = '<span class="md-note-gem" aria-hidden="true"></span><span></span>';
+        rEl.lastElementChild.textContent = t.rivenIdeal(fmtPct(res.rivenIdeal, 1));
+        noteItems.push(rEl);
+      }
+      if (res.comboFrom !== null) {
+        const cEl = document.createElement("span");
+        cEl.className = "md-note md-note--combo";
+        cEl.innerHTML = '<span class="md-note-gem" aria-hidden="true"></span><span></span>';
+        cEl.lastElementChild.textContent = t.comboFrom(res.comboFrom);
+        noteItems.push(cEl);
+      }
+
+      el.notes.replaceChildren(...noteItems);
+      el.notes.hidden = noteItems.length === 0;
+    }
+
+    const manualOpt = document.createElement("option");
+    manualOpt.value = MANUAL_VALUE;
+    manualOpt.disabled = true;
+    manualOpt.hidden = true;
+    el.weaponSelect.appendChild(manualOpt);
+
+    WEAPONS.forEach((w) => {
+      const opt = document.createElement("option");
+      opt.value = w.id;
+      opt.textContent = w.name;
+      el.weaponSelect.appendChild(opt);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "md-preset";
+      btn.dataset.weapon = w.id;
+      btn.setAttribute("aria-pressed", "false");
+      const dot = document.createElement("span");
+      dot.className = "md-preset-dot";
+      dot.setAttribute("aria-hidden", "true");
+      const nm = document.createElement("span");
+      nm.className = "md-preset-name";
+      nm.textContent = w.name;
+      const b = document.createElement("b");
+      btn.append(dot, nm, b);
+      btn.addEventListener("click", () => pickWeapon(w.id));
+      el.presets.appendChild(btn);
+    });
+
+    function pickWeapon(id) {
+      const w = WEAPONS.find((item) => item.id === id);
+      if (!w) return;
+      state.weaponId = w.id;
+      state.cc = w.cc;
+      state.manual = false;
+      el.ccInput.value = String(w.cc);
+      syncWeaponUI();
+      render();
+    }
+
+    el.weaponSelect.addEventListener("change", () => pickWeapon(el.weaponSelect.value));
+
+    el.ccInput.addEventListener("input", () => {
+      state.cc = parseClamped(el.ccInput.value, 0, 300);
+      state.manual = true;
+      syncWeaponUI();
+      render();
+    });
+
+    el.ccInput.addEventListener("change", () => {
+      state.cc = parseClamped(el.ccInput.value, 0, 300);
+      el.ccInput.value = state.cc === null ? "" : String(state.cc);
+      state.manual = true;
+      syncWeaponUI();
+      render();
+    });
+
+    el.rivenInput.addEventListener("input", () => {
+      const val = parseClamped(el.rivenInput.value, 0, 600);
+      state.rivenCC = val === null ? 0 : val;
+      render();
+    });
+
+    el.rivenInput.addEventListener("change", () => {
+      const val = parseClamped(el.rivenInput.value, 0, 600);
+      state.rivenCC = val === null ? 0 : val;
+      el.rivenInput.value = val === null ? "" : String(val);
+      render();
+    });
+
+    el.modeCombo.addEventListener("click", () => {
+      state.mode = "combo";
+      render();
+    });
+
+    el.modeHeavy.addEventListener("click", () => {
+      state.mode = "heavy";
+      render();
+    });
+
+    for (const k of CHECK_KEYS) {
+      checkControls[k].input.addEventListener("change", () => {
+        state.buffs[k] = checkControls[k].input.checked;
+        render();
+      });
+    }
+
+    el.kullBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.buffs.kullervo = Number(btn.dataset.kull) || 0;
+        render();
+      });
+    });
+
+    el.gladBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.buffs.wfGlad = Number(btn.dataset.glad) || 0;
+        render();
+      });
+    });
+
+    el.reflexBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.buffs.reflexStacks = Number(btn.dataset.reflex) || 0;
+        render();
+      });
+    });
+
+    el.langBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.lang = btn.dataset.lang;
+        syncTexts();
+        render();
+      });
+    });
+
+    initGaugeGeometry();
+    syncTexts();
+    pickWeapon("kronen_prime");
+  </script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Prueba de cámara</title>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+    <section class="mando">
+        <h1>Prueba de cámara</h1>
+        <p id="cierre" class="aviso" hidden></p>
+        <p id="aviso" class="aviso" role="alert" hidden></p>
+
+        <div id="inicio">
+            <p>Pon la pantalla de recompensas en la tele y encuadra la fila de cartas.</p>
+            <button id="abre" class="principal">Abrir la cámara</button>
+            <div class="fila">
+                <label class="boton">Foto o vídeo<input id="galeria" type="file" accept="image/*,video/*"></label>
+                <button id="ejemplo">Probar sin cámara</button>
+            </div>
+            <p class="nota">Las imágenes no salen del móvil ni se guardan. Solo se descarga el motor de lectura, unos 9 MB la primera vez.</p>
+        </div>
+
+        <div id="visor" hidden>
+            <div id="escena">
+                <video id="video" muted playsinline autoplay hidden></video>
+                <img id="foto" alt="" hidden>
+                <canvas id="dibujo" hidden></canvas>
+                <div id="marco"></div>
+            </div>
+            <p id="ayuda">Mete las cartas dentro del marco, de lado a lado.</p>
+            <label class="zoom">Acercar <input id="zoom" type="range" min="1" max="4" step="0.05" value="1"></label>
+            <p id="estado" role="status"></p>
+            <div class="fila">
+                <button id="para">Parar</button>
+                <button id="reintenta" hidden>Volver a cargar el motor</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="datos">
+        <h2>Cartas</h2>
+        <ol id="cartas"></ol>
+        <p id="sinCartas" class="nota">Aquí saldrán los nombres leídos.</p>
+
+        <h2>Medidas</h2>
+        <dl id="medidas"></dl>
+
+        <label class="calor">¿Notas el móvil caliente?
+            <select id="calor">
+                <option value="">Sin responder</option>
+                <option>No</option>
+                <option>Templado</option>
+                <option>Caliente</option>
+            </select>
+        </label>
+        <button id="copia" class="principal">Copiar resultados</button>
+        <p id="copiado" role="status"></p>
+        <textarea id="texto" readonly hidden aria-label="Resultados"></textarea>
+    </section>
+</main>
+</body>
+</html>

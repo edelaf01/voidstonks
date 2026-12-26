@@ -1,0 +1,2185 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Maqueta: páginas externas con el estilo de la landing</title>
+<style>
+:root {
+  --bg: #0b0e13;
+  --wf-bg: #0f1115;
+  --panel: #12171f;
+  --wf-panel-bg: #15171b;
+  --wf-card: #1b1e23;
+  --wf-input-bg: #0a0b0d;
+  --border: rgba(0, 229, 255, 0.18);
+  --border-strong: rgba(0, 229, 255, 0.44);
+  --wf-border-box: #2b313c;
+  --wf-border-ctl: #3c4452;
+  --text: #d7e2ea;
+  --text-strong: #f4f8fb;
+  --muted: #8ea0ad;
+  --accent: #00e5ff;
+  --accent-dim: rgba(0, 229, 255, 0.12);
+  --wf-orokin: #d4af37;
+  --wf-gold-text: #c5a856;
+  --wf-green: #4fbd4f;
+  --wf-lfg: #42f56c;
+  --wf-riven: #a235e2;
+  --wf-error: #ff4444;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-ctl: 4px;
+  --radius-box: 6px;
+  --chip-h: 26px;
+  --radius-chip: calc(var(--chip-h) / 2);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+img,
+video {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: #04121a;
+  font-weight: 700;
+  border-radius: 0 0 var(--radius-sm) 0;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+.container {
+  width: min(1160px, 100% - 32px);
+  margin-inline: auto;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(10, 12, 16, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--accent);
+  transform: rotate(45deg);
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+  background: linear-gradient(135deg, var(--accent), var(--wf-orokin));
+}
+
+.brand-name {
+  font-size: 1.1rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  background: linear-gradient(180deg, #ffffff 0%, var(--accent) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.header-nav a {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: color 0.18s ease;
+}
+
+.header-nav a:hover {
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lang-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(10, 11, 13, 0.65);
+}
+
+.lang-btn {
+  appearance: none;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  min-width: 40px;
+  min-height: 36px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lang-btn:hover {
+  color: var(--text-strong);
+}
+
+.lang-btn.active {
+  background: var(--accent);
+  color: #04121a;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.94rem;
+  line-height: 1.2;
+  padding: 12px 20px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.btn:hover {
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.btn-sm {
+  padding: 8px 14px;
+  font-size: 0.84rem;
+  min-height: 36px;
+}
+
+.btn-lg {
+  padding: 14px 24px;
+  font-size: 0.98rem;
+}
+
+.btn-xl {
+  padding: 16px 28px;
+  font-size: 1.04rem;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #04121a;
+  box-shadow: 0 8px 26px rgba(0, 229, 255, 0.24);
+}
+
+.btn-primary:hover {
+  background: #33ebff;
+  box-shadow: 0 12px 32px rgba(0, 229, 255, 0.36);
+}
+
+.btn-gold {
+  background: rgba(212, 175, 55, 0.12);
+  color: #f4df9b;
+  border-color: rgba(212, 175, 55, 0.55);
+}
+
+.btn-gold:hover {
+  background: rgba(212, 175, 55, 0.22);
+  border-color: var(--wf-orokin);
+  box-shadow: 0 10px 28px rgba(212, 175, 55, 0.2);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-strong);
+  border-color: var(--wf-border-ctl);
+}
+
+.btn-ghost:hover {
+  border-color: var(--accent);
+  background: rgba(0, 229, 255, 0.08);
+}
+
+.btn-riven {
+  background: rgba(162, 53, 226, 0.22);
+  color: #ecd6ff;
+  border-color: rgba(162, 53, 226, 0.6);
+}
+
+.btn-riven:hover {
+  background: rgba(162, 53, 226, 0.34);
+  border-color: #c278f5;
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(56px, 9vw, 108px) 0 clamp(48px, 7vw, 84px);
+  background: radial-gradient(1200px 620px at 50% -10%, #122130 0%, var(--bg) 68%);
+  border-bottom: 1px solid var(--border);
+}
+
+.hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.hero-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(520px 320px at 18% 20%, rgba(0, 229, 255, 0.11), transparent 70%),
+    radial-gradient(480px 320px at 82% 25%, rgba(212, 175, 55, 0.09), transparent 72%);
+}
+
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(18, 23, 31, 0.85);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  margin-bottom: 22px;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wf-lfg);
+  box-shadow: 0 0 10px rgba(66, 245, 108, 0.7);
+}
+
+.hero-title {
+  margin: 0 auto 18px;
+  max-width: 18ch;
+  font-size: clamp(2.15rem, 5.2vw, 3.8rem);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 0%, #d3f6ff 58%, var(--accent) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero-subtitle {
+  margin: 0 auto 30px;
+  max-width: 66ch;
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  color: var(--text);
+}
+
+.hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: clamp(36px, 5vw, 54px);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  text-align: left;
+}
+
+.metric-card {
+  background: rgba(18, 23, 31, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.metric-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.metric-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+}
+
+.metric-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+}
+
+.metric-status.is-live {
+  background: rgba(66, 245, 108, 0.14);
+  color: #7df69a;
+}
+
+.metric-status.is-fallback {
+  background: rgba(212, 175, 55, 0.14);
+  color: #e6cb74;
+}
+
+.metric-value {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.section {
+  padding: clamp(56px, 7vw, 92px) 0;
+}
+
+.section-alt {
+  background: linear-gradient(180deg, rgba(18, 23, 31, 0.55) 0%, rgba(11, 14, 19, 0.25) 100%);
+  border-top: 1px solid rgba(0, 229, 255, 0.09);
+  border-bottom: 1px solid rgba(0, 229, 255, 0.09);
+}
+
+.section-head {
+  max-width: 68ch;
+  margin-bottom: 32px;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.eyebrow-gold {
+  color: var(--wf-gold-text);
+}
+
+.section-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.55rem, 3vw, 2.3rem);
+  font-weight: 850;
+  line-height: 1.18;
+  color: var(--text-strong);
+}
+
+.section-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.feature-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.tab-btn {
+  appearance: none;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--wf-border-box);
+  border-radius: 999px;
+  padding: 9px 16px;
+  min-height: 40px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text-strong);
+  border-color: var(--border-strong);
+}
+
+.tab-btn.is-active {
+  background: var(--accent);
+  color: #04121a;
+  border-color: var(--accent);
+}
+
+.feature-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr);
+  gap: 24px;
+  align-items: start;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: clamp(18px, 3vw, 30px);
+}
+
+.feature-heading {
+  margin: 0 0 10px;
+  font-size: 1.35rem;
+  color: var(--text-strong);
+}
+
+.feature-desc {
+  margin: 0 0 16px;
+  color: var(--text);
+  font-size: 0.96rem;
+}
+
+.feature-bullets {
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.feature-bullets li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.feature-bullets li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.58em;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+
+.slide-picker-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.9px;
+  color: var(--muted);
+}
+
+.slide-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.slide-pill {
+  appearance: none;
+  background: var(--wf-input-bg);
+  color: var(--muted);
+  border: 1px solid var(--wf-border-box);
+  border-radius: 8px;
+  padding: 7px 12px;
+  min-height: 36px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.slide-pill:hover {
+  color: var(--text-strong);
+  border-color: var(--border-strong);
+}
+
+.slide-pill.is-active {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.carousel-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.carousel-viewport {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--wf-input-bg);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.media-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.media-slide.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.media-slide img,
+.media-slide video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #080a0e;
+}
+
+.media-fallback {
+  display: none;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.media-slide.is-missing img,
+.media-slide.is-missing video {
+  display: none;
+}
+
+.media-slide.is-missing .media-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.media-fallback code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent);
+  background: rgba(0, 229, 255, 0.08);
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.carousel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.carousel-caption {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.carousel-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.carousel-counter {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+.icon-btn {
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wf-card);
+  color: var(--text-strong);
+  border: 1px solid var(--wf-border-ctl);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.demos-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+
+.demo-card {
+  background: var(--wf-card);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-box);
+  padding: clamp(20px, 3vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.demo-card-riven {
+  border-color: rgba(162, 53, 226, 0.34);
+}
+
+.demo-tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.demo-tag-cyan {
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--accent);
+}
+
+.demo-tag-riven {
+  background: rgba(162, 53, 226, 0.18);
+  color: #d69cff;
+}
+
+.demo-title {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  color: var(--text-strong);
+}
+
+.demo-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.combo-wrap {
+  position: relative;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.combo-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.text-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 42px 10px 14px;
+  background: var(--wf-input-bg);
+  color: var(--text-strong);
+  border: 1px solid var(--wf-border-ctl);
+  border-radius: var(--radius-ctl);
+  font: inherit;
+  font-size: 0.95rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.text-input::placeholder {
+  color: #6b7b88;
+}
+
+.text-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.15);
+}
+
+.demo-card-prime .text-input:focus {
+  border-color: var(--wf-orokin);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+}
+
+.demo-card-riven .text-input:focus {
+  border-color: var(--wf-riven);
+  box-shadow: 0 0 0 3px rgba(162, 53, 226, 0.2);
+}
+
+.clear-btn {
+  position: absolute;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.clear-btn:hover {
+  color: var(--text-strong);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.listbox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 250px;
+  overflow-y: auto;
+  background: var(--wf-panel-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+}
+
+.listbox-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.listbox-item:hover,
+.listbox-item[aria-selected="true"] {
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--text-strong);
+}
+
+.listbox-meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  appearance: none;
+  background: var(--wf-input-bg);
+  color: var(--text);
+  border: 1px solid var(--wf-border-box);
+  border-radius: 999px;
+  padding: 6px 12px;
+  min-height: 34px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--text-strong);
+}
+
+.chip.is-selected {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.demo-card-riven .chip.is-selected {
+  background: rgba(162, 53, 226, 0.22);
+  border-color: #c278f5;
+  color: #ecd6ff;
+}
+
+.demo-result {
+  background: var(--wf-input-bg);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-box);
+  padding: 16px;
+  min-height: 180px;
+}
+
+.demo-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.result-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.demo-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  flex-shrink: 0;
+  border-radius: var(--radius-ctl);
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--wf-border-box);
+}
+
+.demo-thumb-sm {
+  width: 24px;
+  height: 24px;
+}
+
+.demo-thumb.is-missing {
+  visibility: hidden;
+}
+
+.result-name {
+  margin: 0;
+  font-size: 1.12rem;
+  color: var(--text-strong);
+}
+
+.result-sub {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.price-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.price-unit {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.kpi-box {
+  background: var(--wf-panel-bg);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-box);
+  padding: 10px;
+}
+
+.kpi-box-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.kpi-box-val {
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.parts-list {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.parts-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--wf-panel-bg);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-ctl);
+  font-size: 0.86rem;
+}
+
+.parts-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.parts-price {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--wf-gold-text);
+  white-space: nowrap;
+}
+
+.stat-section-label {
+  display: block;
+  margin: 12px 0 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+}
+
+.want-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.want-chip,
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--chip-h);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.35) 100%);
+  border: 1px solid rgba(208, 96, 255, 0.22);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  color: #b8a8cc;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.15s ease;
+}
+
+.stat-chip {
+  appearance: none;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.want-chip:hover,
+.stat-chip:hover {
+  border-color: rgba(208, 96, 255, 0.5);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), 0 0 10px rgba(208, 96, 255, 0.15);
+}
+
+.stat-chip.is-pos {
+  background: rgba(79, 189, 79, 0.18);
+  border-color: var(--wf-green);
+  color: #a9f0a9;
+}
+
+.stat-chip.is-neg {
+  background: rgba(255, 68, 68, 0.16);
+  border-color: var(--wf-error);
+  color: #ffb1b1;
+}
+
+.stat-summary {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(162, 53, 226, 0.1);
+  border: 1px solid rgba(162, 53, 226, 0.3);
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 14px 18px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 0.93rem;
+}
+
+.compare-table thead th {
+  background: rgba(10, 11, 13, 0.65);
+  color: var(--text-strong);
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+.compare-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.compare-table tbody tr:hover td {
+  background: rgba(0, 229, 255, 0.03);
+}
+
+.cmp-feature-name {
+  display: block;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.cmp-feature-note {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.cmp-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.cmp-yes {
+  color: #8df5a5;
+}
+
+.cmp-no {
+  color: var(--muted);
+}
+
+.cmp-wip {
+  color: #f4df9b;
+}
+
+.check-svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.check-svg path {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  transition: stroke-dashoffset 0.55s ease;
+}
+
+.compare-table.is-animated .check-svg path {
+  stroke-dashoffset: 0;
+}
+
+.pill-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.pill-wip {
+  background: rgba(212, 175, 55, 0.15);
+  color: #f4df9b;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+}
+
+.download-panel {
+  background:
+    radial-gradient(620px 320px at 90% 0%, rgba(212, 175, 55, 0.12), transparent 65%),
+    var(--panel);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  border-radius: var(--radius-lg);
+  padding: clamp(24px, 4vw, 44px);
+  display: grid;
+  gap: 28px;
+}
+
+.download-desc {
+  margin: 0 0 22px;
+  max-width: 66ch;
+  color: var(--text);
+}
+
+.download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.download-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.req-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.req-card {
+  background: rgba(10, 11, 13, 0.62);
+  border: 1px solid var(--wf-border-box);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+.req-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  color: var(--wf-gold-text);
+}
+
+.req-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.story-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: clamp(20px, 3vw, 30px);
+}
+
+.story-text {
+  margin: 0 0 14px;
+  color: var(--text);
+  font-size: 0.96rem;
+}
+
+.story-text:last-child {
+  margin-bottom: 0;
+}
+
+.faq-container {
+  max-width: 860px;
+}
+
+.faq-list {
+  display: grid;
+  gap: 12px;
+}
+
+.faq-item {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.faq-trigger {
+  width: 100%;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.faq-trigger:hover {
+  background: rgba(0, 229, 255, 0.04);
+}
+
+.faq-chevron {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--accent);
+  transition: transform 0.24s ease;
+}
+
+.faq-trigger[aria-expanded="true"] .faq-chevron {
+  transform: rotate(180deg);
+}
+
+.faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.faq-panel.is-open {
+  grid-template-rows: 1fr;
+}
+
+.faq-panel-inner {
+  overflow: hidden;
+}
+
+.faq-panel-inner p {
+  margin: 0;
+  padding: 0 20px 18px;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: #080b0f;
+  padding: 36px 0 44px;
+}
+
+.footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.footer-links a {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.footer-links a:hover {
+  color: var(--accent);
+}
+
+.footer-disclaimer {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.redirect-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.redirect-card {
+  width: min(520px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  text-align: center;
+}
+
+.redirect-card h1 {
+  margin: 0 0 10px;
+  font-size: 1.4rem;
+  color: var(--text-strong);
+}
+
+.redirect-card p {
+  margin: 0 0 18px;
+  color: var(--muted);
+}
+
+@media (max-width: 960px) {
+  .header-nav {
+    display: none;
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .feature-stage,
+  .demos-grid,
+  .req-grid,
+  .story-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .header-cta {
+    display: none;
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kpi-row {
+    grid-template-columns: 1fr;
+  }
+
+  .carousel-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .btn-lg,
+  .btn-xl {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .check-svg path {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  .faq-panel,
+  .faq-chevron,
+  .media-slide,
+  .btn,
+  .metric-card {
+    transition: none;
+  }
+}
+
+</style>
+<style>
+[data-lang] { display: none; }
+[data-lang].show { display: block; }
+span[data-lang].show { display: inline; }
+
+.page-hero {
+  padding: clamp(44px, 7vw, 76px) 0 clamp(32px, 5vw, 48px);
+  background: radial-gradient(1200px 560px at 50% -10%, #122130 0%, var(--bg) 70%);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.page-hero-title {
+  margin: 0 auto 14px;
+  font-size: clamp(2rem, 4.4vw, 3rem);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #ffffff 0%, #d3f6ff 58%, var(--accent) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.page-hero-sub {
+  margin: 0 auto;
+  max-width: 62ch;
+  font-size: clamp(0.98rem, 1.4vw, 1.08rem);
+}
+
+.doc {
+  max-width: 780px;
+  padding: clamp(32px, 5vw, 56px) 0 clamp(56px, 8vw, 96px);
+}
+.doc-with-toc {
+  max-width: 1080px;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 64px);
+  align-items: start;
+}
+.doc-body > :first-child { margin-top: 0; }
+.doc-body h2 {
+  margin: 52px 0 12px;
+  padding-top: 32px;
+  border-top: 1px solid var(--wf-border-box);
+  color: var(--text-strong);
+  font-size: clamp(1.3rem, 2.4vw, 1.6rem);
+  line-height: 1.25;
+  scroll-margin-top: 66px;
+}
+.doc-body > h2:first-child { padding-top: 0; border-top: 0; }
+.doc-body h3 { margin: 26px 0 6px; color: var(--text-strong); font-size: 1.05rem; }
+.doc-body p { margin: 0 0 14px; }
+.doc-body ul { margin: 0 0 14px; padding-left: 20px; }
+.doc-body li { margin-bottom: 8px; }
+.doc-body p a, .doc-body li a { text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.doc-note { color: var(--muted); font-size: 0.9rem; }
+.doc-toc {
+  position: sticky;
+  top: 90px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  font-size: 0.9rem;
+}
+.doc-toc strong { color: var(--text-strong); }
+.doc-toc ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.doc-toc a { display: block; padding: 5px 0; color: var(--muted); }
+.doc-toc a:hover { color: var(--text-strong); }
+
+@media (max-width: 960px) {
+  .doc-with-toc { grid-template-columns: minmax(0, 1fr); max-width: 780px; }
+  .doc-toc { position: static; }
+  .doc-toc ul { columns: 2; column-gap: 20px; }
+}
+</style>
+<style>
+.maqueta-barra { background: var(--wf-card); border-bottom: 1px solid var(--wf-border-box); }
+.maqueta-barra .container { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; font-size: 0.85rem; color: var(--muted); }
+.maqueta-pagina[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="maqueta-barra"><div class="container">
+  <span>Maqueta. Página:</span>
+  <button type="button" class="btn btn-sm btn-primary" data-pagina="guia" aria-pressed="true">Guía</button>
+  <button type="button" class="btn btn-sm btn-ghost" data-pagina="privacidad" aria-pressed="false">Privacidad</button>
+</div></div>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="https://voidstonks.com/" aria-label="VoidStonks"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">VOIDSTONKS</span></a>
+    <nav class="header-nav" aria-label="Main">
+      <a href="https://voidstonks.com/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+      <a href="https://voidstonks.com/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+      <a href="https://voidstonks.com/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+      <a href="https://voidstonks.com/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+    </nav>
+    <div class="header-actions">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" class="lang-btn active" data-set-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang-btn" data-set-lang="es" aria-pressed="false">ES</button>
+      </div>
+      <a class="btn btn-sm btn-primary header-cta" href="https://voidstonks.com/"><span data-lang="en" class="show">Use in browser</span><span data-lang="es">Usar en el navegador</span></a>
+    </div>
+  </div>
+</header>
+<main id="guia" class="maqueta-pagina">
+    <section data-lang="en" class="show">
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">VoidStonks User Guide</h1>
+          <p class="page-hero-sub">What each part of the app does, tab by tab, plus the inventory scanner.</p>
+        </div>
+      </div>
+      <div class="container doc doc-with-toc">
+        <nav class="doc-toc" aria-label="Contents">
+        <strong>Contents</strong>
+        <ul>
+          <li><a href="#g-context">General</a></li>
+          <li><a href="#g-relic">1. Relic tab</a></li>
+          <li><a href="#g-set">2. Prime Set tab</a></li>
+          <li><a href="#g-riven">3. Riven tab</a></li>
+          <li><a href="#g-farms">4. Farms and LFG tabs</a></li>
+          <li><a href="#g-vosfor">5. Vosfor tab</a></li>
+          <li><a href="#g-orders">6. Orders tab</a></li>
+          <li><a href="#g-ducat">7. Ducats tab</a></li>
+          <li><a href="#g-tools">8. Tools tab</a></li>
+          <li><a href="#g-scanner">9. Inventory scanner</a></li>
+        </ul>
+      </nav>
+        <article class="doc-body"><h2 id="g-context">General</h2>
+      <h3>Navigation</h3>
+      <p>The row of icons at the top switches between the tabs: Relic, Set, Riven, Farms, LFG, Vosfor, Orders, Ducats and Tools. On mobile only four fit; the rest sit behind the "More" button, which lists each one with a short description. Each tab has its own colour. The app stores your current tab, language and saved items locally in the browser. You do not need an account: signing in to warframe.market is optional and only used by the Orders tab in the desktop app.</p>
+      <h3>Language</h3>
+      <p>The selector in the header switches the interface between Spanish and English. These information pages have a separate EN/ES button at the top.</p>
+      <h3>Prices</h3>
+      <p>Prices come from Warframe.market. For most of the app (relics, sets, inventory) the shown price is the average of the three cheapest current sell listings, so it is not thrown off by a single lowball order, but it does follow live listings. Two tabs go further: the Vosfor tab weighs each arcane by how much it actually trades, so an arcane with a dead market barely counts, and the Riven tab uses historical sale data and archived Warframe.market listings. All values are estimates; always verify live prices on Warframe.market before trading.</p>
+      <h3>Data</h3>
+      <p>Your settings and your inventory are saved in your browser. To look up prices, the app sends the names of the items, but not how many you have. The scanner processes the screen locally on your device. Details are in the <a href="privacy.html">Privacy Policy</a>.</p>
+
+      <h2 id="g-relic">1. Relic tab</h2>
+      <h3>Search a relic</h3>
+      <p>Type a relic name (for example "Meso F2") to list its six possible rewards, each with its current market value and drop rarity (Common, Uncommon, Rare).</p>
+      <h3>Profitability</h3>
+      <p>The tab shows the expected value of running the relic, so you can compare relics before spending Void Traces to refine them. Rewards with low liquidity are flagged so one rare that does not sell does not inflate the relic's value.</p>
+      <h3>Suggested routes</h3>
+      <p>Below the search box you get your half-finished Prime sets, with the exact relic to crack for each missing part and which fissure to run it in. Click a relic and its contents open right there, without switching tabs.</p>
+      <p><strong>It needs to know what you own first.</strong> Scan your inventory with the live scanner or add the relics and parts by hand from the inventory panel. Until then there is nothing to cross-reference and the panel comes up empty.</p>
+      <p>Each route shows what you gain by finishing it, the estimated platinum per hour, and which <strong>refinement</strong> makes it cheapest. That last one matters: refining raises the odds of rare parts but <em>lowers</em> those of commons, so a set that only needs commons is faster cracked intact, and you save 100 Void Traces per relic.</p>
+      <p>Filters narrow by name, relic era, parts left, platinum per hour and minimum gain. Picking an era does two things: it keeps routes you can advance with that era, and it makes the recommended relic be one of them, since the same part drops from several eras. If a filter empties the list, the panel says which one it was and how many routes are behind it.</p>
+      <p>Closing the set fastest and earning the most platinum are different questions, so a relic holding something expensive gets a second tag: refining it is worth <em>this much</em> extra platinum, at <em>this many</em> traces. It only shows up when the gain justifies the traces.</p>
+      <p>The switch at the top flips to the <strong>by relic</strong> view: of the ones you already own, which get you closer to more sets in a single crack. A relic with three rewards you need beats one with a single useful drop, because almost any result helps. It has its own filters: one search box covering relic, set and part name, plus era, sort order and "only ones I can crack now".</p>
+      <p>The refinement and squad selectors match the numbers to how you actually play. Cracking in a squad of four raises each part's odds a lot (four relics get opened and the group keeps the best reward), so solo estimates are much longer.</p>
+      <h3>Inventory panel</h3>
+      <p>The Relic, Set, Farms and Ducats tabs share an inventory panel where you store the parts you own. The app uses it to track what you still need and to price your parts in bulk. Suggested routes are there too, so you can check them while going through your parts.</p>
+
+      <h2 id="g-set">2. Prime Set tab</h2>
+      <h3>Search a set</h3>
+      <p>Enter a Warframe or weapon name (for example "Mesa Prime") to list every part in the set, the price of each part, and the price of the complete set. The full set usually sells for more than the sum of its parts, which is the information needed to decide between selling parts or selling the set.</p>
+      <h3>Set tracker</h3>
+      <p>Mark the parts you already have to see your completion progress and which parts are left to farm. The header also shows the full set's price and how many complete sets you can already build.</p>
+      <h3>Your half-finished sets</h3>
+      <p>Above the results there is a strip with your unfinished sets, sorted by how little they need. It is there for what you were not looking for: you go to check a weapon and notice a warframe is one part away. Click one and it searches it. It has its own search box and era filter, independent from the search above.</p>
+
+      <h2 id="g-riven">3. Riven tab</h2>
+      <h3>Riven appraiser</h3>
+      <p>Enter the weapon and the Riven's stats (positives and negative) to get an estimated platinum range. The estimate uses historical market data for that weapon (Warframe.market riven listings are frozen as of October 2026) and a trained model. The result is placed on the weapon's price curve rather than reduced to a single number. For the full methodology, see <a href="riven-appraisal.html">how a Riven is appraised</a>.</p>
+      <h3>Meta stats and grade</h3>
+      <p>The tab shows which stats the community values for each weapon and grades your roll against them. Mid-tier positives also affect the price, so the grade reflects a continuous value, not only good or bad.</p>
+      <h3>History and market flag</h3>
+      <p>It shows price history and a badge indicating whether historical asks were inflated, below the median, or illiquid.</p>
+      <h3>Riven scanner</h3>
+      <p>Instead of typing stats, the scanner can read the weapon and stats from the in-game Riven screen (see the scanner section).</p>
+
+      <h2 id="g-farms">4. Farms and LFG tabs</h2>
+      <h3>Farms</h3>
+      <p>The tab has five sections:</p>
+      <ul>
+        <li><strong>Goals</strong>: the sets you want to finish and what to do next for each one.</li>
+        <li><strong>Bounties</strong>: the active bounties with their rewards, and alarms for the rotations you are waiting for.</li>
+        <li><strong>Weapon rotation</strong>: the adversary weapons on sale right now and their bonus.</li>
+        <li><strong>Traders</strong>: what Baro Ki'Teer and Varzia bring.</li>
+        <li><strong>Weekly</strong>: the weekly vendors, with a checklist to tick off the ones you have visited.</li>
+      </ul>
+      <p>Fissures and arbitration have their own side panel, with filters and alarms.</p>
+      <h3>LFG</h3>
+      <p>Provides ready-made "looking for group" messages to post a recruiting message quickly.</p>
+
+      <h2 id="g-vosfor">5. Vosfor tab</h2>
+      <h3>Loid packs and expected value</h3>
+      <p>Each Loid pack costs 200 Vosfor and gives 3 random arcanes. The tab shows the expected platinum per pack (its EV), which is the average value of a pull weighted by rarity odds. Each arcane is valued at its realizable price, weighted by liquidity, not at its raw listing, so arcanes with a dead market barely count toward the EV.</p>
+      <h3>Sell or dissolve verdict</h3>
+      <p>For each arcane the tab compares three options for the same set of copies: rank it to maximum and sell once (one trade), sell the copies individually at rank 0 (many trades), or dissolve it for Vosfor. It favours guaranteed value over dissolving into random packs, and it penalises selling many low-value copies because each one is a separate trade. If dissolving has a higher average value but sacrifices a solid guaranteed sale, it shows a gamble warning.</p>
+      <h3>Other arcanes</h3>
+      <p>Arcanes that do not come from a Loid pack (for example La Cathédrale, Jade Shadows or the Tektolyst Artifact) are grouped separately at the bottom, so the pack comparison stays clean.</p>
+      <h3>Target simulator</h3>
+      <p>Estimates how much Vosfor you need and the probability of pulling a specific arcane, to compare grinding packs against buying it directly.</p>
+
+      <h2 id="g-orders">6. Orders tab</h2>
+      <h3>On the website</h3>
+      <p>The tab is under construction. It will open when warframe.market offers a safe way to sign in from other apps.</p>
+      <h3>In the desktop app</h3>
+      <p>Sign in with your warframe.market account to see your buy and sell orders next to the market price. You can change the price or quantity, mark an order as sold, hide it or delete it. You can also list the complete sets you have in your inventory, review your prices and get a warning when someone sells for less than you.</p>
+
+      <h2 id="g-ducat">7. Ducats tab</h2>
+      <h3>Trade or sell</h3>
+      <p>Compares, part by part, the ducat value against the platinum value of your Prime parts: what to take to Baro Ki'Teer and what is worth selling on the market instead. It needs to know what you own, so add parts from the Set tab or scan your inventory first.</p>
+      <h3>How the list is split</h3>
+      <p>A part goes to "Trade for ducats" when its ducats are worth more than selling it, and to "Better to sell" when they are not. The ratio column shows the ducats you get for every platinum you give up. The list starts sorted by it, and you can sort by the other columns too.</p>
+      <p>You can also show only the parts you own, and keep the ones you need for your sets out of the trade list.</p>
+
+      <h2 id="g-tools">8. Tools tab</h2>
+      <h3>Melee Duplicate</h3>
+      <p>Tells you which mods get a melee weapon to 100% critical chance, or as close as possible, using as few as it can. That way Melee Duplicate triggers as often as possible. Pick the weapon, or type its base critical chance, and add your riven, your combo and your other bonuses.</p>
+      <p>You get the mods to use, your final critical chance, how many of your hits are duplicated and other options with more or fewer mods. It also warns you if you go too far: from 200% on, Melee Duplicate does not trigger.</p>
+
+      <h2 id="g-scanner">9. Inventory scanner</h2>
+      <h3>Starting a scan</h3>
+      <p>Open the scanner and share the Warframe window when the browser asks. Processing is done locally on your device. On the Sell/Inventory screen the scanner detects the item grid automatically.</p>
+      <h3>How reading works</h3>
+      <p>The scanner reads each item's name and quantity. A single frame can misread a small digit, so it reads several frames and keeps the most frequent value per item. Keep the same screen steady for a few seconds for an accurate result.</p>
+      <h3>Syncing and failed reads</h3>
+      <p>With auto-sync on, closing the reward window matches your counts to what the game shows. When it cannot read a card's "N Owned" tag, that part is flagged <strong>UNREAD</strong> and left alone: whatever you had saved stays. The two numbers on each card come from different places: "in game" is what the OCR read, "saved" is what the app holds.</p>
+      <h3>Riven scanning</h3>
+      <p>On the Riven reroll screen the scanner reads the weapon and stats directly into the appraiser.</p>
+      <p class="doc-note">The scanner only needs to be open while pricing. Closing it frees the memory used by the vision libraries. Read more about <a href="scanner.html">the scanner that runs in the browser</a>.</p></article>
+      </div>
+    </section>
+    <section data-lang="es">
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">Guía de Uso de VoidStonks</h1>
+          <p class="page-hero-sub">Qué hace cada parte de la app, pestaña por pestaña, más el escáner de inventario.</p>
+        </div>
+      </div>
+      <div class="container doc doc-with-toc">
+        <nav class="doc-toc" aria-label="Contenido">
+        <strong>Contenido</strong>
+        <ul>
+          <li><a href="#e-context">General</a></li>
+          <li><a href="#e-relic">1. Pestaña Reliquia</a></li>
+          <li><a href="#e-set">2. Pestaña Set Prime</a></li>
+          <li><a href="#e-riven">3. Pestaña Riven</a></li>
+          <li><a href="#e-farms">4. Pestañas Farms y LFG</a></li>
+          <li><a href="#e-vosfor">5. Pestaña Vosfor</a></li>
+          <li><a href="#e-orders">6. Pestaña Órdenes</a></li>
+          <li><a href="#e-ducat">7. Pestaña Ducados</a></li>
+          <li><a href="#e-tools">8. Pestaña Herramientas</a></li>
+          <li><a href="#e-scanner">9. Escáner de inventario</a></li>
+        </ul>
+      </nav>
+        <article class="doc-body"><h2 id="e-context">General</h2>
+      <h3>Navegación</h3>
+      <p>La fila de iconos de arriba cambia entre las pestañas: Reliquia, Set, Riven, Farms, LFG, Vosfor, Órdenes, Ducados y Herramientas. En móvil solo caben cuatro; el resto está detrás del botón «Más», que las lista con una línea explicando cada una. Cada pestaña tiene su propio color. La app guarda localmente en el navegador tu pestaña actual, el idioma y los objetos guardados. No necesitas cuenta: iniciar sesión en warframe.market es opcional y solo lo usa la pestaña Órdenes en la app de escritorio.</p>
+      <h3>Idioma</h3>
+      <p>El selector de la cabecera cambia la interfaz entre español e inglés. Estas páginas de información tienen un botón EN/ES aparte, arriba.</p>
+      <h3>Precios</h3>
+      <p>Los precios vienen de Warframe.market. En la mayoría de la app (reliquias, sets, inventario) el precio mostrado es la media de los tres listings de venta más baratos, así que no se descuadra por una sola orden tirada, pero sí sigue los listings en vivo. Dos pestañas van más allá: la de Vosfor pondera cada arcano por cuánto se comercia de verdad, de modo que un arcano con mercado muerto apenas cuenta, y la de Riven usa historial de ventas y anuncios archivados de Warframe.market. Todos los valores son estimaciones; verifica siempre los precios en vivo en Warframe.market antes de comerciar.</p>
+      <h3>Datos</h3>
+      <p>Tus ajustes y tu inventario se guardan en tu navegador. Para consultar precios, la app envía los nombres de los objetos, pero no cuántos tienes. El escáner procesa la pantalla localmente en tu dispositivo. Los detalles están en la <a href="privacy.html">Política de Privacidad</a>.</p>
+
+      <h2 id="e-relic">1. Pestaña Reliquia</h2>
+      <h3>Buscar una reliquia</h3>
+      <p>Escribe el nombre de una reliquia (por ejemplo "Meso F2") para listar sus seis recompensas posibles, cada una con su valor de mercado actual y su rareza de drop (Común, Poco común, Raro).</p>
+      <h3>Rentabilidad</h3>
+      <p>La pestaña muestra el valor esperado de correr la reliquia, para comparar reliquias antes de gastar Vestigios del Vacío en refinarlas. Las recompensas con poca liquidez se marcan, para que un raro que no se vende no infle el valor de la reliquia.</p>
+      <h3>Rutas aconsejadas</h3>
+      <p>Debajo del buscador tienes tus sets Prime a medias, con la reliquia concreta que abrir para cada pieza que falta y en qué fisura. Pulsa una reliquia y su contenido se despliega ahí mismo, sin cambiar de pestaña.</p>
+      <p><strong>Antes necesita saber qué tienes.</strong> Escanea tu inventario con el escáner en vivo o añade las reliquias y las piezas a mano desde el panel de inventario. Hasta entonces no hay nada que cruzar y el panel sale vacío.</p>
+      <p>Cada ruta indica cuánto ganas al cerrarla, el platino por hora estimado y con qué <strong>refinamiento</strong> sale más barata. Ese último dato importa: refinar sube la probabilidad de las piezas raras pero <em>baja</em> la de las comunes, así que a un set al que solo le faltan comunes le sale mejor abrir en intacta, y además te ahorras 100 Vestigios del Vacío por reliquia.</p>
+      <p>Los filtros acotan por nombre, era de la reliquia, piezas restantes, platino por hora y ganancia mínima. Elegir una era hace dos cosas: deja las rutas que puedes avanzar con esa era y hace que la reliquia recomendada sea de ella, porque una misma pieza cae de varias. Si algún filtro deja la lista vacía, el panel dice cuál es y cuántas rutas hay detrás.</p>
+      <p>Cerrar el set antes y sacar más platino son preguntas distintas, así que una reliquia con algo caro dentro lleva una segunda etiqueta: refinarla renta <em>tanto</em> platino de más, a <em>tantos</em> vestigios. Solo aparece cuando la ganancia justifica el gasto.</p>
+      <p>El conmutador de arriba cambia a la vista <strong>por reliquia</strong>: de las que ya tienes, cuáles te acercan a más sets de una sola apertura. Una reliquia con tres recompensas que te sirven vale más que una con una sola, porque casi cualquier resultado te aporta. Tiene sus propios filtros: una búsqueda que mira a la vez reliquia, set y pieza, más era, orden y «solo las que puedo abrir ahora».</p>
+      <p>Los selectores de refinamiento y escuadra ajustan los cálculos a cómo juegas de verdad. Abrir en escuadra de cuatro sube mucho la probabilidad de cada pieza (se abren cuatro reliquias y el grupo se queda con la mejor recompensa), así que en solitario los tiempos estimados se disparan.</p>
+      <h3>Panel de inventario</h3>
+      <p>Las pestañas Reliquia, Set, Farms y Ducados comparten un panel de inventario donde guardas las piezas que tienes. La app lo usa para saber qué te falta y para tasar tus piezas en lote. Las rutas aconsejadas también están ahí, para consultarlas mientras repasas tus piezas.</p>
+
+      <h2 id="e-set">2. Pestaña Set Prime</h2>
+      <h3>Buscar un set</h3>
+      <p>Introduce el nombre de un Warframe o arma (por ejemplo "Mesa Prime") para listar cada pieza del set, el precio de cada una y el precio del set completo. El set completo suele venderse por más que la suma de sus piezas, que es la información necesaria para decidir entre vender piezas o vender el set.</p>
+      <h3>Seguidor de sets</h3>
+      <p>Marca las piezas que ya tienes para ver tu progreso de completado y qué piezas faltan por farmear. La cabecera muestra además el precio del set entero y cuántos completos te salen ya con lo que tienes.</p>
+      <h3>Los tienes a medias</h3>
+      <p>Sobre los resultados aparece una tira con tus sets sin terminar, ordenados por lo que menos les queda. Sirve para encontrar de rebote lo que no ibas buscando: vas a mirar un arma y ves que a un warframe le falta una sola pieza. Pulsa uno y lo busca. Tiene su propio buscador y filtro por era, independientes de la búsqueda de arriba.</p>
+
+      <h2 id="e-riven">3. Pestaña Riven</h2>
+      <h3>Tasador de Rivens</h3>
+      <p>Introduce el arma y las estadísticas del Riven (positivos y negativo) para obtener un rango estimado en platino. La estimación usa el historial de mercado de esa arma (los anuncios de rivens de Warframe.market están congelados desde octubre de 2026) y un modelo entrenado. El resultado se sitúa sobre la curva de precios del arma en vez de reducirse a un único número. Para la metodología completa, mira <a href="riven-appraisal.html">cómo se tasa un Riven</a>.</p>
+      <h3>Estadísticas meta y grado</h3>
+      <p>La pestaña muestra qué stats valora la comunidad para cada arma y puntúa tu roll frente a ellas. Los positivos de gama media también afectan al precio, así que el grado refleja un valor continuo, no solo bueno o malo.</p>
+      <h3>Historial e indicador de mercado</h3>
+      <p>Muestra historial de precios y una insignia que indica si los anuncios históricos estaban inflados, por debajo de la mediana o ilíquidos.</p>
+      <h3>Escáner de Riven</h3>
+      <p>En lugar de teclear las stats, el escáner puede leer el arma y las stats desde la pantalla de Riven del juego (ver la sección del escáner).</p>
+
+      <h2 id="e-farms">4. Pestañas Farms y LFG</h2>
+      <h3>Farms</h3>
+      <p>La pestaña tiene cinco secciones:</p>
+      <ul>
+        <li><strong>Metas</strong>: los sets que quieres terminar y el siguiente paso de cada uno.</li>
+        <li><strong>Contratos</strong>: los contratos activos con sus recompensas, y alarmas para las rotaciones que esperas.</li>
+        <li><strong>Armas en rotación</strong>: las armas de adversario que están a la venta ahora y su bonus.</li>
+        <li><strong>Vendedores</strong>: lo que traen Baro Ki'Teer y Varzia.</li>
+        <li><strong>Semanales</strong>: los vendedores semanales, con una lista para marcar los que ya has visitado.</li>
+      </ul>
+      <p>Las fisuras y la arbitración tienen su propio panel lateral, con filtros y alarmas.</p>
+      <h3>LFG</h3>
+      <p>Ofrece mensajes de "busco grupo" ya hechos para publicar un anuncio de reclutamiento rápido.</p>
+
+      <h2 id="e-vosfor">5. Pestaña Vosfor</h2>
+      <h3>Packs de Loid y valor esperado</h3>
+      <p>Cada pack de Loid cuesta 200 Vosfor y da 3 arcanos al azar. La pestaña muestra el platino esperado por pack (su EV), que es el valor medio de una tirada ponderado por las probabilidades de rareza. Cada arcano se valora a su precio realizable, ponderado por liquidez, y no a su listing crudo, de modo que los arcanos con mercado muerto apenas cuentan para el EV.</p>
+      <h3>Veredicto de vender o disolver</h3>
+      <p>Para cada arcano la pestaña compara tres opciones para el mismo conjunto de copias: subirlo a rango máximo y venderlo una vez (un trade), vender las copias sueltas a rango 0 (muchos trades), o disolverlo por Vosfor. Prioriza el valor garantizado frente a disolver en packs aleatorios, y penaliza vender muchas copias de poco valor porque cada una es un trade aparte. Si disolver tiene un valor medio mayor pero sacrifica una venta segura buena, muestra un aviso de apuesta.</p>
+      <h3>Otros arcanos</h3>
+      <p>Los arcanos que no vienen de un pack de Loid (por ejemplo La Cathédrale, Sombras de Jade o el Artefacto Tektolisto) se agrupan aparte al final, para que la comparación de packs quede limpia.</p>
+      <h3>Simulador de objetivo</h3>
+      <p>Estima cuánto Vosfor necesitas y la probabilidad de sacar un arcano concreto, para comparar grindear packs con comprarlo directamente.</p>
+
+      <h2 id="e-orders">6. Pestaña Órdenes</h2>
+      <h3>En la web</h3>
+      <p>La pestaña está en construcción. Se abrirá cuando warframe.market ofrezca una forma segura de iniciar sesión desde otras apps.</p>
+      <h3>En la app de escritorio</h3>
+      <p>Inicia sesión con tu cuenta de warframe.market para ver tus órdenes de compra y venta junto al precio del mercado. Puedes cambiar el precio o la cantidad, marcar una orden como vendida, ocultarla o borrarla. También puedes publicar los sets completos que tienes en el inventario, revisar tus precios y recibir un aviso cuando alguien vende más barato que tú.</p>
+
+      <h2 id="e-ducat">7. Pestaña Ducados</h2>
+      <h3>Cambiar o vender</h3>
+      <p>Compara, pieza a pieza, el valor en ducados frente al valor en platino de tus partes Prime: qué conviene llevarle a Baro Ki'Teer y qué sale más a cuenta vender en el mercado. Necesita saber qué tienes, así que primero añade piezas desde la pestaña Set o escanea tu inventario.</p>
+      <h3>Cómo se reparte la lista</h3>
+      <p>Una pieza va a «Cambiar por ducados» cuando sus ducados valen más que venderla, y a «Mejor vender» cuando no. La columna de ratio muestra los ducados que sacas por cada platino al que renuncias. La lista sale ordenada por ella, y también puedes ordenar por las otras columnas.</p>
+      <p>También puedes ver solo las piezas que tienes y dejar fuera del cambio las que necesitas para tus sets.</p>
+
+      <h2 id="e-tools">8. Pestaña Herramientas</h2>
+      <h3>Melee Duplicate</h3>
+      <p>Te dice qué mods llevan un arma cuerpo a cuerpo al 100 % de probabilidad crítica, o lo más cerca posible, usando los menos que pueda. Así Melee Duplicate salta lo más posible. Elige el arma, o escribe su probabilidad crítica base, y añade tu riven, tu combo y tus otros bonos.</p>
+      <p>Verás qué mods usar, tu probabilidad crítica final, cuántos de tus golpes se duplican y otras opciones con más o menos mods. También avisa si te pasas: a partir del 200 %, Melee Duplicate no salta.</p>
+
+      <h2 id="e-scanner">9. Escáner de inventario</h2>
+      <h3>Iniciar un escaneo</h3>
+      <p>Abre el escáner y comparte la ventana de Warframe cuando el navegador lo pida. El procesado se hace localmente en tu dispositivo. En la pantalla de Venta/Inventario el escáner detecta la rejilla de objetos automáticamente.</p>
+      <h3>Cómo funciona la lectura</h3>
+      <p>El escáner lee el nombre y la cantidad de cada objeto. Un solo frame puede leer mal un dígito pequeño, así que lee varios frames y se queda con el valor más frecuente por objeto. Mantén la misma pantalla quieta unos segundos para un resultado preciso.</p>
+      <h3>Sincronización y lecturas fallidas</h3>
+      <p>Con la sincronización automática puesta, al cerrar la ventana de recompensas la app iguala tus cantidades a lo que dice el juego. Cuando no consigue leer la etiqueta «N Owned» de una tarjeta, esa pieza sale marcada como <strong>SIN LEER</strong> y no se toca: se queda lo que ya tenías guardado. Los dos números de cada tarjeta vienen de sitios distintos: «en juego» es lo leído por OCR y «guardadas» lo que tiene la app.</p>
+      <h3>Escaneo de Riven</h3>
+      <p>En la pantalla de ciclar un riven el escáner lee el arma y las stats directamente en el tasador.</p>
+      <p class="doc-note">El escáner solo necesita estar abierto mientras tasas. Al cerrarlo se libera la memoria que usan las librerías de visión. Lee más sobre <a href="scanner.html">el escáner que funciona en el navegador</a>.</p></article>
+      </div>
+    </section>
+</main>
+<main id="privacidad" class="maqueta-pagina">
+    <section data-lang="en" class="show">
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">Privacy Policy</h1>
+          <p class="page-hero-sub">Last updated: December 2026</p>
+        </div>
+      </div>
+      <div class="container doc">
+        
+        <article class="doc-body"><p>
+        VoidStonks is an unofficial Warframe tool. This policy explains what data is handled when you
+        use <a href="https://voidstonks.com/">voidstonks.com</a> and the VoidStonks desktop app.
+      </p>
+
+      <h2>1. Data we collect</h2>
+      <p>
+        VoidStonks <strong>requires no sign-up or account</strong> and does not collect personally
+        identifiable data on our servers. Your settings, inventory and progress are stored
+        <strong>locally in your browser</strong> (localStorage). To look up prices, our servers receive
+        the names of the items, including the ones in your inventory, but not how many you have.
+      </p>
+      <p>
+        The optional Warframe.market connection described in section 2, which you have to start
+        yourself, does not go through us: the desktop app talks directly to warframe.market and
+        keeps a local copy of its public item catalog on your computer.
+      </p>
+
+      <h2>2. Connecting your Warframe.market account (optional)</h2>
+      <p>
+        The "Orders" tab lets you sign in to <a href="https://warframe.market/" target="_blank" rel="noopener">warframe.market</a>
+        to view and manage your own orders. Sign-in only works in the VoidStonks desktop app; on
+        the website the tab is shown as under construction. It is <strong>entirely optional</strong>:
+        every other feature works without it.
+      </p>
+      <ul>
+        <li>
+          Your email and password go <strong>straight from your computer to warframe.market</strong>.
+          They never pass through VoidStonks' servers, and the app does not store or log them unless
+          you tick "Remember on this computer" (see below).
+        </li>
+        <li>
+          If you tick <strong>"Remember on this computer"</strong>, they are saved only on your computer,
+          encrypted with your operating system's keychain (KWallet or GNOME Keyring on Linux, Keychain
+          on macOS, DPAPI on Windows), so the app can sign you in with one click. They are never sent
+          anywhere except to warframe.market when you sign in, and "Forget" deletes them. If your system
+          has no keychain available, the option does not appear.
+        </li>
+        <li>
+          Apart from that, only the resulting session token is kept, stored locally on your computer. It
+          <strong>expires in the app after 3 hours</strong>, and pressing "Sign out" invalidates it on
+          warframe.market. If you don't sign out, warframe.market keeps it valid until it expires on
+          their side.
+        </li>
+        <li>
+          The app keeps a copy of warframe.market's public item catalog on your computer so it does not
+          download it more than once a day.
+        </li>
+      </ul>
+
+      <h2>3. Camera &amp; screen capture</h2>
+      <p>
+        The relic/riven scanner may request permission to use your <strong>camera</strong> or
+        <strong>capture your screen</strong>. That processing (OCR) happens <strong>entirely on your
+        device</strong>; images are never uploaded or stored on any server.
+      </p>
+
+      <h2>4. Third-party services</h2>
+      <p>
+        To function, your browser or the desktop app connects to the services below. Like any website
+        you visit, each one can see your IP address and basic browser details. This is what each one is for:
+      </p>
+      <ul>
+        <li><a href="https://warframe.market/" target="_blank" rel="noopener">Warframe.market</a>: new market orders as they are posted (ws.warframe.market) and one backup icon. On the website, nothing from your inventory is sent to it. The desktop app also uses api.warframe.market for the item catalog and prices, and sends it the names of the items it looks up, including ones you own. If you sign in, it also receives your sign-in details, your session token and the orders you post or change, with their item, price and quantity.</li>
+        <li>VoidStonks' own servers: api.voidstonks.com (game data such as relics, missions and fissures, and prices) and rivens.voidstonks.com (riven data). They receive the names of the items and weapons you look up or have in your inventory. api.voidstonks.com also uses your IP address to limit how many requests are made.</li>
+        <li>GitHub: raw.githubusercontent.com, to check whether the game's drop tables have changed and as a backup for one icon, and api.github.com, to list the app versions and tell the desktop app when there is a new one.</li>
+        <li>jsDelivr (cdn.jsdelivr.net): public weapon data from the WFCD project.</li>
+        <li>esm.sh: the PaddleOCR text-recognition library used by the scanner. Your images are not sent to it.</li>
+        <li>flagcdn.com: the flags in the language selector.</li>
+        <li>wiki.warframe.com: some icons.</li>
+      </ul>
+
+      <h2>5. Advertising &amp; cookies</h2>
+      <p>
+        This site displays ads through <strong>Google AdSense</strong>. Third-party vendors, including
+        Google, use cookies to serve ads based on your prior visits to this and other websites.
+      </p>
+      <ul>
+        <li>
+          Google uses the <em>DoubleClick</em> cookie to serve interest-based ads. You can opt out of
+          personalized advertising at
+          <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">Google Ads Settings</a>.
+        </li>
+        <li>
+          Learn how Google uses data:
+          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">policies.google.com/technologies/partner-sites</a>.
+        </li>
+        <li>
+          If you are in the <strong>EEA, UK or Switzerland</strong>, a consent notice (CMP) will be
+          shown so you can accept or reject the use of cookies for advertising.
+        </li>
+      </ul>
+
+      <h2>6. Your choices</h2>
+      <p>
+        You can erase all local app data by clearing your browser storage for this site, and you can
+        manage or withdraw your advertising consent at any time via the site's privacy notice. In the
+        desktop app, that data lives in the app's data folder (for example ~/.config/VoidStonks on
+        Linux or %APPDATA%\VoidStonks on Windows), and deleting that folder erases it.
+      </p>
+
+      <h2>7. Contact</h2>
+      <p>
+        For privacy questions, write to <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>.
+      </p></article>
+      </div>
+    </section>
+    <section data-lang="es">
+      <div class="page-hero">
+        <div class="container">
+          <h1 class="page-hero-title">Política de Privacidad</h1>
+          <p class="page-hero-sub">Última actualización: diciembre de 2026</p>
+        </div>
+      </div>
+      <div class="container doc">
+        
+        <article class="doc-body"><p>
+        VoidStonks es una herramienta no oficial para Warframe. Esta política explica qué datos
+        se manejan cuando usas <a href="https://voidstonks.com/">voidstonks.com</a> y la app de
+        escritorio de VoidStonks.
+      </p>
+
+      <h2>1. Datos que recogemos</h2>
+      <p>
+        VoidStonks <strong>no requiere registro ni cuenta</strong> y no recopila datos personales
+        identificables en nuestros servidores. Tu configuración, inventario y progreso se guardan
+        <strong>localmente en tu navegador</strong> (localStorage). Para consultar precios, nuestros
+        servidores reciben los nombres de los objetos, incluidos los de tu inventario, pero no cuántos tienes.
+      </p>
+      <p>
+        La conexión opcional con Warframe.market que se describe en el apartado 2, y que tienes que
+        iniciar tú, no pasa por nosotros: la app de escritorio habla directamente con
+        warframe.market y guarda en tu ordenador una copia local de su catálogo público de ítems.
+      </p>
+
+      <h2>2. Conectar tu cuenta de Warframe.market (opcional)</h2>
+      <p>
+        La pestaña "Órdenes" permite iniciar sesión en <a href="https://warframe.market/" target="_blank" rel="noopener">warframe.market</a>
+        para ver y gestionar tus propias órdenes. El inicio de sesión solo funciona en la app de escritorio
+        de VoidStonks; en la web la pestaña aparece en construcción. Es <strong>totalmente opcional</strong>:
+        el resto de funciones anda sin ello.
+      </p>
+      <ul>
+        <li>
+          Tu email y tu contraseña van <strong>directamente de tu ordenador a warframe.market</strong>.
+          Nunca pasan por los servidores de VoidStonks, y la app no los guarda ni los registra salvo que
+          marques «Recordar en este equipo» (ver abajo).
+        </li>
+        <li>
+          Si marcas <strong>«Recordar en este equipo»</strong>, se guardan solo en tu ordenador, cifrados
+          con el llavero del sistema operativo (KWallet o GNOME Keyring en Linux, Llavero en macOS, DPAPI
+          en Windows), para poder entrar con un clic. Nunca se envían a ningún sitio salvo a
+          warframe.market al iniciar sesión, y «Olvidar» los borra. Si tu sistema no tiene llavero
+          disponible, la opción no aparece.
+        </li>
+        <li>
+          Aparte de eso, solo se conserva el token de sesión resultante, guardado localmente en tu ordenador.
+          <strong>Caduca en la app a las 3 horas</strong>, y al pulsar "Cerrar sesión" se invalida en
+          warframe.market. Si no pulsas "Cerrar sesión", warframe.market lo mantiene válido hasta que caduque
+          por su lado.
+        </li>
+        <li>
+          La app guarda en tu ordenador una copia del catálogo público de ítems de warframe.market para
+          no descargarlo más de una vez al día.
+        </li>
+      </ul>
+
+      <h2>3. Cámara y captura de pantalla</h2>
+      <p>
+        El escáner de reliquias/rivens puede pedir permiso para usar tu <strong>cámara</strong> o
+        <strong>capturar pantalla</strong>. Ese procesamiento (OCR) ocurre <strong>íntegramente en
+        tu dispositivo</strong>; las imágenes no se suben ni se almacenan en ningún servidor.
+      </p>
+
+      <h2>4. Servicios de terceros</h2>
+      <p>
+        Para funcionar, tu navegador o la app de escritorio se conecta a los servicios de abajo. Como
+        cualquier web que visitas, cada uno puede ver tu dirección IP y datos básicos del navegador.
+        Para esto sirve cada uno:
+      </p>
+      <ul>
+        <li><a href="https://warframe.market/" target="_blank" rel="noopener">Warframe.market</a>: las órdenes nuevas del mercado según se publican (ws.warframe.market) y un icono de reserva. En la web no recibe nada de tu inventario. La app de escritorio usa además api.warframe.market para el catálogo de objetos y los precios, y le envía los nombres de los objetos que consulta, incluidos algunos que tienes. Si inicias sesión, también recibe tus datos de acceso, tu token de sesión y las órdenes que publicas o cambias, con su objeto, precio y cantidad.</li>
+        <li>Los servidores propios de VoidStonks: api.voidstonks.com (datos del juego como reliquias, misiones y fisuras, y precios) y rivens.voidstonks.com (datos de rivens). Reciben los nombres de los objetos y armas que consultas o tienes en tu inventario. api.voidstonks.com usa además tu dirección IP para limitar cuántas peticiones se hacen.</li>
+        <li>GitHub: raw.githubusercontent.com, para saber si han cambiado las tablas de drops del juego y como reserva para un icono, y api.github.com, para listar las versiones de la app y avisar a la de escritorio cuando hay una nueva.</li>
+        <li>jsDelivr (cdn.jsdelivr.net): datos públicos de armas del proyecto WFCD.</li>
+        <li>esm.sh: la librería de reconocimiento de texto PaddleOCR que usa el escáner. No recibe tus imágenes.</li>
+        <li>flagcdn.com: las banderas del selector de idioma.</li>
+        <li>wiki.warframe.com: algunos iconos.</li>
+      </ul>
+
+      <h2>5. Publicidad y cookies</h2>
+      <p>
+        Este sitio muestra anuncios a través de <strong>Google AdSense</strong>. Proveedores
+        externos, incluido Google, usan cookies para mostrar anuncios basados en tus visitas a este
+        y otros sitios web.
+      </p>
+      <ul>
+        <li>
+          Google usa la cookie <em>DoubleClick</em> para publicar anuncios según tu interés. Puedes
+          desactivar la publicidad personalizada en
+          <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener">Configuración de anuncios de Google</a>.
+        </li>
+        <li>
+          Más información sobre cómo Google usa los datos:
+          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">policies.google.com/technologies/partner-sites</a>.
+        </li>
+        <li>
+          Si te encuentras en el <strong>EEE, Reino Unido o Suiza</strong>, se te mostrará un aviso de
+          consentimiento (CMP) para aceptar o rechazar el uso de cookies con fines publicitarios.
+        </li>
+      </ul>
+
+      <h2>6. Tus opciones</h2>
+      <p>
+        Puedes borrar todos los datos locales de la app limpiando el almacenamiento del navegador
+        para este sitio, y gestionar o retirar tu consentimiento publicitario en cualquier momento
+        desde el aviso de privacidad del sitio. En la app de escritorio, esos datos están en su carpeta
+        de datos (por ejemplo, ~/.config/VoidStonks en Linux o %APPDATA%\VoidStonks en Windows) y se
+        borran borrando esa carpeta.
+      </p>
+
+      <h2>7. Contacto</h2>
+      <p>
+        Para dudas sobre privacidad, escribe a <a href="mailto:voidstonks@gmail.com">voidstonks@gmail.com</a>.
+      </p></article>
+      </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-top">
+      <a class="brand" href="https://voidstonks.com/" aria-label="VoidStonks"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">VOIDSTONKS</span></a>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://voidstonks.com/"><span data-lang="en" class="show">Web app</span><span data-lang="es">App web</span></a>
+        <a href="https://voidstonks.com/about/"><span data-lang="en" class="show">About</span><span data-lang="es">Sobre nosotros</span></a>
+        <a href="https://voidstonks.com/releases.html"><span data-lang="en" class="show">Releases</span><span data-lang="es">Versiones</span></a>
+        <a href="https://voidstonks.com/guide.html"><span data-lang="en" class="show">Guide</span><span data-lang="es">Guía</span></a>
+        <a href="https://voidstonks.com/riven-appraisal.html"><span data-lang="en" class="show">How rivens are priced</span><span data-lang="es">Cómo se calculan los rivens</span></a>
+        <a href="https://voidstonks.com/scanner.html"><span data-lang="en" class="show">Browser scanner</span><span data-lang="es">Escáner web</span></a>
+        <a href="https://voidstonks.com/privacy.html"><span data-lang="en" class="show">Privacy</span><span data-lang="es">Privacidad</span></a>
+        <a href="https://voidstonks.com/terms.html"><span data-lang="en" class="show">Terms</span><span data-lang="es">Términos</span></a>
+        <a href="https://voidstonks.com/contact.html"><span data-lang="en" class="show">Contact</span><span data-lang="es">Contacto</span></a>
+        <a href="https://github.com/edelaf01/voidstonks">GitHub</a>
+      </nav>
+    </div>
+    <p class="footer-disclaimer"><span data-lang="en" class="show">VoidStonks is not affiliated with, endorsed or sponsored by Digital Extremes Ltd. Warframe™ is a trademark of Digital Extremes Ltd.</span><span data-lang="es">VoidStonks no está afiliado, respaldado ni patrocinado por Digital Extremes Ltd. Warframe™ es una marca registrada de Digital Extremes Ltd.</span></p>
+  </div>
+</footer>
+<script>
+const paginas = [...document.querySelectorAll(".maqueta-pagina")];
+const idioma = (l) => {
+  document.documentElement.lang = l;
+  document.querySelectorAll("[data-lang]").forEach((x) => x.classList.toggle("show", x.dataset.lang === l));
+  document.querySelectorAll("[data-set-lang]").forEach((b) => {
+    const activo = b.dataset.setLang === l;
+    b.classList.toggle("active", activo);
+    b.setAttribute("aria-pressed", String(activo));
+  });
+};
+const muestra = (id) => {
+  paginas.forEach((p) => { p.hidden = p.id !== id; });
+  document.querySelectorAll("[data-pagina]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.pagina === id));
+    b.classList.toggle("btn-primary", b.dataset.pagina === id);
+    b.classList.toggle("btn-ghost", b.dataset.pagina !== id);
+  });
+};
+document.querySelectorAll("[data-set-lang]").forEach((b) => b.addEventListener("click", () => idioma(b.dataset.setLang)));
+document.querySelectorAll("[data-pagina]").forEach((b) => b.addEventListener("click", () => { muestra(b.dataset.pagina); scrollTo(0, 0); }));
+const q = new URLSearchParams(location.search);
+muestra(q.get("pagina") === "privacidad" ? "privacidad" : "guia");
+idioma(q.get("lang") === "en" ? "en" : "es");
+</script>
+</body>
+</html>

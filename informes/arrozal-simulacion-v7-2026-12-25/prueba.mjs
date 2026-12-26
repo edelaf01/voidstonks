@@ -1,0 +1,26 @@
+export const PRUEBA = {
+  semillas: [101, 202, 303],
+  dias: 180,
+  perfiles: {
+    activo: { ratos: [0, 3, 6, 9, 12, 14], minutos: 40, primera: 90 },
+    normal: { ratos: [0, 8, 16], minutos: 31, primera: 45 },
+    casual: { ratos: [0, 10], minutos: 10, primera: 20 },
+    ausente: { ratos: [0], minutos: 5, primera: 10, cada: 2 },
+  },
+  estrategias: { normal: { ruido: 0.4 }, barata: { barata: true }, renta: { ruido: 0 } },
+  toques: { porMinuto: 60, enMarcha: 40, minutos: 5 },
+  reinicio: { primera: 115, repite: 1 },
+  objetivos: {
+    corpusMin: 4,
+    infestadoMin: 18,
+    forma: [2, 5],
+    cuotaDia14: 0.05,
+    comprasDia30: 5,
+    hollvania: [30, 50],
+    acero: [45, 70],
+    vueltaMinima: 7,
+    huecoNovedad: 3,
+    huecoHasta: 120,
+    adelantoCampo: [4, 12],
+  },
+};
