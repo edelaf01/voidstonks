@@ -537,20 +537,23 @@ function onKeydown(e) {
   }
 }
 
-export function abrePaleta() {
+export function abrePaleta(texto = "", previo = document.activeElement) {
   if (!veil) build();
   if (!veil.classList.contains("hidden")) return;
-  lastFocus = document.activeElement;
+  lastFocus = previo;
   motorPedido = false;
   sinMotor = false;
   toquesVoidy = 0;
   applyTexts();
-  input.value = "";
+  input.value = texto;
   veil.classList.remove("hidden");
   document.body.classList.add("palette-open");
-  refresh();
-  list.scrollTop = 0;
+  if (!texto) {
+    refresh();
+    list.scrollTop = 0;
+  }
   input.focus();
+  if (texto) alEscribir();
 }
 
 export function closePalette(restore = true) {

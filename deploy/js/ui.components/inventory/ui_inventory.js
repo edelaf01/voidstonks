@@ -108,6 +108,8 @@ export function clearInventory() {
 }
 
 let lastInventoryHash = "";
+let vistaPintada = "";
+let alturaPendiente = 0;
 let pintadoAMedias = () => false;
 
 function empiezaPintado() {
@@ -147,8 +149,13 @@ export async function renderInventory() {
     return;
   }
   lastInventoryHash = newHash;
+  const vista = [goal, state.invSearchVal, state.invFilterTier, state.invOnlyActive].join("|");
+  alturaPendiente = vista === vistaPintada ? alturaPendiente || list.scrollTop : 0;
+  vistaPintada = vista;
+  if (!alturaPendiente) list.scrollTop = 0;
 
   if (!state.inventory || state.inventory.length === 0) {
+    alturaPendiente = 0;
     empiezaPintado();
     const inv = TEXTS[state.currentLang]?.inventory;
     list.innerHTML = emptyStateHtml(
@@ -183,6 +190,7 @@ export async function renderInventory() {
     });
 
     if (filtered.length === 0) {
+      alturaPendiente = 0;
       list.innerHTML = `<div class="vs-empty">${escapeHTML(TEXTS[state.currentLang]?.inventory?.emptyFilter || "No matches for these filters.")}</div>`;
       pintadoAMedias = () => false;
       return;
@@ -242,10 +250,15 @@ export async function renderInventory() {
         }
         list.appendChild(fragmento);
         fragmento = document.createDocumentFragment();
+        if (alturaPendiente > 0) {
+          list.scrollTop = alturaPendiente;
+          if (list.scrollTop >= alturaPendiente - 1) alturaPendiente = 0;
+        }
       },
     );
     if (!ok) return;
 
+    alturaPendiente = 0;
     pintadoAMedias = () => false;
     triggerPriceFetch(filtered);
   }, 10);

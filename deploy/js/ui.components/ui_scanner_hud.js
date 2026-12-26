@@ -389,14 +389,5 @@ function setOcrEngine(motor) {
 
 exposeGlobals({ toggleScannerHud, setOcrEngine }, "ui.components/ui_scanner_hud.js");
 
-if (!globalThis.toggleScanHistoryDropdown) {
-    exposeGlobals({
-        toggleScanHistoryDropdown: (event) => {
-            event?.stopPropagation();
-            import("./ui_scanner_modal.js").then(() => globalThis.toggleScanHistoryDropdown()).catch(console.error);
-        },
-    }, "ui.components/ui_scanner_hud.js");
-}
-
 escucha("escaner-parado", () => { ScannerHUD._ultimoInventario = null; });
 escucha("arcanos", (datos) => ScannerHUD.updateArcanos(datos?.filas || []));

@@ -24,6 +24,7 @@ function cantidad(nodo, patron) {
 
 function elemento() {
   const clases = new Set();
+  let scroll = 0;
   const nodo = {
     html: "",
     children: [],
@@ -37,6 +38,10 @@ function elemento() {
       toggle: (c, force) => (force === undefined
         ? (clases.delete(c) ? false : !!clases.add(c))
         : (force ? (clases.add(c), true) : (clases.delete(c), false))),
+    },
+    get scrollTop() { return scroll; },
+    set scrollTop(v) {
+      scroll = Math.max(0, Math.min(Number(v) || 0, nodo.children.length * 80));
     },
     get innerHTML() { return nodo.html; },
     set innerHTML(v) {
@@ -146,6 +151,7 @@ beforeEach(async () => {
   state.relicsDatabase = {};
   state.setsDatabase = {};
   state.relicStatusDB = {};
+  reliquias.scrollTop = 0;
   await espera();
   colaRaf.length = 0;
   busquedasPrecio.length = 0;
@@ -276,4 +282,29 @@ test("reliquias: buscar y borrar búsqueda reaprovecha filas y modifyInv actuali
   await agotaFotogramas();
   assert.equal(reliquias.children[0].querySelector(".qty-label").textContent, "x3");
   assert.notEqual(reliquias.children[0], nodosIniciales.get("Lith A1"));
+});
+
+test("reliquias: repintar la misma vista conserva scrollTop y cambiar la búsqueda lo deja en 0", async () => {
+  state.inventory = loteReliquias(10);
+  renderInventory();
+  await espera();
+  await agotaFotogramas();
+
+  reliquias.scrollTop = 500;
+  assert.equal(reliquias.scrollTop, 500);
+
+  state.inventory = loteReliquias(11);
+  renderInventory();
+  reliquias.scrollTop = 500;
+  assert.equal(reliquias.scrollTop, 80);
+  await espera();
+  assert.ok(reliquias.children.length > 0 && reliquias.children.length < 11);
+  await agotaFotogramas();
+  assert.equal(reliquias.scrollTop, 500);
+
+  state.invSearchVal = "lith";
+  renderInventory();
+  await espera();
+  await agotaFotogramas();
+  assert.equal(reliquias.scrollTop, 0);
 });

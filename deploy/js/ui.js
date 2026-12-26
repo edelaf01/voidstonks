@@ -780,6 +780,7 @@ exposeGlobals({
   },
   selectRelicFromPreview,
   findRelicsForItem,
+  toggleScanHistoryDropdown: (event) => { event?.stopPropagation(); return abreHistorial(); },
 }, "ui.js");
 exposeGlobals({
   handleSetTyping: trasCargar(cargaSets, "handleSetTyping"),
@@ -790,7 +791,6 @@ exposeGlobals({
 }, "ui.components/inventory/ui_sets.js");
 exposeGlobals({
   setOcrEngine: trasCargar(cargaHud, "setOcrEngine"),
-  toggleScanHistoryDropdown: (event) => { event?.stopPropagation(); return abreHistorial(); },
 }, "ui.components/ui_scanner_hud.js");
 
 export { checkUpdates, initGlobalTooltipSystem, initDisclaimerSystem, closeUpdateModal } from "./ui.components/ui_components.js";

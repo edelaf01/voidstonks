@@ -107,10 +107,10 @@ test("ui.js publica las funciones diferidas con el mismo dueño que su módulo r
     assert.ok(enSets.has(nombre), `${nombre} debe existir en ui_sets.js`);
     assert.equal(enUi.get(nombre), enSets.get(nombre), `dueño distinto en ui.js para ${nombre}`);
   }
-  for (const nombre of ["setOcrEngine", "toggleScanHistoryDropdown"]) {
-    assert.ok(enHud.has(nombre), `${nombre} debe existir en ui_scanner_hud.js`);
-    assert.equal(enUi.get(nombre), enHud.get(nombre), `dueño distinto en ui.js para ${nombre}`);
-  }
+  assert.ok(enHud.has("setOcrEngine"), "setOcrEngine debe existir en ui_scanner_hud.js");
+  assert.equal(enUi.get("setOcrEngine"), enHud.get("setOcrEngine"), "dueño distinto en ui.js para setOcrEngine");
+  assert.equal(enUi.get("toggleScanHistoryDropdown"), "ui.js");
+  assert.ok(!enHud.has("toggleScanHistoryDropdown"), "toggleScanHistoryDropdown no debe existir en ui_scanner_hud.js");
 });
 
 test("cargaUnaVez y trasCargar avisan con errFetch al fallar y reintentan al volver a llamar", async () => {

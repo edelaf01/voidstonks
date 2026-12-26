@@ -2,7 +2,7 @@ import { TEXTS } from "../config.js";
 import { state } from "../state.js";
 import { leePref } from "../services/ui_prefs.service.js";
 import { showToast } from "./ui_components.js";
-import { rotulaBoton } from "./ui_ventana.js";
+import { creaNodo, rotulaBoton } from "./ui_ventana.js";
 
 export const PASEO_KEY = "vs:voidy:paseo";
 
@@ -21,6 +21,8 @@ const BLOCKING_MODAL = [
 ].join(",");
 
 let paleta = null;
+let moduloPaleta = null;
+let campoEspera = null;
 
 const t = () => (TEXTS[state.currentLang] || TEXTS.es).palette || TEXTS.es.palette;
 
@@ -41,7 +43,10 @@ export function hayModalAbierto() {
 }
 
 function cargaPaleta() {
-  paleta ||= import("./ui_palette.js").catch((error) => {
+  paleta ||= import("./ui_palette.js").then((m) => {
+    moduloPaleta = m;
+    return m;
+  }).catch((error) => {
     paleta = null;
     throw error;
   });
@@ -50,10 +55,41 @@ function cargaPaleta() {
 
 const conPaleta = (hace) => cargaPaleta().then(hace).catch((error) => console.warn("[buscador]", error));
 
-export const openPalette = () => cargaPaleta().then((m) => m.abrePaleta()).catch((error) => {
-  console.warn("[buscador]", error);
-  showToast((TEXTS[state.currentLang] || TEXTS.es).errFetch);
-});
+export function openPalette() {
+  if (moduloPaleta) return moduloPaleta.abrePaleta();
+  if (campoEspera) return;
+  const previo = document.activeElement;
+  const campo = creaNodo("input", "palette-espera");
+  campo.type = "text";
+  campo.autocomplete = "off";
+  campo.setAttribute("aria-label", t().title);
+  let cancelada = false;
+  const quitaCampo = (devuelveFoco) => {
+    if (campoEspera !== campo) return;
+    campoEspera = null;
+    campo.remove();
+    if (devuelveFoco && previo?.isConnected) previo.focus?.({ preventScroll: true });
+  };
+  campo.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    cancelada = true;
+    quitaCampo(true);
+  });
+  campoEspera = campo;
+  document.body.appendChild(campo);
+  campo.focus({ preventScroll: true });
+  return cargaPaleta().then((m) => {
+    if (cancelada) return;
+    const texto = campo.value;
+    quitaCampo(false);
+    m.abrePaleta(texto, previo);
+  }).catch((error) => {
+    quitaCampo(true);
+    console.warn("[buscador]", error);
+    if (!cancelada) showToast((TEXTS[state.currentLang] || TEXTS.es).errFetch);
+  });
+}
 
 export async function aplicaPaseo(encendido) {
   try {
@@ -85,7 +121,7 @@ export function initPalette() {
   const trigger = document.getElementById("btn-palette-trigger");
   if (trigger) {
     rotulaBoton(trigger, t());
-    trigger.addEventListener("click", openPalette);
+    trigger.addEventListener("click", () => openPalette());
   }
   state.subscribe("currentLang", () => rotulaBoton(trigger, t()));
   if (leePref(PASEO_KEY) === "1") aplicaPaseo(true);

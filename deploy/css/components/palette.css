@@ -93,6 +93,19 @@ html[data-shell="desktop"] .palette-trigger {
   color: var(--palette-tinta);
 }
 
+.palette-espera {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  font-size: 16px;
+}
+
 .palette-veil {
   position: fixed;
   inset: 0;
