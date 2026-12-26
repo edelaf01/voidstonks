@@ -78,9 +78,10 @@ function notaApoyo(e, c, te) {
   return APOYO_PACTOS.has(c) ? te.apoyoPactos : "";
 }
 
-export function creaEdificios({ lee, textos, alComprar }) {
+export function creaEdificios({ lee, textos, alComprar, mano }) {
   let cantidadActual = 1;
   let seleccionada = null;
+  let tactil = false;
   let firmaUnicas = "";
   let firmaEdificios = "";
   let listaUnicas = [];
@@ -91,22 +92,27 @@ export function creaEdificios({ lee, textos, alComprar }) {
   const nodo = creaNodo("div", "arz-edificios");
 
   const bloqueUnicas = creaNodo("section", "arz-unicas hidden");
+  const cabezaUnicas = creaNodo("div", "arz-unicas-cabeza");
   const tituloUnicas = creaNodo("h3", "arz-bloque-titulo");
+  const comprarTodas = boton("arz-unica-comprar", "unicas-todas", (ev) => mano.pulsa(ev, "unicas-todas", compraTodas));
+  cabezaUnicas.append(tituloUnicas, comprarTodas);
   const gridUnicas = creaNodo("div", "arz-unicas-grid");
-  const detalleUnica = creaNodo("div", "arz-unica-detalle hidden");
+  const detalleUnica = creaNodo("div", "arz-unica-detalle");
   detalleUnica.setAttribute("aria-live", "polite");
   const detalleTxt = creaNodo("div", "arz-unica-detalle-txt");
   const detalleNombre = creaNodo("strong");
   const detalleEfecto = creaNodo("span");
   detalleTxt.append(detalleNombre, detalleEfecto);
-  const detalleComprar = boton("arz-unica-comprar", "unica-comprar", compraSeleccionada);
+  const detalleComprar = boton("arz-unica-comprar", "unica-comprar", (ev) => pulsaUnica(ev, enDetalle()));
   const detalleComprarTxt = creaNodo("span");
   const detallePrecio = creaNodo("span", "arz-unica-precio");
   const detalleCoste = creaNodo("span");
   detallePrecio.append(icono("grano"), detalleCoste);
   detalleComprar.append(detalleComprarTxt, detallePrecio);
   detalleUnica.append(detalleTxt, detalleComprar);
-  bloqueUnicas.append(tituloUnicas, gridUnicas, detalleUnica);
+  bloqueUnicas.append(cabezaUnicas, gridUnicas, detalleUnica);
+  bloqueUnicas.addEventListener("pointerdown", (ev) => (tactil = ev.pointerType !== "mouse"), true);
+  bloqueUnicas.addEventListener("keydown", () => (tactil = false), true);
 
   const bloquePrevio = creaNodo("div", "arz-previo hidden");
   const previoTexto = creaNodo("span", "arz-previo-texto");
@@ -116,10 +122,20 @@ export function creaEdificios({ lee, textos, alComprar }) {
   const listaEdificios = creaNodo("div", "arz-edificios-lista");
   nodo.append(bloqueUnicas, bloquePrevio, listaEdificios);
 
-  function compraSeleccionada() {
-    const e = lee();
-    const item = listaUnicas.find((u) => u.id === seleccionada);
-    if (item && e.grano >= item.coste) alComprar(item.id, 1);
+  const enDetalle = () => listaUnicas.find((u) => u.id === seleccionada) ?? listaUnicas[0];
+
+  function compraTodas() {
+    if (!(lee().grano >= listaUnicas[0]?.coste)) return false;
+    alComprar(listaUnicas.map((u) => u.id), 1);
+    return true;
+  }
+
+  function pulsaUnica(ev, u) {
+    mano.pulsa(ev, `unica-${u.id}`, () => {
+      if (!(lee().grano >= u.coste)) return false;
+      alComprar([u.id], 1);
+      return true;
+    });
   }
 
   function eligeUnica(id) {
@@ -132,15 +148,7 @@ export function creaEdificios({ lee, textos, alComprar }) {
   function pintaDetalle(e) {
     const t = textos();
     const te = textosEdificios();
-    const elegida = listaUnicas.find((u) => u.id === seleccionada) ?? null;
-    if (!elegida) {
-      const conFoco = detalleUnica.contains(document.activeElement);
-      seleccionada = null;
-      detalleUnica.classList.add("hidden");
-      if (conFoco) (gridUnicas.firstChild ?? listaEdificios.firstChild)?.focus({ preventScroll: true });
-      return;
-    }
-    detalleUnica.classList.remove("hidden");
+    const elegida = enDetalle();
     const { nombre, efecto } = infoUnica(elegida, t, te);
     const puede = e.grano >= elegida.coste;
     escribe(detalleNombre, nombre);
@@ -156,17 +164,39 @@ export function creaEdificios({ lee, textos, alComprar }) {
   function actualizaEstadoUnicas(e) {
     for (const { u, b } of botonesUnicas) {
       const puede = e.grano >= u.coste;
-      const activa = seleccionada === u.id;
       b.classList.toggle("arz-puede", puede);
       b.classList.toggle("arz-apagada", !puede);
-      b.classList.toggle("arz-seleccionada", activa);
-      b.setAttribute("aria-pressed", String(activa));
+      b.classList.toggle("arz-seleccionada", seleccionada === u.id);
+      b.setAttribute("aria-disabled", String(!puede));
     }
+    const alguna = e.grano >= listaUnicas[0].coste;
+    comprarTodas.classList.toggle("arz-puede", alguna);
+    comprarTodas.setAttribute("aria-disabled", String(!alguna));
+  }
+
+  function rehazUnicas(t, te) {
+    const conFoco = botonesUnicas.findIndex(({ b }) => b === document.activeElement);
+    const enBloque = bloqueUnicas.contains(document.activeElement);
+    botonesUnicas = listaUnicas.map((u) => botonesUnicas.find((x) => x.u.id === u.id) ?? creaBotonUnica(u, t, te));
+    rehaz(gridUnicas, ...botonesUnicas.map(({ b }) => b));
+    bloqueUnicas.classList.toggle("hidden", !listaUnicas.length);
+    if (!listaUnicas.some((u) => u.id === seleccionada)) seleccionada = null;
+    const sigue = listaUnicas.length > 0 && bloqueUnicas.contains(document.activeElement);
+    if (enBloque && !sigue) (botonesUnicas[Math.min(conFoco, botonesUnicas.length - 1)]?.b ?? filas[0]?.b)?.focus({ preventScroll: true });
   }
 
   function creaBotonUnica(u, t, te) {
     const clase = u.tipo === "pacto" || u.tipo === "cuadrilla" ? "arz-unica-btn arz-unica-pareja" : "arz-unica-btn";
-    const b = boton(clase, `unica-${u.id}`, () => eligeUnica(u.id));
+    const b = boton(clase, `unica-${u.id}`, (ev) => {
+      if (tactil && ev.detail && seleccionada !== u.id) eligeUnica(u.id);
+      else pulsaUnica(ev, u);
+    });
+    b.addEventListener("pointerenter", (ev) => {
+      if (ev.pointerType === "mouse") eligeUnica(u.id);
+    });
+    b.addEventListener("focus", () => {
+      if (!tactil) eligeUnica(u.id);
+    });
     b.append(...dibujoUnica(u));
     const { nombre } = infoUnica(u, t, te);
     b.setAttribute("aria-label", `${nombre}. ${plantilla(t.coste.grano, { n: grano(u.coste) })}`);
@@ -174,11 +204,15 @@ export function creaEdificios({ lee, textos, alComprar }) {
   }
 
   function creaFila(c) {
-    const b = boton("arz-edificio-fila", `edificio-${c}`, () => {
+    const hacer = (seguido) => {
       const e = lee();
       const { veces, coste } = ofertaEdificio(e, c, cantidadActual);
-      if (veces > 0 && Number.isFinite(coste) && e.grano >= coste) alComprar(c, cantidadActual);
-    });
+      if (!veces || !Number.isFinite(coste) || !(e.grano >= coste)) return false;
+      alComprar([c], cantidadActual, seguido);
+      return true;
+    };
+    const b = boton("arz-edificio-fila", `edificio-${c}`, (ev) => mano.pulsa(ev, `edificio-${c}`, hacer));
+    mano.mantiene(b, hacer);
     const dib = creaNodo("span", "arz-edificio-dibujo");
     dib.append(planta(c));
     const info = creaNodo("span", "arz-edificio-info");
@@ -212,23 +246,16 @@ export function creaEdificios({ lee, textos, alComprar }) {
     const te = textosEdificios();
 
     listaUnicas = unicas(e).sort((a, b) => a.coste - b.coste);
-    bloqueUnicas.classList.toggle("hidden", !listaUnicas.length);
+    const nuevaUnicas = listaUnicas.map((u) => u.id).join(",");
+    if (nuevaUnicas !== firmaUnicas) {
+      firmaUnicas = nuevaUnicas;
+      rehazUnicas(t, te);
+    }
     if (listaUnicas.length) {
       escribe(tituloUnicas, te.unicas);
-      const nuevaUnicas = listaUnicas.map((u) => u.id).join(",");
-      if (nuevaUnicas !== firmaUnicas) {
-        firmaUnicas = nuevaUnicas;
-        botonesUnicas = listaUnicas.map((u) => creaBotonUnica(u, t, te));
-        rehaz(gridUnicas, ...botonesUnicas.map(({ b }) => b));
-      }
+      escribe(comprarTodas, te.comprarTodas);
       actualizaEstadoUnicas(e);
       pintaDetalle(e);
-    } else if (firmaUnicas || seleccionada) {
-      firmaUnicas = "";
-      botonesUnicas = [];
-      seleccionada = null;
-      detalleUnica.classList.add("hidden");
-      gridUnicas.replaceChildren();
     }
 
     const prodActual = e.previo ? porEdificios(e) : 0;
@@ -244,7 +271,7 @@ export function creaEdificios({ lee, textos, alComprar }) {
     const nuevaEdificios = `${visibles.join(",")}|${siluetas.join(",")}`;
     if (nuevaEdificios !== firmaEdificios) {
       firmaEdificios = nuevaEdificios;
-      filas = visibles.map(creaFila);
+      filas = visibles.map((c) => filas.find((fila) => fila.c === c) ?? creaFila(c));
       siluetasNodos = siluetas.map((c, i) => creaSilueta(c, i === 0));
       rehaz(listaEdificios, ...filas.map(({ b }) => b), ...siluetasNodos.map(({ nodo: s }) => s));
     }
@@ -290,6 +317,7 @@ export function creaEdificios({ lee, textos, alComprar }) {
 
   function traduce() {
     firmaUnicas = "";
+    botonesUnicas = [];
   }
 
   return { nodo, actualiza, hay, traduce };

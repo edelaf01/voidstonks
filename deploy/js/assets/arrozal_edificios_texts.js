@@ -2,6 +2,7 @@ export const ARROZAL_EDIFICIOS_TEXTS = {
   es: {
     unicas: "Mejoras únicas",
     comprar: "Comprar",
+    comprarTodas: "Comprar todas",
     previo: "Tus edificios: {n} de {m}/min",
     oculta: "Edificio por descubrir",
     apoyoManos: "Gana con cada otro edificio",
@@ -45,6 +46,7 @@ export const ARROZAL_EDIFICIOS_TEXTS = {
   en: {
     unicas: "Unique upgrades",
     comprar: "Buy",
+    comprarTodas: "Buy all",
     previo: "Your buildings: {n} of {m}/min",
     oculta: "Undiscovered building",
     apoyoManos: "Gains from every other building",

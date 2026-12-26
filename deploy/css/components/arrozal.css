@@ -357,8 +357,9 @@ body.theme-arrozal {
 }
 
 .arz-semillas > .arz-chips:first-child > .arz-chip {
-  flex: 0 0 162px;
+  flex: 0 0 196px;
   justify-content: flex-start;
+  white-space: nowrap;
 }
 
 .arz-semillas > .arz-pasiva {
@@ -566,6 +567,13 @@ body.theme-arrozal {
   color: var(--label-color);
 }
 
+.arz-unicas-cabeza {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .arz-unicas-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, 46px);
@@ -623,7 +631,7 @@ body.theme-arrozal {
   align-items: center;
   justify-content: space-between;
   gap: 6px 10px;
-  min-height: 44px;
+  min-height: 112px;
   padding: 8px 10px;
   background: var(--wf-input-bg);
   border: 1px solid var(--wf-border-box);
@@ -846,6 +854,7 @@ body.theme-arrozal {
   border: 1px solid var(--wf-border-box);
   border-radius: var(--radius-ctl);
   cursor: default;
+  touch-action: manipulation;
 }
 
 .arz-mejora.arz-puede {
@@ -1547,10 +1556,6 @@ body.theme-arrozal {
   .arz-semillas > .arz-chips:first-child {
     display: flex;
     flex: 0 0 100%;
-  }
-
-  .arz-semillas > .arz-chips:first-child > .arz-chip {
-    flex: none;
   }
 
   .arz-semillas > .arz-pasiva {

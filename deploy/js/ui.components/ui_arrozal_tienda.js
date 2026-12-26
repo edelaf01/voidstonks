@@ -32,6 +32,14 @@ export function grano(n) {
   return fmtNumero(v, v >= 10000 ? { notation: "compact", maximumFractionDigits: 1 } : { maximumFractionDigits: 0 });
 }
 
+export const cosecha = (n) => (n < 10 ? fmtNumero(n, { maximumFractionDigits: 1 }) : grano(n));
+
+export function cambioRitmo(n, t) {
+  const abs = Math.abs(n);
+  if (abs < 0.05) return plantilla(t.porMinuto, { n: fmtNumero(0) });
+  return plantilla(t.porMinuto, { n: `${n < 0 ? "−" : "+"}${cosecha(abs)}` });
+}
+
 export function icono(nombre) {
   const nodo = creaNodo("span", "arz-icono");
   const k = ICONOS.indexOf(nombre);
@@ -81,7 +89,11 @@ export function escribe(nodo, texto) {
 
 export function rehaz(nodo, ...hijos) {
   const foco = nodo.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
-  nodo.replaceChildren(...hijos.filter(Boolean));
+  const quedan = hijos.filter(Boolean);
+  for (const viejo of [...nodo.childNodes]) if (!quedan.includes(viejo)) viejo.remove();
+  quedan.forEach((hijo, i) => {
+    if (nodo.childNodes[i] !== hijo) nodo.insertBefore(hijo, nodo.childNodes[i] ?? null);
+  });
   if (foco) nodo.querySelector(`[data-foco="${foco}"]`)?.focus({ preventScroll: true });
 }
 
@@ -107,6 +119,7 @@ function valor(e, id, n, t) {
 const paso = (ahora, luego) => (ahora && luego && ahora !== luego ? `${ahora} → ${luego}` : ahora || luego);
 const acabada = (e, id) => nivelDe(e, id) >= MEJORAS[id].tope;
 const unica = (id) => MEJORAS[id].tope === 1 && MEJORAS[id].grupo !== "forma";
+const seRepite = (id) => id !== "forma" && monedaDe(id) === "grano" && MEJORAS[id].tope > 1;
 const hayCantidad = (e) => Object.values(e.mejoras).reduce((s, n) => s + n, e.rango + cuentaEdificios(e)) >= 10;
 const abiertos = (e) => GRUPOS_MEJORA.filter((g) => (g === "forma" ? e.formas > 0 : ORDEN_MEJORAS.some((id) => MEJORAS[id].grupo === g && asoma(e, id))));
 const pestanasDe = (e, conEdificios, conVestidor) => {
@@ -139,7 +152,8 @@ function iconoTerreno(id) {
 
 const hayTerrenos = (e) => e.formas > 0 || terrenosDe(e).abiertos.length > 1;
 
-export function creaTienda(host, { lee, textos, alComprar, alUsarForma, alViajar, alAbrirTerreno, vestidor, edificios }) {
+export function creaTienda(host, { lee, textos, alComprar, mano, alUsarForma, alViajar, alAbrirTerreno, vestidor, edificios }) {
+  const mejoras = creaNodo("div", "arz-mejoras");
   let grupo = edificios ? EDIFICIOS_TAB : "campo";
   let cantidad = 1;
   let firma = "";
@@ -199,10 +213,14 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, alViajar
   }
 
   function creaCarta(id) {
-    const b = boton("arz-mejora", `mejora-${id}`, () => {
+    const hacer = (seguido) => {
+      if (id !== "forma" && !puede(lee(), id, cantidad)) return false;
       if (id === "forma") alUsarForma();
-      else if (puede(lee(), id, cantidad)) alComprar(id, cantidad);
-    });
+      else alComprar([id], cantidad, seguido);
+      return true;
+    };
+    const b = boton("arz-mejora", `mejora-${id}`, (ev) => mano.pulsa(ev, `mejora-${id}`, hacer));
+    if (seRepite(id)) mano.mantiene(b, hacer);
     const letras = creaNodo("span", "arz-mejora-letras");
     const efectos = creaNodo("span");
     const precio = creaNodo("span", "arz-precio");
@@ -317,24 +335,15 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, alViajar
       cartas = [];
       terrenosUI = null;
       sombra = null;
-      const [x, y] = [edificios.nodo.scrollLeft, edificios.nodo.scrollTop];
       rehaz(host, cabeza, edificios.nodo);
-      edificios.nodo.scrollLeft = x;
-      edificios.nodo.scrollTop = y;
       return;
     }
     terrenosUI = null;
     const terrenos = grupo === "campo" && hayTerrenos(e) ? creaTerrenos(e) : null;
-    const mejoras = creaNodo("div", "arz-mejoras");
-    cartas = visibles(e, grupo).map(creaCarta);
+    cartas = visibles(e, grupo).map((id) => cartas.find((carta) => carta.id === id) ?? creaCarta(id));
     sombra = silueta(e);
-    mejoras.append(...cartas.map(({ b }) => b));
-    if (sombra) mejoras.append(sombra.nodo);
-    const previas = host.lastChild;
-    const [x, y] = [previas?.scrollLeft ?? 0, previas?.scrollTop ?? 0];
+    rehaz(mejoras, ...cartas.map(({ b }) => b), sombra?.nodo);
     rehaz(host, cabeza, terrenos, mejoras);
-    mejoras.scrollLeft = x;
-    mejoras.scrollTop = y;
   }
 
   function actualiza() {
@@ -386,6 +395,7 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, alViajar
       if (grupo === VESTIDOR) vestidor?.anima();
     },
     pausa() {
+      mano.para();
       vestidor?.pausa();
     },
     desmonta() {
@@ -393,6 +403,7 @@ export function creaTienda(host, { lee, textos, alComprar, alUsarForma, alViajar
     },
     traduce() {
       firma = "";
+      cartas = [];
       host.setAttribute("aria-label", textos().tienda);
       edificios?.traduce();
       vestidor?.traduce();

@@ -12,11 +12,12 @@ import { creaPulso } from "../utils/arrozal/pulso.js";
 import { HORA_ARROZAL, MEJORAS, MINUTO_ARROZAL, ORDEN_CULTIVOS, POSICIONES, RANGO_MAXIMO, REGLAS } from "../utils/arrozal/reglas.js";
 import { fmtNumero, fmtRestante } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
+import { creaCompra } from "./ui_arrozal_compra.js";
 import { creaEdificios } from "./ui_arrozal_edificios.js";
 import { creaEscena } from "./ui_arrozal_escena.js";
 import { creaFisura } from "./ui_arrozal_fisura.js";
 import { creaLoto } from "./ui_arrozal_loto.js";
-import { alTocar, barra, boton, creaTienda, escribe, grano, icono, ICONOS, llena, parte, planta, por, rehaz } from "./ui_arrozal_tienda.js";
+import { alTocar, barra, boton, cambioRitmo, cosecha, creaTienda, escribe, grano, icono, ICONOS, llena, parte, planta, por, rehaz } from "./ui_arrozal_tienda.js";
 import { creaVestidor, iconoPieza } from "./ui_arrozal_vestidor.js";
 import { showCustomConfirm, showToast } from "./ui_components.js";
 import { creaNodo, creaVentana } from "./ui_ventana.js";
@@ -37,16 +38,9 @@ const FLECHAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arro
 
 const textos = () => ARROZAL_TEXTS[state.currentLang] ?? ARROZAL_TEXTS.es;
 const nombreDe = (c) => textos().cultivos[c];
-const cosecha = (n) => (n < 10 ? fmtNumero(n, { maximumFractionDigits: 1 }) : grano(n));
 const tiempo = (ms) => fmtRestante(ms, { desde: "s", segundos: ms < HORA_ARROZAL });
 const quieta = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const total = (n) => (n < 1e9 ? fmtNumero(Math.floor(n), { maximumFractionDigits: 0 }) : n < 1e15 ? fmtNumero(n, { notation: "compact", minimumFractionDigits: 2, maximumFractionDigits: 2 }) : grano(n));
-
-function cambioRitmo(n, t) {
-  const abs = Math.abs(n);
-  if (abs < 0.05) return plantilla(t.porMinuto, { n: fmtNumero(0) });
-  return plantilla(t.porMinuto, { n: `${n < 0 ? "−" : "+"}${cosecha(abs)}` });
-}
 
 export function montaArrozal(host) {
   let partida = null;
@@ -133,8 +127,9 @@ export function montaArrozal(host) {
 
   const escena = creaEscena(lienzo, { capaVoidy, lee: () => partida, flujos, quieta, iconos: ICONOS, alFallarEscenario: () => showToast(textos().escenarioFallo, "error") });
   const vestidor = creaVestidor({ lee: () => partida, textos });
-  const edificios = creaEdificios({ lee: () => partida, textos, alComprar });
-  const tienda = creaTienda(zonaTienda, { lee: () => partida, textos, alComprar, alUsarForma, alViajar, alAbrirTerreno, vestidor, edificios });
+  const mano = creaCompra(zonaTienda, { alAcabar: cambio });
+  const edificios = creaEdificios({ lee: () => partida, textos, alComprar, mano });
+  const tienda = creaTienda(zonaTienda, { lee: () => partida, textos, alComprar, mano, alUsarForma, alViajar, alAbrirTerreno, vestidor, edificios });
   const pulso = creaPulso([simula, pinta, dibuja], LATIDO_MS, { alFallar });
 
   const di = (texto) => {
@@ -260,7 +255,7 @@ export function montaArrozal(host) {
       elegida = i;
       if (!noticia?.c) noticia = null;
       pintaSemillas();
-      acercaChip();
+      if (!sosten) acercaChip();
     }
     const res = toca(partida, i);
     if (!res) return;
@@ -278,11 +273,13 @@ export function montaArrozal(host) {
     cambio();
   }
 
-  function alComprar(id, veces) {
-    const eraNueva = NUMEROS.orden.includes(id) && !desbloqueados(partida).includes(id);
-    if (!compra(partida, id, veces)) return;
-    if (eraNueva && desbloqueados(partida).includes(id)) estrenos.push(id);
-    cambio();
+  function alComprar(ids, veces, seguido) {
+    const antes = desbloqueados(partida);
+    if (!ids.filter((id) => compra(partida, id, veces)).length) return;
+    estrenos.push(...desbloqueados(partida).filter((c) => !antes.includes(c)));
+    sucio = true;
+    if (seguido && botones.length === partida.parcelas.length) tienda.actualiza();
+    else cambio();
   }
 
   function limpiaCampo() {
@@ -716,7 +713,10 @@ export function montaArrozal(host) {
     mide();
     rotula();
   };
-  const suelta = () => (sosten = null);
+  const suelta = () => {
+    if (sosten) acercaChip();
+    sosten = null;
+  };
   const fueraCampo = (ev) => {
     if (!campo.contains(ev.target)) rayas = 0;
   };

@@ -13,6 +13,7 @@ import { cambiosDePaleta, fotogramasDe, leeFacciones } from "../deploy/js/utils/
 import { creaPulso } from "../deploy/js/utils/arrozal/pulso.js";
 import { cargaArrozal, CLAVE_ARROZAL, guardaArrozal } from "../deploy/js/services/arrozal.service.js";
 import { ARROZAL_TEXTS } from "../deploy/js/assets/arrozal_texts.js";
+import { creaCompra } from "../deploy/js/ui.components/ui_arrozal_compra.js";
 
 const T0 = 1_800_000_000_000;
 const ARTE = new URL("../deploy/assets/arrozal/facciones/", import.meta.url);
@@ -490,6 +491,60 @@ test("un fallo no para el latido y al volver recupera el tiempo", () => {
   ahora += HORA_ARROZAL;
   pulso.arranca();
   assert.ok(e.vida > antes);
+});
+
+function tiendaDePrueba(t) {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 10_000 });
+  const host = new EventTarget();
+  const ventana = new EventTarget();
+  const boton = Object.assign(new EventTarget(), { dataset: { foco: "edificio-G" }, getClientRects: () => [1] });
+  const cuenta = { compras: 0, acabados: 0 };
+  const mano = creaCompra(host, { alAcabar: () => cuenta.acabados++, ventana });
+  const hacer = () => ++cuenta.compras > 0;
+  const pulsaEn = (x) => ({ detail: 1, clientX: x, clientY: 0 });
+  mano.mantiene(boton, hacer);
+  const baja = () => {
+    host.dispatchEvent(new Event("pointerdown"));
+    boton.dispatchEvent(Object.assign(new Event("pointerdown"), { button: 0, isPrimary: true, pointerId: 1, clientX: 0, clientY: 0 }));
+  };
+  return { mano, ventana, cuenta, hacer, pulsaEn, baja };
+}
+
+test("mantener pulsado repite la compra y soltar no añade otra", (t) => {
+  const { mano, ventana, cuenta, hacer, pulsaEn, baja } = tiendaDePrueba(t);
+  baja();
+  t.mock.timers.tick(399);
+  assert.equal(cuenta.compras, 0);
+  for (let i = 0; i < 100; i++) t.mock.timers.tick(10);
+  const compras = cuenta.compras;
+  assert.ok(compras > 4);
+  ventana.dispatchEvent(new Event("pointerup"));
+  mano.pulsa(pulsaEn(0), "edificio-G", hacer);
+  t.mock.timers.tick(5000);
+  assert.deepEqual(cuenta, { compras, acabados: 1 });
+});
+
+test("un clic corto compra una vez", (t) => {
+  const { mano, ventana, cuenta, hacer, pulsaEn, baja } = tiendaDePrueba(t);
+  baja();
+  t.mock.timers.tick(100);
+  ventana.dispatchEvent(new Event("pointerup"));
+  mano.pulsa(pulsaEn(0), "edificio-G", hacer);
+  t.mock.timers.tick(5000);
+  assert.deepEqual(cuenta, { compras: 1, acabados: 0 });
+});
+
+test("un segundo clic rápido en el mismo sitio no compra la vecina", (t) => {
+  const { mano, cuenta, hacer, pulsaEn } = tiendaDePrueba(t);
+  mano.pulsa(pulsaEn(0), "unica-a", hacer);
+  t.mock.timers.tick(200);
+  mano.pulsa(pulsaEn(0), "unica-b", hacer);
+  assert.equal(cuenta.compras, 1);
+  mano.pulsa(pulsaEn(50), "unica-c", hacer);
+  assert.equal(cuenta.compras, 2);
+  t.mock.timers.tick(600);
+  mano.pulsa(pulsaEn(50), "unica-b", hacer);
+  assert.equal(cuenta.compras, 3);
 });
 
 test("los textos tienen las mismas claves en los dos idiomas", () => {
