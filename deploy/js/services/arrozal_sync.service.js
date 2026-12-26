@@ -78,14 +78,14 @@ export function creaSyncArrozal({
     }
   }
 
-  function guardaMeta(meta) {
+  function guardaMeta(meta, { enMemoria = true } = {}) {
     const limpia = { reloj: { ...meta.reloj }, sucia: Boolean(meta.sucia) };
     try {
       storage()?.setItem(CLAVE_ARROZAL_SYNC, JSON.stringify(limpia));
       metaMemoria = null;
       return true;
     } catch (e) {
-      metaMemoria = limpia;
+      if (enMemoria) metaMemoria = limpia;
       console.warn("[sync-arrozal] no se pudo guardar metadatos:", e);
       return false;
     }
@@ -561,6 +561,25 @@ export function creaSyncArrozal({
     return { ok: true };
   }
 
+  function reinicia({ sucia = false, esperaComprobacion = false } = {}) {
+    if (!guardaMeta({ reloj: {}, sucia: Boolean(sucia) }, { enMemoria: false })) return false;
+    const habiaChoque = Boolean(choquePendiente);
+    choquePendiente = null;
+    conocidos.clear();
+    malosAvisados.clear();
+    archivoPropioId = null;
+    versionFutura = false;
+    ultimoEnvio = 0;
+    inicialValidada = true;
+    crudoInicial = null;
+    huboGuardadoReal = false;
+    guardadoEnArranque = false;
+    primeraComprobacion = !esperaComprobacion;
+    inicioVentana = esperaComprobacion ? ahora() : null;
+    if (habiaChoque) notificaChoque();
+    return true;
+  }
+
   function desconectar() {
     finComprobacion(false);
     const habiaChoque = Boolean(choquePendiente);
@@ -606,6 +625,7 @@ export function creaSyncArrozal({
     hayOtra,
     suscribeOtra,
     recuperaOtra,
+    reinicia,
     desconectar,
     detener,
     interfaz: {

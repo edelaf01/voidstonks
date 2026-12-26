@@ -1,10 +1,16 @@
 import { state, saveAppState } from "../../state.js";
 import { TEXTS } from "../../config.js";
 import { DRIVE_SYNC_TEXTS } from "../../assets/drive_sync_texts.js";
-import { creaNodo } from "../ui_ventana.js";
+import { creaNodo, creaVentana } from "../ui_ventana.js";
 import { showToast, showCustomConfirm } from "../ui_components.js";
-import { syncDrive, syncDisponible, CLAVE_SYNC_ESTADO } from "../../services/inventory/drive_sync.service.js";
+import {
+  syncDrive,
+  syncDisponible,
+  CLAVE_SYNC_ESTADO,
+  CLAVE_SYNC_OTRA_CUENTA,
+} from "../../services/inventory/drive_sync.service.js";
 
+const URL_PERMISOS_GOOGLE = "https://myaccount.google.com/permissions";
 const textos = () => DRIVE_SYNC_TEXTS[state.currentLang] || DRIVE_SYNC_TEXTS.en;
 
 let iniciado = false;
@@ -41,6 +47,82 @@ export function initDriveSync({ sync = syncDrive } = {}) {
     showToast(textos().desconectado, { tag: "drive-sync-estado" });
   };
 
+  let ventanaCuenta = null;
+  let autoAbierta = false;
+
+  const cierraVentanaOtraCuenta = () => {
+    if (!ventanaCuenta) return;
+    const actual = ventanaCuenta;
+    ventanaCuenta = null;
+    actual.cerrar();
+  };
+
+  const abreVentanaOtraCuenta = () => {
+    if (ventanaCuenta || sync.estado() !== "otra_cuenta") return;
+    const t = textos();
+    const instancia = creaVentana(t.otraCuenta, t.cerrar, "arz-nube-ventana", () => {
+      if (ventanaCuenta === instancia) ventanaCuenta = null;
+    });
+    ventanaCuenta = instancia;
+
+    const explicacion = creaNodo("p", "arz-nube-texto", t.otraCuentaExplicacion);
+    const opciones = creaNodo("div", "arz-nube-opciones");
+    const botones = [];
+    let eligiendo = false;
+
+    const creaOpcion = (eleccion, etiqueta) => {
+      const btn = creaNodo("button", "vs-btn arz-ajuste-btn arz-nube-opcion");
+      btn.type = "button";
+      btn.append(creaNodo("span", "arz-nube-etiqueta", etiqueta));
+      btn.addEventListener("click", async () => {
+        if (eligiendo) return;
+        eligiendo = true;
+        for (const b of botones) b.disabled = true;
+        const res = await sync.resuelveCuenta(eleccion);
+        if (!res.ok) {
+          eligiendo = false;
+          for (const b of botones) b.disabled = false;
+          showToast(textos().errorOtraCuenta, { type: "error", tag: "drive-sync-cuenta" });
+          return;
+        }
+        cierraVentanaOtraCuenta();
+      });
+      botones.push(btn);
+      return btn;
+    };
+
+    opciones.append(creaOpcion("cuenta", t.usarCuenta), creaOpcion("juntar", t.juntarCuenta));
+    instancia.caja.append(explicacion, opciones, creaNodo("p", "arz-nube-nota", t.otraCuentaNota));
+    if (sync.hayCopiaAnterior?.()) {
+      instancia.caja.append(creaNodo("p", "arz-nube-nota", t.otraCuentaSustituye));
+    }
+    instancia.mostrar();
+  };
+
+  const atiendeVentanaCuenta = (est) => {
+    if (est !== "otra_cuenta") {
+      autoAbierta = false;
+      cierraVentanaOtraCuenta();
+      return;
+    }
+    if (!autoAbierta && !document.hidden && sync.puedeResolverCuenta?.() !== false) {
+      autoAbierta = true;
+      abreVentanaOtraCuenta();
+    }
+  };
+
+  const alRecuperarAnterior = () => {
+    showCustomConfirm(textos().confirmarRecuperarAnterior, async () => {
+      const res = await sync.recuperaAnterior();
+      const t = textos();
+      showToast(res.ok ? t.anteriorRecuperado : t.errorRecuperarAnterior, {
+        type: res.ok ? "success" : "error",
+        tag: "drive-sync-recuperar",
+      });
+      pinta();
+    });
+  };
+
   const alBorrar = () => {
     if (borrando) return;
     const t = textos();
@@ -49,10 +131,21 @@ export function initDriveSync({ sync = syncDrive } = {}) {
       pinta();
       try {
         const res = await sync.borrarCopia();
-        showToast(res.ok ? textos().borrado : textos().errorBorrar, {
-          type: res.ok ? "success" : "error",
-          tag: "drive-sync-borrar",
-        });
+        const tx = textos();
+        if (!res.ok) {
+          showToast(tx.errorBorrar, { type: "error", tag: "drive-sync-borrar" });
+        } else if (res.revocado) {
+          showToast(tx.borrado, { type: "success", tag: "drive-sync-borrar" });
+        } else {
+          showToast(tx.borradoSinRevocar, {
+            type: "warning",
+            tag: "drive-sync-borrar",
+            action: {
+              label: tx.abrirPermisos,
+              onClick: () => globalThis.open(URL_PERMISOS_GOOGLE, "_blank", "noopener"),
+            },
+          });
+        }
       } finally {
         borrando = false;
         pinta();
@@ -79,6 +172,9 @@ export function initDriveSync({ sync = syncDrive } = {}) {
       enlace.rel = "noopener";
       nota.append(enlace);
       barra.append(conectar, nota);
+      if (sync.hayCopiaAnterior?.()) {
+        barra.append(boton("inv-sync-quiet", t.recuperarAnterior, t.recuperarAnterior, alRecuperarAnterior));
+      }
       return;
     }
 
@@ -88,6 +184,7 @@ export function initDriveSync({ sync = syncDrive } = {}) {
       sin_conexion: t.sinConexion,
       reconectar: t.sinAcceso,
       actualizar: t.actualizar,
+      otra_cuenta: t.otraCuenta,
     };
     const estadoWrap = creaNodo("span", "inv-sync-status");
     estadoWrap.setAttribute("aria-live", "polite");
@@ -96,6 +193,12 @@ export function initDriveSync({ sync = syncDrive } = {}) {
     const acciones = creaNodo("div", "inv-sync-actions");
     if (est === "reconectar") {
       acciones.append(boton("inv-sync-primary", t.reconectar, t.reconectar, alConectar));
+    }
+    if (est === "otra_cuenta") {
+      acciones.append(boton("inv-sync-primary", t.elegirDatos, t.elegirDatos, abreVentanaOtraCuenta));
+    }
+    if (sync.hayCopiaAnterior?.()) {
+      acciones.append(boton("inv-sync-quiet", t.recuperarAnterior, t.recuperarAnterior, alRecuperarAnterior));
     }
     acciones.append(boton("inv-sync-quiet", t.desconectar, t.desconectarTitulo, alDesconectar));
     if (est === "sincronizado" || est === "sincronizando") {
@@ -107,7 +210,11 @@ export function initDriveSync({ sync = syncDrive } = {}) {
     barra.append(estadoWrap, acciones);
   }
 
-  sync.suscribeEstado(pinta);
+  sync.suscribeEstado((est) => {
+    pinta();
+    atiendeVentanaCuenta(est);
+  });
+  sync.suscribeCopiaAnterior?.(pinta);
   sync.suscribeAviso((aviso) => {
     const t = textos();
     if (aviso.tipo === "primera_mezcla") {
@@ -135,12 +242,22 @@ export function initDriveSync({ sync = syncDrive } = {}) {
     }
   });
 
-  state.subscribe("currentLang", pinta);
-  document.addEventListener("visibilitychange", () => sync.setVisible(!document.hidden));
+  state.subscribe("currentLang", () => {
+    pinta();
+    if (ventanaCuenta && sync.estado() === "otra_cuenta") {
+      cierraVentanaOtraCuenta();
+      abreVentanaOtraCuenta();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    sync.setVisible(!document.hidden);
+    atiendeVentanaCuenta(sync.estado());
+  });
   globalThis.addEventListener("online", () => sync.setEnLinea(true));
   globalThis.addEventListener("offline", () => sync.setEnLinea(false));
   globalThis.addEventListener("storage", (ev) => {
     if (ev.key === CLAVE_SYNC_ESTADO) sync.alEstadoExterno(ev.newValue);
+    else if (ev.key === CLAVE_SYNC_OTRA_CUENTA || ev.key === null) pinta();
   });
 
   pinta();

@@ -2,13 +2,14 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 
+export const GOOGLE_CLIENT_ID_DESKTOP = "846590462819-i4qcjqunq4mi8198mi4i5k5pvis65hcr.apps.googleusercontent.com";
+
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const REVOKE_URL = "https://oauth2.googleapis.com/revoke";
 const SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 const ESPERA_MAX_MS = 5 * 60 * 1000;
 const TIMEOUT_RED_MS = 20_000;
-const CLIENT_ID_RE = /^[A-Za-z0-9._-]{4,256}$/;
 
 const base64url = (buf) => buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 
@@ -57,6 +58,7 @@ const paginaRetorno = (ok, idioma) => {
 };
 
 export function creaGoogleAuth({
+  clientId = "",
   fetch: fetchFn = globalThis.fetch,
   abreExterno,
   credenciales = null,
@@ -70,6 +72,7 @@ export function creaGoogleAuth({
   revokeUrl = REVOKE_URL,
   scope = SCOPE,
 } = {}) {
+  const idCliente = typeof clientId === "string" ? clientId.trim() : "";
   let refreshMemoria = null;
   let cancelaPendiente = null;
 
@@ -118,7 +121,7 @@ export function creaGoogleAuth({
     }
   };
 
-  const esperaCodigo = ({ clientId, idioma }) => new Promise((resolve) => {
+  const esperaCodigo = ({ idioma }) => new Promise((resolve) => {
     if (cancelaPendiente) cancelaPendiente();
     const { verifier, challenge, state } = creaPkce(bytesAzar);
     let terminado = false;
@@ -146,7 +149,6 @@ export function creaGoogleAuth({
       if (!igualesConstante(estadoRecibido, state)) {
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8", Connection: "close" })
           .end(paginaRetorno(false, idioma));
-        acaba({ ok: false, error: "invalid_state" });
         return;
       }
       if (error || !code) {
@@ -184,7 +186,7 @@ export function creaGoogleAuth({
       redirectUri = `http://127.0.0.1:${dir.port}/callback`;
       timer = setTimeout(() => acaba({ ok: false, error: "timeout" }), esperaMaxMs);
       const destino = new URL(authUrl);
-      destino.searchParams.set("client_id", clientId);
+      destino.searchParams.set("client_id", idCliente);
       destino.searchParams.set("redirect_uri", redirectUri);
       destino.searchParams.set("response_type", "code");
       destino.searchParams.set("scope", scope);
@@ -212,25 +214,39 @@ export function creaGoogleAuth({
         this.cancela();
         const token = await leeRefresh();
         await borraRefresh();
+        let revocado = false;
         if (token && p.revocar === true) {
-          await fetchFn(revokeUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({ token }).toString(),
-            signal: AbortSignal.timeout(TIMEOUT_RED_MS),
-          }).catch((e) => console.warn("[google-auth] revocar:", e?.name || "network"));
+          try {
+            const res = await fetchFn(revokeUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({ token }).toString(),
+              signal: AbortSignal.timeout(TIMEOUT_RED_MS),
+            });
+            if (res.ok) {
+              revocado = true;
+            } else if (res.status === 400) {
+              try {
+                const body = await res.json();
+                revocado = body?.error === "invalid_token";
+              } catch (e) {
+                console.warn("[google-auth] revocar no JSON:", e?.name || "parse");
+              }
+            }
+          } catch (e) {
+            console.warn("[google-auth] revocar:", e?.name || "network");
+          }
         }
-        return { ok: true };
+        return { ok: true, revocado };
       }
 
-      const clientId = typeof p.clientId === "string" ? p.clientId.trim() : "";
-      if (!CLIENT_ID_RE.test(clientId)) return { ok: false, error: "invalid_client" };
+      if (!idCliente) return { ok: false, error: "invalid_client" };
 
       if (accion === "conectar") {
-        const paso = await esperaCodigo({ clientId, idioma });
+        const paso = await esperaCodigo({ idioma });
         if (!paso.ok) return paso;
         const r = await canjea({
-          client_id: clientId,
+          client_id: idCliente,
           code: paso.code,
           code_verifier: paso.verifier,
           grant_type: "authorization_code",
@@ -253,7 +269,7 @@ export function creaGoogleAuth({
         const refreshToken = await leeRefresh();
         if (!refreshToken) return { ok: false, error: "reconnect" };
         const r = await canjea({
-          client_id: clientId,
+          client_id: idCliente,
           refresh_token: refreshToken,
           grant_type: "refresh_token",
         });

@@ -288,6 +288,9 @@ export function montaArrozal(host) {
     conForma = false;
     elegida = rayas = hojeada = tocada = 0;
     probada = ensayo = sosten = null;
+    estrenos = [];
+    prendas = [];
+    noticia = null;
   }
 
   function alUsarForma() {
@@ -637,9 +640,6 @@ export function montaArrozal(host) {
     partida = nueva;
     limpiaRopaVoidy(partida.ropa);
     limpiaCampo();
-    estrenos = [];
-    prendas = [];
-    noticia = null;
     loto.empieza();
     tienda.marcaRopa(false);
     recoge();
@@ -700,6 +700,7 @@ export function montaArrozal(host) {
     partida = leida;
     futura = ajena;
     sinCopia = faltaEspacio;
+    guardado = Date.now();
     recoge();
     if (futura) { pulso.para(); fisura.cierra(); }
     else limpiaRopaVoidy(partida.ropa);
@@ -711,13 +712,14 @@ export function montaArrozal(host) {
   function recarga() {
     carga();
     limpiaCampo();
+    loto.empieza();
     mide();
     rotula();
     escena.cargaEscenario();
     if (abierto && !futura) { fisura.abre(); pulso.arranca(); }
   }
 
-  const alCambiarOtra = (ev) => { if (ev.key === CLAVE_ARROZAL && ev.newValue) recarga(); };
+  const alCambiarOtra = (ev) => { if (ev.key === CLAVE_ARROZAL || ev.key === null) recarga(); };
   const suelta = () => {
     if (sosten) acercaChip();
     sosten = null;

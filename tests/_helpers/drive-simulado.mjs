@@ -1,14 +1,16 @@
 import { PREFIJO_ARCHIVO_INV } from "../../deploy/js/utils/inventory/sync_inventario.js";
 import { PREFIJO_ARCHIVO_ARZ } from "../../deploy/js/utils/arrozal/sync_partida.js";
 
-export function creaDriveSimulado() {
+export function creaDriveSimulado({ cuenta = "cuenta-1" } = {}) {
   const archivos = new Map();
   let seq = 0;
   let tick = 1000;
+  let cuentaActual = cuenta;
   const llamadas = [];
   const errores = [];
   const puertas = [];
   const puertasListado = [];
+  const puertasCuenta = [];
 
   const sigResp = (tipo, detalle = {}) => {
     llamadas.push({ tipo, ...detalle });
@@ -38,6 +40,15 @@ export function creaDriveSimulado() {
       });
     }
     if (!auth.startsWith("Bearer ")) return new Response("{}", { status: 401 });
+    if (u.pathname === "/drive/v3/about" && method === "GET") {
+      if (puertasCuenta.length) {
+        const { llega, abierta } = puertasCuenta.shift();
+        llega();
+        await abierta;
+      }
+      const id = typeof cuentaActual === "function" ? cuentaActual() : cuentaActual;
+      return new Response(JSON.stringify({ user: { permissionId: id } }), { status: 200 });
+    }
     if (u.pathname === "/drive/v3/files" && method === "GET" && puertasListado.length) {
       const { llega, abierta } = puertasListado.shift();
       llega();
@@ -116,6 +127,9 @@ export function creaDriveSimulado() {
     },
     retenSubida: () => creaPuerta(puertas),
     retenListado: () => creaPuerta(puertasListado),
+    retenCuenta: () => creaPuerta(puertasCuenta),
+    ponCuenta(id) { cuentaActual = id; },
+    cuenta() { return typeof cuentaActual === "function" ? cuentaActual() : cuentaActual; },
     ponArchivo(name, texto) {
       const id = `f${++seq}`;
       const modifiedTime = new Date(tick += 1000).toISOString();

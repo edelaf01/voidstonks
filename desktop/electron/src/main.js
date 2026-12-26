@@ -14,7 +14,7 @@ import { creaZoom, zoomPorDefecto } from "./zoom.js";
 import { HOSTS_PROPIOS, conCorsDeLaApp } from "./cors.js";
 import { creaWfm } from "./wfm.js";
 import { cifradoDeElectron, creaCredenciales } from "./credenciales.js";
-import { creaGoogleAuth, leeSecretoGoogle, normalizaRefreshGoogle } from "./google_auth.js";
+import { creaGoogleAuth, GOOGLE_CLIENT_ID_DESKTOP, leeSecretoGoogle, normalizaRefreshGoogle } from "./google_auth.js";
 import { comprobarActualizacion, URL_RELEASES } from "./actualizaciones.js";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -312,6 +312,7 @@ app.whenReady().then(async () => {
     } catch { }
   };
   const googleAuth = creaGoogleAuth({
+    clientId: GOOGLE_CLIENT_ID_DESKTOP,
     fetch: globalThis.fetch,
     abreExterno,
     credenciales: credencialesGoogle,

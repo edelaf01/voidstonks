@@ -1,5 +1,6 @@
 const API_BASE = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD_BASE = "https://www.googleapis.com/upload/drive/v3/files";
+const ABOUT_URL = "https://www.googleapis.com/drive/v3/about?fields=user/permissionId";
 const MAX_BYTES = 1024 * 1024;
 const TIMEOUT_MS = 20000;
 
@@ -29,6 +30,20 @@ export function creaClienteDrive({ fetch: fetchFn = globalThis.fetch, getToken }
   }
 
   return {
+    async cuenta() {
+      const r = await pide(ABOUT_URL);
+      if (!r.ok) return { ok: false, status: r.status, retryAfter: r.retryAfter, red: r.red };
+      try {
+        const body = await r.res.json();
+        const id = typeof body?.user?.permissionId === "string" ? body.user.permissionId.trim() : "";
+        if (!id) return { ok: false, status: 502, retryAfter: 0, red: false };
+        return { ok: true, status: 200, id };
+      } catch (e) {
+        console.warn("[drive] cuenta ilegible:", e);
+        return { ok: false, status: 502, retryAfter: 0, red: false };
+      }
+    },
+
     async listar(prefijo = "") {
       const archivos = [];
       let pageToken = "";

@@ -229,7 +229,7 @@ function escribeGuardado(origen = "local") {
     if (guardadoIlegible !== null) {
       const clave = apartaGuardado(guardadoIlegible);
       avisaGuardadoIlegible(clave);
-      if (!clave) return;
+      if (!clave) return false;
       guardadoIlegible = null;
     }
     const remoto = leeRemotoAlmacenado();
@@ -255,6 +255,7 @@ function escribeGuardado(origen = "local") {
       hayBase = true;
       if (origen !== "remoto" && (cambioInv || cambioPrime)) globalThis.inventarioCambiado?.();
       avisa("estado-guardado", { origen: cambioInv || cambioPrime ? "otra-pestana" : origen });
+      return true;
     } catch (e) {
       console.error("[state] no se pudo guardar en localStorage:", e);
       globalThis.showToast?.(
@@ -262,10 +263,13 @@ function escribeGuardado(origen = "local") {
           ? "No se pudo guardar: almacenamiento lleno"
           : "Save failed: storage full",
       );
+      return false;
     }
 }
 
 export function aplicaInventarioRemoto({ inventory, primeInventory } = {}) {
+  const prevInv = state.inventory;
+  const prevPrime = state.primeInventory;
   let cambio = false;
   if (inventory !== undefined && !mismasReliquias(state.inventory, inventory)) {
     state.inventory = inventory;
@@ -275,10 +279,15 @@ export function aplicaInventarioRemoto({ inventory, primeInventory } = {}) {
     state.primeInventory = primeInventory;
     cambio = true;
   }
-  if (!cambio) return false;
+  if (!cambio && !hayCambios) return true;
   clearTimeout(saveTimer);
-  escribeGuardado("remoto");
-  globalThis.inventarioCambiado?.();
+  const ok = escribeGuardado("remoto");
+  if (!ok) {
+    state.inventory = prevInv;
+    state.primeInventory = prevPrime;
+    return false;
+  }
+  if (cambio) globalThis.inventarioCambiado?.();
   return true;
 }
 

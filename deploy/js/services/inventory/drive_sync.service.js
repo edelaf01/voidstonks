@@ -11,11 +11,12 @@ import {
 } from "../../utils/inventory/sync_inventario.js";
 import { PREFIJO_ARCHIVO_ARZ } from "../../utils/arrozal/sync_partida.js";
 import { creaSyncArrozal } from "../arrozal_sync.service.js";
+import { creaCuentaDrive, CLAVE_SYNC_COPIA, CLAVE_SYNC_OTRA_CUENTA } from "./drive_cuenta.service.js";
 import { creaClienteDrive } from "../../repositories/drive.repository.js";
 import { creaAuthDrive } from "../../repositories/drive_auth.repository.js";
 import { serverNow, isClockSynced } from "../server_clock.service.js";
 
-export const CLAVE_SYNC_COPIA = "vs_drive_sync_copia";
+export { CLAVE_SYNC_COPIA, CLAVE_SYNC_OTRA_CUENTA };
 export const CLAVE_SYNC_ESTADO = "vs_drive_sync_estado";
 
 const NOMBRE_BLOQUEO = "voidstonks-drive-sync";
@@ -26,16 +27,6 @@ const LISTADO_MS = 60_000;
 const REINTENTO_BASE_MS = 2000;
 const REINTENTO_MAX_MS = 5 * 60 * 1000;
 const MAX_BYTES = 1024 * 1024;
-
-function generaIdDispositivo() {
-  const bytes = new Uint8Array(12);
-  if (globalThis.crypto?.getRandomValues) {
-    globalThis.crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export function creaSyncDrive({
   auth = creaAuthDrive(),
@@ -78,7 +69,6 @@ export function creaSyncDrive({
   let intentoConexion = 0;
   let sueltaBloqueo = null;
   let esperandoBloqueo = false;
-  let metaMemoria = null;
   let arrozalForzadoPendiente = false;
   let arrozalEnVuelo = Promise.resolve();
   const conocidos = new Map();
@@ -88,46 +78,10 @@ export function creaSyncDrive({
   const desuscripciones = [];
 
   const nombrePropio = (disp) => `${PREFIJO_ARCHIVO_INV}${disp}.json`;
+  const parado = () => !conectado || !esLider || versionFutura || estado === "reconectar" || estado === "otra_cuenta";
 
-  function leeMeta() {
-    if (metaMemoria) return structuredClone(metaMemoria);
-    try {
-      const crudo = storage()?.getItem(CLAVE_SYNC_COPIA);
-      if (!crudo) return null;
-      const d = JSON.parse(crudo);
-      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
-      return d;
-    } catch (e) {
-      console.warn("[sync] copia local ilegible:", e);
-      return null;
-    }
-  }
-
-  function guardaMeta(meta) {
-    try {
-      storage()?.setItem(CLAVE_SYNC_COPIA, JSON.stringify(meta));
-      metaMemoria = null;
-    } catch (e) {
-      metaMemoria = structuredClone(meta);
-      console.warn("[sync] no se pudo guardar copia local:", e);
-    }
-  }
-
-  function aseguraMeta() {
-    const actual = leeMeta();
-    if (actual?.dispositivo) return actual;
-    const nueva = {
-      dispositivo: generaIdDispositivo(),
-      archivoPropioId: null,
-      conectado: false,
-      copia: null,
-    };
-    guardaMeta(nueva);
-    return nueva;
-  }
-
-  function publicaEstado(nuevo) {
-    if (estado === nuevo) return;
+  function publicaEstado(nuevo, { forzar = false } = {}) {
+    if (estado === nuevo && !forzar) return;
     estado = nuevo;
     if (esLider || nuevo === "desconectado") {
       try {
@@ -176,10 +130,34 @@ export function creaSyncDrive({
     return Math.min(REINTENTO_MAX_MS, Math.max(conAzar, Math.max(0, Number(retryAfter) || 0) * 1000));
   }
 
+  async function compruebaCuenta(cortada) {
+    const res = await cuenta.comprobar(cortada);
+    if (res.estado === "cortada" || cortada()) return { ok: false, cortada: true };
+    if (res.estado === "ok") return { ok: true };
+    if (res.estado === "otra_cuenta") {
+      paraTimers();
+      arrozalForzadoPendiente = false;
+      sesion++;
+      ocupada = false;
+      borrando = false;
+      publicaEstado("otra_cuenta", { forzar: true });
+      return { ok: false, otraCuenta: true };
+    }
+    return { ok: false, error: res.res };
+  }
+
+  async function aseguraCuenta(cortada) {
+    const res = await compruebaCuenta(cortada);
+    if (res.ok) return true;
+    if (res.error) manejaError(res.error);
+    return false;
+  }
+
   function manejaError(res) {
     arrozal.sinComprobacionInicial();
     if (res.status === 401) {
       auth.invalidaToken();
+      cuenta.invalida();
       publicaEstado("reconectar");
       sueltaLiderazgo();
       return;
@@ -189,16 +167,17 @@ export function creaSyncDrive({
     paraTimers();
     timerReintento = setTimer(() => {
       timerReintento = null;
-      if (!conectado || !esLider || versionFutura || estado === "reconectar") return;
+      if (parado()) return;
       if (pendienteSubida) return subeSiHaceFalta();
       if (visible) return sincronizaCompleta();
+      if (arrozal.puedeSubirForzado()) return subeArrozalSiHaceFalta();
     }, espera);
   }
 
   function programaSondeo() {
     if (timerSondeo) clearTimer(timerSondeo);
     timerSondeo = null;
-    if (!conectado || !esLider || !visible || estado === "reconectar" || versionFutura || timerReintento) return;
+    if (parado() || !visible || timerReintento) return;
     timerSondeo = setTimer(() => {
       timerSondeo = null;
       tickSondeo();
@@ -210,9 +189,7 @@ export function creaSyncDrive({
   }
 
   function programaSubida() {
-    if (!conectado || !esLider || !pendienteSubida || estado === "reconectar" || versionFutura) return;
-    if (!puedeSubirAhora()) return;
-    if (timerReintento) return;
+    if (parado() || !pendienteSubida || !puedeSubirAhora() || timerReintento) return;
     const t = ahora();
     if (pendienteDesde === null) pendienteDesde = t;
     const restanteMax = Math.max(0, MAX_ESPERA_SUBIDA_MS - (t - pendienteDesde));
@@ -240,25 +217,19 @@ export function creaSyncDrive({
     emiteAviso({ tipo: "version_futura" });
   }
 
+  function cortaPorDescarga(desc) {
+    if (desc.motivo === "version_futura") { marcaVersionFutura(); return true; }
+    if (desc.motivo === "error") { manejaError(desc.res); return true; }
+    return false;
+  }
+
   async function descargaYValida(archivo) {
-    if (archivo.size > MAX_BYTES) {
-      avisaArchivoMalo(archivo.id, archivo.modifiedTime);
-      return { ok: false, motivo: "invalido" };
-    }
+    const invalido = () => { avisaArchivoMalo(archivo.id, archivo.modifiedTime); return { ok: false, motivo: "invalido" }; };
+    if (archivo.size > MAX_BYTES) return invalido();
     const r = await pideConReintentoAuth(() => cliente.descargar(archivo.id));
-    if (!r.ok) {
-      if (r.demasiadoGrande) {
-        avisaArchivoMalo(archivo.id, archivo.modifiedTime);
-        return { ok: false, motivo: "invalido" };
-      }
-      return { ok: false, motivo: "error", res: r };
-    }
+    if (!r.ok) return r.demasiadoGrande ? invalido() : { ok: false, motivo: "error", res: r };
     const v = validaArchivoSync(r.texto, reloj());
-    if (!v.ok) {
-      if (v.motivo === "version_futura") return v;
-      avisaArchivoMalo(archivo.id, archivo.modifiedTime);
-      return { ok: false, motivo: "invalido" };
-    }
+    if (!v.ok) return v.motivo === "version_futura" ? v : invalido();
     return { ok: true, datos: v.datos };
   }
 
@@ -334,18 +305,20 @@ export function creaSyncDrive({
   }
 
   async function sincronizaCompleta() {
-    if (!conectado || !esLider || ocupada || versionFutura) return;
+    if (!conectado || !esLider || ocupada || versionFutura || (estado === "otra_cuenta" && cuenta.tienePendiente())) return;
     if (!enLinea()) {
       arrozal.sinComprobacionInicial();
-      publicaEstado("sin_conexion");
+      if (estado !== "otra_cuenta") publicaEstado("sin_conexion");
       return;
     }
     ocupada = true;
     paraTimers();
     const propia = sesion;
     const cortada = () => propia !== sesion;
-    publicaEstado("sincronizando");
+    if (estado !== "otra_cuenta") publicaEstado("sincronizando");
     try {
+      if (!(await aseguraCuenta(cortada))) return;
+      if (estado !== "sincronizando") publicaEstado("sincronizando");
       const listado = await pideConReintentoAuth(() => cliente.listar(PREFIJO_ARCHIVO_INV));
       if (cortada()) return;
       if (!listado.ok) {
@@ -376,15 +349,7 @@ export function creaSyncDrive({
           continue;
         }
         const desc = await descargaYValida(f);
-        if (cortada()) return;
-        if (desc.motivo === "version_futura") {
-          marcaVersionFutura();
-          return;
-        }
-        if (desc.motivo === "error") {
-          manejaError(desc.res);
-          return;
-        }
+        if (cortada() || cortaPorDescarga(desc)) return;
         const doc = desc.ok ? desc.datos : null;
         if (f !== propio) conocidos.set(f.id, { name: f.name, modifiedTime: f.modifiedTime, doc });
         if (doc) docsRemotos.push(doc);
@@ -435,18 +400,20 @@ export function creaSyncDrive({
   }
 
   async function subeArrozalSiHaceFalta() {
-    if (!conectado || !esLider || estado === "reconectar" || versionFutura) return;
+    if (parado()) return;
     if (ocupada) { arrozalForzadoPendiente = true; return; }
     if (!arrozal.puedeSubirForzado()) return;
     if (!enLinea()) { publicaEstado("sin_conexion"); return; }
     ocupada = true;
     const propia = sesion;
     const cortada = () => propia !== sesion;
-    const tarea = arrozal.subeForzado(aseguraMeta().dispositivo, cortada).then((res) => {
+    const tarea = (async () => {
+      if (!(await aseguraCuenta(cortada))) return;
+      const res = await arrozal.subeForzado(cuenta.aseguraMeta().dispositivo, cortada);
       if (cortada()) return;
       if (!res.ok && res.error) manejaError(res.error);
       else intentosFallidos = 0;
-    }).finally(() => liberaOcupada(cortada));
+    })().finally(() => liberaOcupada(cortada));
     arrozalEnVuelo = tarea.catch(() => null);
     return tarea;
   }
@@ -459,12 +426,12 @@ export function creaSyncDrive({
   }
 
   async function tickSondeo() {
-    if (!conectado || !esLider || !visible || ocupada || estado === "reconectar" || versionFutura) return;
+    if (parado() || !visible || ocupada) return;
     if (!enLinea()) {
       publicaEstado("sin_conexion");
       return;
     }
-    if (ahora() - ultimoListado >= LISTADO_MS || !aseguraMeta().copia) {
+    if (!cuenta.estaComprobada() || ahora() - ultimoListado >= LISTADO_MS || !cuenta.aseguraMeta().copia) {
       await sincronizaCompleta();
       return;
     }
@@ -486,15 +453,7 @@ export function creaSyncDrive({
         }
         if (r.archivo.modifiedTime === info.modifiedTime) continue;
         const desc = await descargaYValida(r.archivo);
-        if (cortada()) return;
-        if (desc.motivo === "version_futura") {
-          marcaVersionFutura();
-          return;
-        }
-        if (desc.motivo === "error") {
-          manejaError(desc.res);
-          return;
-        }
+        if (cortada() || cortaPorDescarga(desc)) return;
         conocidos.set(id, {
           name: r.archivo.name || info.name,
           modifiedTime: r.archivo.modifiedTime,
@@ -510,7 +469,7 @@ export function creaSyncDrive({
   }
 
   async function subeSiHaceFalta() {
-    if (!conectado || !esLider || ocupada || estado === "reconectar" || versionFutura) return;
+    if (parado() || ocupada) return;
     const meta = capturaCambiosLocales();
     if (!pendienteSubida) return;
     if (!meta.copia || !meta.archivoPropioId) {
@@ -527,6 +486,7 @@ export function creaSyncDrive({
     const cortada = () => propia !== sesion;
     publicaEstado("sincronizando");
     try {
+      if (!(await aseguraCuenta(cortada))) return;
       if (await subeCopia(meta, cortada)) terminaVuelta();
     } finally {
       liberaOcupada(cortada);
@@ -570,6 +530,7 @@ export function creaSyncDrive({
     arrozalForzadoPendiente = false;
     conocidos.clear();
     malosAvisados.clear();
+    cuenta.invalida();
     arrozal.desconectar();
     sueltaLiderazgo();
   }
@@ -664,11 +625,45 @@ export function creaSyncDrive({
     await tomaLiderazgo();
   }
 
+  async function desconectar({ revocar = false } = {}) {
+    intentoConexion++;
+    paraLocal();
+    const meta = leeMeta();
+    if (meta) {
+      meta.conectado = false;
+      meta.copia = null;
+      meta.pendiente = false;
+      meta.archivoPropioId = null;
+      guardaMeta(meta);
+    }
+    publicaEstado("desconectado");
+    const res = await auth.desconectar({ revocar });
+    return { revocado: Boolean(res?.revocado) };
+  }
+
   const arrozal = creaSyncArrozal({
     cliente, pideConReintentoAuth, storage, ahora, reloj, escuchaGancho, avisaGancho, emiteAviso, cargaPartida,
     registraSubida: (p) => { subidaEnVuelo = p.catch(() => null); },
     pideSubidaForzada: subeArrozalSiHaceFalta,
   });
+
+  const cuenta = creaCuentaDrive({
+    cliente, pideConReintentoAuth, storage, leeEstado, aplicaInventario, avisaGancho,
+    reiniciaArrozal: (opts) => arrozal.reinicia(opts),
+    puedeResolver: () => esLider && estado === "otra_cuenta" && !ocupada,
+    trasResolver: () => {
+      pendienteSubida = false;
+      pendienteDesde = null;
+      conocidos.clear();
+      malosAvisados.clear();
+      ultimoListado = 0;
+      publicaEstado("sincronizando");
+      return sincronizaCompleta();
+    },
+    desconectarSinRevocar: () => desconectar({ revocar: false }),
+    estaConectado: () => conectado,
+  });
+  const { leeMeta, guardaMeta, aseguraMeta } = cuenta;
 
   return {
     disponible: () => auth.disponible(),
@@ -687,6 +682,8 @@ export function creaSyncDrive({
     async conectar() {
       if (!auth.disponible()) return { ok: false, motivo: "no_configurado" };
       conectaGanchos();
+      cuenta.invalida();
+      sueltaLiderazgo();
       publicaEstado("sincronizando");
       const intento = ++intentoConexion;
       const r = await auth.conectar();
@@ -712,46 +709,46 @@ export function creaSyncDrive({
       return { ok: true };
     },
 
-    async desconectar({ revocar = false } = {}) {
-      intentoConexion++;
-      paraLocal();
-      const meta = leeMeta();
-      if (meta) {
-        meta.conectado = false;
-        meta.copia = null;
-        meta.pendiente = false;
-        meta.archivoPropioId = null;
-        guardaMeta(meta);
-      }
-      publicaEstado("desconectado");
-      await auth.desconectar({ revocar });
-    },
+    desconectar,
 
     async borrarCopia() {
       if (!auth.disponible()) return { ok: false, motivo: "no_configurado" };
+      if (estado === "otra_cuenta") return { ok: false, motivo: "otra_cuenta" };
       paraTimers();
-      sesion++;
+      const propia = ++sesion;
+      const cortada = () => propia !== sesion;
       ocupada = true;
       borrando = true;
-      const falla = (res) => {
-        ocupada = false;
+      const termina = (res) => {
+        if (!cortada()) ocupada = false;
         borrando = false;
+        return res;
+      };
+      const falla = (res) => {
+        termina();
         if (conectado) manejaError(res);
         if (!puedeSubirAhora()) sueltaLiderazgo();
         return { ok: false, status: res.status };
       };
       await subidaEnVuelo;
+      if (cortada()) return termina({ ok: false, motivo: "cancelado" });
+      const ver = await compruebaCuenta(cortada);
+      if (ver.cortada) return termina({ ok: false, motivo: "cancelado" });
+      if (ver.otraCuenta) return termina({ ok: false, motivo: "otra_cuenta" });
+      if (ver.error) return falla(ver.error);
       for (const prefijo of [PREFIJO_ARCHIVO_INV, PREFIJO_ARCHIVO_ARZ]) {
         const listado = await pideConReintentoAuth(() => cliente.listar(prefijo));
+        if (cortada()) return termina({ ok: false, motivo: "cancelado" });
         if (!listado.ok) return falla(listado);
         for (const f of listado.archivos) {
           const r = await pideConReintentoAuth(() => cliente.borrar(f.id));
+          if (cortada()) return termina({ ok: false, motivo: "cancelado" });
           if (!r.ok) return falla(r);
         }
       }
       borrando = false;
-      await this.desconectar({ revocar: true });
-      return { ok: true };
+      const { revocado } = await desconectar({ revocar: true });
+      return { ok: true, revocado };
     },
 
     setVisible(si) {
@@ -764,11 +761,11 @@ export function creaSyncDrive({
     },
 
     setEnLinea(si) {
-      if (!conectado || !esLider) return;
+      if (parado()) return;
       if (!si) {
         if (timerSondeo) { clearTimer(timerSondeo); timerSondeo = null; }
         publicaEstado("sin_conexion");
-      } else if (estado !== "reconectar" && !versionFutura) {
+      } else {
         intentosFallidos = 0;
         if (timerReintento) { clearTimer(timerReintento); timerReintento = null; }
         sincronizaCompleta();
@@ -782,6 +779,7 @@ export function creaSyncDrive({
     subeAhora: () => subeSiHaceFalta(),
 
     ...arrozal.interfaz,
+    ...cuenta.interfaz,
 
     detener() {
       sueltaLiderazgo();

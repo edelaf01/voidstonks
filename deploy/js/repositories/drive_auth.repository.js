@@ -7,6 +7,7 @@ import { googleEnLanzador, pideGoogleAlLanzador } from "./launcher.repository.js
 
 const CLAVE_TOKEN = "vs_drive_token";
 const MARGEN_CADUCIDAD_MS = 30_000;
+const TIMEOUT_REVOCAR_MS = 10_000;
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 
 export function clienteIdGoogle({
@@ -55,6 +56,7 @@ export function creaAuthDrive({
   cargaGisFn = cargaScriptGis,
   oauth2De = () => globalThis.google?.accounts?.oauth2,
   pideEscritorio = pideGoogleAlLanzador,
+  revokeTimeoutMs = TIMEOUT_REVOCAR_MS,
 } = {}) {
   const clientId = () => clienteIdGoogle({ escritorio, webId, desktopId });
   let tokenMemoria = null;
@@ -188,15 +190,33 @@ export function creaAuthDrive({
       const previo = leeGuardado()?.accessToken || null;
       limpiaToken();
       if (escritorio) {
-        await pideEscritorio("desconectar", { revocar }).catch((e) => console.warn("[drive-auth] desconectar:", e?.name || "error"));
-        return;
+        const res = await pideEscritorio("desconectar", { revocar }).catch((e) => {
+          console.warn("[drive-auth] desconectar:", e?.name || "error");
+          return null;
+        });
+        return { revocado: Boolean(revocar && res?.ok && res?.revocado) };
       }
-      if (!revocar || !previo) return;
+      if (!revocar || !previo) return { revocado: false };
       await cargaGisFn();
       const oauth2 = oauth2De();
-      if (typeof oauth2?.revoke === "function") {
-        await new Promise((r) => oauth2.revoke(previo, r));
-      }
+      if (typeof oauth2?.revoke !== "function") return { revocado: false };
+      const revocado = await new Promise((resolve) => {
+        let resuelto = false;
+        const acaba = (val) => {
+          if (resuelto) return;
+          resuelto = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const timer = setTimeout(() => acaba(false), revokeTimeoutMs);
+        try {
+          oauth2.revoke(previo, (resp) => acaba(Boolean(resp?.successful) && !resp?.error));
+        } catch (e) {
+          console.warn("[drive-auth] revocar:", e?.name || "error");
+          acaba(false);
+        }
+      });
+      return { revocado };
     },
   };
 }

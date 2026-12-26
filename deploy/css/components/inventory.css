@@ -1572,7 +1572,8 @@
 
 .inv-sync-bar[data-estado="sin_conexion"] .inv-sync-dot,
 .inv-sync-bar[data-estado="reconectar"] .inv-sync-dot,
-.inv-sync-bar[data-estado="actualizar"] .inv-sync-dot {
+.inv-sync-bar[data-estado="actualizar"] .inv-sync-dot,
+.inv-sync-bar[data-estado="otra_cuenta"] .inv-sync-dot {
     background: var(--wf-gold-text);
 }
 
