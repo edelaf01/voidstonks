@@ -49,8 +49,8 @@ test("fetchRotating revalida siempre contra el servidor", () => {
   );
   assert.match(
     fn,
-    /cache:\s*force\s*\?\s*["']no-cache["']\s*:\s*cache/,
-    "fetchRotating debe pasar cache al fetch y forzar no-cache con force",
+    /cache:\s*force\s*\?\s*["']no-store["']\s*:\s*cache/,
+    "fetchRotating debe pasar cache al fetch y forzar no-store con force",
   );
 });
 

@@ -33,6 +33,15 @@ test("forzar el refresco estrena clave de caché para esquivar también al edge"
   assert.match(ultima().url, /[?&]_cb=\d+/, "con force sí");
 });
 
+test("forzar el refresco pide no-store además de estrenar clave de caché", async () => {
+  reset();
+  for (const pedir of [api.getActiveFissures, api.getArbitration]) {
+    await pedir(true);
+    assert.equal(ultima().init.cache, "no-store", ultima().url);
+    assert.match(ultima().url, /[?&]_cb=\d+/, ultima().url);
+  }
+});
+
 test("lo que solo vale ahora se pide con no-store", async () => {
   reset();
   await api.getServerTime();

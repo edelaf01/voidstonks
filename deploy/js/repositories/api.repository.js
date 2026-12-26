@@ -23,7 +23,7 @@ async function fetchWithTimeout(url, options = {}) {
 async function fetchRotating(query, { force = false, timeout = 15000, cache = "no-cache" } = {}) {
     let url = `${WORKER_URL}?${query}`;
     if (force) url += `&_cb=${Date.now()}`;
-    return fetchWithTimeout(url, { cache: force ? "no-cache" : cache, timeout });
+    return fetchWithTimeout(url, { cache: force ? "no-store" : cache, timeout });
 }
 
 async function fetchLive(query, { timeout = 10000 } = {}) {
