@@ -20,6 +20,13 @@ export const UPDATE_HISTORY_DATA = {
     <span class="update-date">2026-12-25</span>
   </div>
 
+  <h4 class="update-section">Copia en Google Drive</h4>
+  <ul class="update-list">
+    <li>Pulsa «Continuar con Google» en el panel de inventario y tu inventario y tu partida del
+    Arrozal se guardan en tu Drive. Entra con la misma cuenta en otro dispositivo y los tendrás
+    también allí.</li>
+  </ul>
+
   <h4 class="update-section">Voidy</h4>
   <ul class="update-list">
     <li>Abre la búsqueda (Ctrl+K) y pregúntale a Voidy dónde cae algo, cuánto vale o qué te
@@ -50,8 +57,6 @@ export const UPDATE_HISTORY_DATA = {
 
   <h4 class="update-section">Escáner e inventario</h4>
   <ul class="update-list">
-    <li>Ya puedes entrar con tu cuenta de Google, desde el panel de inventario, para guardar tu
-    inventario y tu partida del Arrozal y tenerlos iguales en todos tus dispositivos.</li>
     <li>El escáner también lee el juego en español y detecta el idioma solo.</li>
     <li>Si escaneas el inventario ordenado por nombre, las piezas que ya no tienes pasan
     a 0.</li>
@@ -613,6 +618,13 @@ export const UPDATE_HISTORY_DATA = {
     <span class="update-date">2026-12-25</span>
   </div>
 
+  <h4 class="update-section">Google Drive backup</h4>
+  <ul class="update-list">
+    <li>Press "Continue with Google" in the inventory panel to save your inventory and your Rice
+    Paddy game to your Drive. Sign in with the same account on another device and they'll be
+    there too.</li>
+  </ul>
+
   <h4 class="update-section">Voidy</h4>
   <ul class="update-list">
     <li>Open the search (Ctrl+K) and ask Voidy where something drops, what it's worth or what
@@ -643,8 +655,6 @@ export const UPDATE_HISTORY_DATA = {
 
   <h4 class="update-section">Scanner and inventory</h4>
   <ul class="update-list">
-    <li>You can now sign in with your Google account, from the inventory panel, to save your
-    inventory and your Rice Paddy game and keep them the same on all your devices.</li>
     <li>The scanner can also read the game in Spanish, and it detects the language by
     itself.</li>
     <li>If you scan your inventory sorted by name, parts you no longer have go down to 0.</li>
