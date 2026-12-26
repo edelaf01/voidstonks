@@ -150,7 +150,7 @@ export function creaAuthDrive({
           },
           error_callback: () => acaba({ ok: false, motivo: "error" }),
         });
-        cliente.requestAccessToken({ prompt: "" });
+        cliente.requestAccessToken({ prompt: "select_account" });
       });
     },
 

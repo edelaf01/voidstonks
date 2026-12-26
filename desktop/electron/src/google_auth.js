@@ -192,7 +192,7 @@ export function creaGoogleAuth({
       destino.searchParams.set("code_challenge_method", "S256");
       destino.searchParams.set("state", state);
       destino.searchParams.set("access_type", "offline");
-      destino.searchParams.set("prompt", "consent");
+      destino.searchParams.set("prompt", "select_account consent");
       abreExterno(destino.toString());
     });
   });
