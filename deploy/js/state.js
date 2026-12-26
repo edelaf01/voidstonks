@@ -98,6 +98,7 @@ export const CLAVE_GUARDADO ="voidStonks_save";
 let saveTimer = null;
 let hayCambios = false;
 let guardadoIlegible = null;
+let guardadoPerdido = false;
 let hayBase = false;
 let baseInv = new Map();
 let basePrime = {};
@@ -329,6 +330,7 @@ export function loadAppState() {
   saveTimer = null;
   hayCambios = false;
   guardadoIlegible = null;
+  guardadoPerdido = true;
   const saved = localStorage.getItem(CLAVE_GUARDADO);
   const domValues = {};
   if (!saved) {
@@ -379,6 +381,7 @@ export function loadAppState() {
     domValues.mr = data.mr || 0;
     domValues.lfgActivity = data.lfgActivity || "eidolon";
     state.lfgActivity = domValues.lfgActivity;
+    guardadoPerdido = !data.inventory || !data.primeInventory;
   } catch (e) {
     console.warn("Error cargando save:", e);
     const clave = apartaGuardado(saved);
@@ -388,6 +391,12 @@ export function loadAppState() {
 
   fijaBase();
   return { activeTab: state.activeTab || "relic", domValues };
+}
+
+export function consumeGuardadoPerdido() {
+  const perdido = guardadoPerdido;
+  guardadoPerdido = false;
+  return perdido;
 }
 
 export function hydrateDOM(domValues) {

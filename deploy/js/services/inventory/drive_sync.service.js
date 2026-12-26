@@ -1,4 +1,4 @@
-import { state, aplicaInventarioRemoto, refrescaDeOtraPestana } from "../../state.js";
+import { state, aplicaInventarioRemoto, consumeGuardadoPerdido, refrescaDeOtraPestana } from "../../state.js";
 import { escucha } from "../../utils/ganchos.js";
 import {
   VERSION_SYNC,
@@ -47,6 +47,7 @@ export function creaSyncDrive({
   leeEstado = () => ({ inventory: state.inventory, primeInventory: state.primeInventory }),
   aplicaInventario = aplicaInventarioRemoto,
   refresca = refrescaDeOtraPestana,
+  inventarioPerdido = consumeGuardadoPerdido,
   escuchaGancho = escucha,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
@@ -287,6 +288,14 @@ export function creaSyncDrive({
     return true;
   }
 
+  function recuperaDeCopia() {
+    const meta = leeMeta();
+    if (!inventarioPerdido() || !meta?.conectado || !meta.copia) return;
+    const { inventory, primeInventory } = leeEstado();
+    const rescate = mezclaPrimeraConexion([meta.copia], inventory, primeInventory, reloj());
+    aplicaInventario({ inventory: rescate.inventory, primeInventory: rescate.primeInventory });
+  }
+
   function capturaCambiosLocales() {
     const meta = aseguraMeta();
     if (!meta.copia) return meta;
@@ -350,7 +359,8 @@ export function creaSyncDrive({
       }
 
       const docsRemotos = [];
-      for (const f of ajenos) {
+      const porLeer = propio && !meta.copia ? [...ajenos, propio] : ajenos;
+      for (const f of porLeer) {
         const previo = conocidos.get(f.id);
         if (previo && previo.modifiedTime === f.modifiedTime && previo.doc) {
           docsRemotos.push(previo.doc);
@@ -366,12 +376,9 @@ export function creaSyncDrive({
           manejaError(desc.res);
           return;
         }
-        if (desc.ok) {
-          conocidos.set(f.id, { name: f.name, modifiedTime: f.modifiedTime, doc: desc.datos });
-          docsRemotos.push(desc.datos);
-        } else {
-          conocidos.set(f.id, { name: f.name, modifiedTime: f.modifiedTime, doc: null });
-        }
+        const doc = desc.ok ? desc.datos : null;
+        if (f !== propio) conocidos.set(f.id, { name: f.name, modifiedTime: f.modifiedTime, doc });
+        if (doc) docsRemotos.push(doc);
       }
 
       meta = aseguraMeta();
@@ -583,6 +590,7 @@ export function creaSyncDrive({
 
   async function iniciar() {
     if (!auth.disponible()) return;
+    recuperaDeCopia();
     conectaGanchos();
     if (!leeMeta()?.conectado) {
       if (conectado) paraLocal();

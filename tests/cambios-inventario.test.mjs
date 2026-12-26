@@ -28,6 +28,7 @@ const {
   state,
   CLAVE_GUARDADO,
   loadAppState,
+  consumeGuardadoPerdido,
   saveAppState,
   flushAppState,
   saveOnHide,
@@ -135,6 +136,21 @@ test("evento storage adopta inventario, repinta y no toca idioma ni filtros", ()
   assert.equal(state.activeTab, "relic");
   assert.equal(state.invFilterTier, "LITH");
   assert.equal(repintados, 1);
+});
+
+test("un guardado ausente o ilegible cuenta como perdido una sola vez; uno vacío no", (t) => {
+  t.mock.method(console, "warn", () => {});
+  loadAppState();
+  assert.equal(consumeGuardadoPerdido(), true);
+  assert.equal(consumeGuardadoPerdido(), false);
+
+  store.set(CLAVE_GUARDADO, "{roto");
+  loadAppState();
+  assert.equal(consumeGuardadoPerdido(), true);
+
+  guardaEnDisco({ inventory: [], primeInventory: {} });
+  loadAppState();
+  assert.equal(consumeGuardadoPerdido(), false);
 });
 
 test("un aviso atrasado no repone un inventario ya superado", () => {

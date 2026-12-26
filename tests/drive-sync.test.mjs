@@ -132,6 +132,7 @@ function creaDispositivo(sim, {
   online = true,
   azar = () => 0.5,
   locks = null,
+  perdido = false,
   ls = new Map([[CLAVE_SYNC_COPIA, JSON.stringify({
     dispositivo: id,
     archivoPropioId: null,
@@ -168,6 +169,11 @@ function creaDispositivo(sim, {
     }),
     locks: () => locks,
     refresca: () => {},
+    inventarioPerdido: () => {
+      const antes = perdido;
+      perdido = false;
+      return antes;
+    },
     enLinea: () => enLinea,
     ahora,
     reloj: ahora,
@@ -572,6 +578,57 @@ test("si falta el archivo propio se vuelve a crear sin deshacer cambios locales"
 
   assert.deepEqual(a.estadoLocal.inventory, [{ name: "Lith A1", count: 9 }]);
   assert.equal(sim.copiaDe("disp-a").reliquias["Lith A1"][0], 9);
+});
+
+test("perder el guardado local recupera el inventario, y vaciarlo a propósito sí se propaga", async () => {
+  const sim = creaDriveSimulado();
+  let t = 1_700_000_000_000;
+  const inventory = [{ name: "Lith A1", count: 4 }];
+  const primeInventory = { "Ash Prime Chassis": 2 };
+  const antes = creaDispositivo(sim, { id: "disp-a", inventory, primeInventory, ahora: () => t });
+  const b = creaDispositivo(sim, { id: "disp-b", ahora: () => t });
+  await antes.sync.conectar();
+  await b.sync.conectar();
+  antes.sync.detener();
+
+  t += 1000;
+  const a = creaDispositivo(sim, { ls: antes.ls, perdido: true, ahora: () => t });
+  await a.sync.iniciar();
+  await b.sync.sincronizaAhora();
+  assert.deepEqual(a.estadoLocal, { inventory, primeInventory });
+  assert.deepEqual(b.estadoLocal, { inventory, primeInventory });
+
+  t += 1000;
+  a.guardaLocal([], {});
+  await a.sync.subeAhora();
+  await a.sync.iniciar();
+  await b.sync.sincronizaAhora();
+  assert.deepEqual(a.estadoLocal, { inventory: [], primeInventory: {} });
+  assert.deepEqual(b.estadoLocal, { inventory: [], primeInventory: {} });
+});
+
+test("al reconectar cuenta la última copia del propio dispositivo", async () => {
+  const sim = creaDriveSimulado();
+  let t = 1_700_000_000_000;
+  const a = creaDispositivo(sim, {
+    id: "disp-a",
+    primeInventory: { "Braton Prime Barrel": 2, "Ash Prime Chassis": 1 },
+    ahora: () => t,
+  });
+  const b = creaDispositivo(sim, { id: "disp-b", ahora: () => t });
+  await a.sync.conectar();
+  await b.sync.conectar();
+  t += 1000;
+  a.guardaLocal(undefined, { "Braton Prime Barrel": 5 });
+  await a.sync.subeAhora();
+  await a.sync.desconectar();
+
+  a.setToken("tok-ok");
+  t += 1000;
+  await a.sync.conectar();
+  assert.deepEqual(a.estadoLocal.primeInventory, { "Braton Prime Barrel": 5 });
+  assert.equal(sim.copiaDe("disp-a").piezas["Braton Prime Barrel"][0], 5);
+  assert.equal(a.avisos.length, 0);
 });
 
 test("sin espacio para guardar la copia local no crea un archivo nuevo en cada vuelta", async (t) => {
