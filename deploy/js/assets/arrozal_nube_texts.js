@@ -1,0 +1,28 @@
+export const ARROZAL_NUBE_TEXTS = {
+  es: {
+    titulo: "¿Con qué partida sigues?",
+    explicacion: "Has jugado en dos dispositivos sin sincronizar.",
+    local: "La de este dispositivo",
+    nube: "La de la nube",
+    detalle: "{n} de arroz, {fecha}",
+    nota: "La otra se guarda y puedes recuperarla en Herramientas.",
+    recuperar: "Recuperar la otra partida",
+    confirmarRecuperar: "¿Cambiar tu partida por la otra? La actual se guarda en su lugar.",
+    recuperada: "Partida recuperada.",
+    sinEspacio: "No hay espacio para guardar la otra partida. No se ha cambiado nada.",
+    cerrar: "Cerrar",
+  },
+  en: {
+    titulo: "Which game do you want to keep?",
+    explicacion: "You played on two devices without syncing.",
+    local: "This device",
+    nube: "Cloud",
+    detalle: "{n} rice, {fecha}",
+    nota: "The other one is saved. You can restore it in Tools.",
+    recuperar: "Restore the other game",
+    confirmarRecuperar: "Swap your game for the other one? The current one is saved in its place.",
+    recuperada: "Game restored.",
+    sinEspacio: "There is no space to save the other game. Nothing was changed.",
+    cerrar: "Close",
+  },
+};

@@ -1,5 +1,5 @@
 import { state, aplicaInventarioRemoto, consumeGuardadoPerdido, refrescaDeOtraPestana } from "../../state.js";
-import { escucha } from "../../utils/ganchos.js";
+import { avisa, escucha } from "../../utils/ganchos.js";
 import {
   VERSION_SYNC,
   PREFIJO_ARCHIVO_INV,
@@ -9,6 +9,8 @@ import {
   mezclaPrimeraConexion,
   aplicacionDeDocumento,
 } from "../../utils/inventory/sync_inventario.js";
+import { PREFIJO_ARCHIVO_ARZ } from "../../utils/arrozal/sync_partida.js";
+import { creaSyncArrozal } from "../arrozal_sync.service.js";
 import { creaClienteDrive } from "../../repositories/drive.repository.js";
 import { creaAuthDrive } from "../../repositories/drive_auth.repository.js";
 import { serverNow, isClockSynced } from "../server_clock.service.js";
@@ -49,6 +51,8 @@ export function creaSyncDrive({
   refresca = refrescaDeOtraPestana,
   inventarioPerdido = consumeGuardadoPerdido,
   escuchaGancho = escucha,
+  avisaGancho = avisa,
+  cargaPartida,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
 } = {}) {
@@ -75,6 +79,8 @@ export function creaSyncDrive({
   let sueltaBloqueo = null;
   let esperandoBloqueo = false;
   let metaMemoria = null;
+  let arrozalForzadoPendiente = false;
+  let arrozalEnVuelo = Promise.resolve();
   const conocidos = new Map();
   const malosAvisados = new Set();
   const oyentesEstado = new Set();
@@ -171,6 +177,7 @@ export function creaSyncDrive({
   }
 
   function manejaError(res) {
+    arrozal.sinComprobacionInicial();
     if (res.status === 401) {
       auth.invalidaToken();
       publicaEstado("reconectar");
@@ -225,6 +232,7 @@ export function creaSyncDrive({
   }
 
   function marcaVersionFutura() {
+    arrozal.sinComprobacionInicial();
     paraTimers();
     publicaEstado("actualizar");
     if (versionFutura) return;
@@ -328,6 +336,7 @@ export function creaSyncDrive({
   async function sincronizaCompleta() {
     if (!conectado || !esLider || ocupada || versionFutura) return;
     if (!enLinea()) {
+      arrozal.sinComprobacionInicial();
       publicaEstado("sin_conexion");
       return;
     }
@@ -404,10 +413,42 @@ export function creaSyncDrive({
       }
 
       if (pendienteSubida && !(await subeCopia(meta, cortada))) return;
+      const forzarArrozal = arrozalForzadoPendiente;
+      arrozalForzadoPendiente = false;
+      const resArz = await arrozal.vuelta(meta.dispositivo, cortada, { forzar: forzarArrozal });
+      if (cortada()) return;
+      if (!resArz.ok && resArz.error) { manejaError(resArz.error); return; }
+      if (!visible) arrozal.alOcultar();
       terminaVuelta();
     } finally {
-      if (!cortada()) ocupada = false;
+      liberaOcupada(cortada);
     }
+  }
+
+  function liberaOcupada(cortada) {
+    if (cortada()) return;
+    ocupada = false;
+    if (arrozalForzadoPendiente) {
+      arrozalForzadoPendiente = false;
+      subeArrozalSiHaceFalta();
+    }
+  }
+
+  async function subeArrozalSiHaceFalta() {
+    if (!conectado || !esLider || estado === "reconectar" || versionFutura) return;
+    if (ocupada) { arrozalForzadoPendiente = true; return; }
+    if (!arrozal.puedeSubirForzado()) return;
+    if (!enLinea()) { publicaEstado("sin_conexion"); return; }
+    ocupada = true;
+    const propia = sesion;
+    const cortada = () => propia !== sesion;
+    const tarea = arrozal.subeForzado(aseguraMeta().dispositivo, cortada).then((res) => {
+      if (cortada()) return;
+      if (!res.ok && res.error) manejaError(res.error);
+      else intentosFallidos = 0;
+    }).finally(() => liberaOcupada(cortada));
+    arrozalEnVuelo = tarea.catch(() => null);
+    return tarea;
   }
 
   function terminaVuelta() {
@@ -464,7 +505,7 @@ export function creaSyncDrive({
       if (docsCambiados.length) mezclaRemotos(docsCambiados);
       terminaVuelta();
     } finally {
-      if (!cortada()) ocupada = false;
+      liberaOcupada(cortada);
     }
   }
 
@@ -488,7 +529,7 @@ export function creaSyncDrive({
     try {
       if (await subeCopia(meta, cortada)) terminaVuelta();
     } finally {
-      if (!cortada()) ocupada = false;
+      liberaOcupada(cortada);
     }
   }
 
@@ -505,8 +546,19 @@ export function creaSyncDrive({
   }
 
   async function subeYSuelta() {
+    await arrozalEnVuelo;
     await subeSiHaceFalta();
+    if (!timerReintento) await subeArrozalSiHaceFalta();
     if (!puedeSubirAhora()) sueltaLiderazgo();
+    if (!visible) arrozal.alOcultar();
+  }
+
+  function oculta() {
+    if (!puedeSubirAhora()) return subeYSuelta();
+    if (!ocupada && !arrozal.puedeSubirForzado()) return arrozal.alOcultar();
+    return arrozalEnVuelo
+      .then(() => (timerReintento ? undefined : subeArrozalSiHaceFalta()))
+      .then(() => { if (!visible) arrozal.alOcultar(); });
   }
 
   function paraLocal() {
@@ -515,8 +567,10 @@ export function creaSyncDrive({
     pendienteDesde = null;
     intentosFallidos = 0;
     versionFutura = false;
+    arrozalForzadoPendiente = false;
     conocidos.clear();
     malosAvisados.clear();
+    arrozal.desconectar();
     sueltaLiderazgo();
   }
 
@@ -589,11 +643,12 @@ export function creaSyncDrive({
   }
 
   async function iniciar() {
-    if (!auth.disponible()) return;
+    if (!auth.disponible()) return arrozal.sinComprobacionInicial();
     recuperaDeCopia();
     conectaGanchos();
     if (!leeMeta()?.conectado) {
       if (conectado) paraLocal();
+      arrozal.sinComprobacionInicial();
       publicaEstado("desconectado");
       return;
     }
@@ -601,12 +656,19 @@ export function creaSyncDrive({
     const haySesion = await auth.tieneSesionGuardada();
     if (!conectado) return;
     if (!haySesion) {
+      arrozal.sinComprobacionInicial();
       publicaEstado("reconectar");
       return;
     }
     copiaEstadoDelLider();
     await tomaLiderazgo();
   }
+
+  const arrozal = creaSyncArrozal({
+    cliente, pideConReintentoAuth, storage, ahora, reloj, escuchaGancho, avisaGancho, emiteAviso, cargaPartida,
+    registraSubida: (p) => { subidaEnVuelo = p.catch(() => null); },
+    pideSubidaForzada: subeArrozalSiHaceFalta,
+  });
 
   return {
     disponible: () => auth.disponible(),
@@ -679,11 +741,13 @@ export function creaSyncDrive({
         return { ok: false, status: res.status };
       };
       await subidaEnVuelo;
-      const listado = await pideConReintentoAuth(() => cliente.listar(PREFIJO_ARCHIVO_INV));
-      if (!listado.ok) return falla(listado);
-      for (const f of listado.archivos) {
-        const r = await pideConReintentoAuth(() => cliente.borrar(f.id));
-        if (!r.ok) return falla(r);
+      for (const prefijo of [PREFIJO_ARCHIVO_INV, PREFIJO_ARCHIVO_ARZ]) {
+        const listado = await pideConReintentoAuth(() => cliente.listar(prefijo));
+        if (!listado.ok) return falla(listado);
+        for (const f of listado.archivos) {
+          const r = await pideConReintentoAuth(() => cliente.borrar(f.id));
+          if (!r.ok) return falla(r);
+        }
       }
       borrando = false;
       await this.desconectar({ revocar: true });
@@ -694,9 +758,9 @@ export function creaSyncDrive({
       const nuevo = Boolean(si);
       if (visible === nuevo) return undefined;
       visible = nuevo;
-      if (visible) return iniciar();
+      if (visible) { arrozal.alMostrar(); return iniciar(); }
       if (timerSondeo) { clearTimer(timerSondeo); timerSondeo = null; }
-      return puedeSubirAhora() ? undefined : subeYSuelta();
+      return oculta();
     },
 
     setEnLinea(si) {
@@ -717,8 +781,11 @@ export function creaSyncDrive({
     sondeaAhora: () => tickSondeo(),
     subeAhora: () => subeSiHaceFalta(),
 
+    ...arrozal.interfaz,
+
     detener() {
       sueltaLiderazgo();
+      arrozal.detener();
       for (const fn of desuscripciones.splice(0)) fn();
     },
   };

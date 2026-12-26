@@ -2,6 +2,7 @@ import { state, TABS } from "../state.js";
 import { ARROZAL_AJUSTE_TEXTS } from "../assets/arrozal_ajuste_texts.js";
 import { guardaPref, leePref } from "../services/ui_prefs.service.js";
 import { showToast } from "./ui_components.js";
+import { creaNubeArrozal } from "./ui_arrozal_nube.js";
 import { reflowTabs } from "./ui_tab_fan.js";
 import { creaNodo } from "./ui_ventana.js";
 
@@ -17,6 +18,7 @@ let hoja = null;
 let hojaLista = null;
 let juego = null;
 let montando = null;
+let nube = null;
 
 const textos = () => ARROZAL_AJUSTE_TEXTS[state.currentLang] ?? ARROZAL_AJUSTE_TEXTS.es;
 const activo = () => TABS.includes(MODO);
@@ -41,6 +43,7 @@ function rotula() {
   ajuste.cambia.textContent = activo() ? t.desactivar : t.activar;
   ajuste.abre.textContent = t.abrir;
   ajuste.abre.classList.toggle("hidden", !activo());
+  nube?.rotula();
   if (!boton) return;
   boton.lastChild.textContent = t.pestana;
   boton.dataset.tooltip = t.pista;
@@ -92,11 +95,15 @@ function monta() {
 
 async function atiende() {
   if (!aLaVista()) {
+    nube?.atiendeVista(false);
     juego?.cierra();
     return;
   }
   await monta();
-  if (aLaVista()) juego?.abre();
+  if (aLaVista()) {
+    juego?.abre();
+    nube?.atiendeVista(true);
+  }
 }
 
 function ponPestana() {
@@ -116,6 +123,7 @@ function ponPestana() {
 }
 
 function quitaPestana() {
+  nube?.atiendeVista(false);
   juego?.desmonta();
   TABS.splice(TABS.indexOf(MODO), 1);
   boton.remove();
@@ -147,11 +155,12 @@ function creaAjuste() {
   ajuste.cambia.addEventListener("click", cambia);
   ajuste.abre.addEventListener("click", () => globalThis.switchTab(MODO));
   texto.append(ajuste.titulo, ajuste.ayuda);
-  caja.append(texto, ajuste.abre, ajuste.cambia);
+  caja.append(texto, ajuste.abre, ajuste.cambia, nube.creaBotonOtra());
   document.getElementById("tools-content").after(caja);
 }
 
 export function iniciaArrozal() {
+  nube = creaNubeArrozal({ aLaVista, alCambiarPartida: () => juego?.recarga() });
   creaAjuste();
   if (leePref(CLAVE_ACTIVO) === "1") ponPestana();
   rotula();

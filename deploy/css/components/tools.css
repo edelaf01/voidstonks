@@ -890,3 +890,46 @@ body.theme-tools {
   background: var(--wf-input-bg);
   border-color: var(--wf-border-ctl);
 }
+
+.arz-nube-texto,
+.arz-nube-nota {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.arz-nube-texto {
+  font-size: 0.9rem;
+  color: var(--wf-uncommon);
+}
+
+.arz-nube-nota {
+  font-size: 0.8rem;
+  color: var(--label-color);
+}
+
+.arz-nube-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.arz-nube-opcion {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.arz-nube-etiqueta {
+  font-size: 0.9rem;
+  color: var(--wf-uncommon);
+}
+
+.arz-nube-detalle {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--label-color);
+  font-variant-numeric: tabular-nums;
+}

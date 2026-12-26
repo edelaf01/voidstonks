@@ -8,8 +8,8 @@ const MAX_CANTIDAD = 999999;
 const MAX_NOMBRE = 120;
 const MAX_ENTRADAS = 5000;
 const MAX_FUTURO_MS = 5 * 60 * 1000;
-const ID_DISPOSITIVO_RE = /^[a-zA-Z0-9_-]{4,64}$/;
-const CLAVES_PROHIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
+export const ID_DISPOSITIVO_RE = /^[a-zA-Z0-9_-]{4,64}$/;
+export const CLAVES_PROHIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
 const CONTROL_RE = /[\x00-\x1f\x7f]/;
 
 const claveReliquia = (nombre) => String(nombre || "").replace(/\s+Relic$/i, "").trim().toUpperCase();

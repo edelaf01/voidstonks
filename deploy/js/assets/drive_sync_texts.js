@@ -1,7 +1,7 @@
 export const DRIVE_SYNC_TEXTS = {
   es: {
     conectar: "Continuar con Google",
-    nota: "Guarda una copia del inventario en tu Drive para usarla en otros dispositivos.",
+    nota: "Guarda una copia del inventario y del Arrozal en tu Drive para usarla en otros dispositivos.",
     enlacePrivacidad: "privacy.html#google-drive-es",
     sincronizado: "Sincronizado",
     sincronizando: "Sincronizando",
@@ -13,7 +13,7 @@ export const DRIVE_SYNC_TEXTS = {
     desconectarTitulo: "Desconectar este dispositivo",
     borrar: "Borrar copia",
     borrarTitulo: "Borrar la copia de Drive",
-    confirmarBorrar: "¿Borrar la copia del inventario en Google Drive? Todos tus dispositivos se desconectan y conservan sus datos.",
+    confirmarBorrar: "¿Borrar la copia del inventario y del Arrozal en Google Drive? Todos tus dispositivos se desconectan y conservan sus datos.",
     desconectado: "Dispositivo desconectado. Tus datos siguen aquí.",
     borrado: "Copia de Drive borrada.",
     errorBorrar: "No se pudo borrar la copia de Drive.",
@@ -25,7 +25,7 @@ export const DRIVE_SYNC_TEXTS = {
   },
   en: {
     conectar: "Continue with Google",
-    nota: "Saves a copy of your inventory in your Drive so you can use it on other devices.",
+    nota: "Saves a copy of your inventory and Rice Paddy in your Drive so you can use it on other devices.",
     enlacePrivacidad: "privacy.html#google-drive",
     sincronizado: "Synced",
     sincronizando: "Syncing",
@@ -37,7 +37,7 @@ export const DRIVE_SYNC_TEXTS = {
     desconectarTitulo: "Disconnect this device",
     borrar: "Delete copy",
     borrarTitulo: "Delete Drive copy",
-    confirmarBorrar: "Delete your inventory copy from Google Drive? All your devices disconnect and keep their data.",
+    confirmarBorrar: "Delete your inventory and Rice Paddy copy from Google Drive? All your devices disconnect and keep their data.",
     desconectado: "Device disconnected. Your local data stays.",
     borrado: "Drive copy deleted.",
     errorBorrar: "Could not delete the Drive copy.",

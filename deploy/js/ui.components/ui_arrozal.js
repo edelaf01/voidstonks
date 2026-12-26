@@ -11,6 +11,7 @@ import { abrePartida, esPartidaFutura } from "../utils/arrozal/partida.js";
 import { creaPulso } from "../utils/arrozal/pulso.js";
 import { HORA_ARROZAL, MEJORAS, MINUTO_ARROZAL, ORDEN_CULTIVOS, POSICIONES, RANGO_MAXIMO, REGLAS } from "../utils/arrozal/reglas.js";
 import { fmtNumero, fmtRestante } from "../utils/formato.js";
+import { avisa } from "../utils/ganchos.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { creaCompra } from "./ui_arrozal_compra.js";
 import { creaEdificios } from "./ui_arrozal_edificios.js";
@@ -72,6 +73,7 @@ export function montaArrozal(host) {
   let sitio = null;
   let sosten = null;
   let turno = 0;
+  let abierto = false;
   const fallos = new Set();
 
   const raiz = creaNodo("div", "arz-raiz");
@@ -699,20 +701,23 @@ export function montaArrozal(host) {
     futura = ajena;
     sinCopia = faltaEspacio;
     recoge();
-    if (futura) pulso.para();
+    if (futura) { pulso.para(); fisura.cierra(); }
     else limpiaRopaVoidy(partida.ropa);
     visto = partida.grano;
     sucio = true;
     if (rota) di(textos().rota);
   }
 
-  const alCambiarOtra = (ev) => {
-    if (ev.key !== CLAVE_ARROZAL || !ev.newValue) return;
+  function recarga() {
     carga();
     limpiaCampo();
     mide();
     rotula();
-  };
+    escena.cargaEscenario();
+    if (abierto && !futura) { fisura.abre(); pulso.arranca(); }
+  }
+
+  const alCambiarOtra = (ev) => { if (ev.key === CLAVE_ARROZAL && ev.newValue) recarga(); };
   const suelta = () => {
     if (sosten) acercaChip();
     sosten = null;
@@ -753,26 +758,25 @@ export function montaArrozal(host) {
   host.replaceChildren(raiz);
   mide();
   rotula();
-  globalThis.addEventListener("storage", alCambiarOtra);
-  globalThis.addEventListener("resize", mide);
-  globalThis.addEventListener("pointerup", suelta);
-  globalThis.addEventListener("pointercancel", suelta);
-  globalThis.addEventListener("pointerdown", fueraCampo);
-  globalThis.addEventListener("keydown", alTecla);
+  const globales = { storage: alCambiarOtra, resize: mide, pointerup: suelta, pointercancel: suelta, pointerdown: fueraCampo, keydown: alTecla };
+  for (const [tipo, fn] of Object.entries(globales)) globalThis.addEventListener(tipo, fn);
   cargaPiezasArrozal()
     .then((p) => (piezas = p))
     .catch((error) => console.warn("[arrozal]", error));
 
   function cierra() {
+    abierto = false;
     tienda.pausa();
     fisura.cierra();
     if (!pulso.para()) return;
     suelta();
     guarda();
+    avisa("arrozal-cerrado");
   }
 
   return {
     abre() {
+      abierto = true;
       mide();
       tienda.abre();
       if (futura) return;
@@ -780,17 +784,13 @@ export function montaArrozal(host) {
       pulso.arranca();
     },
     cierra,
+    recarga,
     traduce: rotula,
     desmonta() {
       cierra();
       tienda.desmonta();
       escena.desmonta();
-      globalThis.removeEventListener("storage", alCambiarOtra);
-      globalThis.removeEventListener("resize", mide);
-      globalThis.removeEventListener("pointerup", suelta);
-      globalThis.removeEventListener("pointercancel", suelta);
-      globalThis.removeEventListener("pointerdown", fueraCampo);
-      globalThis.removeEventListener("keydown", alTecla);
+      for (const [tipo, fn] of Object.entries(globales)) globalThis.removeEventListener(tipo, fn);
       raiz.remove();
     },
   };

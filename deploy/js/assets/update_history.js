@@ -50,6 +50,8 @@ export const UPDATE_HISTORY_DATA = {
 
   <h4 class="update-section">Escáner e inventario</h4>
   <ul class="update-list">
+    <li>Ya puedes entrar con tu cuenta de Google, desde el panel de inventario, para guardar tu
+    inventario y tu partida del Arrozal y tenerlos iguales en todos tus dispositivos.</li>
     <li>El escáner también lee el juego en español y detecta el idioma solo.</li>
     <li>Si escaneas el inventario ordenado por nombre, las piezas que ya no tienes pasan
     a 0.</li>
@@ -641,6 +643,8 @@ export const UPDATE_HISTORY_DATA = {
 
   <h4 class="update-section">Scanner and inventory</h4>
   <ul class="update-list">
+    <li>You can now sign in with your Google account, from the inventory panel, to save your
+    inventory and your Rice Paddy game and keep them the same on all your devices.</li>
     <li>The scanner can also read the game in Spanish, and it detects the language by
     itself.</li>
     <li>If you scan your inventory sorted by name, parts you no longer have go down to 0.</li>
