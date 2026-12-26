@@ -1868,6 +1868,8 @@ function vosSubPanel(tab, bestRate) {
       <div class="vos-sub-body" id="vos-sub-body" data-tool="${subActivo}">${toolBodyHtml(subActivo, bestRate)}</div>`;
 }
 
+let idiomaPintado = null;
+
 export async function renderVosforTab() {
     const box = document.getElementById("vosfor-content");
     if (!box) return;
@@ -1902,6 +1904,8 @@ export async function renderVosforTab() {
         ${vosTabs()}
         ${panels}
       </div>`;
+    idiomaPintado = state.currentLang;
+    repintadoPendiente = false;
 
     if (activeTab === "packs") renderVosforPacks();
     updateSellSimDOM();
@@ -1912,8 +1916,8 @@ let repintadoPendiente = false;
 
 function refreshToolBodies() {
     const body = document.getElementById("vos-sub-body");
-    if (!body || body.contains(document.activeElement)) return;
-    if (body.querySelector(".custom-dropdown:not(.hidden)")) {
+    if (!body) return;
+    if (body.contains(document.activeElement) || body.querySelector(".custom-dropdown:not(.hidden)")) {
         repintadoPendiente = true;
         return;
     }
@@ -1938,7 +1942,14 @@ let globalRefreshTimer = null;
 
 export async function initVosforTab() {
     if (!unsubscribe) unsubscribe = onArcaneStats(scheduleRerender);
-    await renderVosforTab();
+    if (!vosData || !document.querySelector("#vosfor-content .vosfor-container") || idiomaPintado !== state.currentLang) {
+        await renderVosforTab();
+    } else if (repintadoPendiente) {
+        repintadoPendiente = false;
+        refreshToolBodies();
+        if (document.getElementById("vosfor-packs")) renderVosforPacks();
+        updateSellSimDOM();
+    }
     if (!vosData) return;
 
     if (getArcanePricesAge() === null) ensureArcanePricesUpdated().then(repintaConFecha).catch(console.error);

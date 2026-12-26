@@ -308,3 +308,56 @@ test("reliquias: repintar la misma vista conserva scrollTop y cambiar la búsque
   await agotaFotogramas();
   assert.equal(reliquias.scrollTop, 0);
 });
+
+test("reliquias: cambiar a piezas a mitad de un repintado cancela la tanda oculta y conserva scrollTop al volver", async () => {
+  state.inventory = loteReliquias(10);
+  renderInventory();
+  await espera();
+  await agotaFotogramas();
+
+  reliquias.scrollTop = 500;
+  assert.equal(reliquias.scrollTop, 500);
+
+  state.inventory = loteReliquias(11);
+  renderInventory();
+  await espera();
+  assert.ok(reliquias.children.length > 0 && reliquias.children.length < 11);
+
+  switchInvView("parts");
+  assert.equal(reliquias.style.display, "none");
+  const filasAlSalir = reliquias.children.length;
+  await agotaFotogramas();
+  assert.equal(reliquias.children.length, filasAlSalir);
+
+  switchInvView("relics");
+  await espera();
+  await agotaFotogramas();
+  assert.equal(reliquias.children.length, 11);
+  assert.equal(reliquias.scrollTop, 500);
+});
+
+test("reliquias: cerrar el panel a mitad de un repintado cancela la tanda oculta y conserva scrollTop al reabrir", async () => {
+  state.inventory = loteReliquias(10);
+  renderInventory();
+  await espera();
+  await agotaFotogramas();
+
+  reliquias.scrollTop = 500;
+  assert.equal(reliquias.scrollTop, 500);
+
+  state.inventory = loteReliquias(11);
+  renderInventory();
+  await espera();
+  assert.ok(reliquias.children.length > 0 && reliquias.children.length < 11);
+
+  toggleInventoryPanel(false);
+  const filasAlCerrar = reliquias.children.length;
+  await agotaFotogramas();
+  assert.equal(reliquias.children.length, filasAlCerrar);
+
+  toggleInventoryPanel(true);
+  await espera();
+  await agotaFotogramas();
+  assert.equal(reliquias.children.length, 11);
+  assert.equal(reliquias.scrollTop, 500);
+});

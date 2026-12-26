@@ -61,18 +61,17 @@ export function cargaRivens() {
 
 function cargaUnaVez(pide) {
   let modulo = null;
-  return () => {
-    modulo ||= pide().catch((error) => {
-      modulo = null;
-      throw error;
-    });
-    return modulo;
-  };
+  const carga = () => (modulo ||= pide().then((m) => (carga.valor = m)).catch((error) => { modulo = null; throw error; }));
+  return carga;
 }
+const usa = (carga, fn) => {
+  if (!carga.valor) return carga().then(fn).catch(console.error);
+  try { return Promise.resolve(fn(carga.valor)).catch(console.error); } catch (e) { console.error(e); return Promise.resolve(); }
+};
 
 const cargaVosfor = cargaUnaVez(() => import("./ui.components/ui_vosfor.js?v=3.0"));
 export const cargaOrdenes = cargaUnaVez(() => import("./ui.components/market/ui_orders.js?v=1.5"));
-export const abreVosfor = () => cargaVosfor().then((m) => m.initVosforTab()).catch(console.error);
+export const abreVosfor = () => usa(cargaVosfor, (m) => m.initVosforTab());
 export const cargaGranjas = cargaUnaVez(() => import("./ui.components/farms/ui_farms.js"));
 let setsUI = null;
 let hudUI = null;
@@ -88,8 +87,8 @@ function repintaHud() {
   if (ScannerHUD && (ScannerHUD._ultimoTipo || state.squadRun)) ScannerHUD.updateContext(ScannerHUD._ultimoTipo || "IDLE");
 }
 
-const renderFarmsTab = () => cargaGranjas().then((m) => m.renderFarmsTab()).catch(console.error);
-const stopFarmsTimers = () => cargaGranjas().then((m) => m.stopFarmsTimers()).catch(console.error);
+const renderFarmsTab = () => usa(cargaGranjas, (m) => m.renderFarmsTab());
+const stopFarmsTimers = () => usa(cargaGranjas, (m) => m.stopFarmsTimers());
 
 function initTabContent(mode) {
   if (mode === "tools") import("./ui.components/ui_tools.js").then((m) => m.renderToolsTab()).catch(console.error);
@@ -106,7 +105,7 @@ function initTabContent(mode) {
   } else if (mode === "ducat") {
     if (typeof globalThis.renderDucanatorTab === "function") globalThis.renderDucanatorTab();
   } else if (mode === "orders") {
-    cargaOrdenes().then((m) => m.initOrdersTab()).catch(console.error);
+    usa(cargaOrdenes, (m) => m.initOrdersTab());
   } else if (mode === "bounties") {
     renderFarmsTab();
   } else if (mode === "inventory") {
@@ -544,7 +543,7 @@ export function updateUILabels() {
   }).catch(console.error);
   renderLFGPresets();
   renderTradePresets();
-  if (state.activeTab === "vosfor") cargaVosfor().then((m) => m.renderVosforTab()).catch(console.error);
+  if (state.activeTab === "vosfor") usa(cargaVosfor, (m) => m.renderVosforTab());
   if (state.activeTab === "ducat" && typeof globalThis.renderDucanatorTab === "function") {
     globalThis.renderDucanatorTab();
   }

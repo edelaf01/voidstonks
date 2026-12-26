@@ -146,6 +146,10 @@ export async function renderInventory() {
   ].join("|");
   const newHash = `${clave}|${state.invSearchVal}|${state.invFilterTier}|${state.invOnlyActive}`;
   if (newHash === lastInventoryHash && list.children.length > 0) {
+    if (alturaPendiente > 0) {
+      list.scrollTop = alturaPendiente;
+      alturaPendiente = 0;
+    }
     return;
   }
   lastInventoryHash = newHash;
@@ -244,13 +248,19 @@ export async function renderInventory() {
         fragmento.appendChild(pintaFila(item));
       },
       () => {
+        if (!listaInventarioALaVista("relics")) {
+          lastInventoryHash = "";
+          empiezaPintado();
+          pintadoAMedias = () => false;
+          return;
+        }
         if (primera) {
           list.innerHTML = "";
           primera = false;
         }
         list.appendChild(fragmento);
         fragmento = document.createDocumentFragment();
-        if (alturaPendiente > 0) {
+        if (alturaPendiente > 0 && listaInventarioALaVista("relics")) {
           list.scrollTop = alturaPendiente;
           if (list.scrollTop >= alturaPendiente - 1) alturaPendiente = 0;
         }
@@ -258,7 +268,7 @@ export async function renderInventory() {
     );
     if (!ok) return;
 
-    alturaPendiente = 0;
+    if (listaInventarioALaVista("relics")) alturaPendiente = 0;
     pintadoAMedias = () => false;
     triggerPriceFetch(filtered);
   }, 10);
@@ -462,6 +472,11 @@ export function switchInvView(view) {
     if (listParts) listParts.style.display = "none";
     renderInventory();
   } else {
+    if (pintadoAMedias()) {
+      lastInventoryHash = "";
+      empiezaPintado();
+      pintadoAMedias = () => false;
+    }
     if (relicControls) relicControls.style.display = "none";
     if (primeControls) primeControls.style.display = "flex";
     tabParts.classList.add("active");

@@ -83,14 +83,17 @@ function creaEntorno() {
   };
 
   let resuelve;
-  const importarPaleta = () => new Promise((resolve) => {
+  let rechaza;
+  const importarPaleta = () => new Promise((resolve, reject) => {
     resuelve = resolve;
+    rechaza = reject;
   });
 
   const cargaPaletaSrc = extraeBloque(atajosSrc, "function cargaPaleta()");
   assert.ok(cargaPaletaSrc.includes('import("./ui_palette.js")'));
   const cargaReemplazada = cargaPaletaSrc.replace('import("./ui_palette.js")', "importarPaleta()");
   const openPaletteSrc = extraeBloque(atajosSrc, "export function openPalette()").replace(/^export\s+/, "");
+  const alPulsarTeclaSrc = extraeBloque(atajosSrc, "function alPulsarTecla(e)");
 
   const avisos = [];
   const warns = [];
@@ -99,21 +102,29 @@ function creaEntorno() {
     abrePaleta: (...args) => llamadas.push(args),
   };
 
-  const { openPalette } = new Function(
+  let modalAbierto = false;
+  const hayModalAbierto = () => modalAbierto;
+  document.body.classList = { contains: () => false };
+
+  const { openPalette, alPulsarTecla } = new Function(
     "document",
     "TEXTS",
     "state",
     "creaNodo",
     "showToast",
     "console",
+    "hayModalAbierto",
+    "esEditable",
     "importarPaleta",
     `let paleta = null;
      let moduloPaleta = null;
      let campoEspera = null;
      const t = () => (TEXTS[state.currentLang] || TEXTS.es).palette || TEXTS.es.palette;
      ${cargaReemplazada}
+     const conPaleta = (hace) => cargaPaleta().then(hace).catch((error) => console.warn("[buscador]", error));
      ${openPaletteSrc}
-     return { openPalette };`,
+     ${alPulsarTeclaSrc}
+     return { openPalette, alPulsarTecla };`,
   )(
     document,
     { es: { errFetch: "Error", palette: { title: "Buscar" } } },
@@ -121,6 +132,8 @@ function creaEntorno() {
     creaNodo,
     (msg) => avisos.push(msg),
     { warn: (...args) => warns.push(args) },
+    hayModalAbierto,
+    () => false,
     importarPaleta,
   );
 
@@ -129,8 +142,11 @@ function creaEntorno() {
     body,
     previo,
     openPalette,
+    alPulsarTecla,
     llamadas,
+    ponModal: (v) => { modalAbierto = v; },
     resuelve: () => resuelve(modulo),
+    rechaza: (err) => rechaza(err),
   };
 }
 
@@ -173,8 +189,10 @@ test("buscador primera carga: Escape en el campo provisional cancela la apertura
   campo.value = "volt";
 
   let prevenido = false;
-  campo.dispara("keydown", { key: "Escape", preventDefault() { prevenido = true; } });
+  let parado = false;
+  campo.dispara("keydown", { key: "Escape", preventDefault() { prevenido = true; }, stopPropagation() { parado = true; } });
   assert.equal(prevenido, true);
+  assert.equal(parado, true);
   assert.equal(body.children.length, 0);
   assert.equal(document.activeElement, previo);
 
@@ -183,4 +201,70 @@ test("buscador primera carga: Escape en el campo provisional cancela la apertura
 
   assert.equal(llamadas.length, 0);
   assert.equal(document.activeElement, previo);
+});
+
+test("buscador primera carga: perder el foco cancela la apertura sin robarlo", async () => {
+  const { document, body, openPalette, llamadas, resuelve } = creaEntorno();
+
+  const carga = openPalette();
+  const campo = body.children[0];
+  const otro = document.createElement("input");
+  otro.isConnected = true;
+  document.activeElement = otro;
+  campo.dispara("blur", {});
+  assert.equal(body.children.length, 0);
+
+  resuelve();
+  await carga;
+
+  assert.equal(llamadas.length, 0);
+  assert.equal(document.activeElement, otro);
+});
+
+test("buscador primera carga: un modal abierto durante la carga impide abrir la paleta", async () => {
+  const { body, openPalette, llamadas, ponModal, resuelve } = creaEntorno();
+
+  const carga = openPalette();
+  assert.equal(body.children.length, 1);
+  ponModal(true);
+
+  resuelve();
+  await carga;
+
+  assert.equal(body.children.length, 0);
+  assert.equal(llamadas.length, 0);
+});
+
+test("buscador primera carga: segundo Ctrl+K cancela la apertura pendiente", async () => {
+  const { document, body, previo, openPalette, alPulsarTecla, llamadas, resuelve } = creaEntorno();
+
+  const carga = openPalette();
+  assert.equal(body.children.length, 1);
+
+  let prevenido = false;
+  alPulsarTecla({ key: "k", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, preventDefault() { prevenido = true; } });
+  assert.equal(prevenido, true);
+  assert.equal(body.children.length, 0);
+  assert.equal(document.activeElement, previo);
+
+  resuelve();
+  await carga;
+
+  assert.equal(llamadas.length, 0);
+});
+
+test("buscador primera carga: fallo de carga con modal abierto no devuelve foco detrás del modal", async () => {
+  const { document, body, openPalette, ponModal, rechaza } = creaEntorno();
+
+  const carga = openPalette();
+  const otro = document.createElement("button");
+  otro.isConnected = true;
+  document.activeElement = otro;
+  ponModal(true);
+
+  rechaza(new Error("fallo"));
+  await carga;
+
+  assert.equal(body.children.length, 0);
+  assert.equal(document.activeElement, otro);
 });

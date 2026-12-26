@@ -30,6 +30,8 @@ test("montar una pestaña es una función aparte, no un bloque dentro de switchT
     }
 
     assert.match(ui, /const abreVosfor = .*initVosforTab\(\)/);
+    assert.match(ui, /carga\.valor = m/);
+    assert.match(ui, /const usa = \(carga, fn\) =>/);
 
     const switchBody = cuerpo(ui, "export function switchTab(mode)");
     assert.match(switchBody, /initTabContent\(mode\)/, "switchTab tiene que delegar");

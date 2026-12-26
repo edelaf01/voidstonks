@@ -70,22 +70,31 @@ export function openPalette() {
     campo.remove();
     if (devuelveFoco && previo?.isConnected) previo.focus?.({ preventScroll: true });
   };
+  const cancela = (devuelveFoco) => {
+    cancelada = true;
+    quitaCampo(devuelveFoco);
+  };
+  campo.cancela = cancela;
   campo.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     e.preventDefault();
-    cancelada = true;
-    quitaCampo(true);
+    e.stopPropagation?.();
+    cancela(true);
   });
+  campo.addEventListener("blur", () => cancela(false));
   campoEspera = campo;
   document.body.appendChild(campo);
   campo.focus({ preventScroll: true });
   return cargaPaleta().then((m) => {
-    if (cancelada) return;
+    if (cancelada || hayModalAbierto()) {
+      quitaCampo(false);
+      return;
+    }
     const texto = campo.value;
     quitaCampo(false);
     m.abrePaleta(texto, previo);
   }).catch((error) => {
-    quitaCampo(true);
+    quitaCampo(!hayModalAbierto());
     console.warn("[buscador]", error);
     if (!cancelada) showToast((TEXTS[state.currentLang] || TEXTS.es).errFetch);
   });
@@ -104,6 +113,11 @@ export async function aplicaPaseo(encendido) {
 function alPulsarTecla(e) {
   const abierta = document.body.classList.contains("palette-open");
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+    if (campoEspera) {
+      e.preventDefault();
+      campoEspera.cancela(true);
+      return;
+    }
     if (!abierta && hayModalAbierto()) return;
     e.preventDefault();
     if (abierta) conPaleta((m) => m.closePalette());
