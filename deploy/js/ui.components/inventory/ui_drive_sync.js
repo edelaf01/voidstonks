@@ -226,6 +226,7 @@ export function initDriveSync({ sync = syncDrive } = {}) {
           onClick: () => {
             if (aviso.revierteInv) state.inventory = aviso.revierteInv(state.inventory);
             if (aviso.reviertePrime) state.primeInventory = aviso.reviertePrime(state.primeInventory);
+            if (aviso.revierteArcanes) state.arcaneInventory = aviso.revierteArcanes(state.arcaneInventory);
             saveAppState();
             globalThis.inventarioCambiado?.();
           },

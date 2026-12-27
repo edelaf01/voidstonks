@@ -31,6 +31,7 @@ function creaDispositivo(simInicial, {
   id = "disp-a",
   inventory = [],
   primeInventory = {},
+  arcaneInventory = {},
   partida = null,
   ahora = () => T0,
   tokenInicial = "tok-a",
@@ -54,6 +55,7 @@ function creaDispositivo(simInicial, {
   const estadoLocal = {
     inventory: structuredClone(inventory),
     primeInventory: structuredClone(primeInventory),
+    arcaneInventory: structuredClone(arcaneInventory),
   };
   const eventos = [];
   const oyentesGancho = new Map();
@@ -119,11 +121,16 @@ function creaDispositivo(simInicial, {
     ahora,
     reloj: ahora,
     azar: () => 0.5,
-    leeEstado: () => ({ inventory: estadoLocal.inventory, primeInventory: estadoLocal.primeInventory }),
-    aplicaInventario: ({ inventory: inv, primeInventory: prime }) => {
+    leeEstado: () => ({
+      inventory: estadoLocal.inventory,
+      primeInventory: estadoLocal.primeInventory,
+      arcaneInventory: estadoLocal.arcaneInventory,
+    }),
+    aplicaInventario: ({ inventory: inv, primeInventory: prime, arcaneInventory: arc }) => {
       if (fallaInventario()) return false;
       if (inv !== undefined) estadoLocal.inventory = structuredClone(inv);
       if (prime !== undefined) estadoLocal.primeInventory = structuredClone(prime);
+      if (arc !== undefined) estadoLocal.arcaneInventory = structuredClone(arc);
       avisaGancho("estado-guardado", { origen: "remoto" });
       return true;
     },
@@ -792,4 +799,34 @@ test("las peticiones de Drive usan cache no-store", async () => {
   const res = await drive.cuenta();
   assert.equal(res.ok, true);
   assert.equal(opciones.cache, "no-store");
+});
+
+test("cambiar de cuenta respalda y limpia arcaneInventory, y recuperaAnterior lo restaura", async () => {
+  const simA = creaDriveSimulado({ cuenta: "cuenta-a" });
+  const simB = creaDriveSimulado({ cuenta: "cuenta-b" });
+  simB.ponArchivo(`${PREFIJO_ARCHIVO_INV}remoto-b.json`, JSON.stringify({
+    v: VERSION_SYNC,
+    dispositivo: "remoto-b",
+    reliquias: {},
+    piezas: {},
+    arcanos: { arcane_aegis: [1, T0] },
+  }));
+
+  const d = creaDispositivo(simA, {
+    id: "disp-a",
+    arcaneInventory: { arcane_energize: 6, molt_augmented: 12 },
+  });
+  await d.sync.conectar();
+  await d.sync.desconectar();
+
+  d.cambiaCuenta(simB, "tok-b");
+  await d.sync.conectar();
+  assert.equal(d.sync.estado(), "otra_cuenta");
+
+  assert.deepEqual(await d.sync.resuelveCuenta("cuenta"), { ok: true });
+  assert.deepEqual(d.estadoLocal.arcaneInventory, { arcane_aegis: 1 });
+  assert.deepEqual(d.leeCopiaAnterior().arcaneInventory, { arcane_energize: 6, molt_augmented: 12 });
+
+  assert.deepEqual(await d.sync.recuperaAnterior(), { ok: true });
+  assert.deepEqual(d.estadoLocal.arcaneInventory, { arcane_energize: 6, molt_augmented: 12 });
 });

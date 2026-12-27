@@ -16,6 +16,7 @@ function creaDispositivo(sim, {
   id = "disp-a",
   inventory = [],
   primeInventory = {},
+  arcaneInventory = {},
   ahora = () => 1_700_000_000_000,
   tokenInicial = "tok-ok",
   online = true,
@@ -29,7 +30,11 @@ function creaDispositivo(sim, {
     copia: null,
   })]]),
 } = {}) {
-  const estadoLocal = { inventory: structuredClone(inventory), primeInventory: structuredClone(primeInventory) };
+  const estadoLocal = {
+    inventory: structuredClone(inventory),
+    primeInventory: structuredClone(primeInventory),
+    arcaneInventory: structuredClone(arcaneInventory),
+  };
   const avisos = [];
   const oyentesGancho = new Map();
   const timers = new Map();
@@ -67,10 +72,15 @@ function creaDispositivo(sim, {
     ahora,
     reloj: ahora,
     azar,
-    leeEstado: () => ({ inventory: estadoLocal.inventory, primeInventory: estadoLocal.primeInventory }),
-    aplicaInventario: ({ inventory: inv, primeInventory: prime }) => {
+    leeEstado: () => ({
+      inventory: estadoLocal.inventory,
+      primeInventory: estadoLocal.primeInventory,
+      arcaneInventory: estadoLocal.arcaneInventory,
+    }),
+    aplicaInventario: ({ inventory: inv, primeInventory: prime, arcaneInventory: arc }) => {
       if (inv !== undefined) estadoLocal.inventory = structuredClone(inv);
       if (prime !== undefined) estadoLocal.primeInventory = structuredClone(prime);
+      if (arc !== undefined) estadoLocal.arcaneInventory = structuredClone(arc);
       for (const fn of oyentesGancho.get("estado-guardado") || []) fn({ origen: "remoto" });
       return true;
     },
@@ -96,9 +106,10 @@ function creaDispositivo(sim, {
     ls,
     setToken: (t) => { token = t; },
     setOnline: (v) => { enLinea = v; sync.setEnLinea(v); },
-    guardaLocal(inv, prime) {
+    guardaLocal(inv, prime, arc) {
       if (inv !== undefined) estadoLocal.inventory = inv;
       if (prime !== undefined) estadoLocal.primeInventory = prime;
+      if (arc !== undefined) estadoLocal.arcaneInventory = arc;
       for (const fn of oyentesGancho.get("estado-guardado") || []) fn({ origen: "local" });
     },
   };
@@ -473,16 +484,16 @@ test("perder el guardado local recupera el inventario, y vaciarlo a propósito s
   const a = creaDispositivo(sim, { ls: antes.ls, perdido: true, ahora: () => t });
   await a.sync.iniciar();
   await b.sync.sincronizaAhora();
-  assert.deepEqual(a.estadoLocal, { inventory, primeInventory });
-  assert.deepEqual(b.estadoLocal, { inventory, primeInventory });
+  assert.deepEqual(a.estadoLocal, { inventory, primeInventory, arcaneInventory: {} });
+  assert.deepEqual(b.estadoLocal, { inventory, primeInventory, arcaneInventory: {} });
 
   t += 1000;
   a.guardaLocal([], {});
   await a.sync.subeAhora();
   await a.sync.iniciar();
   await b.sync.sincronizaAhora();
-  assert.deepEqual(a.estadoLocal, { inventory: [], primeInventory: {} });
-  assert.deepEqual(b.estadoLocal, { inventory: [], primeInventory: {} });
+  assert.deepEqual(a.estadoLocal, { inventory: [], primeInventory: {}, arcaneInventory: {} });
+  assert.deepEqual(b.estadoLocal, { inventory: [], primeInventory: {}, arcaneInventory: {} });
 });
 
 test("al reconectar cuenta la última copia del propio dispositivo", async () => {
@@ -574,4 +585,70 @@ test("config vacía no está disponible y no hace peticiones ni carga GIS", asyn
   assert.equal(res.ok, false);
   assert.equal(cargoGis, false);
   assert.equal(fetchLlamado, false);
+});
+
+test("arcanos convergen entre dos dispositivos y el borrado no genera bucle de subidas", async () => {
+  const sim = creaDriveSimulado();
+  let t = 1_700_000_000_000;
+  const a = creaDispositivo(sim, { id: "disp-a", ahora: () => t });
+  const b = creaDispositivo(sim, { id: "disp-b", ahora: () => t });
+
+  await a.sync.conectar();
+  await b.sync.conectar();
+
+  t += 1000;
+  a.guardaLocal(undefined, undefined, { arcane_energize: 3, molt_augmented: 10 });
+  await a.sync.subeAhora();
+
+  b.guardaLocal(undefined, undefined, { arcane_energize: 7, arcane_aegis: 2 });
+  await b.sync.subeAhora();
+
+  await a.sync.sincronizaAhora();
+  await b.sync.sincronizaAhora();
+
+  assert.deepEqual(a.estadoLocal.arcaneInventory, { arcane_energize: 7, molt_augmented: 10, arcane_aegis: 2 });
+  assert.deepEqual(b.estadoLocal.arcaneInventory, { arcane_energize: 7, molt_augmented: 10, arcane_aegis: 2 });
+
+  t += 2000;
+  a.guardaLocal(undefined, undefined, {});
+  await a.sync.subeAhora();
+
+  const escriturasAntes = sim.llamadas.filter((l) => l.tipo === "PATCH" || l.tipo === "POST").length;
+  await b.sync.sondeaAhora();
+  assert.deepEqual(b.estadoLocal.arcaneInventory, {});
+  const escriturasDespues = sim.llamadas.filter((l) => l.tipo === "PATCH" || l.tipo === "POST").length;
+  assert.equal(escriturasDespues, escriturasAntes);
+});
+
+test("archivo v1 sin campo arcanos sigue siendo válido y primera_mezcla permite deshacer arcanos", async () => {
+  const sim = creaDriveSimulado();
+  const t = 1_700_000_000_000;
+  const legado = JSON.stringify({
+    v: VERSION_SYNC,
+    dispositivo: "remoto-v1",
+    reliquias: { "Lith A1": [2, t] },
+    piezas: {},
+  });
+  assert.equal(validaArchivoSync(legado, t).ok, true);
+  assert.deepEqual(validaArchivoSync(legado, t).datos.arcanos, {});
+
+  sim.ponArchivo(`${PREFIJO_ARCHIVO_INV}remoto-arc.json`, JSON.stringify({
+    v: VERSION_SYNC,
+    dispositivo: "remoto-arc",
+    reliquias: {},
+    piezas: {},
+    arcanos: { arcane_energize: [5, t] },
+  }));
+
+  const local = creaDispositivo(sim, {
+    id: "disp-local",
+    arcaneInventory: { arcane_energize: 2, arcane_fury: 4 },
+    ahora: () => t,
+  });
+  await local.sync.conectar();
+
+  assert.deepEqual(local.estadoLocal.arcaneInventory, { arcane_energize: 5, arcane_fury: 4 });
+  const aviso = local.avisos.find((x) => x.tipo === "primera_mezcla");
+  assert.ok(aviso);
+  assert.deepEqual(aviso.revierteArcanes(local.estadoLocal.arcaneInventory), { arcane_energize: 2, arcane_fury: 4 });
 });

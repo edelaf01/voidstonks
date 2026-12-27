@@ -37,7 +37,7 @@ export function creaSyncDrive({
   ahora = () => Date.now(),
   reloj = () => (isClockSynced() ? serverNow() : ahora()),
   azar = Math.random,
-  leeEstado = () => ({ inventory: state.inventory, primeInventory: state.primeInventory }),
+  leeEstado = () => ({ inventory: state.inventory, primeInventory: state.primeInventory, arcaneInventory: state.arcaneInventory }),
   aplicaInventario = aplicaInventarioRemoto,
   refresca = refrescaDeOtraPestana,
   inventarioPerdido = consumeGuardadoPerdido,
@@ -247,7 +247,7 @@ export function creaSyncDrive({
       v: VERSION_SYNC,
       dispositivo,
       reliquias: copia.reliquias,
-      piezas: copia.piezas,
+      piezas: copia.piezas, arcanos: copia.arcanos || {},
     });
     const envio = enviaCopia(dispositivo, archivoPropioId, texto);
     subidaEnVuelo = envio.catch(() => null);
@@ -270,18 +270,18 @@ export function creaSyncDrive({
   function recuperaDeCopia() {
     const meta = leeMeta();
     if (!inventarioPerdido() || !meta?.conectado || !meta.copia) return;
-    const { inventory, primeInventory } = leeEstado();
-    const rescate = mezclaPrimeraConexion([meta.copia], inventory, primeInventory, reloj());
-    aplicaInventario({ inventory: rescate.inventory, primeInventory: rescate.primeInventory });
+    const { inventory, primeInventory, arcaneInventory } = leeEstado();
+    const rescate = mezclaPrimeraConexion([meta.copia], inventory, primeInventory, reloj(), arcaneInventory);
+    aplicaInventario({ inventory: rescate.inventory, primeInventory: rescate.primeInventory, arcaneInventory: rescate.arcaneInventory });
   }
 
   function capturaCambiosLocales() {
     const meta = aseguraMeta();
     if (!meta.copia) return meta;
-    const { inventory, primeInventory } = leeEstado();
-    const res = deduceCambios(meta.copia, inventory, primeInventory, reloj());
+    const { inventory, primeInventory, arcaneInventory } = leeEstado();
+    const res = deduceCambios(meta.copia, inventory, primeInventory, reloj(), arcaneInventory);
     if (res.cambio) {
-      meta.copia = { reliquias: res.reliquias, piezas: res.piezas };
+      meta.copia = { reliquias: res.reliquias, piezas: res.piezas, arcanos: res.arcanos };
       meta.pendiente = true;
       guardaMeta(meta);
     }
@@ -293,11 +293,11 @@ export function creaSyncDrive({
     const meta = capturaCambiosLocales();
     if (!docs.length || !meta.copia) return meta;
     const mezclado = mezclaDocumentos([
-      { dispositivo: meta.dispositivo, reliquias: meta.copia.reliquias, piezas: meta.copia.piezas },
+      { dispositivo: meta.dispositivo, reliquias: meta.copia.reliquias, piezas: meta.copia.piezas, arcanos: meta.copia.arcanos || {} },
       ...docs,
     ]);
-    const { inventory, primeInventory } = leeEstado();
-    const aplicado = aplicacionDeDocumento(mezclado, inventory, primeInventory);
+    const { inventory, primeInventory, arcaneInventory } = leeEstado();
+    const aplicado = aplicacionDeDocumento(mezclado, inventory, primeInventory, arcaneInventory);
     meta.copia = mezclado;
     guardaMeta(meta);
     aplicaInventario(aplicado);
@@ -357,20 +357,20 @@ export function creaSyncDrive({
 
       meta = aseguraMeta();
       if (!meta.copia) {
-        const { inventory, primeInventory } = leeEstado();
-        const primera = mezclaPrimeraConexion(docsRemotos, inventory, primeInventory, reloj());
-        meta.copia = { reliquias: primera.reliquias, piezas: primera.piezas };
+        const { inventory, primeInventory, arcaneInventory } = leeEstado();
+        const primera = mezclaPrimeraConexion(docsRemotos, inventory, primeInventory, reloj(), arcaneInventory);
+        meta.copia = { reliquias: primera.reliquias, piezas: primera.piezas, arcanos: primera.arcanos };
         meta.pendiente = true;
         guardaMeta(meta);
         pendienteSubida = true;
         if (primera.desdeRemoto) {
-          aplicaInventario({ inventory: primera.inventory, primeInventory: primera.primeInventory });
+          aplicaInventario({ inventory: primera.inventory, primeInventory: primera.primeInventory, arcaneInventory: primera.arcaneInventory });
         }
         if (primera.huboDiferencias) {
           emiteAviso({
             tipo: "primera_mezcla",
             revierteInv: primera.revierteInv,
-            reviertePrime: primera.reviertePrime,
+            reviertePrime: primera.reviertePrime, revierteArcanes: primera.revierteArcanes,
           });
         }
       } else {

@@ -11,6 +11,7 @@ const MAX_FUTURO_MS = 5 * 60 * 1000;
 export const ID_DISPOSITIVO_RE = /^[a-zA-Z0-9_-]{4,64}$/;
 export const CLAVES_PROHIBIDAS = new Set(["__proto__", "constructor", "prototype"]);
 const CONTROL_RE = /[\x00-\x1f\x7f]/;
+const RE_ARCANO = /^[a-z0-9_]{1,80}$/;
 
 const claveReliquia = (nombre) => String(nombre || "").replace(/\s+Relic$/i, "").trim().toUpperCase();
 
@@ -21,16 +22,17 @@ const cantidadSegura = (valor) => {
   return Number.isFinite(n) ? Math.min(MAX_CANTIDAD, Math.max(0, n)) : 0;
 };
 
-function validaMapa(raw, ahora, esReliquia) {
+function validaMapa(raw, ahora, tipo) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const entradas = Object.entries(raw);
   if (entradas.length > MAX_ENTRADAS) return null;
   const limite = ahora + MAX_FUTURO_MS;
-  if (!esReliquia) {
+  if (tipo !== "reliquia") {
     const out = {};
     for (const [nombre, par] of entradas) {
       if (typeof nombre !== "string" || !nombre.trim() || nombre.length > MAX_NOMBRE) return null;
       if (CLAVES_PROHIBIDAS.has(nombre) || CONTROL_RE.test(nombre)) return null;
+      if (tipo === "arcano" && !RE_ARCANO.test(nombre)) return null;
       if (!Array.isArray(par) || par.length !== 2) return null;
       const [cantidad, marca] = par;
       if (typeof cantidad !== "number" || !Number.isInteger(cantidad) || cantidad < 0 || cantidad > MAX_CANTIDAD) return null;
@@ -82,13 +84,15 @@ export function validaArchivoSync(texto, ahora = Date.now()) {
   if (typeof data.dispositivo !== "string" || !ID_DISPOSITIVO_RE.test(data.dispositivo)) {
     return { ok: false, motivo: "invalido" };
   }
-  const reliquias = validaMapa(data.reliquias, ahora, true);
-  const piezas = validaMapa(data.piezas, ahora, false);
-  if (!reliquias || !piezas) return { ok: false, motivo: "invalido" };
-  return { ok: true, datos: { v: VERSION_SYNC, dispositivo: data.dispositivo, reliquias, piezas } };
+  const reliquias = validaMapa(data.reliquias, ahora, "reliquia");
+  const piezas = validaMapa(data.piezas, ahora, "pieza");
+  const tieneArcanos = Object.hasOwn(data, "arcanos") && data.arcanos !== undefined;
+  const arcanos = tieneArcanos ? validaMapa(data.arcanos, ahora, "arcano") : {};
+  if (!reliquias || !piezas || !arcanos) return { ok: false, motivo: "invalido" };
+  return { ok: true, datos: { v: VERSION_SYNC, dispositivo: data.dispositivo, reliquias, piezas, arcanos } };
 }
 
-export function creaDocumentoSync(dispositivo, inventory, primeInventory, marca) {
+export function creaDocumentoSync(dispositivo, inventory, primeInventory, marca, arcaneInventory = {}) {
   const reliquias = {};
   for (const e of mapaReliquias(inventory).values()) {
     const c = cantidadSegura(e.count);
@@ -103,10 +107,45 @@ export function creaDocumentoSync(dispositivo, inventory, primeInventory, marca)
       piezas[nombre] = [c, marca];
     }
   }
-  return { v: VERSION_SYNC, dispositivo, reliquias, piezas };
+  const arcanos = {};
+  for (const [slug, valor] of Object.entries(clonaPiezas(arcaneInventory))) {
+    const c = cantidadSegura(valor);
+    if (c > 0 && !CLAVES_PROHIBIDAS.has(slug) && RE_ARCANO.test(slug)) {
+      arcanos[slug] = [c, marca];
+    }
+  }
+  return { v: VERSION_SYNC, dispositivo, reliquias, piezas, arcanos };
 }
 
-export function deduceCambios(copia, inventory, primeInventory, ahora) {
+function deduceMapaPlano(prevMapa, actualMapa, ahora, claveValida) {
+  const prevMap = prevMapa || {};
+  const actual = clonaPiezas(actualMapa);
+  const claves = new Set([...Object.keys(actual), ...Object.keys(prevMap)]);
+  const out = {};
+  let cambio = false;
+
+  for (const clave of claves) {
+    if (!claveValida(clave)) continue;
+    const cActual = Object.hasOwn(actual, clave) ? cantidadSegura(actual[clave]) : 0;
+    const prev = Object.hasOwn(prevMap, clave) ? prevMap[clave] : null;
+    if (!prev) {
+      if (cActual > 0) {
+        out[clave] = [cActual, ahora];
+        cambio = true;
+      }
+      continue;
+    }
+    if (cActual !== prev[0]) {
+      out[clave] = [cActual, Math.max(ahora, prev[1] + 1)];
+      cambio = true;
+    } else {
+      out[clave] = [prev[0], prev[1]];
+    }
+  }
+  return { mapa: out, cambio };
+}
+
+export function deduceCambios(copia, inventory, primeInventory, ahora, arcaneInventory) {
   const relPrev = new Map();
   for (const [nombre, par] of Object.entries(copia?.reliquias || {})) {
     const k = claveReliquia(nombre);
@@ -139,31 +178,27 @@ export function deduceCambios(copia, inventory, primeInventory, ahora) {
     }
   }
 
-  const piezasPrev = copia?.piezas || {};
-  const actualPrime = clonaPiezas(primeInventory);
-  const clavesPiezas = new Set([...Object.keys(actualPrime), ...Object.keys(piezasPrev)]);
-  const piezas = {};
+  const resPiezas = deduceMapaPlano(
+    copia?.piezas,
+    primeInventory,
+    ahora,
+    (nombre) => !CLAVES_PROHIBIDAS.has(nombre) && Boolean(nombre.trim()) && nombre.length <= MAX_NOMBRE,
+  );
+  if (resPiezas.cambio) cambio = true;
 
-  for (const nombre of clavesPiezas) {
-    if (CLAVES_PROHIBIDAS.has(nombre) || !nombre.trim() || nombre.length > MAX_NOMBRE) continue;
-    const cActual = Object.hasOwn(actualPrime, nombre) ? cantidadSegura(actualPrime[nombre]) : 0;
-    const prev = Object.hasOwn(piezasPrev, nombre) ? piezasPrev[nombre] : null;
-    if (!prev) {
-      if (cActual > 0) {
-        piezas[nombre] = [cActual, ahora];
-        cambio = true;
-      }
-      continue;
-    }
-    if (cActual !== prev[0]) {
-      piezas[nombre] = [cActual, Math.max(ahora, prev[1] + 1)];
-      cambio = true;
-    } else {
-      piezas[nombre] = [prev[0], prev[1]];
-    }
+  let arcanos = copia?.arcanos ? { ...copia.arcanos } : {};
+  if (arcaneInventory !== undefined) {
+    const resArcanos = deduceMapaPlano(
+      copia?.arcanos,
+      arcaneInventory,
+      ahora,
+      (slug) => !CLAVES_PROHIBIDAS.has(slug) && RE_ARCANO.test(slug),
+    );
+    arcanos = resArcanos.mapa;
+    if (resArcanos.cambio) cambio = true;
   }
 
-  return { reliquias, piezas, cambio };
+  return { reliquias, piezas: resPiezas.mapa, arcanos, cambio };
 }
 
 const ganaEntrada = (marca, dispositivo, mejor) =>
@@ -172,6 +207,7 @@ const ganaEntrada = (marca, dispositivo, mejor) =>
 export function mezclaDocumentos(documentos) {
   const relGanadores = new Map();
   const piezasGanadoras = new Map();
+  const arcanosGanadores = new Map();
 
   for (const doc of documentos || []) {
     if (!doc) continue;
@@ -189,16 +225,29 @@ export function mezclaDocumentos(documentos) {
         piezasGanadoras.set(nombre, { cantidad, marca, dispositivo: disp });
       }
     }
+    for (const [slug, [cantidad, marca]] of Object.entries(doc.arcanos || {})) {
+      if (CLAVES_PROHIBIDAS.has(slug) || !RE_ARCANO.test(slug)) continue;
+      if (ganaEntrada(marca, disp, arcanosGanadores.get(slug))) {
+        arcanosGanadores.set(slug, { cantidad, marca, dispositivo: disp });
+      }
+    }
   }
 
   const reliquias = {};
   for (const { nombre, cantidad, marca } of relGanadores.values()) reliquias[nombre] = [cantidad, marca];
   const piezas = {};
   for (const [nombre, { cantidad, marca }] of piezasGanadoras) piezas[nombre] = [cantidad, marca];
-  return { reliquias, piezas };
+  const arcanos = {};
+  for (const [slug, { cantidad, marca }] of arcanosGanadores) arcanos[slug] = [cantidad, marca];
+  return { reliquias, piezas, arcanos };
 }
 
-export function aplicacionDeDocumento({ reliquias = {}, piezas = {} }, invActual = [], primeActual = {}) {
+export function aplicacionDeDocumento(
+  { reliquias = {}, piezas = {}, arcanos = {} },
+  invActual = [],
+  primeActual = {},
+  arcaneActual = {},
+) {
   const actualRel = mapaReliquias(invActual);
   const nuevoRel = new Map();
   for (const [nombre, [cantidad]] of Object.entries(reliquias)) {
@@ -228,22 +277,37 @@ export function aplicacionDeDocumento({ reliquias = {}, piezas = {} }, invActual
     }
   }
 
-  return { inventory, primeInventory };
+  const arcaneInventory = clonaPiezas(arcaneActual);
+  for (const [slug, [cantidad]] of Object.entries(arcanos)) {
+    if (CLAVES_PROHIBIDAS.has(slug) || !RE_ARCANO.test(slug)) continue;
+    if (cantidad > 0) {
+      arcaneInventory[slug] = cantidad;
+    } else if (Object.hasOwn(arcaneInventory, slug) && cantidadSegura(arcaneInventory[slug]) > 0) {
+      delete arcaneInventory[slug];
+    }
+  }
+
+  return { inventory, primeInventory, arcaneInventory };
 }
 
-export function mezclaPrimeraConexion(remotos, inventory, primeInventory, ahora) {
+export function mezclaPrimeraConexion(remotos, inventory, primeInventory, ahora, arcaneInventory = {}) {
   const remoto = mezclaDocumentos(remotos);
-  const hayRemoto = Object.keys(remoto.reliquias).length > 0 || Object.keys(remoto.piezas).length > 0;
+  const hayRemoto = Object.keys(remoto.reliquias).length > 0
+    || Object.keys(remoto.piezas).length > 0
+    || Object.keys(remoto.arcanos).length > 0;
   if (!hayRemoto) {
-    const doc = creaDocumentoSync("local", inventory, primeInventory, ahora);
+    const doc = creaDocumentoSync("local", inventory, primeInventory, ahora, arcaneInventory);
     return {
       reliquias: doc.reliquias,
       piezas: doc.piezas,
+      arcanos: doc.arcanos,
       inventory,
       primeInventory,
+      arcaneInventory,
       huboDiferencias: false,
       revierteInv: null,
       reviertePrime: null,
+      revierteArcanes: null,
       desdeRemoto: false,
     };
   }
@@ -278,15 +342,29 @@ export function mezclaPrimeraConexion(remotos, inventory, primeInventory, ahora)
     }
   }
 
-  const aplicado = aplicacionDeDocumento({ reliquias, piezas }, inventory, primeInventory);
+  const arcanos = { ...remoto.arcanos };
+  for (const [slug, valor] of Object.entries(clonaPiezas(arcaneInventory))) {
+    const c = cantidadSegura(valor);
+    if (c <= 0 || CLAVES_PROHIBIDAS.has(slug) || !RE_ARCANO.test(slug)) continue;
+    if (!Object.hasOwn(arcanos, slug)) {
+      arcanos[slug] = [c, ahora];
+    } else if (arcanos[slug][0] !== c) {
+      huboDiferencias = true;
+    }
+  }
+
+  const aplicado = aplicacionDeDocumento({ reliquias, piezas, arcanos }, inventory, primeInventory, arcaneInventory);
   return {
     reliquias,
     piezas,
+    arcanos,
     inventory: aplicado.inventory,
     primeInventory: aplicado.primeInventory,
+    arcaneInventory: aplicado.arcaneInventory,
     huboDiferencias,
     revierteInv: huboDiferencias ? preparaDeshacer(inventory, aplicado.inventory) : null,
     reviertePrime: huboDiferencias ? preparaDeshacer(primeInventory, aplicado.primeInventory) : null,
+    revierteArcanes: huboDiferencias ? preparaDeshacer(arcaneInventory, aplicado.arcaneInventory) : null,
     desdeRemoto: true,
   };
 }

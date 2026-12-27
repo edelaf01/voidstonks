@@ -280,9 +280,10 @@ function escribeGuardado(origen = "local") {
     }
 }
 
-export function aplicaInventarioRemoto({ inventory, primeInventory } = {}) {
+export function aplicaInventarioRemoto({ inventory, primeInventory, arcaneInventory } = {}) {
   const prevInv = state.inventory;
   const prevPrime = state.primeInventory;
+  const prevArcanes = state.arcaneInventory;
   let cambio = false;
   if (inventory !== undefined && !mismasReliquias(state.inventory, inventory)) {
     state.inventory = inventory;
@@ -292,12 +293,17 @@ export function aplicaInventarioRemoto({ inventory, primeInventory } = {}) {
     state.primeInventory = primeInventory;
     cambio = true;
   }
+  if (arcaneInventory !== undefined && !mismasPiezas(state.arcaneInventory, arcaneInventory)) {
+    state.arcaneInventory = arcaneInventory;
+    cambio = true;
+  }
   if (!cambio && !hayCambios) return true;
   clearTimeout(saveTimer);
   const ok = escribeGuardado("remoto");
   if (!ok) {
     state.inventory = prevInv;
     state.primeInventory = prevPrime;
+    state.arcaneInventory = prevArcanes;
     return false;
   }
   if (cambio) globalThis.inventarioCambiado?.();
