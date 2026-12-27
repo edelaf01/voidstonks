@@ -1,4 +1,5 @@
 import { NUMEROS } from "./numeros.js";
+import { bonosSindicato, descuentoEdificio, descuentoSindicato } from "./vacio.js";
 
 const { orden, edificios, niveles, manos, cuadrillas, pactos, abonos, rango, forma, campo, terrenos } = NUMEROS;
 const { base, sube, asoma } = edificios;
@@ -61,7 +62,13 @@ export function aporta(e, c) {
   return sumaEdificios({ ...e, edificios: { ...e.edificios, [c]: (e.edificios[c] ?? 0) + 1 } }) - sumaEdificios(e);
 }
 
-export const general = (e, luz = 0) => (1 + rango.suma * e.rango + forma.suma * e.formas) * (1 + abonos.suma) ** e.abonos * (1 + luz);
+export function general(e, luz = 0) {
+  const b = bonosSindicato(e);
+  const sumaForma = forma.suma * (1 + b.formaBono);
+  const arranque = b.arranque * Math.max(0, 1 - e.rango / rango.tope);
+  const pasivo = Math.max(0.5, 1 + b.edifProd);
+  return (1 + rango.suma * e.rango + sumaForma * e.formas + arranque) * (1 + abonos.suma) ** e.abonos * (1 + luz) * pasivo;
+}
 
 export function campoDe(e, calidad, polo = forma.polo) {
   const abiertos = Object.keys(e.terrenos).filter((t) => Object.hasOwn(terrenos, t) && e.terrenos[t] > 0);
@@ -73,19 +80,47 @@ export function campoDe(e, calidad, polo = forma.polo) {
 
 export const produccionEdificios = (e, luz = 0, bonoCampo = 0) => sumaEdificios(e) * general(e, luz) * (1 + bonoCampo);
 
+function maxComprables(p, dinero) {
+  if (!(dinero >= p) || !Number.isFinite(p)) return 0;
+  let k = Math.max(1, Math.floor(Math.log1p((dinero / p) * (sube - 1)) / LOG_SUBE));
+  while (k > 1 && costeDe(p, k) > dinero) k--;
+  while (costeDe(p, k + 1) <= dinero) k++;
+  return k;
+}
+
 export function ofertaEdificio(e, c, veces = 1) {
   if (!Object.hasOwn(base, c)) return { veces: 0, coste: 0 };
-  const p0 = base[c].coste * sube ** (e.edificios[c] ?? 0);
+  const pSin = base[c].coste * sube ** (e.edificios[c] ?? 0);
+  const dU = descuentoEdificio(e);
+  const dS = descuentoSindicato(e);
+  const una = e.vacio?.una > 0 ? e.vacio.una : 0;
+  const costeTramo = (k) => {
+    if (!k) return 0;
+    if (una <= 0 || dU === dS) return costeDe(pSin * dS, k);
+    const c1 = Math.min(k, una);
+    return costeDe(pSin * dU, c1) + (k > c1 ? costeDe(pSin * sube ** c1 * dS, k - c1) : 0);
+  };
   if (veces !== Infinity) {
     const k = Number.isFinite(veces) ? Math.max(0, Math.floor(veces)) : 0;
-    return { veces: k, coste: k ? costeDe(p0, k) : 0 };
+    return { veces: k, coste: costeTramo(k) };
   }
+  const p0 = pSin * (una > 0 ? dU : dS);
   if (!(e.grano >= p0) || !Number.isFinite(p0)) return { veces: 1, coste: p0 };
   const saldo = Math.min(e.grano, Number.MAX_VALUE);
-  let k = Math.max(1, Math.floor(Math.log1p((saldo / p0) * (sube - 1)) / LOG_SUBE));
-  while (k > 1 && costeDe(p0, k) > saldo) k--;
-  while (costeDe(p0, k + 1) <= saldo) k++;
-  return { veces: k, coste: costeDe(p0, k) };
+  let k;
+  if (una <= 0 || dU === dS) {
+    k = maxComprables(p0, saldo);
+  } else {
+    const costeUna = costeDe(pSin * dU, una);
+    if (!Number.isFinite(costeUna) || saldo < costeUna) {
+      k = Math.min(una - 1, maxComprables(p0, saldo));
+    } else {
+      k = una + maxComprables(pSin * sube ** una * dS, saldo - costeUna);
+    }
+  }
+  while (k > 1 && costeTramo(k) > saldo) k--;
+  while (costeTramo(k + 1) <= saldo) k++;
+  return { veces: k, coste: costeTramo(k) };
 }
 
 export function asomaEdificio(e, c) {
@@ -103,6 +138,7 @@ export function compraEdificio(e, c, veces = 1) {
   e.grano -= coste;
   e.edificios[c] = (e.edificios[c] ?? 0) + total;
   e.maximos[c] = Math.max(e.maximos[c] ?? 0, e.edificios[c]);
+  if (e.vacio?.una > 0) e.vacio.una = Math.max(0, e.vacio.una - total);
   return total;
 }
 

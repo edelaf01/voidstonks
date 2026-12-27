@@ -1,4 +1,5 @@
 import { campoDe, compraEdificio, compraUnica, edificiosNuevos, porEdificio, produccionEdificios } from "./edificios.js";
+import { extractoresValidos, plantillasValidas, recogeExtractores, ultimoExtractorValido } from "./expediciones.js";
 import { asoma, efecto, entradasAlbum, fuerzaPasivas, luzDelLoto, monedaDe, nivelDe, oferta, ritmoVoidy, topeAusencia } from "./mejoras.js";
 import { NUMEROS } from "./numeros.js";
 import {
@@ -19,6 +20,7 @@ import {
   REGLAS,
   TERRENO_INICIO,
 } from "./reglas.js";
+import { bonosSindicato, lanzaHabilidad, pasaVacio, sindicatoNuevo, sindicatoValido, VACIO, vacioNuevo, vacioValido } from "./vacio.js";
 
 export const VERSION_PARTIDA = 4;
 const CORTES_RECIENTES = 12;
@@ -110,7 +112,7 @@ function calidadCampo(parcelas, fuerza) {
 
 function bonoCampo(e) {
   const fuerza = fuerzaPasivas(e);
-  return campoDe(e, (t) => calidadCampo(parcelasDe(e, t), fuerza), efecto(e, "polaridad"));
+  return campoDe(e, (t) => calidadCampo(parcelasDe(e, t), fuerza), efecto(e, "polaridad") * (1 + bonosSindicato(e).polaridad));
 }
 
 export const porEdificios = (e) => produccionEdificios(e, luzDelLoto(e), bonoCampo(e)) * efecto(e, "ofrenda");
@@ -139,7 +141,8 @@ export const siguienteCultivo = (e) => NUMEROS.orden.find((c) => !e.maximos[c]) 
 
 export function premioVisita(e) {
   const { paleta, especial } = e.visita;
-  return produccion(e) * REGLAS.visitaPremioMinutos * PALETAS_VISITA[paleta].premio * (especial ? 2 : 1) * efecto(e, "campana") * efecto(e, "regalos");
+  const multV = Math.max(0.5, 1 + bonosSindicato(e).visitaMult) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1);
+  return produccion(e) * REGLAS.visitaPremioMinutos * PALETAS_VISITA[paleta].premio * (especial ? 2 : 1) * efecto(e, "campana") * efecto(e, "regalos") * multV;
 }
 
 const tamanoPedido = (e) => Math.min(1, ((e.pedidos + 1) / REGLAS.pedidoArranque) ** 2);
@@ -248,6 +251,7 @@ export function partidaNueva(ahora) {
   return {
     version: VERSION_PARTIDA,
     t: ahora,
+    maxT: ahora,
     libre: ahora,
     grano: 0,
     vida: 0,
@@ -273,6 +277,11 @@ export function partidaNueva(ahora) {
     pistas: [],
     logros: [],
     fisura: { falta: FISURA.primeraMs, cerradas: 0, ultima: null, efectos: [], reliquias: 0, abierta: null, pagado: 0, cupo: 0 },
+    vacio: vacioNuevo(ahora),
+    sindicato: sindicatoNuevo(ahora),
+    extractores: [],
+    ultimoExtractor: [],
+    plantillas: [null, null],
   };
 }
 
@@ -299,12 +308,20 @@ export function suma(e, valor, res) {
 function entrega(e, c, res, prod) {
   const p = e.pedido;
   if (!p?.elegido) return;
-  p.lleva += CULTIVOS[c].min * (p.elegido === c ? REGLAS.pedidoElegido : 1);
+  const velPed = Math.max(0.5, 1 + bonosSindicato(e).pedidoVel);
+  p.lleva += CULTIVOS[c].min * (p.elegido === c ? REGLAS.pedidoElegido : 1) * velPed;
   if (p.lleva < p.meta) return;
   const premio = premioPedido(e, prod);
+  let sellos = 1;
+  if (e.vacio?.vaz) {
+    sellos *= 2;
+    e.vacio.vaz = false;
+  }
+  const bonoS = bonosSindicato(e).sellosBono;
+  if (bonoS > 0 && Math.floor((e.pedidos + 1) * bonoS) > Math.floor(e.pedidos * bonoS)) sellos += 1;
   e.pedidos++;
-  e.sellos++;
-  res.pedidos.push({ c: p.elegido, premio });
+  e.sellos += sellos;
+  res.pedidos.push(sellos === 1 ? { c: p.elegido, premio } : { c: p.elegido, premio, sellos });
   e.pedido = pedidoNuevo(e);
   suma(e, premio, res);
 }
@@ -362,7 +379,15 @@ export const resumenVacio = () => ({ ms: 0, grano: 0, pedidos: [], cortes: [], r
 
 export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   const res = resumenVacio();
-  if (ahora < e.t) desplaza(e, ahora - e.t);
+  const topeVisto = Math.max(e.t, e.maxT ?? e.t);
+  if (ahora < topeVisto) {
+    if (ahora !== e.t) desplaza(e, ahora - e.t);
+    e.maxT = topeVisto;
+    return res;
+  }
+  pasaVacio(e, ahora);
+  if (e.t < topeVisto) desplaza(e, topeVisto - e.t);
+  e.maxT = Math.max(topeVisto, ahora);
   const fin = Math.min(ahora, e.t + topeAusencia(e));
   res.ms = fin - e.t;
   res.topado = fin < ahora;
@@ -390,7 +415,8 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   e.t = fin;
   if (res.ms > 0) {
     for (const campo of Object.values(e.guardados ?? {})) mueveRelojes(campo, res.ms);
-    suma(e, (prod * res.ms) / MINUTO_ARROZAL, res);
+    const multOff = res.ms >= MINUTO_ARROZAL && bonosSindicato(e).offline > 0 ? 1 + bonosSindicato(e).offline : 1;
+    suma(e, (prod * res.ms * multOff) / MINUTO_ARROZAL, res);
   }
   if (!e.visita && e.proximaVisita === null && visitan.length && e.vida >= REGLAS.visitasDesde) citaVisita(e, fin, azar);
   if (res.topado) desplaza(e, ahora - fin);
@@ -399,9 +425,14 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
 }
 
 export function repara(e, ahora) {
-  Object.assign(e, { t: ahora, libre: ahora, visita: null, proximaVisita: null, pedido: null });
+  Object.assign(e, { t: ahora, maxT: ahora, libre: ahora, visita: null, proximaVisita: null, pedido: null });
   for (const p of todasParcelas(e)) Object.assign(p, { ini: ahora, lista: ahora });
   apagaFisura(e);
+  e.vacio = vacioValido(e.vacio, ahora);
+  e.sindicato = sindicatoValido(e.sindicato, ahora);
+  e.extractores = extractoresValidos(e.extractores, e);
+  e.ultimoExtractor = ultimoExtractorValido(e.ultimoExtractor);
+  e.plantillas = plantillasValidas(e.plantillas);
 }
 
 export function toca(e, i) {
@@ -484,11 +515,12 @@ export function eligePedido(e, c) {
   return true;
 }
 
-export function golpeaVisita(e) {
+export function golpeaVisita(e, { critico = false } = {}) {
   if (!e.visita) return null;
-  const res = { ...resumenVacio(), vencida: false };
-  if (--e.visita.golpes > 0) return res;
-  const premio = premioVisita(e);
+  const res = { ...resumenVacio(), vencida: false, critico };
+  e.visita.golpes -= critico ? 2 : 1;
+  if (e.visita.golpes > 0) return res;
+  const premio = premioVisita(e) * (critico ? 1.15 : 1);
   const { c, paleta } = e.visita;
   e.album[c] ??= PALETAS_VISITA.map(() => 0);
   e.album[c][paleta]++;
@@ -546,4 +578,38 @@ export function viajaA(e, id) {
     e.pedido.meta = meta;
   }
   return true;
+}
+
+export function usaHabilidad(e, hab, ahora = Date.now(), { azar = Math.random } = {}) {
+  const out = lanzaHabilidad(e, hab, ahora, {
+    azar,
+    prod: produccion(e),
+    cortaCampo: () => {
+      const r = resumenVacio();
+      const ctx = contexto(e);
+      const p = produccion(e);
+      mudaCampo(e, ctx, () => {
+        e.parcelas.forEach((par, i) => {
+          if (par.viva) corta(e, i, e.t, r, ctx, p);
+        });
+      });
+      return r;
+    },
+  });
+  if (!out.ok) return null;
+  const res = out.cortesRes || resumenVacio();
+  if (out.grano > 0) suma(e, out.grano, res);
+  res.ropa.push(...desbloqueaRopa(e));
+  res.vacio = out;
+  return res;
+}
+
+export function cobraExtractores(e, ahora = Date.now(), { azar = Math.random } = {}) {
+  const out = recogeExtractores(e, ahora, { prod: produccion(e), azar });
+  if (!out) return null;
+  const res = resumenVacio();
+  if (out.grano > 0) suma(e, out.grano, res);
+  e.sellos += out.sellos;
+  res.ropa.push(...desbloqueaRopa(e));
+  return { ...res, extractores: out };
 }

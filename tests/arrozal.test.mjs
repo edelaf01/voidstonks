@@ -181,7 +181,8 @@ test("la ausencia tiene tope y un reloj atrasado no da ni quita", () => {
   const { grano } = e;
   assert.equal(avanza(e, T0).grano, 0);
   assert.equal(e.grano, grano);
-  assert.ok(avanza(e, T0 + 10 * MINUTO_ARROZAL).grano > 0);
+  assert.equal(avanza(e, T0 + 10 * MINUTO_ARROZAL).grano, 0);
+  assert.ok(avanza(e, T0 + 3 * tope + 10 * MINUTO_ARROZAL).grano > 0);
 });
 
 function sembrado(filas, mejoras = {}) {

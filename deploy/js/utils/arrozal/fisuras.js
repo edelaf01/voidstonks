@@ -2,6 +2,7 @@ import { porEdificio } from "./edificios.js";
 import { nivelDe } from "./mejoras.js";
 import { mideFaccion, produccion, resumenVacio, suma } from "./motor.js";
 import { EFECTO_SEGURO, EFECTOS_FISURA, FISURA, MEJORAS_FISURA, MINUTO_ARROZAL } from "./reglas.js";
+import { bonosSindicato, VACIO } from "./vacio.js";
 
 export const hayFisuras = (e) => e.vida >= FISURA.desde && nivelDe(e, "resiembra") > 0 && nivelDe(e, "voidy") > 0;
 export const fisuraFija = (e) => e.fisura.cerradas === 0;
@@ -25,18 +26,22 @@ export function ventajasFisura(cerradas) {
 export function esperaFisura(e, azar) {
   const { esperaMinima, esperaVariable, esperaEscala, esperaPotencia } = FISURA;
   const minutos = esperaMinima + esperaVariable * (-Math.log(1 - azar()) / esperaEscala) ** (1 / esperaPotencia);
-  return minutos * MINUTO_ARROZAL * ventajasFisura(e.fisura.cerradas).prisa;
+  return minutos * MINUTO_ARROZAL * ventajasFisura(e.fisura.cerradas).prisa * (1 + bonosSindicato(e).fisuraPrisa);
 }
 
 export function produccionAhora(e) {
-  let porMinuto = produccion(e);
+  const base = produccion(e);
+  if (!base) return 0;
+  let porMinuto = base;
   let todo = 1;
+  const hayFx = e.fisura.efectos.length > 0;
+  const pot = hayFx ? Math.max(0.5, 1 + bonosSindicato(e).fisuraMult) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1) : 1;
   for (const { id, c } of e.fisura.efectos) {
     const { mult = 1, faccion } = EFECTOS_FISURA[id];
-    if (faccion) porMinuto += mideFaccion(e, c) * (mult - 1);
-    else todo *= mult;
+    if (faccion) porMinuto += mideFaccion(e, c) * (mult - 1) * pot;
+    else todo *= 1 + (mult - 1) * pot;
   }
-  return porMinuto * todo;
+  return Math.min(porMinuto * todo, base * VACIO.techoCombo);
 }
 
 export const botinEntero = (e) => (produccion(e) * EFECTOS_FISURA.botin.minutos) / EFECTOS_FISURA.botin.parte;
@@ -61,7 +66,7 @@ function pagaMinutos(e, minutos, res, tope = Infinity) {
 
 function activa(e, id, azar) {
   const { dura, faccion } = EFECTOS_FISURA[id];
-  const entera = dura * ventajasFisura(e.fisura.cerradas).alarga;
+  const entera = dura * ventajasFisura(e.fisura.cerradas).alarga * Math.max(0.5, 1 + bonosSindicato(e).fisuraDura);
   const ya = e.fisura.efectos.find((x) => x.id === id);
   if (ya) {
     ya.queda = Math.min(ya.queda + entera, FISURA.acumula * entera);
@@ -78,7 +83,7 @@ function da(e, id, res, azar) {
   const f = e.fisura;
   const { minutos, parte, dura, oleadas, guarda } = EFECTOS_FISURA[id];
   Object.assign(f, { ultima: id, pagado: 0 });
-  if (minutos) pagaMinutos(e, minutos, res, parte ? e.grano * parte : Infinity);
+  if (minutos) pagaMinutos(e, minutos * Math.max(0.5, 1 + bonosSindicato(e).botinFisura), res, parte ? e.grano * parte : Infinity);
   if (oleadas) f.abierta = abreOleada(id, 0);
   if (guarda) f.reliquias++;
   const { c = null } = dura ? activa(e, id, azar) : {};

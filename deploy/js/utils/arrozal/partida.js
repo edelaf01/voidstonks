@@ -1,8 +1,10 @@
+import { extractoresValidos, plantillasValidas, ultimoExtractorValido } from "./expediciones.js";
 import { ventajasFisura } from "./fisuras.js";
 import { desbloqueados, desbloqueaRopa, partidaNueva, pedidoNuevo, VERSION_PARTIDA } from "./motor.js";
 import { desbloqueadosV3, desdeV3, VIDA_V3 } from "./mudanza_v3.js";
 import { NUMEROS } from "./numeros.js";
 import { CULTIVOS, DESBLOQUEOS_ROPA, EFECTOS_FISURA, FISURA, LOGROS, MEJORAS, MINUTO_ARROZAL, ORDEN_CULTIVOS, ORDEN_MEJORAS, ORDEN_ROPA, ORDEN_TERRENOS, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, RANGO_MAXIMO, TERRENO_INICIO } from "./reglas.js";
+import { sindicatoValido, vacioValido } from "./vacio.js";
 
 const VIDA_V1 = { G: 0, C: 250, I: 2000, O: 15000, S: 250000, N: 1.5e6, M: 6e6, R: 2e7, L: 2e7 };
 const ANCHO_V1 = { 4: 2, 6: 3, 9: 3, 12: 4, 16: 4 };
@@ -173,6 +175,7 @@ function valida(cruda) {
   if (!campos) return null;
   const e = {
     ...partidaNueva(v.t),
+    maxT: numero(v.maxT) ? Math.max(v.t, v.maxT) : v.t,
     libre: numero(v.libre) ? Math.min(v.libre, v.t + 5000) : v.t,
     grano: Math.min(v.grano, v.vida),
     vida: v.vida,
@@ -220,6 +223,11 @@ function valida(cruda) {
   desbloqueaRopa(e);
   e.fisura = fisuraValida(v.fisura, e.fisura);
   e.pedido = pedidoValido(v.pedido, e);
+  e.vacio = vacioValido(v.vacio, v.t);
+  e.sindicato = sindicatoValido(v.sindicato, v.t);
+  e.extractores = extractoresValidos(v.extractores, e);
+  e.ultimoExtractor = ultimoExtractorValido(v.ultimoExtractor);
+  e.plantillas = plantillasValidas(v.plantillas);
   return e;
 }
 

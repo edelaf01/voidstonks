@@ -1,0 +1,342 @@
+import { state } from "../state.js";
+import { ARROZAL_EXTRAS_TEXTS } from "../assets/arrozal_extras_texts.js";
+import { ARROZAL_TEXTS } from "../assets/arrozal_texts.js";
+import { guardaPref, leePref } from "../services/ui_prefs.service.js";
+import {
+  cambiosPlantilla,
+  despliegaExtractor,
+  EXTRACTORES,
+  extractoresListos,
+  guardaPlantilla,
+  MAX_PLANTILLAS,
+  ORDEN_EXTRACTORES,
+  repiteExtractores,
+  slotsExtractores,
+} from "../utils/arrozal/expediciones.js";
+import { cobraExtractores, desbloqueados, terrenosDe } from "../utils/arrozal/motor.js";
+import { HORA_ARROZAL, PALETAS_VISITA } from "../utils/arrozal/reglas.js";
+import { fmtNumero, fmtRestante } from "../utils/formato.js";
+import { plantilla } from "../utils/inventory/reward_labels.js";
+import { boton, escribe, grano, rehaz } from "./ui_arrozal_tienda.js";
+import { creaNodo, creaVentana } from "./ui_ventana.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const CLAVE_ENFOQUE = "vs_arrozal_enfoque";
+const PERIODO_DEBIL_MS = 3200;
+const VENTANA_DEBIL_MS = 900;
+
+const PATHS = {
+  extractor: "M12 2l3 5h5l-3.5 5L19 20l-7-3.5L5 20l2.5-8L4 7h5l3-5zm0 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  guardar: "M5 3h11l3 3v15H5V3zm2 2v5h8V5H7zm0 8v6h10v-6H7z",
+  enfoque: "M12 5C6.5 5 2 12 2 12s4.5 7 10 7 10-7 10-7-4.5-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
+  reticula: "M12 2v4m0 12v4M2 12h4m12 0h4M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z",
+};
+
+const tx = () => ARROZAL_EXTRAS_TEXTS[state.currentLang] ?? ARROZAL_EXTRAS_TEXTS.es;
+const ta = () => ARROZAL_TEXTS[state.currentLang] ?? ARROZAL_TEXTS.es;
+const tiempo = (ms) => fmtRestante(ms, { desde: "s", segundos: ms < HORA_ARROZAL });
+
+function creaSvg(id, clase = "arz-ext-svg", trazo = false) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", clase);
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", PATHS[id] || PATHS.extractor);
+  if (trazo) {
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2");
+  } else {
+    path.setAttribute("fill", "currentColor");
+  }
+  svg.append(path);
+  return svg;
+}
+
+export const esCriticoVisita = (ahora) => (((ahora % PERIODO_DEBIL_MS) + PERIODO_DEBIL_MS) % PERIODO_DEBIL_MS) < VENTANA_DEBIL_MS;
+
+const esMultiGolpe = (visita) => Boolean(visita) && (PALETAS_VISITA[visita.paleta]?.golpes ?? 1) + (visita.especial ? 1 : 0) >= 2;
+
+function mensajeRecogida(t, out) {
+  const n = grano(out.grano);
+  const s = out.sellos === 1 ? t.selloUno : plantilla(t.sellosVarios, { s: fmtNumero(out.sellos) });
+  const a = fmtNumero(out.album.length);
+  if (out.sellos > 0 && out.album.length > 0) return plantilla(t.recogidoTodo, { n, s, a });
+  if (out.sellos > 0) return plantilla(t.recogidoSellos, { n, s });
+  if (out.album.length > 0) return plantilla(t.recogidoAlbum, { n, a });
+  return plantilla(t.recogidoGrano, { n });
+}
+
+export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnfoque }) {
+  let enfoque = leePref(CLAVE_ENFOQUE) === "1";
+  let vistaModal = null;
+  let reticula = null;
+  let tipoSel = ORDEN_EXTRACTORES[0];
+
+  const nodo = creaNodo("section", "arz-extras");
+  const extGrupo = creaNodo("div", "arz-ext-grupo");
+  const btnExt = boton("arz-chip arz-ext-btn", "extractores", abreExtractores);
+  const btnExtTxt = creaNodo("span");
+  btnExt.append(creaSvg("extractor"), btnExtTxt);
+  const btnRecoge = boton("arz-boton arz-ext-recoger hidden", "ext-recoger", recogeYa);
+  const btnRepite = boton("arz-chip arz-ext-repetir hidden", "ext-repetir", repiteYa);
+  extGrupo.append(btnExt, btnRecoge, btnRepite);
+
+  const tplGrupo = creaNodo("div", "arz-tpl-grupo hidden");
+  const tplControles = Array.from({ length: MAX_PLANTILLAS }, (_, idx) => {
+    const par = creaNodo("div", "arz-tpl-par");
+    const aplica = boton("arz-chip arz-tpl-btn", `tpl-aplica-${idx}`, () => aplicaTpl(idx));
+    const guarda = boton("arz-chip arz-tpl-save", `tpl-guarda-${idx}`, () => guardaTpl(idx));
+    guarda.append(creaSvg("guardar"));
+    par.append(aplica, guarda);
+    tplGrupo.append(par);
+    return { aplica, guarda };
+  });
+
+  const btnEnfoque = boton("arz-chip arz-enfoque-btn", "enfoque", alternaEnfoque);
+  const btnEnfoqueTxt = creaNodo("span");
+  btnEnfoque.append(creaSvg("enfoque"), btnEnfoqueTxt);
+
+  nodo.append(extGrupo, tplGrupo, btnEnfoque);
+
+  const alVisibilidad = () => raiz.classList.toggle("arz-pausada", Boolean(document.hidden));
+  document.addEventListener("visibilitychange", alVisibilidad);
+  alVisibilidad();
+  raiz.classList.toggle("arz-enfoque", enfoque);
+  alEnfoque?.(enfoque);
+  pintaEnfoque();
+
+  function recogeYa() {
+    const e = lee();
+    if (!e) return;
+    const res = cobraExtractores(e, Date.now());
+    if (!res) return;
+    di(mensajeRecogida(tx(), res.extractores));
+    alCambiar(res);
+    pinta();
+  }
+
+  function repiteYa() {
+    const e = lee();
+    if (!e) return;
+    const puestos = repiteExtractores(e, Date.now());
+    if (!puestos) return;
+    di(plantilla(tx().repetidos, { n: fmtNumero(puestos) }));
+    alCambiar();
+    pinta();
+  }
+
+  function guardaTpl(idx) {
+    const e = lee();
+    if (!e || !guardaPlantilla(e, idx)) return;
+    di(plantilla(tx().guardada, { n: idx + 1 }));
+    alCambiar();
+    pinta();
+  }
+
+  function aplicaTpl(idx) {
+    const e = lee();
+    if (!e) return;
+    const cambios = cambiosPlantilla(e, idx, desbloqueados(e));
+    if (!cambios.length) return;
+    alAplicarPlantilla(cambios);
+    di(plantilla(tx().aplicada, { n: idx + 1 }));
+  }
+
+  function alternaEnfoque() {
+    enfoque = !enfoque;
+    guardaPref(CLAVE_ENFOQUE, enfoque ? "1" : "0");
+    raiz.classList.toggle("arz-enfoque", enfoque);
+    alEnfoque?.(enfoque);
+    pintaEnfoque();
+  }
+
+  function pintaEnfoque() {
+    const t = tx();
+    btnEnfoque.setAttribute("aria-pressed", String(enfoque));
+    escribe(btnEnfoqueTxt, enfoque ? t.salirEnfoque : t.enfoque);
+  }
+
+  function abreExtractores() {
+    const e = lee();
+    if (!e) return;
+    vistaModal?.cerrar();
+    const t = tx();
+    const box = creaNodo("div", "arz-ext-modal");
+    const ventana = creaVentana(t.extractores, t.cerrar, "arz-ventana", () => {
+      if (vistaModal?.box === box) vistaModal = null;
+    });
+    ventana.caja.append(box);
+    vistaModal = { box, cerrar: ventana.cerrar, clave: "", cuentas: [] };
+    pintaModal(e, Date.now());
+    ventana.mostrar();
+  }
+
+  function pintaModal(e, ahora) {
+    if (!vistaModal) return;
+    if (!vistaModal.box.isConnected) {
+      vistaModal = null;
+      return;
+    }
+    const t = tx();
+    const at = ta();
+    const activos = e.extractores ?? [];
+    const listos = extractoresListos(e, ahora);
+    const slots = slotsExtractores(e);
+    const abiertos = terrenosDe(e).abiertos;
+    const zen = (e.vacio?.zen ?? 0) > 0;
+    const clave = [
+      state.currentLang,
+      tipoSel,
+      slots,
+      zen ? 1 : 0,
+      listos.length,
+      abiertos.join(","),
+      activos.map((x) => `${x.tipo}:${x.terreno}:${x.fin <= ahora ? 1 : 0}`).join(";"),
+    ].join("|");
+
+    if (clave !== vistaModal.clave) {
+      vistaModal.clave = clave;
+      vistaModal.cuentas = [];
+      const cab = creaNodo("div", "arz-vacio-top");
+      cab.append(creaNodo("span", "arz-ritmo", plantilla(t.plazas, { n: activos.length, m: slots })));
+      if (zen) cab.append(creaNodo("span", "arz-vacio-pill", t.zenurikActivo));
+      if (listos.length > 0) cab.append(boton("arz-boton", "ext-modal-recoger", recogeYa, t.recoger));
+
+      const listaAct = creaNodo("div", "arz-ext-activos");
+      if (!activos.length) {
+        listaAct.append(creaNodo("span", "arz-ritmo", t.sinActivos));
+      } else {
+        for (const x of activos) {
+          const fila = creaNodo("div", `arz-sindicato${x.fin <= ahora ? " arz-sindicato-on" : ""}`);
+          const info = creaNodo("div", "arz-sindicato-info");
+          info.append(
+            creaNodo("strong", "", `${at.terrenos[x.terreno] ?? x.terreno} · ${t[x.tipo]}`),
+          );
+          const estado = creaNodo("span", "arz-ritmo", x.fin <= ahora ? t.listo : tiempo(x.fin - ahora));
+          vistaModal.cuentas.push({ fin: x.fin, nodo: estado });
+          fila.append(info, estado);
+          listaAct.append(fila);
+        }
+      }
+
+      const tipos = creaNodo("div", "arz-ext-tipos");
+      for (const tipo of ORDEN_EXTRACTORES) {
+        const b = boton(`arz-sindicato arz-ext-tipo${tipoSel === tipo ? " arz-ext-tipo-on" : ""}`, `ext-tipo-${tipo}`, () => {
+          tipoSel = tipo;
+          const cur = lee();
+          if (cur) pintaModal(cur, Date.now());
+        });
+        const info = creaNodo("div", "arz-sindicato-info");
+        info.append(creaNodo("strong", "", t[tipo]), creaNodo("span", "arz-sindicato-pro", t[`${tipo}Desc`]));
+        b.append(info);
+        tipos.append(b);
+      }
+
+      const ocupados = new Set(activos.map((x) => x.terreno));
+      const lleno = activos.length >= slots;
+      const listaTer = creaNodo("div", "arz-ext-terrenos");
+      for (const ter of abiertos) {
+        const ocupado = ocupados.has(ter);
+        const fila = creaNodo("div", "arz-sindicato");
+        fila.append(creaNodo("strong", "", at.terrenos[ter] ?? ter));
+        const b = boton("arz-boton", `ext-desp-${ter}`, () => {
+          const cur = lee();
+          if (!cur || !despliegaExtractor(cur, tipoSel, ter, Date.now())) return;
+          di(plantilla(tx().desplegado, { t: ta().terrenos[ter] ?? ter }));
+          alCambiar();
+          pinta();
+        }, ocupado ? t.ocupado : t.desplegar);
+        b.disabled = ocupado || lleno;
+        fila.append(b);
+        listaTer.append(fila);
+      }
+
+      rehaz(vistaModal.box, cab, listaAct, tipos, listaTer);
+      return;
+    }
+
+    for (const c of vistaModal.cuentas) {
+      escribe(c.nodo, c.fin <= ahora ? t.listo : tiempo(c.fin - ahora));
+    }
+  }
+
+  function pinta() {
+    const e = lee();
+    if (!e) return;
+    const ahora = Date.now();
+    const t = tx();
+    const activos = e.extractores ?? [];
+    const listos = extractoresListos(e, ahora);
+    const slots = slotsExtractores(e);
+
+    btnExt.classList.toggle("arz-ext-listo", listos.length > 0);
+    escribe(
+      btnExtTxt,
+      listos.length > 0
+        ? plantilla(listos.length === 1 ? t.extractoresListos : t.extractoresListosPl, { n: listos.length })
+        : plantilla(t.extractoresCuenta, { n: activos.length, m: slots }),
+    );
+    btnRecoge.classList.toggle("hidden", listos.length === 0);
+    escribe(btnRecoge, t.recoger);
+
+    const abiertos = terrenosDe(e).abiertos;
+    const ocupados = new Set(activos.map((x) => x.terreno));
+    const puedeRepetir =
+      listos.length === 0 &&
+      activos.length < slots &&
+      (e.ultimoExtractor ?? []).some((x) => !ocupados.has(x.terreno) && abiertos.includes(x.terreno) && Object.hasOwn(EXTRACTORES, x.tipo));
+    btnRepite.classList.toggle("hidden", !puedeRepetir);
+    escribe(btnRepite, t.repetir);
+
+    const conPlantillas = desbloqueados(e).length > 1;
+    tplGrupo.classList.toggle("hidden", !conPlantillas);
+    if (conPlantillas) {
+      tplControles.forEach(({ aplica }, idx) => {
+        aplica.disabled = !e.plantillas?.[idx];
+      });
+    }
+
+    if (vistaModal) pintaModal(e, ahora);
+  }
+
+  function traduce() {
+    const t = tx();
+    nodo.setAttribute("aria-label", t.barra);
+    tplGrupo.setAttribute("aria-label", t.plantillas);
+    tplControles.forEach(({ aplica, guarda }, idx) => {
+      escribe(aplica, t[`p${idx + 1}`]);
+      aplica.title = plantilla(t.aplicarP, { n: idx + 1 });
+      const txtG = plantilla(t.guardarP, { n: idx + 1 });
+      guarda.title = txtG;
+      guarda.setAttribute("aria-label", txtG);
+    });
+    pintaEnfoque();
+    pinta();
+  }
+
+  function pintaDebil(intruso, visita, ahora = Date.now()) {
+    if (!reticula || reticula.parentNode !== intruso) {
+      reticula = creaNodo("span", "arz-reticula");
+      reticula.append(creaSvg("reticula", "arz-reticula-svg", true));
+      intruso.append(reticula);
+    }
+    intruso.classList.toggle("arz-debil", esMultiGolpe(visita) && esCriticoVisita(ahora));
+  }
+
+  return {
+    nodo,
+    pinta,
+    traduce,
+    esCritico: (ahora = Date.now()) => esMultiGolpe(lee()?.visita) && esCriticoVisita(ahora),
+    pintaDebil,
+    avisoCritico: (granoTxt) => plantilla(tx().puntoDebil, { n: granoTxt }),
+    desmonta() {
+      vistaModal?.cerrar();
+      vistaModal = null;
+      document.removeEventListener("visibilitychange", alVisibilidad);
+      raiz.classList.remove("arz-pausada", "arz-enfoque");
+    },
+  };
+}

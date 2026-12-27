@@ -16,8 +16,10 @@ import { plantilla } from "../utils/inventory/reward_labels.js";
 import { creaCompra } from "./ui_arrozal_compra.js";
 import { creaEdificios } from "./ui_arrozal_edificios.js";
 import { creaEscena } from "./ui_arrozal_escena.js";
+import { creaExtras } from "./ui_arrozal_extras.js";
 import { creaFisura } from "./ui_arrozal_fisura.js";
 import { creaLoto } from "./ui_arrozal_loto.js";
+import { creaVacio } from "./ui_arrozal_vacio.js";
 import { alTocar, barra, boton, cambioRitmo, cosecha, creaTienda, escribe, grano, icono, ICONOS, llena, parte, planta, por, rehaz } from "./ui_arrozal_tienda.js";
 import { creaVestidor, iconoPieza } from "./ui_arrozal_vestidor.js";
 import { showCustomConfirm, showToast } from "./ui_components.js";
@@ -40,41 +42,15 @@ const FLECHAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arro
 const textos = () => ARROZAL_TEXTS[state.currentLang] ?? ARROZAL_TEXTS.es;
 const nombreDe = (c) => textos().cultivos[c];
 const tiempo = (ms) => fmtRestante(ms, { desde: "s", segundos: ms < HORA_ARROZAL });
-const quieta = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const total = (n) => (n < 1e9 ? fmtNumero(Math.floor(n), { maximumFractionDigits: 0 }) : n < 1e15 ? fmtNumero(n, { notation: "compact", minimumFractionDigits: 2, maximumFractionDigits: 2 }) : grano(n));
 
 export function montaArrozal(host) {
-  let partida = null;
-  let piezas = null;
-  let conForma = false;
-  let elegida = 0;
-  let latidos = 0;
-  let visto = 0;
-  let pendiente = 0;
-  let porMinuto = 0;
-  let medido = 0;
-  let guardado = Date.now();
-  let sucio = true;
-  let avisado = false;
-  let futura = null;
-  let sinCopia = false;
-  let noticia = null;
-  let estrenos = [];
-  let prendas = [];
-  let probada = null;
-  let ensayo = null;
-  let mirada = [];
-  let hojeada = 0;
-  let rayas = 0;
-  let tocada = 0;
-  let pista = { id: null, desde: 0 };
-  let encargo = null;
-  let botones = [];
-  let sitio = null;
-  let sosten = null;
-  let turno = 0;
-  let abierto = false;
+  let partida = null, piezas = null, conForma = false, elegida = 0, latidos = 0, visto = 0, pendiente = 0, porMinuto = 0, medido = 0;
+  let guardado = Date.now(), sucio = true, avisado = false, futura = null, sinCopia = false, noticia = null;
+  let estrenos = [], prendas = [], probada = null, ensayo = null, mirada = [], hojeada = 0, rayas = 0, tocada = 0;
+  let pista = { id: null, desde: 0 }, encargo = null, botones = [], sitio = null, sosten = null, turno = 0, abierto = false, enfoque = false;
   const fallos = new Set();
+  const quieta = () => enfoque || (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
 
   const raiz = creaNodo("div", "arz-raiz");
   const marco = creaNodo("div", "arz-marco");
@@ -101,30 +77,25 @@ export function montaArrozal(host) {
   pie.append(cartel, loto.titular, extra, plantar);
   const vuelta = creaNodo("div", "arz-vuelta hidden");
   const marcador = creaNodo("div", "arz-marcador");
-  const cifra = creaNodo("strong", "arz-cifra");
-  const ritmo = creaNodo("span", "arz-ritmo");
-  const sellos = creaNodo("span", "arz-ritmo");
-  const cuenta = creaNodo("div", "arz-cuenta");
+  const cifra = creaNodo("strong", "arz-cifra"), ritmo = creaNodo("span", "arz-ritmo"), sellos = creaNodo("span", "arz-ritmo"), cuenta = creaNodo("div", "arz-cuenta");
   const linea = creaNodo("div", "arz-fila");
   linea.append(icono("grano"), cifra);
   const segunda = creaNodo("div", "arz-fila");
   segunda.append(ritmo, sellos);
   cuenta.append(linea, segunda);
-  const meta = creaNodo("div", "arz-meta");
+  const meta = creaNodo("div", "arz-meta"), metaDibujo = creaNodo("span", "arz-meta-dibujo"), metaBarra = barra();
   meta.setAttribute("role", "img");
-  const metaDibujo = creaNodo("span", "arz-meta-dibujo");
-  const metaBarra = barra();
   meta.append(metaDibujo, metaBarra);
   const menu = boton("arz-menu", "menu", abreMenu);
   menu.append(creaNodo("i"), creaNodo("i"), creaNodo("i"));
   marcador.append(cuenta, meta, menu);
-  const semillas = creaNodo("section", "arz-semillas");
-  const pedido = creaNodo("section", "arz-pedido");
-  const zonaTienda = creaNodo("section", "arz-tienda");
+  const semillas = creaNodo("section", "arz-semillas"), pedido = creaNodo("section", "arz-pedido"), zonaTienda = creaNodo("section", "arz-tienda");
   const fisura = creaFisura({ raiz, campo, marcador, lee: () => partida, nombreDe, di: (texto) => di(texto), quieta, alCambiar: trasPremio });
+  const vacio = creaVacio({ lee: () => partida, di: (texto) => di(texto), alCambiar: trasPremio, alPactar: cambio });
+  const extras = creaExtras({ raiz, lee: () => partida, di: (texto) => di(texto), alCambiar: (res) => (res ? trasPremio(res) : cambio()), alAplicarPlantilla: siembra, alEnfoque: (activo) => { enfoque = activo; } });
   cuenta.append(fisura.activos);
   caja.append(lienzo, campo, capaVoidy, fisura.grietas, intruso, ...numeros, marcador, vuelta, fisura.voz);
-  marco.append(caja, pie, semillas, pedido);
+  marco.append(caja, pie, vacio.nodo, extras.nodo, semillas, pedido);
   raiz.append(marco, zonaTienda);
 
   const escena = creaEscena(lienzo, { capaVoidy, lee: () => partida, flujos, quieta, iconos: ICONOS, alFallarEscenario: () => showToast(textos().escenarioFallo, "error") });
@@ -198,7 +169,7 @@ export function montaArrozal(host) {
         escena.corte(corte, conVoidy);
         flota(corte.i, corte.valor, corte);
       }
-      for (const { premio } of res.pedidos) di(plantilla(t.pedidoHecho, { n: grano(premio) }));
+      for (const { premio, sellos } of res.pedidos) di(sellos > 1 ? vacio.avisoSellos(premio, sellos) : plantilla(t.pedidoHecho, { n: grano(premio) }));
     }
     anunciaRopa(res.ropa);
     if (res.pedidos.length || res.ropa.length || Boolean(partida.pedido) === pedido.classList.contains("hidden")) cambio();
@@ -266,11 +237,11 @@ export function montaArrozal(host) {
   }
 
   function golpea() {
-    const res = golpeaVisita(partida);
+    const res = golpeaVisita(partida, { critico: extras.esCritico(Date.now()) });
     if (!res) return;
     escena.golpea(res.vencida);
     if (!res.vencida) return;
-    di(`+${grano(res.grano)}`);
+    di(res.critico ? extras.avisoCritico(grano(res.grano)) : `+${grano(res.grano)}`);
     anunciaRopa(res.ropa);
     cambio();
   }
@@ -546,6 +517,7 @@ export function montaArrozal(host) {
     escena.trae(partida.visita, piezas);
     const lugar = partida.visita && escena.sitioIntruso();
     intruso.classList.toggle("hidden", !lugar);
+    extras.pintaDebil(intruso, lugar ? partida.visita : null);
     if (!lugar) return;
     const { c, paleta, especial, golpes } = partida.visita;
     const nombre = plantilla(t.visitaPaleta[paleta], { n: (especial ? t.visitaEspecial : t.visitaSoldado)[c] });
@@ -559,7 +531,9 @@ export function montaArrozal(host) {
 
   function simula() {
     const ahora = Date.now();
+    const habiaMad = partida.vacio?.mad > 0;
     const res = avanza(partida, ahora, { visitan: Object.keys(piezas?.facciones ?? {}) });
+    if (habiaMad && !(partida.vacio?.mad > 0)) { sucio = true; medido = 0; }
     procesa(res, true);
     fisura.pasa(res.ms);
     if (loto.pasa(res.ms)) cambio();
@@ -577,6 +551,8 @@ export function montaArrozal(host) {
     pintaCartel(ahora);
     pintaIntruso();
     fisura.pinta();
+    vacio.pinta();
+    extras.pinta();
     if (encargo && partida.pedido) {
       const lleva = partida.pedido.lleva / partida.pedido.meta;
       llena(encargo.avance, lleva);
@@ -683,12 +659,14 @@ export function montaArrozal(host) {
     pintaPedido();
     tienda.traduce();
     fisura.traduce();
+    vacio.traduce();
+    extras.traduce();
     avisaFutura();
   }
 
   function avisaFutura() {
     zonaTienda.classList.toggle("hidden", Boolean(futura));
-    for (const nodo of [campo, marcador, semillas, pedido]) nodo.inert = Boolean(futura);
+    for (const nodo of [campo, marcador, vacio.nodo, extras.nodo, semillas, pedido]) nodo.inert = Boolean(futura);
     if (!futura) return;
     const t = textos();
     vuelta.classList.remove("hidden");
@@ -790,6 +768,7 @@ export function montaArrozal(host) {
     traduce: rotula,
     desmonta() {
       cierra();
+      extras.desmonta();
       tienda.desmonta();
       escena.desmonta();
       for (const [tipo, fn] of Object.entries(globales)) globalThis.removeEventListener(tipo, fn);
