@@ -178,6 +178,7 @@ test("partidas v4 antiguas sin vacio/sindicato cargan limpias y campos inválido
 
 test("textos ES y EN de Vacío y Sindicatos tienen exactamente las mismas claves", () => {
   assert.deepEqual(claves(ARROZAL_VACIO_TEXTS.es), claves(ARROZAL_VACIO_TEXTS.en));
+  assert.deepEqual(Object.keys(ARROZAL_VACIO_TEXTS.es.efectos).sort(), Object.keys(bonosSindicato(partidaLista(T0))).sort());
 });
 
 test("Unairu solo descuenta las unidades restantes en compras en lote y en máximo", () => {

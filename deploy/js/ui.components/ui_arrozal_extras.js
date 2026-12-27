@@ -17,7 +17,7 @@ import { cobraExtractores, desbloqueados, terrenosDe } from "../utils/arrozal/mo
 import { HORA_ARROZAL, PALETAS_VISITA } from "../utils/arrozal/reglas.js";
 import { fmtNumero, fmtRestante } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
-import { boton, escribe, grano, rehaz } from "./ui_arrozal_tienda.js";
+import { boton, escribe, grano, iconoTerreno, rehaz } from "./ui_arrozal_tienda.js";
 import { creaNodo, creaVentana } from "./ui_ventana.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -27,6 +27,8 @@ const VENTANA_DEBIL_MS = 900;
 
 const PATHS = {
   extractor: "M12 2l3 5h5l-3.5 5L19 20l-7-3.5L5 20l2.5-8L4 7h5l3-5zm0 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  titan: "M7 3h10l3 4v7l-2.5 2.5V21h-2.5v-3.5H9V21H6.5v-4.5L4 14V7l3-4zm1 5v4h8V8H8zm2 1.2h4v1.6h-4V9.2z",
+  destilador: "M12 2l2.6 4.5v10.2L12 22l-2.6-5.3V6.5L12 2zM6.2 7C4.4 8.2 3.5 10.2 3.5 12.2c0 2.1 1 4 2.7 5l1.6-1.9c-.9-.7-1.4-1.8-1.4-3.1s.5-2.4 1.4-3.1L6.2 7zm11.6 0l-1.6 2.1c.9.7 1.4 1.8 1.4 3.1s-.5 2.4-1.4 3.1l1.6 1.9c1.7-1 2.7-2.9 2.7-5 0-2-.9-4-2.7-5.2z",
   guardar: "M5 3h11l3 3v15H5V3zm2 2v5h8V5H7zm0 8v6h10v-6H7z",
   enfoque: "M12 5C6.5 5 2 12 2 12s4.5 7 10 7 10-7 10-7-4.5-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-2.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
   reticula: "M12 2v4m0 12v4M2 12h4m12 0h4M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z",
@@ -49,9 +51,17 @@ function creaSvg(id, clase = "arz-ext-svg", trazo = false) {
     path.setAttribute("stroke-width", "2");
   } else {
     path.setAttribute("fill", "currentColor");
+    path.setAttribute("fill-rule", "evenodd");
   }
   svg.append(path);
   return svg;
+}
+
+function iconoDrone(tipo) {
+  const caja = creaNodo("span", "arz-ext-drone");
+  caja.dataset.extractor = tipo;
+  caja.append(creaSvg(tipo, "arz-ext-drone-svg"));
+  return caja;
 }
 
 export const esCriticoVisita = (ahora) => (((ahora % PERIODO_DEBIL_MS) + PERIODO_DEBIL_MS) % PERIODO_DEBIL_MS) < VENTANA_DEBIL_MS;
@@ -211,12 +221,12 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
         for (const x of activos) {
           const fila = creaNodo("div", `arz-sindicato${x.fin <= ahora ? " arz-sindicato-on" : ""}`);
           const info = creaNodo("div", "arz-sindicato-info");
-          info.append(
-            creaNodo("strong", "", `${at.terrenos[x.terreno] ?? x.terreno} · ${t[x.tipo]}`),
-          );
+          const nom = creaNodo("strong", "arz-ext-terreno");
+          nom.append(iconoTerreno(x.terreno), creaNodo("span", "", `${at.terrenos[x.terreno] ?? x.terreno} · ${t[x.tipo]}`));
+          info.append(nom);
           const estado = creaNodo("span", "arz-ritmo", x.fin <= ahora ? t.listo : tiempo(x.fin - ahora));
           vistaModal.cuentas.push({ fin: x.fin, nodo: estado });
-          fila.append(info, estado);
+          fila.append(iconoDrone(x.tipo), info, estado);
           listaAct.append(fila);
         }
       }
@@ -230,7 +240,7 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
         });
         const info = creaNodo("div", "arz-sindicato-info");
         info.append(creaNodo("strong", "", t[tipo]), creaNodo("span", "arz-sindicato-pro", t[`${tipo}Desc`]));
-        b.append(info);
+        b.append(iconoDrone(tipo), info);
         tipos.append(b);
       }
 
@@ -240,7 +250,8 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
       for (const ter of abiertos) {
         const ocupado = ocupados.has(ter);
         const fila = creaNodo("div", "arz-sindicato");
-        fila.append(creaNodo("strong", "", at.terrenos[ter] ?? ter));
+        const nom = creaNodo("strong", "arz-ext-terreno");
+        nom.append(iconoTerreno(ter), creaNodo("span", "", at.terrenos[ter] ?? ter));
         const b = boton("arz-boton", `ext-desp-${ter}`, () => {
           const cur = lee();
           if (!cur || !despliegaExtractor(cur, tipoSel, ter, Date.now())) return;
@@ -249,7 +260,7 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
           pinta();
         }, ocupado ? t.ocupado : t.desplegar);
         b.disabled = ocupado || lleno;
-        fila.append(b);
+        fila.append(nom, b);
         listaTer.append(fila);
       }
 

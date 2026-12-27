@@ -138,7 +138,7 @@ function visibles(e, grupo) {
   return e.rango >= RANGO_MAXIMO ? ids.map((id) => (id === "rango" ? "forma" : id)) : ids;
 }
 
-function iconoTerreno(id) {
+export function iconoTerreno(id) {
   if (id === TERRENO_INICIO) return icono("parcela");
   const img = creaNodo("img", "arz-terreno-icono");
   img.src = `assets/arrozal/escenarios/${id}/icono.png`;

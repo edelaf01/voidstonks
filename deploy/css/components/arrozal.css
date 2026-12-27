@@ -1707,6 +1707,36 @@ body.theme-arrozal {
   flex-shrink: 0;
 }
 
+.arz-escuela-ico {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+  filter: brightness(0) invert(1);
+  opacity: 0.92;
+}
+
+.arz-escuela-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 1px solid rgba(184, 156, 255, 0.35);
+  border-radius: var(--radius-ctl);
+  background: rgba(184, 156, 255, 0.1);
+}
+
+.arz-vacio-hab-img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
 .arz-vacio-habs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1728,9 +1758,29 @@ body.theme-arrozal {
   cursor: pointer;
 }
 
+.arz-vacio-hab[data-hab="desgarro"] {
+  --hab-color: #ffd166;
+}
+
+.arz-vacio-hab[data-hab="siega"] {
+  --hab-color: #9ccb5a;
+}
+
+.arz-vacio-hab[data-hab="estasis"] {
+  --hab-color: #66ffff;
+}
+
+.arz-vacio-hab[data-hab="pulso"] {
+  --hab-color: #b89cff;
+}
+
+.arz-vacio-hab > .arz-vacio-svg {
+  color: var(--hab-color, currentColor);
+}
+
 .arz-vacio-hab:hover:not(:disabled) {
-  border-color: #66ffff;
-  background: rgba(102, 255, 255, 0.1);
+  border-color: var(--hab-color, #66ffff);
+  background: color-mix(in srgb, var(--hab-color, #66ffff) 14%, transparent);
 }
 
 .arz-vacio-hab:disabled {
@@ -1748,6 +1798,123 @@ body.theme-arrozal {
   font-size: 0.72rem;
   color: #66ffff;
   font-variant-numeric: tabular-nums;
+}
+
+.arz-vacio-svg[data-sindicato="loka"],
+.arz-sind-emblema[data-sindicato="loka"] {
+  --sind-color: #7fd16b;
+  color: #7fd16b;
+}
+
+.arz-vacio-svg[data-sindicato="perrin"],
+.arz-sind-emblema[data-sindicato="perrin"] {
+  --sind-color: #5dc8e8;
+  color: #5dc8e8;
+}
+
+.arz-vacio-svg[data-sindicato="velo"],
+.arz-sind-emblema[data-sindicato="velo"] {
+  --sind-color: #e85a5a;
+  color: #e85a5a;
+}
+
+.arz-vacio-svg[data-sindicato="meridiano"],
+.arz-sind-emblema[data-sindicato="meridiano"] {
+  --sind-color: #e09b4b;
+  color: #e09b4b;
+}
+
+.arz-vacio-svg[data-sindicato="suda"],
+.arz-sind-emblema[data-sindicato="suda"] {
+  --sind-color: #7aa8ff;
+  color: #7aa8ff;
+}
+
+.arz-vacio-svg[data-sindicato="arbitros"],
+.arz-sind-emblema[data-sindicato="arbitros"] {
+  --sind-color: #d8d2b8;
+  color: #d8d2b8;
+}
+
+.arz-sind-emblema {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--sind-color, #9bd8d8) 50%, transparent);
+  border-radius: var(--radius-ctl);
+  background: color-mix(in srgb, var(--sind-color, #9bd8d8) 12%, transparent);
+}
+
+.arz-sind-emblema-svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.arz-pacto-intro {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--label-color);
+}
+
+.arz-pacto-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(156, 203, 90, 0.45);
+  border-radius: var(--radius-ctl);
+  background: rgba(156, 203, 90, 0.08);
+}
+
+.arz-pacto-pareja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--wf-uncommon);
+}
+
+.arz-pacto-mas {
+  font-weight: 700;
+  color: var(--label-color);
+}
+
+.arz-pacto-aliado-nom {
+  color: #b7d7d7;
+  font-size: 0.8rem;
+}
+
+.arz-pacto-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.arz-pacto-chip {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+}
+
+.arz-pacto-chip-pro {
+  color: #cdeca0;
+  background: rgba(156, 203, 90, 0.14);
+  border-color: rgba(156, 203, 90, 0.35);
+}
+
+.arz-pacto-chip-contra {
+  color: #f0b999;
+  background: rgba(230, 169, 138, 0.14);
+  border-color: rgba(230, 169, 138, 0.38);
 }
 
 .arz-sindicatos,
@@ -1778,21 +1945,34 @@ body.theme-arrozal {
   border-color: rgba(102, 255, 255, 0.4);
 }
 
-.arz-sindicato-enemigo {
-  opacity: 0.72;
-}
-
 .arz-sindicato-info {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
+.arz-sindicato-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.arz-sindicato-estilo {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--label-color);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 244, 200, 0.14);
+}
+
 .arz-sindicato-tag {
-  margin-left: 6px;
   font-size: 0.72rem;
-  font-weight: 400;
+  font-weight: 600;
   color: #9bd8d8;
 }
 
@@ -1804,6 +1984,11 @@ body.theme-arrozal {
 .arz-sindicato-contra {
   font-size: 0.74rem;
   color: #e6a98a;
+}
+
+.arz-sindicato-aliado-txt {
+  font-size: 0.72rem;
+  color: var(--label-color);
 }
 
 @media (max-width: 600px) {
@@ -1915,6 +2100,45 @@ body.theme-arrozal {
 .arz-ext-tipo-on {
   border-color: #9ccb5a;
   background: rgba(156, 203, 90, 0.14);
+}
+
+.arz-ext-drone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--ext-color, #9bd8d8) 45%, transparent);
+  border-radius: var(--radius-ctl);
+  background: color-mix(in srgb, var(--ext-color, #9bd8d8) 12%, transparent);
+  color: var(--ext-color, #9bd8d8);
+}
+
+.arz-ext-drone[data-extractor="titan"] {
+  --ext-color: #e09b4b;
+}
+
+.arz-ext-drone[data-extractor="destilador"] {
+  --ext-color: #5dc8e8;
+}
+
+.arz-ext-drone-svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.arz-ext-terreno {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.arz-ext-terreno > .arz-icono {
+  --lado: 16px;
+  flex: none;
 }
 
 .arz-reticula {

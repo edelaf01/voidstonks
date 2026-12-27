@@ -34,12 +34,12 @@ export const ORDEN_HABILIDADES = Object.freeze(["desgarro", "siega", "estasis", 
 export const ESCUELAS = Object.freeze(["madurai", "zenurik", "vazarin", "naramon", "unairu"]);
 
 export const SINDICATOS = Object.freeze({
-  loka: Object.freeze({ aliado: "perrin", enemigo: "suda", luz: 0.35, offline: 0.35, fisuraPrisa: 0.25 }),
-  perrin: Object.freeze({ aliado: "loka", enemigo: "meridiano", costeEdif: -0.12, sellosBono: 0.40, botinFisura: -0.20 }),
-  velo: Object.freeze({ aliado: "meridiano", enemigo: "arbitros", fisuraMult: 0.45, visitaMult: 0.45, edifProd: -0.15 }),
-  meridiano: Object.freeze({ aliado: "velo", enemigo: "perrin", pasivas: 0.40, polaridad: 0.40, pedidoVel: -0.20 }),
-  suda: Object.freeze({ aliado: "arbitros", enemigo: "loka", recargaVacio: 0.35, luz: -0.15 }),
-  arbitros: Object.freeze({ aliado: "suda", enemigo: "velo", formaBono: 0.20, arranque: 0.25, fisuraDura: -0.15 }),
+  loka: Object.freeze({ aliado: "perrin", luz: 0.35, offline: 0.35, fisuraPrisa: 0.25 }),
+  perrin: Object.freeze({ aliado: "loka", costeEdif: -0.12, sellosBono: 0.40, botinFisura: -0.20 }),
+  velo: Object.freeze({ aliado: "meridiano", fisuraMult: 0.45, visitaMult: 0.45, edifProd: -0.15 }),
+  meridiano: Object.freeze({ aliado: "velo", pasivas: 0.40, polaridad: 0.40, pedidoVel: -0.20 }),
+  suda: Object.freeze({ aliado: "arbitros", recargaVacio: 0.35, luz: -0.15 }),
+  arbitros: Object.freeze({ aliado: "suda", formaBono: 0.20, arranque: 0.25, fisuraDura: -0.15 }),
 });
 
 export const ORDEN_SINDICATOS = Object.freeze(["loka", "perrin", "velo", "meridiano", "suda", "arbitros"]);
