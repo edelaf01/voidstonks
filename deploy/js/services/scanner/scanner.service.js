@@ -37,7 +37,7 @@ import { createReadCache } from "../../utils/vision/read_cache.js";
 import { DebugRecorder } from "./debug_recorder.service.js";
 import { FirmasTitulo } from "./title_signatures.service.js";
 import { leeCabeceraOCR, RESCATE_CABECERA_MS, leeCategoriaInventario } from "./header_read.service.js";
-import { esContextoArcanos, BANDA_NOMBRE_ARCANO, emparejaArcano, paginaArcanosBasura } from "../../utils/inventory/arcanos_disolucion.js";
+import { esContextoArcanos, isRankedArcanesContext, CONSOLE_ARCANES_GRID_WIDTH, BANDA_NOMBRE_ARCANO, emparejaArcano, paginaArcanosBasura } from "../../utils/inventory/arcanos_disolucion.js";
 import { readArcaneRank } from "../../utils/vision/arcane_rank.js";
 import { firmaDePagina, mismaPagina } from "../../utils/vision/firma_pagina.js";
 import { TradeService } from "./trade.service.js";
@@ -193,6 +193,7 @@ export const ScannerService = {
         this._pendienteTope = null;
         this._celdasSinLeer = null;
         this._pendienteFaltan = null;
+        this._frameZoneCache = this._zonaDeLista = this._autoCalibCache = this._categoriaHash = this._categoriaTexto = null;
         TradeService.reset();
         DucatKioskService.reset();
         BusquedaInventarioService.reset();
@@ -347,8 +348,9 @@ export const ScannerService = {
 
     enqueueInventoryPage(snapshot, dims, busqueda = null) {
         const key = `${dims.width}x${dims.height}`;
-        if (this._frameZoneCache?.key !== key) {
-            const calib = VisionService.detectGridAutoCalib(snapshot, dims.width, dims.height, this.anchoRejilla(dims.width), this.latchedContext);
+        const gridWidth = this.anchoRejilla(dims.width);
+        if (this._frameZoneCache?.key !== key || (this._frameZoneCache?.ancho && this._frameZoneCache.ancho !== gridWidth)) {
+            const calib = VisionService.detectGridAutoCalib(snapshot, dims.width, dims.height, gridWidth, this.latchedContext);
             let zone = calib?.gridZone || null;
             if (zone) {
                 const cellH = Math.round(calib.cellH || 0);
@@ -356,14 +358,14 @@ export const ScannerService = {
                 const hudY = Math.max(y, zone.y - Math.round(cellH * 0.25));
                 const ctx = snapshot.getContext("2d", { willReadFrequently: true });
                 const borde = zone.y > hudY ? hudBottom(ctx.getImageData(zone.x, hudY, zone.w, zone.y - hudY)) : null;
-                zone = { ...zone, ...(calib.colorAnchored && { x: 0, w: this.anchoRejilla(dims.width) }), y, h: dims.height - y, hud: borde == null ? null : borde + (hudY - y) };
+                zone = { ...zone, ...(calib.colorAnchored && { x: 0, w: gridWidth }), y, h: dims.height - y, hud: borde == null ? null : borde + (hudY - y) };
             }
-            this._frameZoneCache = calib?.colorAnchored ? { key: null, zone } : zone ? (this._zonaDeLista = { key, zone, sesion: this._sesion }) : busqueda?.texto && this._zonaDeLista?.key === key && this._zonaDeLista.sesion === this._sesion ? this._zonaDeLista : { key, zone };
+            this._frameZoneCache = calib?.colorAnchored ? { key: null, zone, ancho: gridWidth } : zone ? (this._zonaDeLista = { key, zone, ancho: gridWidth, sesion: this._sesion }) : busqueda?.texto && this._zonaDeLista?.key === key && (!this._zonaDeLista.ancho || this._zonaDeLista.ancho === gridWidth) && this._zonaDeLista.sesion === this._sesion ? this._zonaDeLista : { key, zone, ancho: gridWidth };
         }
         const zone = this._frameZoneCache.zone;
         if (!zone) {
             if (this.detectionLocked) return false;
-            this.processInventoryGrid(snapshot, dims.width, dims.height, dims.scale, this.anchoRejilla(dims.width), this.latchedContext, busqueda)
+            this.processInventoryGrid(snapshot, dims.width, dims.height, dims.scale, gridWidth, this.latchedContext, busqueda)
                 .catch(e => console.error("[INV] fallo procesando la página en directo:", e));
             return true;
         }
@@ -446,7 +448,7 @@ export const ScannerService = {
             const sampleCvs = this._sampleCvs ||= document.createElement("canvas");
             sampleCvs.width = 48; sampleCvs.height = FILAS;
             const sCtx = sampleCvs.getContext("2d", { willReadFrequently: true });
-            const zona = this._frameZoneCache?.key === `${dims.width}x${dims.height}` && this._frameZoneCache.zone;
+            const zona = this._frameZoneCache?.key === `${dims.width}x${dims.height}` && (!this._frameZoneCache.ancho || this._frameZoneCache.ancho === this.anchoRejilla(dims.width)) && this._frameZoneCache.zone;
             const r = zona || { x: 0, y: Math.floor(dims.height * 0.25), w: dims.width, h: Math.floor(dims.height * 0.5) };
             const rectKey = `${r.x},${r.y},${r.w},${r.h}`;
             if (this._sampleRect !== rectKey) { this._sampleRect = rectKey; this.lastRowLums = null; this.autoScrollMuestra = null; this._firmaTope = null; this._pendienteTope = null; this._celdasSinLeer = null; this._pendienteFaltan = null; }
@@ -564,7 +566,7 @@ export const ScannerService = {
                     const sesion = this._sesion, timer = this.autoScrollStableTimer;
                     let busqueda = null;
                     try {
-                        busqueda = await BusquedaInventarioService.lee(this, snapshot);
+                        if (contextType === "INVENTORY") busqueda = await BusquedaInventarioService.lee(this, snapshot);
                     } catch (e) {
                         console.warn("[INV] lee", e);
                         if (timer === this.autoScrollStableTimer) this.autoScrollStableTimer = null;
@@ -1140,6 +1142,7 @@ export const ScannerService = {
     },
 
     anchoRejilla(width) {
+        if (this.latchedContext === "ARCANES_CONSOLE") return Math.round(width * CONSOLE_ARCANES_GRID_WIDTH);
         return (/TRADE/.test(this.lastHeaderText || "") || esContextoArcanos(this.latchedContext))
             ? Math.round(width * ANCHO_REJILLA_TRADEO) : width;
     },
@@ -1237,7 +1240,7 @@ export const ScannerService = {
                 for (const c of cellRects.filter((x) => x.r === r)) { await cedeHilo(); if (badgePlausible((await badgeDe(c)).raw)) n++; }
                 return n;
             };
-            const filaTapada = contexto !== "INVENTORY_ARCANES" && !(calibData.deBusqueda && busqueda?.texto) && cellRects.some((c) => c.r === 1) && (await badges(0)) === 0
+            const filaTapada = !isRankedArcanesContext(contexto) && !(calibData.deBusqueda && busqueda?.texto) && cellRects.some((c) => c.r === 1) && (await badges(0)) === 0
                 && ((hud >= 0 && cellRects[0].sy + cellH * 0.04 < hud) || (await badges(1)) >= Math.ceil(autoGrid.cols / 2));
             const activeCells = cellRects.filter((cell) => !(filaTapada && cell.r === 0)).map(cell => ({ cell }));
             if (filaTapada) this.lastRawOcrLog.push(`[r0] SKIPPED (sin badges bajo el HUD, ${cellRects.length - activeCells.length} celdas)`);
@@ -1555,8 +1558,8 @@ export const ScannerService = {
                 reloj.fin(`${motorReal} · ${relojBadges.n} badges ${relojBadges.ms.toFixed(0)} ms`);
 
                 if (esContextoArcanos(contexto)) {
-                    const isInventoryArcanes = contexto === "INVENTORY_ARCANES";
-                    const snapshotImg = isInventoryArcanes
+                    const isRankedArcanes = isRankedArcanesContext(contexto);
+                    const snapshotImg = isRankedArcanes
                         ? (snapshot.getContext("2d", { willReadFrequently: true })?.getImageData?.(0, 0, width, height) || null)
                         : null;
                     const arcanosList = [];
@@ -1564,7 +1567,7 @@ export const ScannerService = {
                         scanStats.matched++;
                         this.lastRawOcrLog.push(pending.logStr);
                         let rank = null;
-                        if (isInventoryArcanes) {
+                        if (isRankedArcanes) {
                             const maxRank = this.tablaArcanos?.[pending.arcaneMatch.slug]?.[2] ?? 5;
                             rank = snapshotImg ? readArcaneRank(snapshotImg, pending.cell, cellW, cellH, maxRank) : null;
                         }
@@ -1574,7 +1577,7 @@ export const ScannerService = {
                             qty: pending.qtyResult.qty,
                             r: pending.cell.r,
                             c: pending.cell.c,
-                            ...(isInventoryArcanes ? { rank } : {}),
+                            ...(isRankedArcanes ? { rank } : {}),
                         });
                         drawResolvedCell({
                             cell: pending.cell, qtyResult: pending.qtyResult, text: pending.itemText,

@@ -474,9 +474,9 @@ test("panelColeccionesLoid prioriza con chips, limpia colores y atenúa packs fl
   assert.deepEqual(pEn.bloques[2].filas[2][3], { texto: "Slow", tono: "naranja" });
 });
 
-test("panelArcanos in INVENTORY_ARCANES mode hides saved bar and renders rank cells", () => {
+test("panelArcanos in INVENTORY_ARCANES and ARCANES_CONSOLE mode hides saved bar and renders rank cells", () => {
   const t = {
-    scannerHUD: { statusArcanes: "ARCANE DISSOLUTION", statusInventoryArcanes: "INVENTORY · ARCANES", arcanesSaved: "Saved {n}" },
+    scannerHUD: { statusArcanes: "ARCANE DISSOLUTION", statusInventoryArcanes: "INVENTORY · ARCANES", statusArcanesConsole: "ARCANES", arcanesSaved: "Saved {n}" },
     vosfor: { verdictNoData: "No data" },
   };
   const filas = [
@@ -495,4 +495,9 @@ test("panelArcanos in INVENTORY_ARCANES mode hides saved bar and renders rank ce
     lineas: [{ texto: "Grace" }, { texto: "R0 · ×3", tono: "gris" }, { texto: "R0 4 pl", tono: "oro" }, { texto: "R5 120 pl", tono: "oro" }],
     tono: "gris",
   });
+
+  const consolePanel = panelArcanos(filas, t, 42, "ARCANES_CONSOLE");
+  assert.deepEqual(consolePanel.bloques[0], { tipo: "titulo", texto: "ARCANES", tono: "ducado" });
+  assert.equal(consolePanel.bloques.some((b) => b.tipo === "estado"), false);
+  assert.deepEqual(consolePanel.bloques[1].celdas, p.bloques[1].celdas);
 });

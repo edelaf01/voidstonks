@@ -3,8 +3,10 @@ import { sinAcentos } from "../vision/ocr_words.js";
 
 export const UMBRAL_ARCANO = 0.6;
 
-export const CONTEXTOS_ARCANOS = Object.freeze(["ARCANE_DISSOLUTION", "INVENTORY_ARCANES"]);
+export const CONTEXTOS_ARCANOS = Object.freeze(["ARCANE_DISSOLUTION", "INVENTORY_ARCANES", "ARCANES_CONSOLE"]);
 export function esContextoArcanos(ctx) { return CONTEXTOS_ARCANOS.includes(ctx); }
+export function isRankedArcanesContext(ctx) { return ctx === "INVENTORY_ARCANES" || ctx === "ARCANES_CONSOLE"; }
+export const CONSOLE_ARCANES_GRID_WIDTH = 0.595;
 
 export const BANDA_NOMBRE_ARCANO = Object.freeze({ y: 0.58, h: 0.26 });
 const FRANJA_FIRMA_ARCANO = Object.freeze({ y: 0.70, h: 0.13 });

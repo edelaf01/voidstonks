@@ -183,6 +183,9 @@ test("en la pestaña de arcanos el HUD web se enseña con su rótulo, y fuera se
     ScannerHUD.updateContext("INVENTORY_ARCANES");
     assert.equal(hud.style.display, "block");
     assert.equal(badge.textContent, TEXTS[state.currentLang].scannerHUD.statusInventoryArcanes);
+    ScannerHUD.updateContext("ARCANES_CONSOLE");
+    assert.equal(hud.style.display, "block");
+    assert.equal(badge.textContent, TEXTS[state.currentLang].scannerHUD.statusArcanesConsole);
     ScannerHUD.updateContext("ARCANE_DISSOLUTION");
     assert.equal(hud.style.display, "block");
     assert.equal(badge.textContent, TEXTS[state.currentLang].scannerHUD.statusArcanes);

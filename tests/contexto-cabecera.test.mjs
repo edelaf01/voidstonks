@@ -43,7 +43,9 @@ const casos = [
   ["OID/ARCANE DISSOLUTION", "LOID_COLLECTIONS"],
   ["LOID / DISOLUCIÓN ARCANA", "LOID_COLLECTIONS"],
   ["LOID / DISOLUCIÓN DE ARCANOS", "LOID_COLLECTIONS"],
+  ["LOID / DIS0LUCION DE ARCANOS", "LOID_COLLECTIONS"],
   ["DISOLUCIÓN DE ARCANOS", "ARCANE_DISSOLUTION"],
+  ["D1SOLUCION DE ARCANOS", "ARCANE_DISSOLUTION"],
   ["BX MODSRIVEN SPLICING", "RIVEN_SPLICING"],
   ["MODS/RIVEN SPL1CING", "RIVEN_SPLICING"],
   ["UPGRADES", "UPGRADES"],
@@ -51,6 +53,16 @@ const casos = [
   ["MEJORAS", "UPGRADES"],
   ["UPGRADE MODS", "UPGRADES"],
   ["INVENTORY/MODS", "INVENTORY_MODS"],
+  ["+ ARCANES", "ARCANES_CONSOLE"],
+  ["ARCANES", "ARCANES_CONSOLE"],
+  ["ARCANOS", "ARCANES_CONSOLE"],
+  ["BARCANES", "ARCANES_CONSOLE"],
+  ["OARCANES", "ARCANES_CONSOLE"],
+  ["8ARCANES", "ARCANES_CONSOLE"],
+  ["ARGANES", "ARCANES_CONSOLE"],
+  ["OFFERINGS\nARCANES", "UNKNOWN"],
+  ["UNIVERSE / ARCANES", "UNKNOWN"],
+  ["[12:00] WTB ARCANES", "UNKNOWN"],
 ];
 
 for (const [texto, esperado] of casos) {
@@ -59,7 +71,7 @@ for (const [texto, esperado] of casos) {
   });
 }
 
-for (const texto of ["iS VOID FISSURES", "3 VOID FISSURES", "VOID FISSURES"]) {
+for (const texto of ["iS VOID FISSURES", "3 VOID FISSURES", "VOID FISSURES", "ARCANE ENERGIZE"]) {
   test(`la lista de fisuras no se escanea: "${texto}"`, () => {
     assert.equal(VisionService.determineContext(texto.toUpperCase()), "UNKNOWN");
   });

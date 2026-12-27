@@ -8,14 +8,19 @@ import { decodePng } from "./_helpers/png.mjs";
 
 installFakeDocument();
 const { OCRService } = await import("../deploy/js/services/scanner/ocr.service.js");
-const { emparejaArcano, filaArcano, esContextoArcanos, tirasDeNombreArcano, rejillaArcanos, paginaArcanosBasura, fusionaPaginaArcanos, mismaListaArcanos, inventoryArcaneCell } = await import("../deploy/js/utils/inventory/arcanos_disolucion.js");
+const { emparejaArcano, filaArcano, esContextoArcanos, isRankedArcanesContext, CONSOLE_ARCANES_GRID_WIDTH, tirasDeNombreArcano, rejillaArcanos, paginaArcanosBasura, fusionaPaginaArcanos, mismaListaArcanos, inventoryArcaneCell } = await import("../deploy/js/utils/inventory/arcanos_disolucion.js");
 const { firmaTexto, mismoTexto } = await import("../deploy/js/utils/vision/frame_hash.js");
 
 test("esContextoArcanos", () => {
   assert.equal(esContextoArcanos("ARCANE_DISSOLUTION"), true);
   assert.equal(esContextoArcanos("INVENTORY_ARCANES"), true);
+  assert.equal(esContextoArcanos("ARCANES_CONSOLE"), true);
   assert.equal(esContextoArcanos("INVENTORY"), false);
   assert.equal(esContextoArcanos(undefined), false);
+  assert.equal(isRankedArcanesContext("INVENTORY_ARCANES"), true);
+  assert.equal(isRankedArcanesContext("ARCANES_CONSOLE"), true);
+  assert.equal(isRankedArcanesContext("ARCANE_DISSOLUTION"), false);
+  assert.equal(CONSOLE_ARCANES_GRID_WIDTH, 0.595);
 });
 
 const tradables = {

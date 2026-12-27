@@ -32,7 +32,7 @@ export const ScannerHUD = {
             this.setUIBadge(badge, sh.statusTrade, "#00e5ff", "rgba(0,229,255,0.4)", "rgba(0,229,255,0.1)");
         } else if (esContextoArcanos(contextType)) {
             if (hud) hud.style.display = "block";
-            const label = contextType === "INVENTORY_ARCANES" ? sh.statusInventoryArcanes : sh.statusArcanes;
+            const label = contextType === "ARCANES_CONSOLE" ? sh.statusArcanesConsole : contextType === "INVENTORY_ARCANES" ? sh.statusInventoryArcanes : sh.statusArcanes;
             this.setUIBadge(badge, label, "#00e5ff", "rgba(0,229,255,0.3)", "rgba(0,229,255,0.1)");
         } else if (contextType === "LOID_COLLECTIONS") {
             if (hud) hud.style.display = "block";

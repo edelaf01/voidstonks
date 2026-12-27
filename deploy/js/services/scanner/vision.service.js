@@ -1153,8 +1153,8 @@ export const VisionService = {
             if (/RIVEN|AGRIETADO/.test(text)) return "RIVEN_DETAILS";
             return "ITEM_DETAILS";
         }
-        if ((/L[O0][I1L]?[MN]?[DO0]/.test(text) || /\/\s*(?:ARCANE|DISOLU)/.test(text)) && /DISSOL|DISOLU/.test(text)) return "LOID_COLLECTIONS";
-        if (/DISSOL|DISOLU/.test(text)) return "ARCANE_DISSOLUTION";
+        if ((/L[O0][I1L]?[MN]?[DO0]/.test(text) || /\/\s*(?:ARCANE|DISOLU)/.test(text)) && /D[I1L]SS?[O0]L/.test(text)) return "LOID_COLLECTIONS";
+        if (/D[I1L]SS?[O0]L/.test(text)) return "ARCANE_DISSOLUTION";
         if (/SPL[I1L]C/.test(text)) return "RIVEN_SPLICING";
         if (/UPGRAD|MEJORAS/.test(text)) return "UPGRADES";
         if (hasMods) return "INVENTORY_MODS";
@@ -1162,6 +1162,8 @@ export const VisionService = {
         if (/RELI|ELIC|REFI|NEME/.test(text)) return "RELICS";
         // only REWARDS: VOID and FISSURE also show on the star chart fissure list
         if (esCabeceraRecompensas(text)) return "REWARD";
+        const firstTitleLine = text.split(/\r?\n/).find((l) => /[A-Z]{3}/.test(l)) || "";
+        if (!firstTitleLine.includes("/") && /^\s*(?:[^A-Z0-9\s]+\s*)*(?:[A-Z0-9]{1,2}\s+)?(?:[B8O0Q4TP][EA5XS]{0,2})?AR[CG][A4]N[E3O0][S5](?:\s+[^A-Z]{1,3})*\s*$/.test(firstTitleLine)) return "ARCANES_CONSOLE";
         return "UNKNOWN";
     },
 

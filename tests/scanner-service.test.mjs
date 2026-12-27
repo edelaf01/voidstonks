@@ -3553,6 +3553,23 @@ test("INVENTORY_ARCANES does not skip row 0 when badges(0) === 0 and sy < 0 with
     assert.equal(arcanos[1].r, 0);
     assert.equal(arcanos[1].qty, 2);
     assert.equal(arcanos[1].rank, null);
+
+    arcanos = null;
+    Object.assign(S, {
+      lastHeaderText: "+ ARCANES",
+      latchedContext: "ARCANES_CONSOLE",
+      _autoCalibCache: null,
+      _arcanosDescartada: false,
+      detectionLocked: false,
+    });
+    assert.equal(S.anchoRejilla(1920), Math.round(1920 * 0.595));
+    await S.processInventoryGrid(cvs, W, H, 1);
+    assert.ok(Array.isArray(arcanos));
+    assert.equal(arcanos.length, 2);
+    assert.equal(arcanos[0].r, 0);
+    assert.equal(arcanos[0].rank, 5);
+    assert.equal(arcanos[1].r, 0);
+    assert.equal(arcanos[1].rank, null);
   } finally {
     Object.assign(VisionService, { detectGridAutoCalib: orig.detect, buildAutoGrid: orig.build, pageNameColorCandidates: orig.cands });
     Object.assign(OCRService, { extractCellQuantity: orig.qty });
@@ -3573,5 +3590,65 @@ test("INVENTORY_ARCANES does not skip row 0 when badges(0) === 0 and sy < 0 with
       _arcanosDescartada: orig.descartada,
     });
     M.aplicaMotor(M.MOTOR_CLASICO);
+  }
+});
+
+test("cambiar de ARCANES_CONSOLE a INVENTORY invalida _frameZoneCache y _autoCalibCache en releaseFrames y enqueueInventoryPage", async () => {
+  const { FakeCanvas } = await import("./_helpers/fake-canvas.mjs");
+  const { VisionService } = await import("../deploy/js/services/scanner/vision.service.js");
+  const W = 1920, H = 1080;
+  const snapshot = new FakeCanvas(W, H);
+  const dims = { width: W, height: H, scale: 1 };
+  const orig = {
+    detect: VisionService.detectGridAutoCalib,
+    latched: S.latchedContext,
+    header: S.lastHeaderText,
+    zone: S._frameZoneCache,
+    lista: S._zonaDeLista,
+    calib: S._autoCalibCache,
+    queue: S._invQueue,
+    catHash: S._categoriaHash,
+    catText: S._categoriaTexto,
+  };
+  const widthsSeen = [];
+  VisionService.detectGridAutoCalib = (_s, _w, _h, maxW) => {
+    widthsSeen.push(maxW);
+    return { gridZone: { x: 40, y: 240, w: maxW - 80, h: 660 }, cellW: 207, cellH: 222, cols: 4, rows: 3 };
+  };
+  S._invQueue = { isFull: false, enqueue: () => true, release() {} };
+  try {
+    S.latchedContext = "ARCANES_CONSOLE";
+    S.lastHeaderText = "+ ARCANES";
+    S._frameZoneCache = null;
+    S._zonaDeLista = null;
+    S._autoCalibCache = { key: `${W}x${H}`, calib: { cellW: 207 } };
+    S._categoriaHash = new Uint8Array(4);
+    S._categoriaTexto = "ARCANES";
+
+    S.enqueueInventoryPage(snapshot, dims);
+    assert.equal(S._frameZoneCache.ancho, Math.round(W * 0.595));
+
+    S.latchedContext = "INVENTORY";
+    S.lastHeaderText = "INVENTORY/SELL";
+    S.enqueueInventoryPage(snapshot, dims);
+    assert.deepEqual(widthsSeen, [Math.round(W * 0.595), W]);
+    assert.equal(S._frameZoneCache.ancho, W);
+
+    S.releaseFrames();
+    assert.equal(S._frameZoneCache, null);
+    assert.equal(S._zonaDeLista, null);
+    assert.equal(S._autoCalibCache, null);
+    assert.equal(S._categoriaHash, null);
+    assert.equal(S._categoriaTexto, null);
+  } finally {
+    VisionService.detectGridAutoCalib = orig.detect;
+    S.latchedContext = orig.latched;
+    S.lastHeaderText = orig.header;
+    S._frameZoneCache = orig.zone;
+    S._zonaDeLista = orig.lista;
+    S._autoCalibCache = orig.calib;
+    S._invQueue = orig.queue;
+    S._categoriaHash = orig.catHash;
+    S._categoriaTexto = orig.catText;
   }
 });

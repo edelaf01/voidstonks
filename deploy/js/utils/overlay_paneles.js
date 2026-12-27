@@ -1,4 +1,4 @@
-import { rejillaArcanos, lineasArcano, veredictoArcano, inventoryArcaneCell } from "./inventory/arcanos_disolucion.js";
+import { rejillaArcanos, lineasArcano, veredictoArcano, inventoryArcaneCell, isRankedArcanesContext } from "./inventory/arcanos_disolucion.js";
 import { botonesDeCartas } from "./rivens/riven_objetivo_fusion.js";
 import { plantilla, sinPrime } from "./inventory/reward_labels.js";
 
@@ -337,20 +337,25 @@ export function panelInventario({ detectados = 0, auto = false, escaneando = fal
 
 export function panelArcanos(filas, t, guardados = 0, contexto = "ARCANE_DISSOLUTION") {
   if (!filas?.length) return null;
-  const isInventory = contexto === "INVENTORY_ARCANES";
+  const isRanked = isRankedArcanesContext(contexto);
+  const title = contexto === "ARCANES_CONSOLE"
+    ? (t.scannerHUD.statusArcanesConsole || t.scannerHUD.statusInventoryArcanes || t.scannerHUD.statusArcanes)
+    : contexto === "INVENTORY_ARCANES"
+      ? (t.scannerHUD.statusInventoryArcanes || t.scannerHUD.statusArcanes)
+      : t.scannerHUD.statusArcanes;
   const { cols, celdas } = rejillaArcanos(filas);
-  const aviso = !isInventory && guardados > 0
+  const aviso = !isRanked && guardados > 0
     ? [{ tipo: "estado", texto: (t.scannerHUD.arcanesSaved || "Auto-saving · {n}").replace("{n}", String(guardados)), tono: "verde" }]
     : [];
   return {
     x: 0.985, y: 0.085, anclaje: "derecha",
     bloques: [
-      { tipo: "titulo", texto: isInventory ? (t.scannerHUD.statusInventoryArcanes || t.scannerHUD.statusArcanes) : t.scannerHUD.statusArcanes, tono: "ducado" },
+      { tipo: "titulo", texto: title, tono: "ducado" },
       ...aviso,
       {
         tipo: "rejilla",
         cols,
-        celdas: celdas.map((f) => f && (isInventory ? inventoryArcaneCell(f, t) : { lineas: lineasArcano(f, t), tono: veredictoArcano(f, t).tono })),
+        celdas: celdas.map((f) => f && (isRanked ? inventoryArcaneCell(f, t) : { lineas: lineasArcano(f, t), tono: veredictoArcano(f, t).tono })),
       },
     ],
   };
