@@ -106,9 +106,9 @@ export function conectaEscaner() {
   });
 
   escucha("arcanos", (datos) => {
-    const panel = datos && panelArcanos(datos.filas, TEXTS[state.currentLang], datos.guardados);
+    const panel = datos && panelArcanos(datos.filas, TEXTS[state.currentLang], datos.guardados, datos.contexto);
     if (!panel) return quitarPaneles("arcanos");
-    mostrarPaneles("arcanos", [panel], { clave: claveDeEscaneo(datos.filas.map((f) => f.name)) });
+    mostrarPaneles("arcanos", [panel], { clave: claveDeEscaneo([datos.contexto || "", ...datos.filas.map((f) => `${f.name}:${f.rank ?? ""}:${f.qty ?? ""}`)]) });
   });
 
   escucha("colecciones-loid", (datos) => {

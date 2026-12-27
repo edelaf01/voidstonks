@@ -56,7 +56,7 @@ export function emparejaArcano(texto, tradables, similitud, lang = "eng", umbral
 
 export function mismaListaArcanos(a, b) {
   return Array.isArray(a) && Array.isArray(b) && a.length === b.length
-    && a.every((x, i) => x.slug === b[i].slug && x.qty === b[i].qty && x.r === b[i].r && x.c === b[i].c);
+    && a.every((x, i) => x.slug === b[i].slug && x.qty === b[i].qty && x.r === b[i].r && x.c === b[i].c && (x.rank ?? null) === (b[i].rank ?? null));
 }
 
 export function fusionaPaginaArcanos(previa, actual) {
@@ -68,17 +68,21 @@ export function fusionaPaginaArcanos(previa, actual) {
   for (const f of actual) {
     const p = prevPorPos.get(`${f.r}:${f.c}`);
     if (!p) continue;
-    if (p.slug === f.slug) coinciden++;
+    if (p.slug === f.slug && (p.rank ?? null) === (f.rank ?? null)) coinciden++;
     else cambian++;
   }
   if (!(cambian === 0 && coinciden >= 1 && actual.length < previa.length)) return [...actual];
   const slugsActuales = new Set(actual.map((f) => f.slug));
+  const hasRanks = previa.some((p) => p.rank !== undefined) || actual.some((f) => f.rank !== undefined);
   const out = actual.map((f) => {
     const p = prevPorPos.get(`${f.r}:${f.c}`);
-    return p?.slug === f.slug ? { ...f, qty: p.qty } : f;
+    if (p?.slug !== f.slug || (p.rank ?? null) !== (f.rank ?? null)) return f;
+    return p.rank !== undefined || f.rank !== undefined
+      ? { ...f, qty: p.qty, rank: f.rank ?? p.rank }
+      : { ...f, qty: p.qty };
   });
   for (const p of previa) {
-    if (!actualPorPos.has(`${p.r}:${p.c}`) && !slugsActuales.has(p.slug)) out.push(p);
+    if (!actualPorPos.has(`${p.r}:${p.c}`) && (hasRanks || !slugsActuales.has(p.slug))) out.push(p);
   }
   return out.sort((a, b) => (a.r - b.r) || (a.c - b.c));
 }
@@ -90,13 +94,13 @@ export function paginaArcanosBasura({ modoArcanos, reciennacida, calib, lote, re
   return conTexto >= 3 && casan * 2 < conTexto;
 }
 
-export function filaArcano({ name, qty, r, c }, meta, veredicto) {
+export function filaArcano({ name, qty, r, c, rank }, meta, veredicto) {
   const maxRank = maxRankOf(meta);
   const copiesMax = copiesForMaxRank(meta);
   const rangosMax = Math.floor(qty / copiesMax);
   const accion = veredicto?.bestAction || "pending";
 
-  return { name, qty, maxRank, rangosMax, accion, r, c, precioR0: veredicto?.sell ?? null, precioMax: veredicto?.sellR5 ?? null };
+  return { name, qty, maxRank, rangosMax, accion, r, c, precioR0: veredicto?.sell ?? null, precioMax: veredicto?.sellR5 ?? null, ...(rank !== undefined ? { rank } : {}) };
 }
 
 export function rejillaArcanos(filas, colsSinSitio = 6) {
@@ -132,4 +136,48 @@ export function lineasArcano(f, t) {
     { texto: `R0 ${pl(f.precioR0)}`, tono: "oro" },
     { texto: `R${f.maxRank} ${pl(f.precioMax)}`, tono: "oro" },
   ];
+}
+
+export function inventoryArcaneCell(row, t) {
+  const shortName = String(row.name || "").replace(/^Arcane /, "");
+  if (row.rank === row.maxRank) {
+    return {
+      lineas: [
+        { texto: shortName },
+        { texto: `R${row.rank}`, tono: "verde" },
+        row.precioMax > 0 ? { texto: pl(row.precioMax), tono: "oro" } : { texto: t.vosfor?.verdictNoData || "—", tono: "gris" },
+      ],
+      tono: row.precioMax > 0 ? "verde" : "gris",
+    };
+  }
+  if (typeof row.rank === "number" && row.rank > 0) {
+    return {
+      lineas: [
+        { texto: shortName },
+        { texto: `R${row.rank}/${row.maxRank}`, tono: "cian" },
+        { texto: `R0 ${pl(row.precioR0)}`, tono: "oro" },
+        { texto: `R${row.maxRank} ${pl(row.precioMax)}`, tono: "oro" },
+      ],
+      tono: "cian",
+    };
+  }
+  if (row.rank === 0) {
+    return {
+      lineas: [
+        { texto: shortName },
+        { texto: row.qty > 1 ? `R0 · ×${row.qty}` : "R0", tono: "gris" },
+        { texto: `R0 ${pl(row.precioR0)}`, tono: "oro" },
+        { texto: `R${row.maxRank} ${pl(row.precioMax)}`, tono: "oro" },
+      ],
+      tono: "gris",
+    };
+  }
+  return {
+    lineas: [
+      { texto: shortName },
+      { texto: `R0 ${pl(row.precioR0)}`, tono: "oro" },
+      { texto: `R${row.maxRank} ${pl(row.precioMax)}`, tono: "oro" },
+    ],
+    tono: "gris",
+  };
 }

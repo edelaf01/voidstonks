@@ -473,3 +473,26 @@ test("panelColeccionesLoid prioriza con chips, limpia colores y atenúa packs fl
   assert.equal(pEn.bloques[2].filas[2][0].texto, "Pack1");
   assert.deepEqual(pEn.bloques[2].filas[2][3], { texto: "Slow", tono: "naranja" });
 });
+
+test("panelArcanos in INVENTORY_ARCANES mode hides saved bar and renders rank cells", () => {
+  const t = {
+    scannerHUD: { statusArcanes: "ARCANE DISSOLUTION", statusInventoryArcanes: "INVENTORY · ARCANES", arcanesSaved: "Saved {n}" },
+    vosfor: { verdictNoData: "No data" },
+  };
+  const filas = [
+    { name: "Arcane Energize", qty: 1, rank: 5, maxRank: 5, rangosMax: 0, accion: "sell_max", r: 0, c: 0, precioR0: 30, precioMax: 400 },
+    { name: "Arcane Grace", qty: 3, rank: 0, maxRank: 5, rangosMax: 0, accion: "sell_r0", r: 0, c: 1, precioR0: 4, precioMax: 120 },
+  ];
+  const p = panelArcanos(filas, t, 42, "INVENTORY_ARCANES");
+  assert.deepEqual(p.bloques[0], { tipo: "titulo", texto: "INVENTORY · ARCANES", tono: "ducado" });
+  assert.equal(p.bloques.some((b) => b.tipo === "estado"), false);
+  assert.equal(p.bloques[1].tipo, "rejilla");
+  assert.deepEqual(p.bloques[1].celdas[0], {
+    lineas: [{ texto: "Energize" }, { texto: "R5", tono: "verde" }, { texto: "400 pl", tono: "oro" }],
+    tono: "verde",
+  });
+  assert.deepEqual(p.bloques[1].celdas[1], {
+    lineas: [{ texto: "Grace" }, { texto: "R0 · ×3", tono: "gris" }, { texto: "R0 4 pl", tono: "oro" }, { texto: "R5 120 pl", tono: "oro" }],
+    tono: "gris",
+  });
+});

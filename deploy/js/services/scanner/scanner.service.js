@@ -38,6 +38,7 @@ import { DebugRecorder } from "./debug_recorder.service.js";
 import { FirmasTitulo } from "./title_signatures.service.js";
 import { leeCabeceraOCR, RESCATE_CABECERA_MS, leeCategoriaInventario } from "./header_read.service.js";
 import { esContextoArcanos, BANDA_NOMBRE_ARCANO, emparejaArcano, paginaArcanosBasura } from "../../utils/inventory/arcanos_disolucion.js";
+import { readArcaneRank } from "../../utils/vision/arcane_rank.js";
 import { firmaDePagina, mismaPagina } from "../../utils/vision/firma_pagina.js";
 import { TradeService } from "./trade.service.js";
 import { ANCHO_REJILLA_TRADEO, BRILLO_CON_DIALOGO } from "../../utils/vision/trade_post.js";
@@ -1236,8 +1237,8 @@ export const ScannerService = {
                 for (const c of cellRects.filter((x) => x.r === r)) { await cedeHilo(); if (badgePlausible((await badgeDe(c)).raw)) n++; }
                 return n;
             };
-            const filaTapada = !(calibData.deBusqueda && busqueda?.texto) && cellRects.some((c) => c.r === 1) && (await badges(0)) === 0
-                && (cellRects[0].sy + cellH * 0.04 < hud || (await badges(1)) >= Math.ceil(autoGrid.cols / 2));
+            const filaTapada = contexto !== "INVENTORY_ARCANES" && !(calibData.deBusqueda && busqueda?.texto) && cellRects.some((c) => c.r === 1) && (await badges(0)) === 0
+                && ((hud >= 0 && cellRects[0].sy + cellH * 0.04 < hud) || (await badges(1)) >= Math.ceil(autoGrid.cols / 2));
             const activeCells = cellRects.filter((cell) => !(filaTapada && cell.r === 0)).map(cell => ({ cell }));
             if (filaTapada) this.lastRawOcrLog.push(`[r0] SKIPPED (sin badges bajo el HUD, ${cellRects.length - activeCells.length} celdas)`);
             const scanStats = { cells: activeCells.length, matched: 0, relics: 0, empty: 0, unmatched: 0, none: 0, ownColor: 0 };
@@ -1554,16 +1555,26 @@ export const ScannerService = {
                 reloj.fin(`${motorReal} · ${relojBadges.n} badges ${relojBadges.ms.toFixed(0)} ms`);
 
                 if (esContextoArcanos(contexto)) {
+                    const isInventoryArcanes = contexto === "INVENTORY_ARCANES";
+                    const snapshotImg = isInventoryArcanes
+                        ? (snapshot.getContext("2d", { willReadFrequently: true })?.getImageData?.(0, 0, width, height) || null)
+                        : null;
                     const arcanosList = [];
                     for (const pending of pendingArcanes) {
                         scanStats.matched++;
                         this.lastRawOcrLog.push(pending.logStr);
+                        let rank = null;
+                        if (isInventoryArcanes) {
+                            const maxRank = this.tablaArcanos?.[pending.arcaneMatch.slug]?.[2] ?? 5;
+                            rank = snapshotImg ? readArcaneRank(snapshotImg, pending.cell, cellW, cellH, maxRank) : null;
+                        }
                         arcanosList.push({
                             slug: pending.arcaneMatch.slug,
                             name: pending.arcaneMatch.name,
                             qty: pending.qtyResult.qty,
                             r: pending.cell.r,
-                            c: pending.cell.c
+                            c: pending.cell.c,
+                            ...(isInventoryArcanes ? { rank } : {}),
                         });
                         drawResolvedCell({
                             cell: pending.cell, qtyResult: pending.qtyResult, text: pending.itemText,

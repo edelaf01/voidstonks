@@ -3430,3 +3430,148 @@ test("processFrame distingue LOID_COLLECTIONS de ARCANE_DISSOLUTION por la categ
     });
   }
 });
+
+test("INVENTORY_ARCANES does not skip row 0 when badges(0) === 0 and sy < 0 with hud unknown, and reads rank even when qty >= 2", async () => {
+  const { VisionService } = await import("../deploy/js/services/scanner/vision.service.js");
+  const { OCRService } = await import("../deploy/js/services/scanner/ocr.service.js");
+  const { OCRRepository } = await import("../deploy/js/repositories/ocr.repository.js");
+  const { PaddleRepository } = await import("../deploy/js/repositories/paddle.repository.js");
+  const { ScannerHUD } = await import("../deploy/js/ui.components/ui_scanner_hud.js");
+  const M = await import("../deploy/js/services/scanner/ocr_engine.service.js");
+  const { FakeCanvas } = await import("./_helpers/fake-canvas.mjs");
+
+  const orig = {
+    detect: VisionService.detectGridAutoCalib,
+    build: VisionService.buildAutoGrid,
+    cands: VisionService.pageNameColorCandidates,
+    qty: OCRService.extractCellQuantity,
+    workers: OCRRepository.workers,
+    ensure: OCRRepository.ensureWorkers,
+    warm: PaddleRepository.warmUp,
+    service: PaddleRepository._service,
+    fallo: PaddleRepository.ultimoFallo,
+    lote: PaddleRepository.recognizeStripWords,
+    scroll: ScannerHUD.updateScrollStatus,
+    items: ScannerHUD.updateDetectedItems,
+    open: ScannerHUD.isDebugOpen,
+    tabla: S.tablaArcanos,
+    onPaginaArcanos: S.onPaginaArcanos,
+    zone: S._frameZoneCache,
+    calib: S._autoCalibCache,
+    tema: S._temaCache,
+    nameColor: S._nameColorCache,
+    reintentado: S._gridReintentado,
+    locked: S.detectionLocked,
+    header: S.lastHeaderText,
+    latched: S.latchedContext,
+    descartada: S._arcanosDescartada,
+  };
+  const cellW = 207, cellH = 222, cols = 2, rows = 2, W = 500, H = 500;
+  VisionService.detectGridAutoCalib = () => ({ gridZone: { x: 0, y: 0, w: W, h: H }, cellW, cellH, cols, rows, auto: true });
+  VisionService.buildAutoGrid = () => ({
+    cellRects: [
+      { r: 0, c: 0, sx: 0, sy: -20 },
+      { r: 0, c: 1, sx: cellW, sy: -20 },
+      { r: 1, c: 0, sx: 0, sy: cellH - 20 },
+      { r: 1, c: 1, sx: cellW, sy: cellH - 20 },
+    ],
+    cellW, cellH, cols, rows,
+  });
+  VisionService.pageNameColorCandidates = () => [[255, 255, 255]];
+  OCRService.extractCellQuantity = async () => ({ qty: 2, raw: "2" });
+  OCRRepository.workers = [{ recognize: async () => ({ data: { words: [] } }) }];
+  OCRRepository.ensureWorkers = async () => {};
+  PaddleRepository.warmUp = async () => ({});
+  PaddleRepository._service = {};
+  PaddleRepository.ultimoFallo = null;
+  PaddleRepository.recognizeStripWords = async () => new Map([
+    ["r0c0", ["ARCANE", "GRACE"]],
+    ["r0c1", ["ARCANE", "ENERGIZE"]],
+    ["r1c0", null],
+    ["r1c1", null],
+  ]);
+  ScannerHUD.updateScrollStatus = () => {};
+  ScannerHUD.updateDetectedItems = () => {};
+  ScannerHUD.isDebugOpen = () => false;
+  M.aplicaMotor(M.MOTOR_PRECISO);
+  const cvs = new FakeCanvas(W, H);
+  const ctx = cvs.getContext("2d");
+  const imgData = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4) };
+  for (let i = 0; i < imgData.data.length; i += 4) {
+    imgData.data[i] = 20;
+    imgData.data[i + 1] = 20;
+    imgData.data[i + 2] = 24;
+    imgData.data[i + 3] = 255;
+  }
+  const cx = cellW * 0.5;
+  const baseY = Math.round(-20 + cellH * 0.875);
+  const dx = cellW * 0.0975;
+  const startX = cx - 2 * dx;
+  const radius = Math.max(5, Math.round(cellW * 0.036));
+  for (let k = 0; k < 5; k++) {
+    const px = Math.round(startX + k * dx);
+    for (let oy = -radius; oy <= radius; oy++) {
+      for (let ox = -radius; ox <= radius; ox++) {
+        if (Math.abs(ox) + Math.abs(oy) > radius) continue;
+        const idx = ((baseY + oy) * W + (px + ox)) * 4;
+        imgData.data[idx] = 245;
+        imgData.data[idx + 1] = 227;
+        imgData.data[idx + 2] = 173;
+      }
+    }
+  }
+  for (let y = 40; y < 80; y++) {
+    for (let x = cellW + 60; x < cellW + 120; x++) {
+      const idx = (y * W + x) * 4;
+      imgData.data[idx] = 180;
+      imgData.data[idx + 1] = 180;
+      imgData.data[idx + 2] = 190;
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+  let arcanos = null;
+  Object.assign(S, {
+    _frameZoneCache: null,
+    _autoCalibCache: null,
+    _temaCache: { key: `${W}x${H}`, theme: { name: "Default", r: 227, g: 128, b: 20, actualR: 227, actualG: 128, actualB: 20 } },
+    _nameColorCache: null,
+    _gridReintentado: true,
+    _arcanosDescartada: false,
+    detectionLocked: false,
+    lastHeaderText: "INVENTORY/SELL",
+    latchedContext: "INVENTORY_ARCANES",
+    tablaArcanos: { arcane_grace: ["Arcane Grace", "Gracia Arcana", 5], arcane_energize: ["Arcane Energize", "Energización Arcana", 5] },
+    onPaginaArcanos: (lista) => { arcanos = lista; },
+  });
+  try {
+    await S.processInventoryGrid(cvs, W, H, 1);
+    assert.ok(Array.isArray(arcanos));
+    assert.equal(arcanos.length, 2);
+    assert.equal(arcanos[0].r, 0);
+    assert.equal(arcanos[0].qty, 2);
+    assert.equal(arcanos[0].rank, 5);
+    assert.equal(arcanos[1].r, 0);
+    assert.equal(arcanos[1].qty, 2);
+    assert.equal(arcanos[1].rank, null);
+  } finally {
+    Object.assign(VisionService, { detectGridAutoCalib: orig.detect, buildAutoGrid: orig.build, pageNameColorCandidates: orig.cands });
+    Object.assign(OCRService, { extractCellQuantity: orig.qty });
+    Object.assign(OCRRepository, { workers: orig.workers, ensureWorkers: orig.ensure });
+    Object.assign(PaddleRepository, { warmUp: orig.warm, _service: orig.service, ultimoFallo: orig.fallo, recognizeStripWords: orig.lote });
+    Object.assign(ScannerHUD, { updateScrollStatus: orig.scroll, updateDetectedItems: orig.items, isDebugOpen: orig.open });
+    Object.assign(S, {
+      tablaArcanos: orig.tabla,
+      onPaginaArcanos: orig.onPaginaArcanos,
+      _frameZoneCache: orig.zone,
+      _autoCalibCache: orig.calib,
+      _temaCache: orig.tema,
+      _nameColorCache: orig.nameColor,
+      _gridReintentado: orig.reintentado,
+      detectionLocked: orig.locked,
+      lastHeaderText: orig.header,
+      latchedContext: orig.latched,
+      _arcanosDescartada: orig.descartada,
+    });
+    M.aplicaMotor(M.MOTOR_CLASICO);
+  }
+});

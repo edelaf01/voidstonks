@@ -1,4 +1,4 @@
-import { rejillaArcanos, lineasArcano, veredictoArcano } from "./inventory/arcanos_disolucion.js";
+import { rejillaArcanos, lineasArcano, veredictoArcano, inventoryArcaneCell } from "./inventory/arcanos_disolucion.js";
 import { botonesDeCartas } from "./rivens/riven_objetivo_fusion.js";
 import { plantilla, sinPrime } from "./inventory/reward_labels.js";
 
@@ -335,21 +335,22 @@ export function panelInventario({ detectados = 0, auto = false, escaneando = fal
   };
 }
 
-export function panelArcanos(filas, t, guardados = 0) {
+export function panelArcanos(filas, t, guardados = 0, contexto = "ARCANE_DISSOLUTION") {
   if (!filas?.length) return null;
+  const isInventory = contexto === "INVENTORY_ARCANES";
   const { cols, celdas } = rejillaArcanos(filas);
-  const aviso = guardados > 0
+  const aviso = !isInventory && guardados > 0
     ? [{ tipo: "estado", texto: (t.scannerHUD.arcanesSaved || "Auto-saving · {n}").replace("{n}", String(guardados)), tono: "verde" }]
     : [];
   return {
     x: 0.985, y: 0.085, anclaje: "derecha",
     bloques: [
-      { tipo: "titulo", texto: t.scannerHUD.statusArcanes, tono: "ducado" },
+      { tipo: "titulo", texto: isInventory ? (t.scannerHUD.statusInventoryArcanes || t.scannerHUD.statusArcanes) : t.scannerHUD.statusArcanes, tono: "ducado" },
       ...aviso,
       {
         tipo: "rejilla",
         cols,
-        celdas: celdas.map((f) => f && { lineas: lineasArcano(f, t), tono: veredictoArcano(f, t).tono }),
+        celdas: celdas.map((f) => f && (isInventory ? inventoryArcaneCell(f, t) : { lineas: lineasArcano(f, t), tono: veredictoArcano(f, t).tono })),
       },
     ],
   };

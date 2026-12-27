@@ -8,7 +8,7 @@ import { decodePng } from "./_helpers/png.mjs";
 
 installFakeDocument();
 const { OCRService } = await import("../deploy/js/services/scanner/ocr.service.js");
-const { emparejaArcano, filaArcano, esContextoArcanos, tirasDeNombreArcano, rejillaArcanos, paginaArcanosBasura, fusionaPaginaArcanos, mismaListaArcanos } = await import("../deploy/js/utils/inventory/arcanos_disolucion.js");
+const { emparejaArcano, filaArcano, esContextoArcanos, tirasDeNombreArcano, rejillaArcanos, paginaArcanosBasura, fusionaPaginaArcanos, mismaListaArcanos, inventoryArcaneCell } = await import("../deploy/js/utils/inventory/arcanos_disolucion.js");
 const { firmaTexto, mismoTexto } = await import("../deploy/js/utils/vision/frame_hash.js");
 
 test("esContextoArcanos", () => {
@@ -165,4 +165,83 @@ test("fusionaPaginaArcanos: hover conserva tapadas y cantidad previa, quitar hov
   assert.deepEqual(fusionaPaginaArcanos(previa, scroll), scroll);
 
   assert.deepEqual(fusionaPaginaArcanos(previa, []), previa);
+
+  const dupPrev = [
+    { slug: "arcane_energize", name: "Arcane Energize", qty: 1, r: 0, c: 0, rank: 5 },
+    { slug: "arcane_energize", name: "Arcane Energize", qty: 3, r: 0, c: 1, rank: 0 },
+    { slug: "arcane_grace", name: "Arcane Grace", qty: 2, r: 0, c: 2, rank: 2 },
+  ];
+  const dupCur = [
+    { slug: "arcane_energize", name: "Arcane Energize", qty: 9, r: 0, c: 0, rank: 5 },
+    { slug: "arcane_grace", name: "Arcane Grace", qty: 2, r: 0, c: 2, rank: 2 },
+  ];
+  const dupMerged = fusionaPaginaArcanos(dupPrev, dupCur);
+  assert.equal(dupMerged.length, 3);
+  assert.deepEqual(dupMerged[0], { slug: "arcane_energize", name: "Arcane Energize", qty: 1, r: 0, c: 0, rank: 5 });
+  assert.deepEqual(dupMerged[1], { slug: "arcane_energize", name: "Arcane Energize", qty: 3, r: 0, c: 1, rank: 0 });
+
+  const ranklessPrev = [
+    { slug: "arcane_energize", name: "Arcane Energize", qty: 10, r: 0, c: 0 },
+    { slug: "arcane_energize", name: "Arcane Energize", qty: 4, r: 0, c: 1 },
+    { slug: "arcane_grace", name: "Arcane Grace", qty: 2, r: 0, c: 2 },
+  ];
+  const ranklessCur = [
+    { slug: "arcane_energize", name: "Arcane Energize", qty: 99, r: 0, c: 0 },
+  ];
+  const ranklessMerged = fusionaPaginaArcanos(ranklessPrev, ranklessCur);
+  assert.equal(ranklessMerged.length, 2);
+  assert.deepEqual(ranklessMerged.map((f) => `${f.slug}@${f.r}:${f.c}=${f.qty}`), [
+    "arcane_energize@0:0=10",
+    "arcane_grace@0:2=2",
+  ]);
+
+  const diffRankPrev = [
+    { slug: "arcane_energize", name: "Arcane Energize", qty: 3, r: 0, c: 0, rank: 0 },
+    { slug: "arcane_grace", name: "Arcane Grace", qty: 2, r: 0, c: 1, rank: 2 },
+    { slug: "arcane_aegis", name: "Arcane Aegis", qty: 1, r: 0, c: 2, rank: 5 },
+  ];
+  const diffRankCur = [
+    { slug: "arcane_energize", name: "Arcane Energize", qty: 2, r: 0, c: 0, rank: 5 },
+    { slug: "arcane_grace", name: "Arcane Grace", qty: 2, r: 0, c: 1, rank: 2 },
+  ];
+  assert.deepEqual(fusionaPaginaArcanos(diffRankPrev, diffRankCur), diffRankCur);
+
+  assert.equal(mismaListaArcanos(
+    [{ slug: "a", qty: 1, r: 0, c: 0, rank: 0 }],
+    [{ slug: "a", qty: 1, r: 0, c: 0, rank: 5 }]
+  ), false);
+  assert.equal(mismaListaArcanos(
+    [{ slug: "a", qty: 1, r: 0, c: 0, rank: 5 }],
+    [{ slug: "a", qty: 1, r: 0, c: 0, rank: 5 }]
+  ), true);
+  assert.equal(filaArcano({ slug: "a", name: "Arcane A", qty: 1, r: 0, c: 0, rank: 3 }, { maxRank: 5 }, null).rank, 3);
+  assert.equal("rank" in filaArcano({ slug: "a", name: "Arcane A", qty: 1, r: 0, c: 0 }, { maxRank: 5 }, null), false);
+});
+
+test("inventoryArcaneCell handles maxed, partial, R0, and clipped rows", () => {
+  const t = { vosfor: { verdictNoData: "N/A" } };
+  assert.deepEqual(
+    inventoryArcaneCell({ name: "Arcane Energize", qty: 1, rank: 5, maxRank: 5, precioR0: 30, precioMax: 400 }, t),
+    { lineas: [{ texto: "Energize" }, { texto: "R5", tono: "verde" }, { texto: "400 pl", tono: "oro" }], tono: "verde" }
+  );
+  assert.deepEqual(
+    inventoryArcaneCell({ name: "Arcane Energize", qty: 1, rank: 5, maxRank: 5, precioR0: 30, precioMax: 0 }, t),
+    { lineas: [{ texto: "Energize" }, { texto: "R5", tono: "verde" }, { texto: "N/A", tono: "gris" }], tono: "gris" }
+  );
+  assert.deepEqual(
+    inventoryArcaneCell({ name: "Arcane Grace", qty: 1, rank: 2, maxRank: 5, precioR0: 4.5, precioMax: 120 }, t),
+    { lineas: [{ texto: "Grace" }, { texto: "R2/5", tono: "cian" }, { texto: "R0 4.5 pl", tono: "oro" }, { texto: "R5 120 pl", tono: "oro" }], tono: "cian" }
+  );
+  assert.deepEqual(
+    inventoryArcaneCell({ name: "Arcane Grace", qty: 1, rank: 0, maxRank: 5, precioR0: 4, precioMax: 120 }, t),
+    { lineas: [{ texto: "Grace" }, { texto: "R0", tono: "gris" }, { texto: "R0 4 pl", tono: "oro" }, { texto: "R5 120 pl", tono: "oro" }], tono: "gris" }
+  );
+  assert.deepEqual(
+    inventoryArcaneCell({ name: "Arcane Grace", qty: 12, rank: 0, maxRank: 5, precioR0: 4, precioMax: 120 }, t),
+    { lineas: [{ texto: "Grace" }, { texto: "R0 · ×12", tono: "gris" }, { texto: "R0 4 pl", tono: "oro" }, { texto: "R5 120 pl", tono: "oro" }], tono: "gris" }
+  );
+  assert.deepEqual(
+    inventoryArcaneCell({ name: "Arcane Grace", qty: 1, rank: null, maxRank: 5, precioR0: 4, precioMax: 120 }, t),
+    { lineas: [{ texto: "Grace" }, { texto: "R0 4 pl", tono: "oro" }, { texto: "R5 120 pl", tono: "oro" }], tono: "gris" }
+  );
 });

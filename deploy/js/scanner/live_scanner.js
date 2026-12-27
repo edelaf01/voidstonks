@@ -340,7 +340,7 @@ async function alElegirReliquia(ahora, mision, enMision, recompensas) {
 escucha("overlay-reliquias", alAccionReliquias);
 escucha("reliquia-abierta", (nombre) => gastaReliquiaAbierta(nombre, true));
 escucha("eligiendo-reliquia", ({ ahora, mision, enMision, recompensas }) => alElegirReliquia(ahora, mision, enMision, recompensas));
-let paginaArcanosActiva = null;
+let paginaArcanosActiva = null, ctxArcanos = null;
 
 escucha("contexto", async (ctx) => {
   if (ctx === "REWARD") {
@@ -352,10 +352,11 @@ escucha("contexto", async (ctx) => {
   }
   if (ctx === "RELICS") pintaReliquias(trasRonda && eraMision ? eraMision : eraElegida);
   if (esContextoArcanos(ctx)) {
+    if (ctx !== ctxArcanos) { paginaArcanosActiva = null; ctxArcanos = ctx; }
     const data = await loadVosforData();
     ScannerService.tablaArcanos = data.tradables;
     requestAllPacks().catch(console.warn);
-  } else { avisa("arcanos", null); paginaArcanosActiva = null; }
+  } else { avisa("arcanos", null); paginaArcanosActiva = null; ctxArcanos = null; }
   if (ctx === "LOID_COLLECTIONS") {
     emiteColecciones().catch(console.warn);
     requestAllPacks().catch(console.warn);
@@ -390,12 +391,12 @@ async function procesaPaginaArcanos(lista, forzar = false, contexto = ScannerSer
     const veredicto = arcaneVerdict(item.slug, data.arcanes, spend);
     return filaArcano(item, meta, veredicto);
   });
-  avisa("arcanos", { filas, guardados: contexto === "ARCANE_DISSOLUTION" ? Object.keys(state.arcaneInventory || {}).length : 0 });
+  avisa("arcanos", { filas, guardados: contexto === "ARCANE_DISSOLUTION" ? Object.keys(state.arcaneInventory || {}).length : 0, contexto });
 }
 
 ScannerService.onPaginaArcanos = (lista, ctx) => { procesaPaginaArcanos(lista, false, ctx).catch(console.warn); };
 onArcaneStats(() => {
-  if (paginaArcanosActiva && esContextoArcanos(ScannerService.latchedContext)) procesaPaginaArcanos(paginaArcanosActiva, true).catch(console.warn);
+  if (paginaArcanosActiva && esContextoArcanos(ScannerService.latchedContext)) procesaPaginaArcanos(paginaArcanosActiva, true, ScannerService.latchedContext).catch(console.warn);
   if (ScannerService.latchedContext === "LOID_COLLECTIONS") emiteColecciones().catch(console.warn);
 });
 

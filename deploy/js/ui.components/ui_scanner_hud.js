@@ -32,7 +32,8 @@ export const ScannerHUD = {
             this.setUIBadge(badge, sh.statusTrade, "#00e5ff", "rgba(0,229,255,0.4)", "rgba(0,229,255,0.1)");
         } else if (esContextoArcanos(contextType)) {
             if (hud) hud.style.display = "block";
-            this.setUIBadge(badge, sh.statusArcanes, "#00e5ff", "rgba(0,229,255,0.3)", "rgba(0,229,255,0.1)");
+            const label = contextType === "INVENTORY_ARCANES" ? sh.statusInventoryArcanes : sh.statusArcanes;
+            this.setUIBadge(badge, label, "#00e5ff", "rgba(0,229,255,0.3)", "rgba(0,229,255,0.1)");
         } else if (contextType === "LOID_COLLECTIONS") {
             if (hud) hud.style.display = "block";
             this.setUIBadge(badge, sh.statusLoidCollections, "#00e5ff", "rgba(0,229,255,0.3)", "rgba(0,229,255,0.1)");
@@ -87,17 +88,17 @@ export const ScannerHUD = {
 
     _panelArcanoModo: null,
 
-    updateArcanos(filas, guardados = 0) {
+    updateArcanos(filas, guardados = 0, contexto = "ARCANE_DISSOLUTION") {
         if (!filas?.length && this._panelArcanoModo === "colecciones") return;
         const panel = document.getElementById("arcane-panel");
         if (!panel) return;
-        const clave = `${JSON.stringify(filas)}|${guardados}|${state.currentLang}`;
+        const clave = `${JSON.stringify(filas)}|${guardados}|${contexto}|${state.currentLang}`;
         if (clave === this._ultimosArcanos) return;
         this._ultimosArcanos = clave;
         this._ultimasColecciones = null;
         this._panelArcanoModo = filas?.length ? "arcanos" : null;
         panel.replaceChildren();
-        const modelo = panelArcanos(filas, TEXTS[state.currentLang], guardados);
+        const modelo = panelArcanos(filas, TEXTS[state.currentLang], guardados, contexto);
         panel.style.display = modelo ? "" : "none";
         if (!modelo) return;
         const nodo = (etiqueta, clase, texto) => Object.assign(document.createElement(etiqueta), { className: clase, textContent: texto ?? "" });
@@ -461,5 +462,5 @@ function setOcrEngine(motor) {
 exposeGlobals({ toggleScannerHud, setOcrEngine }, "ui.components/ui_scanner_hud.js");
 
 escucha("escaner-parado", () => { ScannerHUD._ultimoInventario = null; });
-escucha("arcanos", (datos) => ScannerHUD.updateArcanos(datos?.filas || [], datos?.guardados || 0));
+escucha("arcanos", (datos) => ScannerHUD.updateArcanos(datos?.filas || [], datos?.guardados || 0, datos?.contexto));
 escucha("colecciones-loid", (datos) => ScannerHUD.updateColecciones(datos?.colecciones || []));
