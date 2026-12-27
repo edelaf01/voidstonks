@@ -1869,6 +1869,19 @@
     gap: 8px;
 }
 
+.inv-arc-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.inv-arc-listed,
+.inv-arc-sell-btn {
+    white-space: nowrap;
+}
+
 .inv-arc-name,
 .inv-arc-pack-name {
     font-weight: 600;

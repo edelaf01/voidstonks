@@ -20,6 +20,12 @@ let busquedaActual = "";
 let ordenActual = "plat";
 let escuchandoStats = false;
 let datosVosfor = null;
+let filasPorSlug = new Map();
+
+export function sellArcaneRow(slug) {
+  const fila = filasPorSlug.get(slug);
+  if (fila) globalThis.sellArcaneFromInventory?.({ ...fila, name: fila.nombre });
+}
 
 function aseguraEscuchaStats() {
   if (escuchandoStats) return;
@@ -259,6 +265,33 @@ function pintaFila(f, t) {
     : fmtPl(f.platTotal);
   bot.appendChild(creaNodo("span", `inv-arc-total ${f.categoria === "dissolve" ? "inv-arc-val-dissolve" : "inv-arc-val-sell"}`, val));
 
+  const listadoR0 = Boolean(globalThis.isArcaneListed?.(f.slug, 0));
+  const listadoMax = f.maxRank > 0 && Boolean(globalThis.isArcaneListed?.(f.slug, f.maxRank));
+  const puedeVender = Boolean(globalThis.canPublishToWfm?.()) && !(listadoR0 && (f.rangosMax < 1 || listadoMax));
+  if (listadoR0 || listadoMax || puedeVender) {
+    const acciones = creaNodo("div", "inv-arc-actions");
+    if (listadoR0 || listadoMax) {
+      const rangos = listadoR0 && listadoMax ? `R0·R${f.maxRank}` : listadoMax ? `R${f.maxRank}` : "R0";
+      const tag = creaNodo("span", "set-listed-tag inv-arc-listed", `${t.setListed || "Listed"} ${rangos}`);
+      tag.tabIndex = 0;
+      const tipListed = t.arcaneListedTitle || "";
+      tag.dataset.tooltip = tipListed;
+      tag.setAttribute("aria-label", tipListed);
+      acciones.appendChild(tag);
+    }
+    if (puedeVender) {
+      const sellBtn = creaNodo("button", "set-sell-btn inv-arc-sell-btn", t.sellSet || "Sell");
+      sellBtn.type = "button";
+      sellBtn.dataset.action = "go-sell-arcane";
+      sellBtn.dataset.slug = f.slug;
+      const tipSell = t.sellArcaneTitle || "";
+      sellBtn.dataset.tooltip = tipSell;
+      sellBtn.setAttribute("aria-label", tipSell);
+      acciones.appendChild(sellBtn);
+    }
+    bot.appendChild(acciones);
+  }
+
   const ctrls = creaNodo("div", "inv-arc-ctrls");
   const dec = creaNodo("button", "inv-arc-btn", "−");
   dec.type = "button";
@@ -309,6 +342,7 @@ export async function renderArcaneInventory() {
     veredictoDe: (slug) => arcaneVerdict(slug, data.arcanes, spend),
     lang: state.currentLang,
   });
+  filasPorSlug = new Map(filas.map((f) => [f.slug, f]));
 
   const wrap = document.createDocumentFragment();
   wrap.appendChild(pintaResumen(totales, inv));

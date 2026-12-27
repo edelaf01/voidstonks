@@ -34,7 +34,7 @@ import {
   openSetDetail,
 } from "./ui_prime_inventory.js";
 import { validaArcanos } from "../../utils/inventory/arcanos_inventario.js";
-import { renderArcaneInventory, modifyArcane, updateArcaneInvLabels } from "./ui_arcane_inventory.js";
+import { renderArcaneInventory, modifyArcane, updateArcaneInvLabels, sellArcaneRow } from "./ui_arcane_inventory.js";
 
 export function toggleInventoryPanel(forceOpen = false) {
   const panel = document.getElementById("inventory-container");
@@ -735,6 +735,10 @@ document.addEventListener("click", (e) => {
     case "go-sell-set":
       e.stopPropagation();
       globalThis.sellSetFromInventory?.(data.setname);
+      break;
+    case "go-sell-arcane":
+      e.stopPropagation();
+      sellArcaneRow(data.slug);
       break;
     case "open-set-detail":
       openSetDetail(data.setname);

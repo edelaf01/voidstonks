@@ -4,6 +4,7 @@ import { renderOrdersUnderConstruction } from "./ui_orders_wip.js";
 import { botonRevisarPrecios } from "./ui_reprice.js";
 import { mercadoAlVerse } from "./ui_mercado_visible.js";
 import { montaRecordar } from "./ui_orders_recordar.js";
+import { preparaVentaArcano } from "./ui_orders_arcanos.js";
 import { precioSugerido } from "../../utils/market/precio_reciente.js";
 import { applyIcon } from "../../utils/wfm_assets.js";
 import { fmtNumero } from "../../utils/formato.js";
@@ -122,6 +123,7 @@ function trasLogin(res) {
     renuevaSocket();
     setView(VIEW.LOADING);
     globalThis.renderPrimeInventory?.();
+    globalThis.renderArcaneInventory?.();
     loadOrders();
 }
 
@@ -133,27 +135,31 @@ function sesionCaducada() {
     clearToken();
     setView(VIEW.LOGIN, { error: "unauthorized" });
     globalThis.renderPrimeInventory?.();
+    globalThis.renderArcaneInventory?.();
 }
 
 const enVuelo = new Set();
 
-async function publicaVenta(item, platinum, quantity) {
-    if (enVuelo.has(item.itemId)) return { ok: false, error: "en_curso" };
-    enVuelo.add(item.itemId);
+async function publicaVenta(item, platinum, quantity, rank = null) {
+    const clave = Number.isInteger(rank) ? `${item.itemId}@${rank}` : item.itemId;
+    if (enVuelo.has(clave)) return { ok: false, error: "en_curso" };
+    enVuelo.add(clave);
     try {
         const link = await import("../../services/market/wfm_link.service.js");
-        const previas = await link.yaPublicado(item);
+        const previas = await link.yaPublicado({ itemId: item.itemId, slug: item.slug, rank });
         if (!previas.ok) return { ok: false, error: esCaducada(previas) ? "unauthorized" : "sin_ordenes" };
         if (previas.publicado) return { ok: false, error: "ya_publicado" };
-        const res = await link.createSellOrder({
+        const spec = {
             itemId: item.itemId,
             slug: item.slug,
             platinum,
             quantity
-        });
+        };
+        if (Number.isInteger(rank)) spec.rank = rank;
+        const res = await link.createSellOrder(spec);
         return res.error === "unauthorized" ? { ok: false, error: "rechazada" } : res;
     } finally {
-        enVuelo.delete(item.itemId);
+        enVuelo.delete(clave);
     }
 }
 
@@ -416,6 +422,7 @@ async function fillInventorySection(body, orders) {
         body.replaceChildren(el("p", "orders-state-text", t.errGeneric));
         return;
     }
+    globalThis.renderArcaneInventory?.();
 
     const frag = document.createDocumentFragment();
     const registra = (slug, n) => [`${t.invRegister} ×${n}`, "ok", () => link.registraSets(slug, n)];
@@ -897,6 +904,7 @@ function sessionBar() {
         huboSesion = false;
         setView(VIEW.LOGIN);
         globalThis.renderPrimeInventory?.();
+        globalThis.renderArcaneInventory?.();
     });
 
     actions.append(refresh, logout);
@@ -1339,8 +1347,37 @@ export function isSetListed(slug) {
     return linkApi?.isListed(slug) ?? false;
 }
 
+export function isArcaneListed(slug, rank = null) {
+    return isLoggedIn() && (linkApi?.isOrderListed(slug, rank) ?? false);
+}
+
 export function canPublishToWfm() {
     return isLoggedIn() && getScope() === "full";
+}
+
+export async function sellArcaneFromInventory(spec) {
+    const t = txt();
+    if (!spec?.slug) return;
+    if (!isLoggedIn()) {
+        openSessionWarning(huboSesion ? t.errExpired : t.sellNoSession, t.sellNoSessionHint);
+        return;
+    }
+    if (getScope() !== "full") {
+        openSessionWarning(t.sellPublicSession, t.sellNoSessionHint);
+        return;
+    }
+    const link = await import("../../services/market/wfm_link.service.js");
+    linkApi = link;
+    await preparaVentaArcano(spec, {
+        t,
+        link,
+        fetchMarketBatch,
+        esCaducada,
+        sesionCaducada,
+        openSessionWarning,
+        avisoPublicar,
+        openSellModal,
+    });
 }
 
 export async function sellSetFromInventory(setName) {
@@ -1420,8 +1457,15 @@ function openSessionWarning(text, hint) {
 
 function openSellModal(item) {
     const t = txt();
+    const opciones = Array.isArray(item.rankOptions) && item.rankOptions.length ? item.rankOptions : null;
+    let chosenRank = opciones
+        ? (Number.isInteger(item.rank) ? item.rank : opciones[0].rank)
+        : (Number.isInteger(item.rank) ? item.rank : null);
+    const titulo = opciones?.length === 1
+        ? `${t.sellConfirmTitle}: ${item.name} · R${chosenRank}`
+        : `${t.sellConfirmTitle}: ${item.name}`;
 
-    const { caja: modal, cerrar: close, mostrar } = creaVentana(`${t.sellConfirmTitle}: ${item.name}`, t.close);
+    const { caja: modal, cerrar: close, mostrar } = creaVentana(titulo, t.close);
 
     modal.appendChild(message("note", t.sellConfirmWarn));
 
@@ -1435,17 +1479,38 @@ function openSellModal(item) {
     const qty = el("input", "orders-input");
     qty.type = "number";
     qty.min = "1";
-    qty.value = "1";
+    qty.value = String(item.defaultQty || 1);
+
+    const hint = el("p", "orders-inv-hint");
+    const pintaHint = (sugerido) => {
+        if (sugerido) {
+            hint.replaceChildren(document.createTextNode(`${t.invSuggested}: `), plat(sugerido));
+        } else {
+            hint.textContent = t.invNoPrice;
+        }
+    };
+    pintaHint(item.suggested);
+
+    if (opciones && opciones.length > 1) {
+        const rankSel = el("select", "orders-input");
+        for (const op of opciones) {
+            const opt = el("option", null, op.label);
+            opt.value = String(op.rank);
+            if (op.rank === chosenRank) opt.selected = true;
+            rankSel.appendChild(opt);
+        }
+        rankSel.addEventListener("change", () => {
+            const sel = opciones.find((o) => o.rank === Number(rankSel.value)) || opciones[0];
+            chosenRank = sel.rank;
+            price.value = sel.suggested ? String(sel.suggested) : "";
+            qty.value = String(sel.qty || 1);
+            pintaHint(sel.suggested);
+        });
+        form.append(field(t.rank, rankSel));
+    }
 
     form.append(field(t.invPrice, price), field(t.amount, qty));
     modal.appendChild(form);
-
-    const hint = el("p", "orders-inv-hint");
-    if (item.suggested) {
-        hint.append(document.createTextNode(`${t.invSuggested}: `), plat(item.suggested));
-    } else {
-        hint.textContent = t.invNoPrice;
-    }
     modal.appendChild(hint);
 
     const foot = el("div", "orders-modal-foot");
@@ -1469,7 +1534,7 @@ function openSellModal(item) {
         publish.disabled = true;
         publish.textContent = t.invPublishing;
 
-        const res = await publicaVenta(item, asking, amount);
+        const res = await publicaVenta(item, asking, amount, chosenRank);
 
         if (!res.ok) {
             publish.disabled = false;
@@ -1487,6 +1552,7 @@ function openSellModal(item) {
         close();
         globalThis.showToast?.(`${item.name} · ${t.invPublished}`);
         globalThis.renderPrimeInventory?.();
+        globalThis.renderArcaneInventory?.();
     });
 
     foot.append(cancel, publish);
@@ -1497,6 +1563,6 @@ function openSellModal(item) {
 }
 
 exposeGlobals(
-    { initOrdersTab, isSetListed, canPublishToWfm, sellSetFromInventory },
+    { initOrdersTab, isSetListed, isArcaneListed, canPublishToWfm, sellSetFromInventory, sellArcaneFromInventory },
     "ui.components/market/ui_orders.js"
 );

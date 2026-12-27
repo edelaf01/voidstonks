@@ -43,8 +43,15 @@ export function collectSellable() {
 }
 
 let listedSlugs = new Set();
+let listedRanked = new Set();
+const claveRango = (slug, rank) => `${slug}@${rank}`;
 
 export function isListed(slug) {
+    return listedSlugs.has(slug);
+}
+
+export function isOrderListed(slug, rank = null) {
+    if (Number.isInteger(rank)) return listedRanked.has(claveRango(slug, rank));
     return listedSlugs.has(slug);
 }
 
@@ -84,9 +91,13 @@ export async function syncInventory(orders = null) {
         o => (o.type || "").toLowerCase() === "sell"
     );
     const bySlug = new Map();
+    const ranked = new Set();
     for (const o of sellOrders) {
         const slug = o.itemSlug || o.item?.slug;
-        if (slug) bySlug.set(slug, o);
+        if (slug) {
+            bySlug.set(slug, o);
+            ranked.add(claveRango(slug, Number(o.rank) || 0));
+        }
     }
 
     const unlisted = [];
@@ -104,6 +115,7 @@ export async function syncInventory(orders = null) {
     }
 
     listedSlugs = new Set(listed.map(i => i.slug));
+    listedRanked = ranked;
 
     const owned = new Set(sellable.map(i => i.slug));
     const stale = sellOrders
@@ -131,12 +143,17 @@ export function registraSets(slug, n) {
     return { ok: true };
 }
 
-export async function yaPublicado({ itemId, slug }) {
+export async function yaPublicado({ itemId, slug, rank = null }) {
     const res = await ordenesPublicadas();
     if (!res.ok) return res;
+    const conRango = Number.isInteger(rank);
     const publicado = res.orders.some(o => (o.type || "").toLowerCase() === "sell"
-        && ((itemId && o.itemId === itemId) || (o.itemSlug || o.item?.slug) === slug));
-    if (publicado) listedSlugs.add(slug);
+        && ((itemId && o.itemId === itemId) || (o.itemSlug || o.item?.slug) === slug)
+        && (!conRango || (Number(o.rank) || 0) === rank));
+    if (publicado) {
+        if (conRango) listedRanked.add(claveRango(slug, rank));
+        else listedSlugs.add(slug);
+    }
     return { ok: true, publicado };
 }
 
@@ -175,5 +192,6 @@ export async function createSellOrder(spec) {
     if (!res.ok) return { ok: false, error: "server" };
 
     if (spec.slug) listedSlugs.add(spec.slug);
+    if (spec.slug && Number.isInteger(spec.rank)) listedRanked.add(claveRango(spec.slug, spec.rank));
     return { ok: true };
 }

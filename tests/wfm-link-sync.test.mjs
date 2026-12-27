@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { TEXTS, buscaClave } from "./_helpers/texts.mjs";
+import { preparaVentaArcano } from "../deploy/js/ui.components/market/ui_orders_arcanos.js";
 
 const sesion = new Map();
 globalThis.sessionStorage = {
@@ -283,4 +286,96 @@ test("sin slugs no se pide nada", async () => {
   assert.deepEqual(await link.resolveIds([]), {});
   assert.deepEqual(await link.resolveIds([null, ""]), {});
   assert.equal(llamadas.length, 0);
+});
+
+test("isOrderListed y yaPublicado distinguen rango R0 y R5 sin marcar arcanos obsoletos", async () => {
+  conSesion();
+  const r = await link.syncInventory([
+    orden("arcane_energize", { itemId: "arc1", rank: 5, quantity: 1 }),
+  ]);
+  assert.deepEqual(r.stale, []);
+  assert.equal(link.isOrderListed("arcane_energize", 5), true);
+  assert.equal(link.isOrderListed("arcane_energize", 0), false);
+
+  responder = async () => ({
+    ok: true,
+    status: 200,
+    headers: new Headers({ "X-WFM-Scope": "full" }),
+    json: async () => ({ data: [{ id: "o-1", type: "sell", itemId: "arc1", itemSlug: "arcane_energize", rank: 5 }] }),
+  });
+  assert.deepEqual(await link.yaPublicado({ itemId: "arc1", slug: "arcane_energize", rank: 5 }), { ok: true, publicado: true });
+  assert.deepEqual(await link.yaPublicado({ itemId: "arc1", slug: "arcane_energize", rank: 0 }), { ok: true, publicado: false });
+
+  responder = async () => ({ ok: true, status: 200, json: async () => ({}) });
+  assert.deepEqual(await link.createSellOrder({ itemId: "arc1", slug: "arcane_energize", platinum: 10, quantity: 2, rank: 0 }), { ok: true });
+  assert.equal(link.isOrderListed("arcane_energize", 0), true);
+  assert.equal(link.isOrderListed("arcane_energize", 5), true);
+});
+
+test("venta de arcanos publica funciones globales, no acopla UI al servicio y tiene textos ES/EN", () => {
+  const base = new URL("../deploy/", import.meta.url);
+  const arcaneUi = readFileSync(new URL("js/ui.components/inventory/ui_arcane_inventory.js", base), "utf8");
+  const ordersSrc = readFileSync(new URL("js/ui.components/market/ui_orders.js", base), "utf8");
+  assert.ok(!/wfm_link\.service/.test(arcaneUi));
+  assert.match(arcaneUi, /globalThis\.canPublishToWfm\?\.\(\)/);
+  assert.match(arcaneUi, /globalThis\.isArcaneListed\?\.\(/);
+  assert.match(ordersSrc, /exposeGlobals\(\s*\{[^}]*isArcaneListed/);
+  assert.match(ordersSrc, /exposeGlobals\(\s*\{[^}]*sellArcaneFromInventory/);
+  for (const key of ["sellArcaneTitle", "arcaneListedTitle"]) {
+    for (const lang of ["es", "en"]) {
+      assert.ok(buscaClave(TEXTS[lang], key), `${key} debe estar en ${lang}`);
+    }
+  }
+});
+
+test("preparaVentaArcano usa nombre, elige R5/R0 con precio en vivo o fallback y salta al otro rango si ya está publicado", async () => {
+  const spec = {
+    slug: "arcane_energize",
+    nombre: "Arcane Energize",
+    maxRank: 5,
+    qty: 25,
+    rangosMax: 1,
+    accion: "sell_max",
+    precioR0: 5,
+    precioMax: 120,
+  };
+  const abiertos = [];
+  const depsBase = {
+    t: { rankUnranked: "R0", rankMax: "max", errPublish: "err", errExpired: "exp", sellNoSessionHint: "hint" },
+    esCaducada: () => false,
+    sesionCaducada: () => {},
+    openSessionWarning: () => {},
+    avisoPublicar: (n, e) => `${n}:${e}`,
+    openSellModal: (item) => abiertos.push(item),
+  };
+
+  await preparaVentaArcano(spec, {
+    ...depsBase,
+    link: {
+      resolveIds: async () => ({ arcane_energize: { id: "arc1", thumb: "t.png" } }),
+      yaPublicado: async () => ({ ok: true, publicado: false }),
+    },
+    fetchMarketBatch: async () => ({ arcane_energize: { reciente: { 5: { mediana: 134.4 } } } }),
+  });
+
+  assert.equal(abiertos.length, 1);
+  assert.equal(abiertos[0].name, "Arcane Energize");
+  assert.equal(abiertos[0].rank, 5);
+  assert.equal(abiertos[0].defaultQty, 1);
+  assert.equal(abiertos[0].suggested, 134);
+  assert.equal(abiertos[0].rankOptions[0].suggested, 5);
+
+  await preparaVentaArcano(spec, {
+    ...depsBase,
+    link: {
+      resolveIds: async () => ({ arcane_energize: { id: "arc1", thumb: "t.png" } }),
+      yaPublicado: async ({ rank }) => ({ ok: true, publicado: rank === 5 }),
+    },
+    fetchMarketBatch: async () => ({}),
+  });
+
+  assert.equal(abiertos.length, 2);
+  assert.equal(abiertos[1].rank, 0);
+  assert.equal(abiertos[1].defaultQty, 25);
+  assert.equal(abiertos[1].suggested, 5);
 });
