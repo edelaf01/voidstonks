@@ -1,5 +1,6 @@
 import { OpenCVRepository } from "../../repositories/opencv.repository.js";
-import { detectInventoryGrid } from "../../utils/vision/grid_detect.js";
+import { detectInventoryGrid, rowProfile, findBands } from "../../utils/vision/grid_detect.js";
+import { filasEnFase } from "../../utils/vision/grid_alignment.js";
 import { rejillaConMemoria, memoriaDeRejilla } from "../../utils/vision/grid_memoria.js";
 import { maxChannelInvert } from "../../utils/vision/channel_max.js";
 import { digitosPorAncla } from "../../utils/vision/badge_anchor.js";
@@ -1153,6 +1154,7 @@ export const VisionService = {
             if (/RIVEN|AGRIETADO/.test(text)) return "RIVEN_DETAILS";
             return "ITEM_DETAILS";
         }
+        if ((/L[O0][I1L]?[MN]?[DO0]/.test(text) || /\/\s*(?:ARCANE|DISOLU)/.test(text)) && /DISSOL|DISOLU/.test(text)) return "LOID_COLLECTIONS";
         if (/DISSOL|DISOLU/.test(text)) return "ARCANE_DISSOLUTION";
         if (/SPL[I1L]C/.test(text)) return "RIVEN_SPLICING";
         if (/UPGRAD|MEJORAS/.test(text)) return "UPGRADES";
@@ -1162,6 +1164,22 @@ export const VisionService = {
         // only REWARDS: VOID and FISSURE also show on the star chart fissure list
         if (esCabeceraRecompensas(text)) return "REWARD";
         return "UNKNOWN";
+    },
+
+    revisaFaseCacheada(snapshot, width, height, anchoMax, calibData, unaFila = false) {
+        if (!calibData?.gridZone || calibData.colorAnchored || !calibData.cellH) return false;
+        try {
+            const cvs = this._themeCvs;
+            cvs.width = anchoMax; cvs.height = height;
+            const ctx = cvs.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(snapshot, 0, 0, width, height);
+            const img = ctx.getImageData(0, 0, anchoMax, height);
+            const bands = findBands(rowProfile(img), height);
+            this.ultimasBandas = bands;
+            return filasEnFase(bands, { gridY: calibData.gridY ?? calibData.gridZone.y, cellH: calibData.cellH, rows: unaFila ? 1 : calibData.rows });
+        } catch {
+            return false;
+        }
     },
 
     detectGridAutoCalib(snapshot, width, height, anchoMax = width, ambito = "", conBusqueda = false) {

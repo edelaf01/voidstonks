@@ -2,7 +2,7 @@ import { avisa, escucha, pistasDelLog } from "../utils/ganchos.js";
 import {
   mostrarPaneles, quitarPaneles, quitarTodosLosPaneles, alPulsarEnOverlay, ajustaPanelesAlContexto,
 } from "../services/desktop.service.js";
-import { panelKiosko, panelReliquias, panelRiven, panelRivenComparacion, panelInventario, panelArcanos, enSplice } from "../utils/overlay_paneles.js";
+import { panelKiosko, panelReliquias, panelRiven, panelRivenComparacion, panelInventario, panelArcanos, panelColeccionesLoid, enSplice } from "../utils/overlay_paneles.js";
 import { CONTEXTOS_RIVEN } from "../utils/vision/context_latch.js";
 import { duermePorLog, firmaPorLog, tarjetasPorLog, armaRivenPorLog, rejillaListaPorLog, cambioPantallaPorLog, recompensasAbiertasPorLog, enMisionPorLog, paraVigiaDelJuego } from "../services/scanner/log_gate.service.js";
 import { EELogLive } from "../services/scanner/eelog_live.service.js";
@@ -106,9 +106,15 @@ export function conectaEscaner() {
   });
 
   escucha("arcanos", (datos) => {
-    const panel = datos && panelArcanos(datos.filas, TEXTS[state.currentLang]);
+    const panel = datos && panelArcanos(datos.filas, TEXTS[state.currentLang], datos.guardados);
     if (!panel) return quitarPaneles("arcanos");
     mostrarPaneles("arcanos", [panel], { clave: claveDeEscaneo(datos.filas.map((f) => f.name)) });
+  });
+
+  escucha("colecciones-loid", (datos) => {
+    const panel = datos && panelColeccionesLoid(datos.colecciones, TEXTS[state.currentLang], state.currentLang);
+    if (!panel) return quitarPaneles("colecciones");
+    mostrarPaneles("colecciones", [panel], { clave: claveDeEscaneo(datos.colecciones.map((c) => c.id)) });
   });
 
   EELogLive.onReliquiaAbierta = (nombre) => avisa("reliquia-abierta", nombre);

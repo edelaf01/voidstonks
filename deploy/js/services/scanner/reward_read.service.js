@@ -10,6 +10,7 @@ import { motorActivo, MOTOR_PRECISO } from "./ocr_engine.service.js";
 import { labelFullyRead } from "../../utils/vision/name_lines.js";
 import { collectWords } from "../../utils/vision/ocr_words.js";
 import { hasComponentSiblings } from "../../utils/inventory/component_siblings.js";
+import { emparejaArcano } from "../../utils/inventory/arcanos_disolucion.js";
 
 const esInsignia = (text) => /^(?:\d+(?:OWNED|CRAFTED)?|OWNED|CRAFTED)$/.test(sinAcentos(text).toUpperCase().replaceAll(/[^A-Z0-9]/g, ""));
 const tocaBordeSuperior = (words) => words.some((w) => !esInsignia(w?.text) && Number.isFinite(w?.bbox?.y0) && w.bbox.y0 <= 3);
@@ -63,7 +64,7 @@ export async function leeRotulosMissionComplete(frame, celdas) {
     try {
         const salida = new Map();
         // 2x, not 1.5x: over the art, 1.5x read "PRIME IMB" for "Limbo Prime"
-        for (const { canvas, tramos } of montaTiras(frame, tiras, { hueco: 10, escala: 2 })) {
+        for (const { canvas, tramos } of montaTiras(frame, tiras, { hueco: 10, escala: 2, columnas: tiras.length >= 6 ? 3 : tiras.length >= 2 ? 2 : 1 })) {
             const res = await PaddleRepository.recognizeLines(canvas);
             for (const [clave, suyas] of repartePorTramos(res, tramos)) {
                 salida.set(clave, suyas.map((l) => l.text).join(" ").toUpperCase());
@@ -76,7 +77,7 @@ export async function leeRotulosMissionComplete(frame, celdas) {
     }
 }
 
-export async function leeCasillaMissionComplete(worker, frame, cell, accent, cellCvs, preciso) {
+export async function leeCasillaMissionComplete(worker, frame, cell, accent, cellCvs, preciso, tablaArcanos = null, lang = globalThis.state?.visionSettings?.ocrLang || "eng") {
     let data = null, raw = preciso || "";
     if (!preciso) {
         VisionService.prepareMissionCompleteCellCanvas(frame, cell, accent, cellCvs);
@@ -87,6 +88,13 @@ export async function leeCasillaMissionComplete(worker, frame, cell, accent, cel
     const motor = preciso ? "preciso" : "clásico";
     const relic = OCRService.getRelicMatch(raw);
     const match = relic ? null : OCRService.getValidItemMatch(raw);
+    if (!relic && !match?.isPrime && tablaArcanos && raw) {
+        const arcano = emparejaArcano(raw, tablaArcanos, (a, b) => OCRService.similarityOCR(a, b), lang, 0.85);
+        if (arcano) {
+            console.log(`[MC] r${cell.row}c${cell.col} ${motor}: "${raw}" → ${arcano.name} ×${cell.qty} (arcano)`);
+            return { name: arcano.name, slug: arcano.slug, arcano: true, reliquia: false, raw, motor };
+        }
+    }
     console.log(`[MC] r${cell.row}c${cell.col} ${motor}: "${raw}" → ${relic ? `${relic} ×${cell.qty} (reliquia)` : match?.isPrime ? `${match.originalName} ×${cell.qty}` : "sin match"}`);
     if (relic) return { name: relic, reliquia: true, raw, motor };
     if (!match?.isPrime) return { name: null, reliquia: false, raw, motor };

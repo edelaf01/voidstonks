@@ -33,6 +33,8 @@ import {
   toggleInvSet,
   openSetDetail,
 } from "./ui_prime_inventory.js";
+import { validaArcanos } from "../../utils/inventory/arcanos_inventario.js";
+import { renderArcaneInventory, modifyArcane, updateArcaneInvLabels } from "./ui_arcane_inventory.js";
 
 export function toggleInventoryPanel(forceOpen = false) {
   const panel = document.getElementById("inventory-container");
@@ -40,6 +42,7 @@ export function toggleInventoryPanel(forceOpen = false) {
   else panel.classList.toggle("open");
   if (panel.classList.contains("open")) {
     if (state.currentInvView === "parts") renderPrimeInventory();
+    else if (state.currentInvView === "arcanes") renderArcaneInventory();
     else renderInventory();
   }
 }
@@ -48,6 +51,7 @@ export function inventarioCambiado() {
   renderRelicInvCounter();
   renderInventory();
   renderPrimeInventory();
+  renderArcaneInventory();
   if (state.activeTab === "ducat") globalThis.renderDucanatorTab?.();
   if (state.currentActiveSet) globalThis.renderSetTracker?.();
   if (state.activeTab === "set") globalThis.searchSet?.();
@@ -73,23 +77,26 @@ state.subscribe("activeResurgenceList", () => {
 });
 
 export function clearInventory() {
-  const isParts = state.currentInvView === "parts";
+  const vista = state.currentInvView;
+  const isParts = vista === "parts";
+  const isArcanes = vista === "arcanes";
   const t = TEXTS[state.currentLang];
-  const confirmMsg = isParts
-    ? t.purgeConfirmParts || "OROKIN PURGE: Delete ALL Prime Inventory?"
-    : t.purgeConfirmRelics || "OROKIN PURGE: Delete ALL saved Relics?";
+  const confirmMsg = isArcanes
+    ? (t.inventory?.purgeArcanesConfirm || "Delete ALL saved Arcanes?")
+    : isParts
+      ? t.purgeConfirmParts || "OROKIN PURGE: Delete ALL Prime Inventory?"
+      : t.purgeConfirmRelics || "OROKIN PURGE: Delete ALL saved Relics?";
 
   showCustomConfirm(confirmMsg, () => {
-    const revierte = isParts
-      ? preparaDeshacer(state.primeInventory, {})
-      : preparaDeshacer(state.inventory, []);
-    if (isParts) {
-      state.primeInventory = {};
-      inventarioCambiado();
-    } else {
-      state.inventory = [];
-      inventarioCambiado();
-    }
+    const revierte = isArcanes
+      ? preparaDeshacer(state.arcaneInventory, {})
+      : isParts
+        ? preparaDeshacer(state.primeInventory, {})
+        : preparaDeshacer(state.inventory, []);
+    if (isArcanes) state.arcaneInventory = {};
+    else if (isParts) state.primeInventory = {};
+    else state.inventory = [];
+    inventarioCambiado();
     saveAppState();
     const u = TEXTS[state.currentLang].undo;
     showToast(u.inventoryCleared, {
@@ -97,7 +104,8 @@ export function clearInventory() {
       action: {
         label: u.label,
         onClick: () => {
-          if (isParts) state.primeInventory = revierte(state.primeInventory);
+          if (isArcanes) state.arcaneInventory = revierte(state.arcaneInventory);
+          else if (isParts) state.primeInventory = revierte(state.primeInventory);
           else state.inventory = revierte(state.inventory);
           saveAppState();
           inventarioCambiado();
@@ -399,6 +407,7 @@ export function updateInventoryPanelLabels() {
   const t = TEXTS[state.currentLang]?.inventory || {};
   renderRelicInvCounter();
   const isParts = state.currentInvView === "parts";
+  const isArcanes = state.currentInvView === "arcanes";
 
   const set = (id, text) => {
     const el = document.getElementById(id);
@@ -406,6 +415,8 @@ export function updateInventoryPanelLabels() {
   };
   set("inv-tab-relics", t.viewRelics);
   set("inv-tab-parts", t.viewParts);
+  set("inv-tab-arcanes", t.viewArcanes);
+  updateArcaneInvLabels();
 
   const label = (sel, text) => {
     const el = document.querySelector(sel);
@@ -424,7 +435,7 @@ export function updateInventoryPanelLabels() {
   title(".import-btn", t.importTitle);
 
   const purge = document.querySelector(".orokin-clear-btn");
-  const purgeTitle = isParts ? t.purgePartsTitle : t.purgeRelicsTitle;
+  const purgeTitle = isArcanes ? t.purgeArcanesTitle : isParts ? t.purgePartsTitle : t.purgeRelicsTitle;
   if (purge && purgeTitle) {
     purge.title = purgeTitle;
     purge.setAttribute("aria-label", purgeTitle);
@@ -441,7 +452,7 @@ export function updateInventoryPanelLabels() {
   }
 
   const toggle = document.getElementById("inv-toggle-btn");
-  const toggleTitle = isParts ? t.togglePartsTitle : t.toggleRelicsTitle;
+  const toggleTitle = isArcanes ? t.toggleArcanesTitle : isParts ? t.togglePartsTitle : t.toggleRelicsTitle;
   if (toggle && toggleTitle && !toggle.classList.contains("is-not-here")) {
     toggle.title = toggleTitle;
     toggle.setAttribute("aria-label", toggleTitle);
@@ -449,49 +460,50 @@ export function updateInventoryPanelLabels() {
 }
 
 export function switchInvView(view) {
-  const lista = document.getElementById(view === "relics" ? "inventory-list" : "inventory-list-parts");
-  if (state.currentInvView === view && lista?.style.display !== "none" && lista?.innerHTML.length > 50) return;
+  const listId = view === "relics" ? "inventory-list" : view === "parts" ? "inventory-list-parts" : "inventory-list-arcanes";
+  const lista = document.getElementById(listId);
+  if (state.currentInvView === view && lista && lista.style.display !== "none" && !lista.classList?.contains?.("inv-hidden") && lista.innerHTML.length > 50) return;
   state.currentInvView = view;
   saveAppState();
   const relicControls = document.getElementById("relic-inv-controls");
   const primeControls = document.getElementById("prime-inv-controls");
+  const arcaneControls = document.getElementById("arcane-inv-controls");
   const tabRelics = document.getElementById("inv-tab-relics");
   const tabParts = document.getElementById("inv-tab-parts");
-
+  const tabArcanes = document.getElementById("inv-tab-arcanes");
   const listRelics = document.getElementById("inventory-list");
   const listParts = document.getElementById("inventory-list-parts");
+  const listArcanes = document.getElementById("inventory-list-arcanes");
 
   updateInventoryPanelLabels();
-
-  if (view === "relics") {
-    if (relicControls) relicControls.style.display = "flex";
-    if (primeControls) primeControls.style.display = "none";
-    tabRelics.classList.add("active");
-    tabParts.classList.remove("active");
-    if (listRelics) listRelics.style.display = "";
-    if (listParts) listParts.style.display = "none";
-    renderInventory();
-  } else {
-    if (pintadoAMedias()) {
-      lastInventoryHash = "";
-      empiezaPintado();
-      pintadoAMedias = () => false;
-    }
-    if (relicControls) relicControls.style.display = "none";
-    if (primeControls) primeControls.style.display = "flex";
-    tabParts.classList.add("active");
-    tabRelics.classList.remove("active");
-    if (listRelics) listRelics.style.display = "none";
-    if (listParts) listParts.style.display = "";
-    renderPrimeInventory();
+  if (view !== "relics" && pintadoAMedias()) {
+    lastInventoryHash = "";
+    empiezaPintado();
+    pintadoAMedias = () => false;
   }
+  const setHidden = (el, hidden) => { if (el) el.classList[hidden ? "add" : "remove"]("inv-hidden"); };
+  const setActive = (el, active) => { if (el) el.classList[active ? "add" : "remove"]("active"); };
+  if (relicControls) relicControls.style.display = view === "relics" ? "flex" : "none";
+  if (primeControls) primeControls.style.display = view === "parts" ? "flex" : "none";
+  setHidden(arcaneControls, view !== "arcanes");
+  setActive(tabRelics, view === "relics");
+  setActive(tabParts, view === "parts");
+  setActive(tabArcanes, view === "arcanes");
+  if (listRelics) listRelics.style.display = view === "relics" ? "" : "none";
+  if (listParts) listParts.style.display = view === "parts" ? "" : "none";
+  setHidden(listArcanes, view !== "arcanes");
+
+  if (view === "relics") renderInventory();
+  else if (view === "parts") renderPrimeInventory();
+  else renderArcaneInventory();
 }
 
 export function exportInventory() {
   const t = TEXTS[state.currentLang]?.inventory || {};
   if (
     (!state.inventory || state.inventory.length === 0) &&
-    Object.keys(state.primeInventory || {}).length === 0
+    Object.keys(state.primeInventory || {}).length === 0 &&
+    Object.keys(state.arcaneInventory || {}).length === 0
   ) {
     return showToast(t.toastNothingToExport || "Nothing to export yet.");
   }
@@ -500,6 +512,7 @@ export function exportInventory() {
     const exportData = {
       relics: state.inventory || [],
       parts: state.primeInventory || {},
+      arcanes: state.arcaneInventory || {},
     };
     const dataStr = JSON.stringify(exportData, null, 2);
     const blob = new Blob([dataStr], { type: "application/json" });
@@ -595,11 +608,16 @@ export function importInventory() {
           return;
         }
 
+        const cleanArcanes = data.arcanes !== undefined ? validaArcanos(data.arcanes) : null;
+        if (data.arcanes !== undefined && !cleanArcanes) discarded++;
+
         showCustomConfirm(t.confirmImportAll, () => {
           const revierteInv = preparaDeshacer(state.inventory, separadas.reliquias);
           const reviertePrime = preparaDeshacer(state.primeInventory, separadas.piezas);
+          const revierteArcanes = cleanArcanes ? preparaDeshacer(state.arcaneInventory, cleanArcanes) : null;
           state.inventory = separadas.reliquias;
           state.primeInventory = separadas.piezas;
+          if (cleanArcanes) state.arcaneInventory = cleanArcanes;
           saveAppState();
           inventarioCambiado();
           const u = TEXTS[state.currentLang].undo;
@@ -610,6 +628,7 @@ export function importInventory() {
               onClick: () => {
                 state.inventory = revierteInv(state.inventory);
                 state.primeInventory = reviertePrime(state.primeInventory);
+                if (revierteArcanes) state.arcaneInventory = revierteArcanes(state.arcaneInventory);
                 saveAppState();
                 inventarioCambiado();
               },
@@ -709,6 +728,9 @@ document.addEventListener("click", (e) => {
       break;
     case "modify-prime-part":
       requestAnimationFrame(() => modifyPrimePart(data.part, Number.parseInt(data.amount)));
+      break;
+    case "modify-arcane":
+      requestAnimationFrame(() => modifyArcane(data.slug, Number.parseInt(data.amount, 10)));
       break;
     case "go-sell-set":
       e.stopPropagation();

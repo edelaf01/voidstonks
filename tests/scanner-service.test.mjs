@@ -982,6 +982,76 @@ test("en arcanos, la página ya capturada no se vuelve a encolar aunque la foto 
   }
 });
 
+test("en arcanos, si un aviso tapa celdas hasta agotar tres intentos y luego se va, se vuelve a capturar al asentarse", async () => {
+  const { DucatKioskService } = await import("../deploy/js/services/scanner/ducat_kiosk.service.js");
+  const { ScannerHUD } = await import("../deploy/js/ui.components/ui_scanner_hud.js");
+  const { SquadService } = await import("../deploy/js/services/scanner/squad.service.js");
+  const { decodePng } = await import("./_helpers/png.mjs");
+  const img = decodePng(readFileSync(new URL("./_fixtures/inventory_arcanes_1920x1080.png", import.meta.url)));
+  const W = img.width, H = img.height;
+  const lienzo = (cambia) => {
+    const data = new Uint8ClampedArray(img.data);
+    cambia?.(data);
+    return { videoWidth: W, videoHeight: H, width: W, height: H, data };
+  };
+  const patch = (k) => lienzo((d) => {
+    for (let y = 840; y < 1040; y++) {
+      for (let x = 690; x < 1310; x++) {
+        const i = (y * W + x) * 4;
+        const v = Math.floor((x - 690) / 100) === k ? 120 : 10;
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+    }
+  });
+  const quieta = lienzo();
+  const origHUD = ScannerHUD.updateScrollStatus;
+  const origKiosk = DucatKioskService.process;
+  const origProbe = SquadService.probe;
+  ScannerHUD.updateScrollStatus = () => {};
+  DucatKioskService.process = async () => {};
+  SquadService.probe = async () => false;
+  globalThis.state = { ...globalThis.state, autoScanEnabled: true, scannerModsMode: false };
+  let capturas = 0; S._invQueue = { isFull: false, enqueue: () => { capturas++; return true; } };
+  S._frameZoneCache = { key: `${W}x${H}`, zone: { x: 0, y: 0, w: W, h: H } };
+  S._autoCalibCache = { key: "arcanos-loid", calib: { gridX: 70, gridY: 182, cellW: 207, cellH: 222, cols: 6, rows: 4 } };
+  Object.assign(S, { _sampleRect: null, lastRowLums: null, autoScrollMuestra: null, _firmaTope: null, _pendienteTope: null, sawScrollSinceScan: true, fotosSinScroll: 0, autoScrollStableTimer: null, detectionLocked: true, isScanning: true, lastHeaderText: "ARCANE DISSOLUTION", latchedContext: "ARCANE_DISSOLUTION", _arcanoT: 0 });
+  const dims = { width: W, height: H, scale: 1 };
+  try {
+    const f0 = patch(0);
+    globalThis.document._registrar("live-video", f0);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", f0, dims);
+    for (let k = 1; k <= 3; k++) {
+      const f = patch(k);
+      globalThis.document._registrar("live-video", f);
+      await S.routeFrameAction("ARCANE_DISSOLUTION", f, dims);
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    assert.equal(capturas, 3);
+    assert.equal(S.fotosSinScroll, 3);
+    const f4 = patch(4);
+    globalThis.document._registrar("live-video", f4);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", f4, dims);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal(capturas, 3);
+    globalThis.document._registrar("live-video", quieta);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", quieta, dims);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", quieta, dims);
+    assert.equal(S.sawScrollSinceScan, false);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal(capturas, 4);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", quieta, dims);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", quieta, dims);
+    assert.equal(S.sawScrollSinceScan, false);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal(capturas, 4);
+  } finally {
+    if (S.autoScrollStableTimer) { clearTimeout(S.autoScrollStableTimer); S.autoScrollStableTimer = null; }
+    ScannerHUD.updateScrollStatus = origHUD; DucatKioskService.process = origKiosk; SquadService.probe = origProbe;
+    S._invQueue = null; S._autoCalibCache = null; S._frameZoneCache = null; S.autoScrollMuestra = null;
+    S._firmaTope = null; S._pendienteTope = null; S.fotosSinScroll = 0; S.detectionLocked = false; S.isScanning = false; S.sawScrollSinceScan = false;
+  }
+});
+
 test("con la pantalla parada y sin contexto, los rescates de cabecera no esperan a los 3 s", async () => {
   const { OCRRepository } = await import("../deploy/js/repositories/ocr.repository.js");
   const { SquadService } = await import("../deploy/js/services/scanner/squad.service.js");
@@ -3042,5 +3112,321 @@ test("releaseFrames cancela autoScrollStableTimer y lo deja a null", async () =>
   } finally {
     if (S.autoScrollStableTimer) clearTimeout(S.autoScrollStableTimer);
     S.autoScrollStableTimer = null;
+  }
+});
+
+test("ARCANE_DISSOLUTION mantiene el contexto con modal oscuro+centro brillante y lo suelta sin modal", async () => {
+  const { OCRRepository } = await import("../deploy/js/repositories/ocr.repository.js");
+  const { SquadService } = await import("../deploy/js/services/scanner/squad.service.js");
+  const { ScannerHUD } = await import("../deploy/js/ui.components/ui_scanner_hud.js");
+  const orig = {
+    workers: OCRRepository.workers,
+    ensure: OCRRepository.ensureWorkers,
+    probe: SquadService.probe,
+    update: ScannerHUD.updateContext,
+    isScanning: S.isScanning,
+    pausado: S.pausado,
+    locked: S.detectionLocked,
+    lastRiven: S.lastRivenContextTime,
+    latched: S.latchedContext,
+    ctxLatch: S.ctxLatch,
+    arcanoT: S._arcanoT,
+    lastHeaderText: S.lastHeaderText,
+    lastHeaderHash: S.lastHeaderHash,
+    lastHeaderOcrTime: S.lastHeaderOcrTime,
+    ultimoRescate: S._ultimoRescate,
+    state: globalThis.state,
+  };
+  const W = 640, H = 360;
+  const creaFrame = (brilloTitulo, brilloCentro) => {
+    const data = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const esTitulo = y < H * 0.12 && x < W * 0.45;
+        const esCentro = y >= H * 0.28 && y <= H * 0.72 && x >= W * 0.30 && x <= W * 0.70;
+        const v = esTitulo ? brilloTitulo : (esCentro ? brilloCentro : 20);
+        data[i] = data[i + 1] = data[i + 2] = v;
+        data[i + 3] = 255;
+      }
+    }
+    return { videoWidth: W, videoHeight: H, width: W, height: H, data };
+  };
+  const lienzo = { width: 100, height: 30, getContext: () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(100 * 30 * 4) }), putImageData() {} }) };
+  let headerOcr = "RANDOM SCREEN";
+  OCRRepository.workers = [{ recognize: async () => ({ data: { text: headerOcr } }) }];
+  OCRRepository.ensureWorkers = async () => {};
+  SquadService.probe = async () => false;
+  ScannerHUD.updateContext = () => {};
+  globalThis.state = { ...globalThis.state, autoScanEnabled: false, scannerModsMode: false };
+
+  try {
+    Object.assign(S, {
+      isScanning: true,
+      pausado: false,
+      detectionLocked: false,
+      lastRivenContextTime: 0,
+      _ultimoRescate: Date.now(),
+      latchedContext: "ARCANE_DISSOLUTION",
+      ctxLatch: { latched: "ARCANE_DISSOLUTION", unknownCount: 0, pending: null, pendingCount: 0 },
+      _arcanoT: Date.now(),
+      lastHeaderText: "ARCANE DISSOLUTION",
+      lastHeaderHash: null,
+      lastHeaderOcrTime: 0,
+    });
+    const frameModal = creaFrame(30, 180);
+    for (let i = 0; i < 4; i++) {
+      S.lastHeaderOcrTime = 0;
+      await S.processFrame(frameModal, lienzo);
+    }
+    assert.equal(S.latchedContext, "ARCANE_DISSOLUTION");
+
+    S.autoScrollStableTimer = null;
+    await S.routeFrameAction("ARCANE_DISSOLUTION", frameModal, { width: W, height: H, scale: 1 });
+    assert.equal(S.autoScrollStableTimer, null);
+
+    const frameOscuro = creaFrame(30, 30);
+    for (let i = 0; i < 4; i++) {
+      S.lastHeaderOcrTime = 0;
+      await S.processFrame(frameOscuro, lienzo);
+    }
+    assert.equal(S.latchedContext, "UNKNOWN");
+
+    Object.assign(S, {
+      isScanning: true,
+      pausado: false,
+      detectionLocked: false,
+      lastRivenContextTime: 0,
+      _ultimoRescate: Date.now(),
+      latchedContext: "ARCANE_DISSOLUTION",
+      ctxLatch: { latched: "ARCANE_DISSOLUTION", unknownCount: 0, pending: null, pendingCount: 0 },
+      _arcanoT: Date.now(),
+      lastHeaderText: "ARCANE DISSOLUTION",
+      lastHeaderHash: null,
+      lastHeaderOcrTime: 0,
+    });
+    const frameOtra = creaFrame(180, 180);
+    for (let i = 0; i < 4; i++) {
+      S.lastHeaderOcrTime = 0;
+      await S.processFrame(frameOtra, lienzo);
+    }
+    assert.equal(S.latchedContext, "UNKNOWN");
+  } finally {
+    OCRRepository.workers = orig.workers;
+    OCRRepository.ensureWorkers = orig.ensure;
+    SquadService.probe = orig.probe;
+    ScannerHUD.updateContext = orig.update;
+    Object.assign(S, {
+      isScanning: orig.isScanning,
+      pausado: orig.pausado,
+      detectionLocked: orig.locked,
+      lastRivenContextTime: orig.lastRiven,
+      _ultimoRescate: orig.ultimoRescate,
+      latchedContext: orig.latched,
+      ctxLatch: orig.ctxLatch,
+      _arcanoT: orig.arcanoT,
+      lastHeaderText: orig.lastHeaderText,
+      lastHeaderHash: orig.lastHeaderHash,
+      lastHeaderOcrTime: orig.lastHeaderOcrTime,
+      autoScrollStableTimer: null,
+    });
+    globalThis.state = orig.state;
+  }
+});
+
+test("anchoRejilla recorta la lista lateral y el overlay en contextos de arcanos", () => {
+  const orig = { latched: S.latchedContext, header: S.lastHeaderText };
+  try {
+    S.lastHeaderText = "ARCANE DISSOLUTION";
+    S.latchedContext = "ARCANE_DISSOLUTION";
+    assert.equal(S.anchoRejilla(2000), 1430);
+    S.lastHeaderText = "INVENTORY";
+    S.latchedContext = "INVENTORY_ARCANES";
+    assert.equal(S.anchoRejilla(2000), 1430);
+    S.latchedContext = "INVENTORY";
+    assert.equal(S.anchoRejilla(2000), 2000);
+  } finally {
+    S.latchedContext = orig.latched;
+    S.lastHeaderText = orig.header;
+  }
+});
+
+test("en arcanos, si una celda sin leer cambia y se asienta, se recaptura aunque vista sea true y fotosSinScroll esté al tope", async () => {
+  const { DucatKioskService } = await import("../deploy/js/services/scanner/ducat_kiosk.service.js");
+  const { ScannerHUD } = await import("../deploy/js/ui.components/ui_scanner_hud.js");
+  const { SquadService } = await import("../deploy/js/services/scanner/squad.service.js");
+  const { firmaTexto } = await import("../deploy/js/utils/vision/frame_hash.js");
+  const { firmaDePagina } = await import("../deploy/js/utils/vision/firma_pagina.js");
+  const { decodePng } = await import("./_helpers/png.mjs");
+  const img = decodePng(readFileSync(new URL("./_fixtures/inventory_arcanes_1920x1080.png", import.meta.url)));
+  const W = img.width, H = img.height;
+  const lienzo = (cambia) => {
+    const data = new Uint8ClampedArray(img.data);
+    cambia?.(data);
+    return { videoWidth: W, videoHeight: H, width: W, height: H, data };
+  };
+  const calib = { gridX: 70, gridY: 182, cellW: 207, cellH: 222, cols: 6, rows: 4 };
+  const zona = { x: 0, y: 0, w: W, h: H };
+  const tira = { x: (70 + 3 * 207) / W, y: (182 + 3 * 222 + 0.58 * 222) / H, w: 207 / W, h: (0.26 * 222) / H };
+  const tapada = lienzo((d) => {
+    for (let y = 975; y < 1030; y++) {
+      for (let x = 691; x < 898; x++) {
+        const i = (y * W + x) * 4;
+        d[i] = d[i + 1] = d[i + 2] = 15;
+      }
+    }
+  });
+  const limpia = lienzo();
+  const orig = {
+    hud: ScannerHUD.updateScrollStatus,
+    kiosk: DucatKioskService.process,
+    probe: SquadService.probe,
+    queue: S._invQueue,
+    zone: S._frameZoneCache,
+    calib: S._autoCalibCache,
+    state: globalThis.state,
+  };
+  ScannerHUD.updateScrollStatus = () => {};
+  DucatKioskService.process = async () => {};
+  SquadService.probe = async () => false;
+  globalThis.state = { ...globalThis.state, autoScanEnabled: true, scannerModsMode: false };
+  let capturas = 0;
+  S._invQueue = { isFull: false, enqueue: () => { capturas++; return true; } };
+  S._frameZoneCache = { key: `${W}x${H}`, zone: zona };
+  S._autoCalibCache = { key: "arcanos-faltan", calib };
+  const muestraTapada = firmaDePagina(tapada, null, calib, zona, W, H);
+  Object.assign(S, {
+    _sampleRect: null,
+    lastRowLums: null,
+    autoScrollMuestra: muestraTapada,
+    _firmaTope: muestraTapada,
+    _pendienteTope: null,
+    _celdasSinLeer: { tiras: [tira], firma: firmaTexto(tapada, [tira]) },
+    _pendienteFaltan: null,
+    sawScrollSinceScan: false,
+    fotosSinScroll: 3,
+    autoScrollStableTimer: null,
+    detectionLocked: true,
+    isScanning: true,
+    lastHeaderText: "ARCANE DISSOLUTION",
+    latchedContext: "ARCANE_DISSOLUTION",
+    _arcanoT: 0,
+  });
+  const dims = { width: W, height: H, scale: 1 };
+  try {
+    globalThis.document._registrar("live-video", tapada);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", tapada, dims);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", tapada, dims);
+    assert.equal(capturas, 0);
+    globalThis.document._registrar("live-video", limpia);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", limpia, dims);
+    assert.equal(capturas, 0);
+    await S.routeFrameAction("ARCANE_DISSOLUTION", limpia, dims);
+    assert.equal(S.sawScrollSinceScan, false);
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal(capturas, 1);
+  } finally {
+    if (S.autoScrollStableTimer) { clearTimeout(S.autoScrollStableTimer); S.autoScrollStableTimer = null; }
+    ScannerHUD.updateScrollStatus = orig.hud;
+    DucatKioskService.process = orig.kiosk;
+    SquadService.probe = orig.probe;
+    S._invQueue = orig.queue;
+    S._frameZoneCache = orig.zone;
+    S._autoCalibCache = orig.calib;
+    globalThis.state = orig.state;
+    Object.assign(S, {
+      autoScrollMuestra: null,
+      _firmaTope: null,
+      _pendienteTope: null,
+      _celdasSinLeer: null,
+      _pendienteFaltan: null,
+      fotosSinScroll: 0,
+      detectionLocked: false,
+      isScanning: false,
+      sawScrollSinceScan: false,
+    });
+  }
+});
+
+test("processFrame distingue LOID_COLLECTIONS de ARCANE_DISSOLUTION por la categoría cuando se pierde LOID/", async () => {
+  const { OCRRepository } = await import("../deploy/js/repositories/ocr.repository.js");
+  const { FakeCanvas } = await import("./_helpers/fake-canvas.mjs");
+  const W = 640, H = 360;
+  const frame = { videoWidth: W, videoHeight: H, width: W, height: H, data: new Uint8ClampedArray(W * H * 4).fill(30) };
+  const orig = {
+    fetch: globalThis.fetch,
+    workers: OCRRepository.workers,
+    ruta: S.routeFrameAction,
+    isScanning: S.isScanning,
+    detectionLocked: S.detectionLocked,
+    pausado: S.pausado,
+    latched: S.latchedContext,
+    ctxLatch: S.ctxLatch,
+    lastHeaderText: S.lastHeaderText,
+    lastHeaderHash: S.lastHeaderHash,
+    lastHeaderOcrTime: S.lastHeaderOcrTime,
+    franjaTick: S._franjaTickAnterior,
+    catHash: S._categoriaHash,
+    catTexto: S._categoriaTexto,
+    arcanoT: S._arcanoT,
+    rivenTime: S.lastRivenContextTime,
+  };
+  globalThis.fetch = async (url, ...rest) => (
+    String(url).includes("arcanes_vosfor.json")
+      ? { ok: true, json: async () => ({ arcanes: {}, tradables: {}, packs: [] }) }
+      : orig.fetch(url, ...rest)
+  );
+  let categoria = "ALL";
+  const vc = new FakeCanvas(16, 9);
+  OCRRepository.workers = [{
+    recognize: async (img) => ({
+      data: { text: img === vc ? "es ARCANE DISSOLUTION" : categoria },
+    }),
+  }];
+  S.routeFrameAction = async () => {};
+  const corre = async (cat) => {
+    categoria = cat;
+    Object.assign(S, {
+      isScanning: true,
+      detectionLocked: false,
+      pausado: false,
+      latchedContext: "UNKNOWN",
+      ctxLatch: { latched: "UNKNOWN", unknownCount: 0, pending: null, pendingCount: 0 },
+      lastHeaderText: null,
+      lastHeaderHash: null,
+      lastHeaderOcrTime: 0,
+      _franjaTickAnterior: null,
+      _categoriaHash: null,
+      _categoriaTexto: "",
+      _arcanoT: 0,
+      lastRivenContextTime: 0,
+    });
+    await S.processFrame(frame, vc);
+    return S.latchedContext;
+  };
+  try {
+    assert.equal(await corre("ALL"), "LOID_COLLECTIONS");
+    assert.equal(await corre("TODO"), "LOID_COLLECTIONS");
+    assert.equal(await corre("ARCANES"), "ARCANE_DISSOLUTION");
+    await new Promise((r) => setTimeout(r, 0));
+  } finally {
+    globalThis.fetch = orig.fetch;
+    OCRRepository.workers = orig.workers;
+    S.routeFrameAction = orig.ruta;
+    Object.assign(S, {
+      isScanning: orig.isScanning,
+      detectionLocked: orig.detectionLocked,
+      pausado: orig.pausado,
+      latchedContext: orig.latched,
+      ctxLatch: orig.ctxLatch,
+      lastHeaderText: orig.lastHeaderText,
+      lastHeaderHash: orig.lastHeaderHash,
+      lastHeaderOcrTime: orig.lastHeaderOcrTime,
+      _franjaTickAnterior: orig.franjaTick,
+      _categoriaHash: orig.catHash,
+      _categoriaTexto: orig.catTexto,
+      _arcanoT: orig.arcanoT,
+      lastRivenContextTime: orig.rivenTime,
+    });
   }
 });

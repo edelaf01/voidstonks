@@ -261,4 +261,19 @@ describe("una casilla de fin de misión", () => {
     const r = await leeCasillaMissionComplete({}, {}, celda, [200, 170, 90], cvs, "CREDITS");
     assert.deepEqual(r, { name: null, reliquia: false, raw: "CREDITS", motor: "preciso" });
   });
+
+  test("con tablaArcanos reconoce arcanos exactos y descarta mods o recursos", async () => {
+    const tabla = {
+      primary_merciless: ["Primary Merciless", "Crueldad primaria", 5],
+      arcane_energize: ["Arcane Energize", "Energización Arcana", 5],
+    };
+    const r1 = await leeCasillaMissionComplete({}, {}, celda, [200, 170, 90], cvs, "PRIMARY MERCILESS", tabla, "eng");
+    assert.deepEqual(r1, { name: "Primary Merciless", slug: "primary_merciless", arcano: true, reliquia: false, raw: "PRIMARY MERCILESS", motor: "preciso" });
+    const r2 = await leeCasillaMissionComplete({}, {}, celda, [200, 170, 90], cvs, "ARCANE ENERGIZE", tabla, "eng");
+    assert.deepEqual(r2, { name: "Arcane Energize", slug: "arcane_energize", arcano: true, reliquia: false, raw: "ARCANE ENERGIZE", motor: "preciso" });
+    for (const ruido of ["STEEL FIBER", "VITALITY", "FERRITE"]) {
+      const r = await leeCasillaMissionComplete({}, {}, celda, [200, 170, 90], cvs, ruido, tabla, "eng");
+      assert.equal(r.name, null, `${ruido} no debe casar con un arcano`);
+    }
+  });
 });

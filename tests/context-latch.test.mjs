@@ -24,6 +24,7 @@ test("las transiciones que el juego hace siempre cambian con una lectura; las de
   assert.deepEqual(correr(["INVENTORY", "TRADE"], en("TRADE")), ["INVENTORY", "TRADE"], "añadir ítems en el Trading Post y volver");
   assert.deepEqual(correr(["REWARD"], en("RELICS")), ["RELICS"], "la basura de la selección de reliquias sale como REWARD");
   assert.deepEqual(correr(["INVENTORY_MODS"], en("INVENTORY")), ["INVENTORY"]);
+  assert.deepEqual(correr(["ARCANE_DISSOLUTION", "LOID_COLLECTIONS"], en("LOID_COLLECTIONS")), ["ARCANE_DISSOLUTION", "LOID_COLLECTIONS"]);
 });
 
 test("el candidato se reinicia si entra otro contexto por medio", () => {

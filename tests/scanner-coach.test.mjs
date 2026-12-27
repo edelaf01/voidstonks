@@ -32,6 +32,7 @@ describe("un aviso por pantalla, y solo la primera vez", () => {
   test("la pantalla de RECOMPENSA nunca avisa sola: tiene reloj", () => {
     assert.equal(C.tienePista("REWARD"), false);
     assert.equal(C.tocaAvisar("REWARD"), false);
+    assert.equal(C.tienePista("ARCANE_DISSOLUTION"), true);
   });
 
   test("un contexto sin pista (UNKNOWN) tampoco avisa", () => {

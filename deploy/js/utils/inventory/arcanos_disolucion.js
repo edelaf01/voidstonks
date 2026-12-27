@@ -18,12 +18,20 @@ export function tirasDeNombreArcano({ gridX, gridY, cellW, cellH, cols, rows }, 
   })).filter((t) => t.x >= 0 && t.y >= 0 && t.x + t.w <= 1 && t.y + t.h <= 1);
 }
 
-export function emparejaArcano(texto, tradables, similitud, lang = "eng") {
+export function emparejaArcano(texto, tradables, similitud, lang = "eng", umbral = UMBRAL_ARCANO) {
   if (!texto || !tradables || !similitud) return null;
   const esEs = lang === "spa";
 
   const textoNorm = (esEs ? sinAcentos(texto) : texto).replace(/\n/g, " ").replace(/[^a-z0-9 ]/gi, " ").replace(/\s+/g, " ").trim().toUpperCase();
   if (!textoNorm) return null;
+
+  if (!textoNorm.includes(" ")) {
+    let apariciones = 0;
+    for (const datos of Object.values(tradables)) {
+      const nombre = (esEs ? sinAcentos(datos[1] ?? "") : datos[0]).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
+      if (nombre.split(" ").includes(textoNorm) && ++apariciones >= 2) return null;
+    }
+  }
 
   let mejorSlug = null;
   let mejorNombre = null;
@@ -40,10 +48,39 @@ export function emparejaArcano(texto, tradables, similitud, lang = "eng") {
     }
   }
 
-  if (mejorPuntuacion >= UMBRAL_ARCANO) {
+  if (mejorPuntuacion >= umbral) {
     return { slug: mejorSlug, name: mejorNombre };
   }
   return null;
+}
+
+export function mismaListaArcanos(a, b) {
+  return Array.isArray(a) && Array.isArray(b) && a.length === b.length
+    && a.every((x, i) => x.slug === b[i].slug && x.qty === b[i].qty && x.r === b[i].r && x.c === b[i].c);
+}
+
+export function fusionaPaginaArcanos(previa, actual) {
+  if (!actual?.length) return previa?.length ? previa : [];
+  if (!previa?.length) return [...actual];
+  const prevPorPos = new Map(previa.map((f) => [`${f.r}:${f.c}`, f]));
+  const actualPorPos = new Map(actual.map((f) => [`${f.r}:${f.c}`, f]));
+  let coinciden = 0, cambian = 0;
+  for (const f of actual) {
+    const p = prevPorPos.get(`${f.r}:${f.c}`);
+    if (!p) continue;
+    if (p.slug === f.slug) coinciden++;
+    else cambian++;
+  }
+  if (!(cambian === 0 && coinciden >= 1 && actual.length < previa.length)) return [...actual];
+  const slugsActuales = new Set(actual.map((f) => f.slug));
+  const out = actual.map((f) => {
+    const p = prevPorPos.get(`${f.r}:${f.c}`);
+    return p?.slug === f.slug ? { ...f, qty: p.qty } : f;
+  });
+  for (const p of previa) {
+    if (!actualPorPos.has(`${p.r}:${p.c}`) && !slugsActuales.has(p.slug)) out.push(p);
+  }
+  return out.sort((a, b) => (a.r - b.r) || (a.c - b.c));
 }
 
 export function paginaArcanosBasura({ modoArcanos, reciennacida, calib, lote, reconoce }) {

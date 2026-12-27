@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { panelKiosko, MAX_FILAS_KIOSKO } from "../deploy/js/utils/overlay_paneles.js";
+import { panelKiosko, panelColeccionesLoid, MAX_FILAS_KIOSKO } from "../deploy/js/utils/overlay_paneles.js";
 
 test("el kiosko enseña las piezas a echar con su platino, ratio y ducados", () => {
   const p = panelKiosko([
@@ -344,6 +344,10 @@ test("panelArcanos coloca cada arcano en su celda de la página, con precios y v
 
   const filaExtra = { name: "Molt Augmented", qty: 2, maxRank: 5, rangosMax: 0, accion: "even", r: 0, c: 0, precioR0: null, precioMax: null };
   assert.equal(panelArcanos([filaExtra], t).bloques[1].celdas[0].lineas[0].texto, "Molt Augmented");
+  const conGuardados = panelArcanos([filaExtra], { ...t, scannerHUD: { statusArcanes: "ARCANES", arcanesSaved: "Guardando automáticamente · {n} en Inventario → Arcanos" } }, 42);
+  assert.equal(conGuardados.bloques[0].texto, "ARCANES");
+  assert.deepEqual(conGuardados.bloques[1], { tipo: "estado", texto: "Guardando automáticamente · 42 en Inventario → Arcanos", tono: "verde" });
+  assert.equal(conGuardados.bloques[2].tipo, "rejilla");
 });
 
 test("las stats del riven van en columnas fijas alineadas a la izquierda y la tirada ya hecha se usa tal cual", () => {
@@ -360,4 +364,112 @@ test("las stats del riven van en columnas fijas alineadas a la izquierda y la ti
   const ultimaLista = c.bloques.filter((b) => b.tipo === "lista").at(-1);
   assert.equal(ultimaLista.alinear, "izquierda");
   assert.deepEqual(ultimaLista.anchos, [7, 7.5]);
+});
+
+test("panelColeccionesLoid prioriza con chips, limpia colores y atenúa packs flojos", () => {
+  const t = { scannerHUD: { statusLoidCollections: "COLECCIONES DE LOID" } };
+  assert.equal(panelColeccionesLoid([], t, "es"), null);
+  const p = panelColeccionesLoid([{
+    id: "eidolon",
+    en: "Eidolon Arcane Collection",
+    es: "Colección Eidolon",
+    evBase: 26.2,
+    evConInv: 32.4,
+    extra: 0.6,
+    avgVolume: 18,
+    evVosfor: 142,
+    enProgreso: [{ en: "Arcane Energize", es: "Energización Arcana", rem: 19, copiesMax: 21, faltan: 2, maxRank: 5, sellR5: 420 }],
+  }, {
+    id: "solaris",
+    en: "Solaris Arcane Collection",
+    es: "Colección Solaris",
+    evBase: 27.4,
+    evConInv: 27.4,
+    extra: 3.2,
+    avgVolume: 9,
+    evVosfor: 84,
+    enProgreso: [{ en: "Magus Melt", es: "Mago Fundición", rem: 18, copiesMax: 21, faltan: 3, maxRank: 5, sellR5: 95 }],
+  }, {
+    id: "steel",
+    en: "Steel Arcane Collection",
+    es: "Colección Acero",
+    evBase: 10.2,
+    evConInv: 10.2,
+    extra: 0,
+    avgVolume: 2,
+    evVosfor: 60,
+    enProgreso: [],
+    top: { en: "Arcane Pistoleer", es: "Pistolero", maxRank: 5, sellMax: 50 },
+  }], t, "es");
+  assert.equal(p.bloques[0].texto, "COLECCIONES DE LOID");
+  assert.deepEqual(p.bloques[1], {
+    tipo: "chips",
+    chips: [
+      { tipo: "valor", texto: "★ Colección Eidolon · 32.4 pl (+0.6)" },
+      { tipo: "duc", texto: "+Inv: Colección Solaris +3.2 pl (Mago Fundición 18/21)" },
+    ],
+  });
+  assert.equal(p.bloques[3].filas.length, 4);
+  assert.deepEqual(p.bloques[3].filas[0], [
+    { texto: "", tono: "gris" },
+    { texto: "Total", tono: "gris" },
+    { texto: "+Inv", tono: "gris" },
+    { texto: "Ventas", tono: "gris" },
+    { texto: "Vosfor", tono: "gris" },
+    { texto: "Cerca / Top", tono: "gris" },
+  ]);
+  assert.deepEqual(p.bloques[3].filas[1], [
+    { texto: "★ Colección Eidolon", tono: "verde" },
+    { texto: "32.4", tono: "oro", icono: "plat" },
+    { texto: "+0.6", tono: "verde" },
+    { texto: "Rápido", tono: "gris" },
+    { texto: "142", tono: "gris", icono: "vosfor" },
+    { texto: "Energización Arcana 19/21 · 420", tono: "cian", icono: "plat" },
+  ]);
+  assert.deepEqual(p.bloques[3].filas[2], [
+    { texto: "Colección Solaris" },
+    { texto: "27.4", tono: "oro", icono: "plat" },
+    { texto: "+3.2", tono: "verde" },
+    { texto: "Medio", tono: "gris" },
+    { texto: "84", tono: "gris", icono: "vosfor" },
+    { texto: "Mago Fundición 18/21 · 95", tono: "cian", icono: "plat" },
+  ]);
+  assert.deepEqual(p.bloques[3].filas[3], [
+    { texto: "Colección Acero", tono: "gris" },
+    { texto: "10.2", tono: "gris", icono: "plat" },
+    { texto: "—", tono: "gris" },
+    { texto: "Lento", tono: "naranja" },
+    { texto: "60", tono: "gris", icono: "vosfor" },
+    { texto: "Pistolero · 50", tono: "gris", icono: "plat" },
+  ]);
+  assert.equal(p.bloques[4].tipo, "lista");
+  assert.equal(p.bloques[4].partir, true);
+
+  const muchas = Array.from({ length: 8 }, (_, i) => ({
+    id: `p${i}`,
+    en: `Pack${i} Arcane Collection`,
+    es: `Colección de Arcanos Pack${i}`,
+    evBase: i === 0 ? 0 : 10 + i,
+    evConInv: i === 0 ? 0 : 10 + i,
+    extra: 0,
+    avgVolume: 2,
+    evVosfor: 0,
+    ready: i !== 0,
+    enProgreso: [],
+  }));
+  const pEs = panelColeccionesLoid(muchas, t, "es");
+  assert.equal(pEs.bloques[2].filas.length, 9);
+  assert.deepEqual(pEs.bloques[2].filas[1], [
+    { texto: "Pack0" },
+    { texto: "…", tono: "gris" },
+    { texto: "—", tono: "gris" },
+    { texto: "—", tono: "gris" },
+    { texto: "—", tono: "gris" },
+    { texto: "—", tono: "gris" },
+  ]);
+  assert.equal(pEs.bloques[2].filas[2][0].texto, "Pack1");
+  assert.deepEqual(pEs.bloques[2].filas[2][3], { texto: "Lento", tono: "naranja" });
+  const pEn = panelColeccionesLoid(muchas, t, "en");
+  assert.equal(pEn.bloques[2].filas[2][0].texto, "Pack1");
+  assert.deepEqual(pEn.bloques[2].filas[2][3], { texto: "Slow", tono: "naranja" });
 });

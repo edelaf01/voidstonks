@@ -335,18 +335,127 @@ export function panelInventario({ detectados = 0, auto = false, escaneando = fal
   };
 }
 
-export function panelArcanos(filas, t) {
+export function panelArcanos(filas, t, guardados = 0) {
   if (!filas?.length) return null;
   const { cols, celdas } = rejillaArcanos(filas);
+  const aviso = guardados > 0
+    ? [{ tipo: "estado", texto: (t.scannerHUD.arcanesSaved || "Auto-saving · {n}").replace("{n}", String(guardados)), tono: "verde" }]
+    : [];
   return {
     x: 0.985, y: 0.085, anclaje: "derecha",
     bloques: [
       { tipo: "titulo", texto: t.scannerHUD.statusArcanes, tono: "ducado" },
+      ...aviso,
       {
         tipo: "rejilla",
         cols,
         celdas: celdas.map((f) => f && { lineas: lineasArcano(f, t), tono: veredictoArcano(f, t).tono }),
       },
+    ],
+  };
+}
+
+function nombreCortoCol(col, es) {
+  return (es ? (col.es || col.en) : col.en)
+    .replace(/\s+Arcane Collection$/i, "")
+    .replace(/^Colección de Arcanos\s+/i, "");
+}
+
+function velocidadVentas(vol, packs, es) {
+  if (vol >= 15) return { texto: packs.fast || (es ? "Rápido" : "Fast"), tono: "gris" };
+  if (vol >= 5) return { texto: packs.med || (es ? "Medio" : "Med"), tono: "gris" };
+  if (vol > 0) return { texto: packs.slow || (es ? "Lento" : "Slow"), tono: "naranja" };
+  return { texto: "—", tono: "gris" };
+}
+
+export function panelColeccionesLoid(colecciones, t, lang = "en") {
+  if (!colecciones?.length) return null;
+  const es = lang === "es";
+  const packs = t.inventory?.arcanePacks || {};
+  const mejor = colecciones[0]?.evConInv > 0 ? colecciones[0] : null;
+  const mejorBase = colecciones.reduce((acc, c) => ((c.evBase || 0) > (acc?.evBase || 0) ? c : acc), null);
+  const mejorInv = mejor
+    ? colecciones.reduce((acc, c) => (c.id !== mejor.id && (c.extra || 0) >= 0.3 && (c.extra || 0) > (acc?.extra || 0) ? c : acc), null)
+    : null;
+  const chips = [];
+  if (mejor) {
+    const evStr = String(Math.round(mejor.evConInv * 10) / 10);
+    const extraStr = mejor.extra >= 0.1 ? ` (+${Math.round(mejor.extra * 10) / 10})` : "";
+    chips.push({ tipo: "valor", texto: `★ ${nombreCortoCol(mejor, es)} · ${evStr} pl${extraStr}` });
+    if (mejorInv) {
+      const p = mejorInv.enProgreso?.[0];
+      const prog = p ? ` (${(es ? (p.es || p.en) : p.en).replace(/^Arcane /, "")} ${p.rem}/${p.copiesMax})` : "";
+      chips.push({ tipo: "duc", texto: `+Inv: ${nombreCortoCol(mejorInv, es)} +${Math.round(mejorInv.extra * 10) / 10} pl${prog}` });
+    } else if (mejorBase && mejorBase.evBase > 0 && mejorBase.id !== mejor.id) {
+      const baseTxt = (packs.bestBase || "base: {name} {ev}")
+        .replace("{name}", nombreCortoCol(mejorBase, es))
+        .replace("{ev}", `${Math.round(mejorBase.evBase * 10) / 10} pl`);
+      chips.push({ tipo: "pl", texto: baseTxt });
+    }
+  }
+  const corteDebil = mejor ? mejor.evConInv * 0.6 : 0;
+  const cabecera = [
+    { texto: "", tono: "gris" },
+    { texto: packs.ev || "Total", tono: "gris" },
+    { texto: packs.extra || "+Inv", tono: "gris" },
+    { texto: packs.sales || (es ? "Ventas" : "Sales"), tono: "gris" },
+    { texto: packs.vosfor || "Vosfor", tono: "gris" },
+    { texto: packs.target || (es ? "Cerca / Top" : "Near / Top"), tono: "gris" },
+  ];
+  const filas = colecciones.map((col, i) => {
+    const nombre = nombreCortoCol(col, es);
+    const debil = mejor && i > 0 && col.evConInv < corteDebil;
+    const col0 = i === 0 && mejor ? { texto: `★ ${nombre}`, tono: "verde" } : debil ? { texto: nombre, tono: "gris" } : { texto: nombre };
+    if (col.ready === false && !(col.evConInv > 0)) {
+      return [
+        col0,
+        { texto: "…", tono: "gris" },
+        { texto: "—", tono: "gris" },
+        { texto: "—", tono: "gris" },
+        { texto: "—", tono: "gris" },
+        { texto: "—", tono: "gris" },
+      ];
+    }
+    const ev = `${Math.round(col.evConInv * 10) / 10}`;
+    const extra = col.extra >= 0.1 ? { texto: `+${Math.round(col.extra * 10) / 10}`, tono: "verde" } : { texto: "—", tono: "gris" };
+    const ventas = velocidadVentas(Math.round(col.avgVolume || 0), packs, es);
+    const vosfor = col.evVosfor > 0 ? { texto: `${Math.round(col.evVosfor)}`, tono: "gris", icono: "vosfor" } : { texto: "—", tono: "gris" };
+    let target = { texto: "—", tono: "gris" };
+    if (col.enProgreso?.[0]) {
+      const p = col.enProgreso[0];
+      const nom = (es ? (p.es || p.en) : p.en).replace(/^Arcane /, "");
+      target = { texto: `${nom} ${p.rem}/${p.copiesMax} · ${p.sellR5}`, tono: "cian", icono: "plat" };
+    } else if (col.top) {
+      const nom = (es ? (col.top.es || col.top.en) : col.top.en).replace(/^Arcane /, "");
+      target = { texto: `${nom} · ${col.top.sellMax}`, tono: "gris", icono: "plat" };
+    }
+    return [
+      col0,
+      { texto: ev, tono: debil ? "gris" : "oro", icono: "plat" },
+      extra,
+      ventas,
+      vosfor,
+      target,
+    ];
+  });
+  const leyenda = {
+    tipo: "lista",
+    partir: true,
+    filas: [[{
+      texto: packs.legend || (es
+        ? "Total = Base + Inv (pl por 200 Vosfor) · Ventas: rapidez · Vosfor: retorno al disolver"
+        : "Total = Base + Inv (pl per 200 Vosfor) · Sales: market speed · Vosfor: dissolve return"),
+      tono: "gris",
+    }]],
+  };
+  return {
+    x: 0.985, y: 0.085, anclaje: "derecha", anchoMin: 0.24,
+    bloques: [
+      { tipo: "titulo", texto: t.scannerHUD.statusLoidCollections, tono: "ducado" },
+      ...(chips.length ? [{ tipo: "chips", chips }] : []),
+      { tipo: "separador" },
+      { tipo: "lista", filas: [cabecera, ...filas] },
+      leyenda,
     ],
   };
 }

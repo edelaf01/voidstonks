@@ -206,3 +206,11 @@ test("nextConsensus es una función pura que no muta el estado anterior", () => 
     nextConsensus(r1.state, [pieza("Lex Prime Barrel", 1)]);
     assert.deepEqual(r1.state, s1Copy);
 });
+
+test("nextConsensus conserva arcano y slug al confirmar una recompensa de arcano", () => {
+    const item = { name: "Primary Merciless", qty: 2, arcano: true, slug: "primary_merciless" };
+    const r1 = nextConsensus(INITIAL_CONSENSUS, [item]);
+    assert.deepEqual(r1.confirmed, []);
+    const r2 = nextConsensus(r1.state, [item]);
+    assert.deepEqual(r2.confirmed, [{ name: "Primary Merciless", qty: 2, arcano: true, slug: "primary_merciless" }]);
+});

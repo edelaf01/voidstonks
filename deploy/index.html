@@ -372,6 +372,9 @@
       <button id="inv-tab-parts" class="inv-view-btn" style="flex: 1" onclick="globalThis.switchInvView('parts')">
         Piezas Prime
       </button>
+      <button id="inv-tab-arcanes" class="inv-view-btn" style="flex: 1" onclick="globalThis.switchInvView('arcanes')">
+        Arcanos
+      </button>
     </div>
     <div class="panel-main-header-refined">
       <button class="inv-action-btn export-btn" onclick="globalThis.exportInventory()" title="Export JSON">
@@ -467,8 +470,28 @@
       </button>
     </div>
 
+    <div id="arcane-inv-controls" class="inventory-controls inv-arc-controls inv-hidden">
+      <input type="text" id="arcane-inv-search" class="wf-input" autocomplete="off" placeholder="Buscar arcano..."
+        oninput="globalThis.handleArcaneSearch(this.value)" />
+      <div class="inv-arc-filters" id="arcane-inv-filters">
+        <button type="button" class="inv-arc-chip inv-arc-chip-on" data-filter="all" onclick="globalThis.setArcaneFilter('all')">Todos</button>
+        <button type="button" class="inv-arc-chip" data-filter="sell" onclick="globalThis.setArcaneFilter('sell')">Vender</button>
+        <button type="button" class="inv-arc-chip" data-filter="dissolve" onclick="globalThis.setArcaneFilter('dissolve')">Disolver</button>
+        <button type="button" class="inv-arc-chip" data-filter="even" onclick="globalThis.setArcaneFilter('even')">Parejo</button>
+        <button type="button" class="inv-arc-chip" data-filter="packs" onclick="globalThis.setArcaneFilter('packs')">Colecciones</button>
+      </div>
+      <select id="arcane-inv-sort" class="wf-input" aria-label="Ordenar arcanos" onchange="globalThis.setArcaneSort(this.value)">
+        <option value="plat">Platino total</option>
+        <option value="cerca">Cerca de rango máx.</option>
+        <option value="vosfor">Vosfor total</option>
+        <option value="qty">Cantidad</option>
+        <option value="alpha">Alfabético (A-Z)</option>
+      </select>
+    </div>
+
     <div id="inventory-list" class="fissures-scroll-area"></div>
     <div id="inventory-list-parts" class="fissures-scroll-area" style="display:none;"></div>
+    <div id="inventory-list-arcanes" class="fissures-scroll-area inv-hidden"></div>
   </div>
 
   <div id="best-missions-container">

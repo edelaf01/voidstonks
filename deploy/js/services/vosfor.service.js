@@ -1,6 +1,7 @@
 import { dbHelper } from "../repositories/storage.repository.js";
 import { getArcaneBatch } from "../repositories/api.repository.js";
 import { copiesForMaxRank } from "../utils/vosfor_math.js";
+import { coleccionesParaInventario } from "../utils/inventory/arcanos_inventario.js";
 
 const CACHE_TTL = 1 * 60 * 60 * 1000;
 const CHUNK_SIZE = 10;
@@ -56,13 +57,16 @@ function idbGetSafe(key, ms = 1500) {
 }
 
 async function hydrateFromIDB(slugs) {
+    let added = 0;
     await Promise.all(slugs.map(async (slug) => {
         if (ARC_STATS.has(slug)) return;
         const cached = await idbGetSafe(`arcstat_${slug}`);
-        if (cached?.val && Date.now() - cached.time < CACHE_TTL) {
+        if (cached?.val && Date.now() - cached.time < CACHE_TTL && !ARC_STATS.has(slug)) {
             ARC_STATS.set(slug, cached.val);
+            added++;
         }
     }));
+    return added;
 }
 
 function packChunks(pack) {
@@ -74,7 +78,7 @@ function packChunks(pack) {
 }
 
 export async function requestPackStats(pack, priority = false, force = false) {
-    if (!force) await hydrateFromIDB(pack.items);
+    if (!force && await hydrateFromIDB(pack.items)) notify();
     for (const chunk of packChunks(pack)) {
         if (!force && chunk.every((s) => ARC_STATS.has(s))) continue;
         const key = chunk.join(",");
@@ -530,5 +534,17 @@ export function liquidityIndex(slug) {
         volumeMax: Math.round(st.vm || 0),
         maxRank: st.rm || 0,
     };
+}
+
+export function coleccionesConInventario(data, arcaneInventory) {
+    return coleccionesParaInventario(data, arcaneInventory, {
+        getStat: (slug) => ARC_STATS.get(slug),
+        evalPack: (pack) => computePackEV(pack, data.arcanes),
+        evalUnit: arcaneUnitValue,
+        realizableR0,
+        realizableMax,
+        hasR5Market,
+        effortPl: EFFORT_PL,
+    });
 }
 

@@ -29,8 +29,10 @@ import { INITIAL_LEDGER, nextLedger, esPantallaRecordada, recuerdaPantalla, memo
 const memoriaMC = memoriaPantalla(() => localStorage, "vs_mc_ultima_pantalla");
 const DESPIERTA_MC = 24;
 const ESPERA_TARJETAS_MS = 1500;
+const CENTRO_DIALOGO_ARCANOS = Object.freeze({ x: 0.30, y: 0.28, w: 0.40, h: 0.44 });
+const ESPERA_DIALOGO_ARCANOS_MS = 120_000;
 import { createFrameQueue } from "../../utils/vision/frame_queue.js";
-import { videoRegionHash, canvasRegionHash, compareHashes, regionLumaRapida, firmaTexto, mismoTexto } from "../../utils/vision/frame_hash.js";
+import { videoRegionHash, canvasRegionHash, compareHashes, regionLumaRapida, firmaTexto, mismoTexto, muestraMaxCanal } from "../../utils/vision/frame_hash.js";
 import { createReadCache } from "../../utils/vision/read_cache.js";
 import { DebugRecorder } from "./debug_recorder.service.js";
 import { FirmasTitulo } from "./title_signatures.service.js";
@@ -38,7 +40,7 @@ import { leeCabeceraOCR, RESCATE_CABECERA_MS, leeCategoriaInventario } from "./h
 import { esContextoArcanos, BANDA_NOMBRE_ARCANO, emparejaArcano, paginaArcanosBasura } from "../../utils/inventory/arcanos_disolucion.js";
 import { firmaDePagina, mismaPagina } from "../../utils/vision/firma_pagina.js";
 import { TradeService } from "./trade.service.js";
-import { ANCHO_REJILLA_TRADEO } from "../../utils/vision/trade_post.js";
+import { ANCHO_REJILLA_TRADEO, BRILLO_CON_DIALOGO } from "../../utils/vision/trade_post.js";
 import { DucatKioskService } from "./ducat_kiosk.service.js";
 import { BusquedaInventarioService } from "./busqueda_inventario.service.js";
 import { ESTADO_INICIAL as ESTADO_SIN_RESULTADO, saltaPorSinResultado, siguienteEstadoSinResultado } from "../../utils/vision/no_result_skip.js";
@@ -49,6 +51,7 @@ import { creaVotoRolls } from "../../utils/rivens/riven_rolls_voto.js";
 import { hudBottom } from "../../utils/vision/hud_cover.js";
 import { badgePlausible } from "../../utils/vision/badge_digit_ocr.js";
 import { isGarbledCellText } from "../../utils/vision/cell_text_guard.js";
+import { celdaVaciaPorBorde, creaCacheCeldas, huellaBandaNombre, paddleConfiable } from "../../utils/vision/celda_rapida.js";
 import { olvidaColorTexto } from "../../utils/vision/reward_preprocess.js";
 import { cedeHilo } from "../../utils/yield.js";
 import { avisa, pistasDelLog } from "../../utils/ganchos.js";
@@ -60,6 +63,7 @@ export const ScannerService = {
     _gen: 0,
     _sesion: 0,
     _aperturaInv: 0,
+    _arcanoT: 0,
     currentRate: 1200,
     RIVEN_RATE_ACTIVE: 400,
     RIVEN_RATE_IDLE: 1000,
@@ -71,6 +75,7 @@ export const ScannerService = {
     _temaCache: null,
     _nameColorCache: null,
     _frameZoneCache: null,
+    _celdaCache: creaCacheCeldas(),
     _invQueue: null,
     _sampleRect: null,
     onPaginaKiosco: null,
@@ -110,6 +115,12 @@ export const ScannerService = {
         this._recompensasEnMision = false;
         this.mcLedger = INITIAL_LEDGER;
         this._mcCache.clear();
+        this._celdaCache.limpia();
+        this._arcanoT = 0;
+        this._firmaTope = null;
+        this._pendienteTope = null;
+        this._celdasSinLeer = null;
+        this._pendienteFaltan = null;
         this._mcDormido = null;
         this.lastHashL = null;
         this._zonasCartas = null;
@@ -159,6 +170,7 @@ export const ScannerService = {
         if (this.scanInterval) clearTimeout(this.scanInterval);
         this.scanInterval = null;
         this._sensor?.para();
+        this._arcanoT = 0;
         OCRRepository.terminateAll();
         PaddleRepository.apaga();
         this._invQueue?.clear();
@@ -175,6 +187,11 @@ export const ScannerService = {
         this._mcCellCvs = releaseFrame(this._mcCellCvs);
         this._mcGrid = null;
         this._recompensaParcial = null;
+        this._arcanoT = 0;
+        this._firmaTope = null;
+        this._pendienteTope = null;
+        this._celdasSinLeer = null;
+        this._pendienteFaltan = null;
         TradeService.reset();
         DucatKioskService.reset();
         BusquedaInventarioService.reset();
@@ -241,11 +258,14 @@ export const ScannerService = {
         }
         const latchPendiente = !!this.ctxLatch?.pending || (this.ctxLatch?.latched !== "UNKNOWN" && this.ctxLatch?.unknownCount > 0);
         this._cabeceraVigente = !(enPausa && cambiado);
+        const dialogoArcanos = this._conDialogoArcanos(video);
         if ((firma = pistasDelLog.firma())) {
             headerText = firma.texto;
             Object.assign(this, { _cabeceraVigente: true, lastHeaderText: headerText, lastHeaderHash: headerHash, lastHeaderOcrTime: Date.now(), _cambioLogVisto: cambioLog });
         } else if (this.latchedContext === "TRADE" && TradeService.conDialogo(video)) {
             headerText = this.lastHeaderText || "TRADING POST";
+        } else if (dialogoArcanos) {
+            headerText = this.lastHeaderText || "";
         } else if (!latchPendiente && this.lastHeaderText !== null && headerCacheFresh && !pantallaNueva && !releePorLog && (enPausa || !cambiado)) {
             headerText = this.lastHeaderText;
         } else if ((firma = FirmasTitulo.reconoce(video))) {
@@ -262,7 +282,10 @@ export const ScannerService = {
 
         reloj.fase("cabecera");
         let rawContext = VisionService.determineContext(headerText);
-        if (rawContext === "INVENTORY" && /ARCAN/.test(await leeCategoriaInventario(this, video, worker1))) rawContext = "INVENTORY_ARCANES";
+        if (dialogoArcanos) rawContext = this.latchedContext;
+        else if (rawContext === "INVENTORY" && /ARCAN/.test(await leeCategoriaInventario(this, video, worker1))) rawContext = "INVENTORY_ARCANES";
+        else if (rawContext === "ARCANE_DISSOLUTION" && /\b(?:A[L1I][L1IT]|TOD[O0])/.test(await leeCategoriaInventario(this, video, worker1))) rawContext = "LOID_COLLECTIONS";
+        if (!dialogoArcanos && esContextoArcanos(rawContext)) this._arcanoT = Date.now();
         if (rawContext !== "UNKNOWN") this._cabeceraConContexto = headerText;
         this._headerEstable = rawContext === this._headerCtxPrevio ? (this._headerEstable || 0) + 1 : 0;
         this._headerCtxPrevio = rawContext;
@@ -346,10 +369,10 @@ export const ScannerService = {
         if (!this._invQueue) {
             this._invQueue = createFrameQueue({
                 max: 3,
-                process: (job) => this.processInventoryGrid(job.cvs, job.cvs.width, job.cvs.height, job.meta.escala, job.cvs.width, job.meta.contexto, job.meta.busqueda),
+                process: (job) => this.processInventoryGrid(job.cvs, job.cvs.width, job.cvs.height, job.meta.escala, job.cvs.width, job.meta.contexto, job.meta.busqueda, job.meta.marco),
             });
         }
-        return this._invQueue.enqueue(snapshot, zone.x, zone.y, zone.w, zone.h, { escala: dims.scale, contexto: this.latchedContext, busqueda });
+        return this._invQueue.enqueue(snapshot, zone.x, zone.y, zone.w, zone.h, { escala: dims.scale, contexto: this.latchedContext, busqueda, marco: { x: zone.x, y: zone.y, w: dims.width, h: dims.height } });
     },
 
     recordQtyVote(itemName, qtyResult, votesMap = this.qtyVotes, targetMap = this.sessionInventory) {
@@ -377,6 +400,8 @@ export const ScannerService = {
     autoScrollStableTimer: null,
     lastRowLums: null,
     sawScrollSinceScan: false, fotosSinScroll: 0,
+    _firmaTope: null, _pendienteTope: null,
+    _celdasSinLeer: null, _pendienteFaltan: null,
     debugHistory: [],
 
     async routeFrameAction(rawContextType, video, dims) {
@@ -396,6 +421,8 @@ export const ScannerService = {
                 this.currentRate = 3000;
                 this.autoScrollMuestra = null;
                 this.sawScrollSinceScan = false; this.fotosSinScroll = 0;
+                this._firmaTope = null; this._pendienteTope = null;
+                this._celdasSinLeer = null; this._pendienteFaltan = null;
                 if (this.autoScrollStableTimer) {
                     clearTimeout(this.autoScrollStableTimer);
                     this.autoScrollStableTimer = null;
@@ -404,6 +431,13 @@ export const ScannerService = {
             }
 
             this.currentRate = 300;
+            if (esContextoArcanos(contextType) && this._conDialogoArcanos(video)) {
+                if (this.autoScrollStableTimer) {
+                    clearTimeout(this.autoScrollStableTimer);
+                    this.autoScrollStableTimer = null;
+                }
+                return;
+            }
             if (rejillaConClasico()) OCRRepository.ensureWorkers(OCRRepository.MAX_WORKERS).catch(() => {});
 
             // 108 sample rows, not 27: the tail of the game's smooth scroll moves a few px per frame
@@ -414,7 +448,7 @@ export const ScannerService = {
             const zona = this._frameZoneCache?.key === `${dims.width}x${dims.height}` && this._frameZoneCache.zone;
             const r = zona || { x: 0, y: Math.floor(dims.height * 0.25), w: dims.width, h: Math.floor(dims.height * 0.5) };
             const rectKey = `${r.x},${r.y},${r.w},${r.h}`;
-            if (this._sampleRect !== rectKey) { this._sampleRect = rectKey; this.lastRowLums = null; this.autoScrollMuestra = null; }
+            if (this._sampleRect !== rectKey) { this._sampleRect = rectKey; this.lastRowLums = null; this.autoScrollMuestra = null; this._firmaTope = null; this._pendienteTope = null; this._celdasSinLeer = null; this._pendienteFaltan = null; }
             sCtx.drawImage(sharedFrame(video), r.x, r.y, r.w, r.h, 0, 0, 48, FILAS);
 
             const rowLums = [];
@@ -461,6 +495,8 @@ export const ScannerService = {
 
             if (isScrolling) {
                 this.sawScrollSinceScan = true; this.fotosSinScroll = 0;
+                this._firmaTope = null; this._pendienteTope = null;
+                this._celdasSinLeer = null; this._pendienteFaltan = null;
                 if (this.autoScrollStableTimer) {
                     clearTimeout(this.autoScrollStableTimer);
                     this.autoScrollStableTimer = null;
@@ -470,8 +506,32 @@ export const ScannerService = {
             }
 
             const muestraPagina = firmaDePagina(video, muestra, esContextoArcanos(contextType) && this._autoCalibCache?.calib, zona, dims.width, dims.height);
+            if (this._celdasSinLeer && esContextoArcanos(contextType)) {
+                const ahoraFaltan = firmaTexto(video, this._celdasSinLeer.tiras);
+                if (mismoTexto(this._celdasSinLeer.firma, ahoraFaltan)) {
+                    this._pendienteFaltan = null;
+                } else if (mismoTexto(this._pendienteFaltan, ahoraFaltan)) {
+                    this._pendienteFaltan = null;
+                    this._celdasSinLeer = null;
+                    this.autoScrollMuestra = null;
+                    this.fotosSinScroll = Math.min(this.fotosSinScroll, 2);
+                } else {
+                    this._pendienteFaltan = ahoraFaltan;
+                }
+            }
             const vista = mismaPagina(this.autoScrollMuestra, muestraPagina, video, muestra, zona, dims.width, dims.height);
             if (vista && muestraPagina.rejilla !== this.autoScrollMuestra.rejilla) this.autoScrollMuestra = muestraPagina;
+            if (this.fotosSinScroll >= 3) {
+                if (vista || mismaPagina(this._firmaTope, muestraPagina, video, muestra, zona, dims.width, dims.height)) {
+                    this._pendienteTope = null;
+                } else if (mismaPagina(this._pendienteTope, muestraPagina, video, muestra, zona, dims.width, dims.height)) {
+                    this._pendienteTope = null;
+                    this._firmaTope = null;
+                    this.fotosSinScroll = 2;
+                } else {
+                    this._pendienteTope = muestraPagina;
+                }
+            }
             const hasPageChanged = this.sawScrollSinceScan || (!vista && this.fotosSinScroll < 3);
 
             // the grid is periodic and a fast scroll down aliases to a negative dy
@@ -514,6 +574,7 @@ export const ScannerService = {
 
                     if (this.enqueueInventoryPage(snapshot, dims, busqueda && { ...busqueda, aspecto: snapshot.width / snapshot.height })) {
                         this.fotosSinScroll++; this.autoScrollMuestra = firmaDePagina(snapshot, muestra, muestraPagina.rejilla, zona, dims.width, dims.height);
+                        this._firmaTope = muestraPagina; this._pendienteTope = null;
                         ScannerHUD.updateScrollStatus("captured");
                     }
                     this.autoScrollStableTimer = null;
@@ -560,6 +621,12 @@ export const ScannerService = {
 
     lastParsedL: null,
     lastParsedR: null,
+
+    _conDialogoArcanos(video) {
+        if (!esContextoArcanos(this.latchedContext) || !video?.videoWidth || Date.now() - this._arcanoT >= ESPERA_DIALOGO_ARCANOS_MS) return false;
+        if (muestraMaxCanal(video, FRANJA_TITULO_VIDEO, 128, 8).some((v) => v >= BRILLO_CON_DIALOGO)) return false;
+        return muestraMaxCanal(video, CENTRO_DIALOGO_ARCANOS, 32, 16).some((v) => v >= BRILLO_CON_DIALOGO);
+    },
 
     _cierraSinCarta() {
         const hud = globalThis.RivenScannerHUD;
@@ -931,16 +998,16 @@ export const ScannerService = {
             if (!cell.named || esRecursoPorBadge(cell.badge)) continue;
             const clave = `r${cell.row}c${cell.col}`, sello = canvasRegionHash(frame, cell);
             const previa = this._mcCache.get(clave, sello);
-            if (previa) { if (previa.name) items.push({ name: previa.name, qty: cell.qty, cell, reliquia: previa.reliquia }); continue; }
+            if (previa) { if (previa.name) items.push({ name: previa.name, qty: cell.qty, cell, reliquia: previa.reliquia, arcano: previa.arcano, slug: previa.slug }); continue; }
             pendientes.push({ cell, clave, sello });
         }
         const rotulos = pendientes.length ? await leeRotulosMissionComplete(frame, pendientes.map((p) => p.cell)) : null;
         const lecturas = [];
         for (const { cell, clave, sello } of pendientes) {
-            const lectura = await leeCasillaMissionComplete(worker, frame, cell, grid.accent, this._mcCellCvs, rotulos?.get(clave));
+            const lectura = await leeCasillaMissionComplete(worker, frame, cell, grid.accent, this._mcCellCvs, rotulos?.get(clave), this.tablaArcanos);
             this._mcCache.set(clave, sello, lectura);
             lecturas.push({ celda: clave, x: cell.x, y: cell.y, w: cell.w, h: cell.h, qty: cell.qty, ...lectura });
-            if (lectura.name) items.push({ name: lectura.name, qty: cell.qty, cell, reliquia: lectura.reliquia });
+            if (lectura.name) items.push({ name: lectura.name, qty: cell.qty, cell, reliquia: lectura.reliquia, arcano: lectura.arcano, slug: lectura.slug });
         }
         if (pendientes.length) DebugRecorder.record({ kind: "fin-mision", image: frame, meta: { resumen: `${lecturas.length} casillas leídas · ${items.length} con nombre`, rejilla: { casillas: grid.cells.length, paso: grid.pitch, accent: grid.accent, cut: grid.cut, sinRotulo: grid.cells.filter((c) => !c.named).map((c) => `r${c.row}c${c.col}`) }, lecturas } });
 
@@ -949,7 +1016,7 @@ export const ScannerService = {
         this.mcLedger = ledger;
         if (!pendientes.length) { this._mcDormido = hash; console.log("[MC] pantalla leída; en espera de otro fin de misión"); }
         if (commit?.length) memoriaMC.guarda(recuerdaPantalla(items, ledger));
-        const gastada = RelicScreenService.tomaReliquiaElegida(!this._recompensasEnMision && (commit || []).some((i) => !i.reliquia));
+        const gastada = RelicScreenService.tomaReliquiaElegida(!this._recompensasEnMision && (commit || []).some((i) => !i.reliquia && !i.arcano));
         if ((commit?.length || gastada) && typeof globalThis.commitMissionCompleteRewards === "function") {
             globalThis.commitMissionCompleteRewards(commit || [], gastada);
         }
@@ -1072,10 +1139,11 @@ export const ScannerService = {
     },
 
     anchoRejilla(width) {
-        return /TRADE/.test(this.lastHeaderText || "") ? Math.round(width * ANCHO_REJILLA_TRADEO) : width;
+        return (/TRADE/.test(this.lastHeaderText || "") || esContextoArcanos(this.latchedContext))
+            ? Math.round(width * ANCHO_REJILLA_TRADEO) : width;
     },
 
-    async processInventoryGrid(snapshot, width, height, scale, anchoMax = width, contexto = this.latchedContext, busqueda = null) {
+    async processInventoryGrid(snapshot, width, height, scale, anchoMax = width, contexto = this.latchedContext, busqueda = null, marco = null) {
         const reloj = cronometro("inventario");
         relojBadges.ms = 0; relojBadges.n = 0;
         if (this.detectionLocked) return;
@@ -1083,11 +1151,12 @@ export const ScannerService = {
 
         try {
             const calibKey = `${width}x${height}`;
-            let calibData = VisionService.detectGridAutoCalib(snapshot, width, height, anchoMax, contexto, !!busqueda?.texto && !!this._frameZoneCache?.zone);
-            const reciennacida = !!calibData, cachePrevio = this._autoCalibCache;
-            if (calibData) {
+            const enFaseCacheada = this._autoCalibCache?.key === calibKey && !busqueda?.texto && VisionService.revisaFaseCacheada(snapshot, width, height, anchoMax, this._autoCalibCache.calib, false);
+            let calibData = enFaseCacheada ? this._autoCalibCache.calib : VisionService.detectGridAutoCalib(snapshot, width, height, anchoMax, contexto, !!busqueda?.texto && !!this._frameZoneCache?.zone);
+            const reciennacida = !enFaseCacheada && !!calibData, cachePrevio = this._autoCalibCache;
+            if (reciennacida) {
                 this._autoCalibCache = { key: calibKey, calib: calibData };
-            } else if (this._autoCalibCache?.key === calibKey) {
+            } else if (!calibData && this._autoCalibCache?.key === calibKey) {
                 calibData = this._autoCalibCache.calib;
                 console.log("[INV] Auto-grid sin señal en esta página — uso la rejilla de la anterior.");
             }
@@ -1150,8 +1219,9 @@ export const ScannerService = {
             const debugCanvas = this._debugCvs ||= document.createElement("canvas");
             if (debugCanvas.width !== gridZone.w) debugCanvas.width = gridZone.w;
             if (debugCanvas.height !== gridZone.h) debugCanvas.height = gridZone.h;
-            const dCtx = debugCanvas.getContext("2d");
+            const dCtx = debugCanvas.getContext("2d", { willReadFrequently: true });
             dCtx.drawImage(snapshot, gridZone.x, gridZone.y, gridZone.w, gridZone.h, 0, 0, gridZone.w, gridZone.h);
+            const zonaImg = gridZone.w > 0 && gridZone.h > 0 && dCtx.getImageData ? dCtx.getImageData(0, 0, gridZone.w, gridZone.h) : null;
 
             pintaRejilla(dCtx, gridZone, cellRects, cellW, cellH, autoGrid.rows);
 
@@ -1191,16 +1261,32 @@ export const ScannerService = {
                 createCellOverlay(dCtx, gridZone, cellW, cellH);
 
             const modoArcanos = esContextoArcanos(contexto);
-            const [bandaY, bandaH] = (modoArcanos ? [BANDA_NOMBRE_ARCANO.y, BANDA_NOMBRE_ARCANO.h] : [0.50, 0.48]).map((f) => Math.round(cellH * f));
+            const [bandaY, bandaH] = (modoArcanos ? [BANDA_NOMBRE_ARCANO.y, BANDA_NOMBRE_ARCANO.h] : [0.56, 0.40]).map((f) => Math.round(cellH * f));
             const clave = (cell) => `r${cell.r}c${cell.c}`;
             const vacias = new Set(), reliquiasEn = new Map();
+            const vaciasPrevias = new Set(), cacheHits = new Map(), huellasPorCelda = new Map();
+            const ambitoCache = `${contexto}|${calibKey}|${theme.name}`;
             let lotePreciso = null;
             if (motorActivo() === MOTOR_PRECISO) {
-                const tiras = activeCells.map(({ cell }) =>
-                    ({ clave: clave(cell), sx: cell.sx, sy: cell.sy + bandaY, sw: cellW, sh: bandaH }));
+                const tiras = [];
+                for (const { cell } of activeCells) {
+                    const k = clave(cell);
+                    if (zonaImg && celdaVaciaPorBorde(zonaImg, cell.sx - gridZone.x, cell.sy - gridZone.y, cellW, cellH)) {
+                        vaciasPrevias.add(k);
+                        continue;
+                    }
+                    const huella = zonaImg ? huellaBandaNombre(zonaImg, cell.sx - gridZone.x, cell.sy - gridZone.y, cellW, cellH) : null;
+                    if (huella) {
+                        huellasPorCelda.set(k, huella);
+                        const hit = this._celdaCache.busca(ambitoCache, huella);
+                        if (hit) { cacheHits.set(k, hit); continue; }
+                    }
+                    tiras.push({ clave: k, sx: cell.sx, sy: cell.sy + bandaY, sw: cellW, sh: bandaH });
+                }
                 await cedeHilo();
-                lotePreciso = await PaddleRepository.recognizeStripWords(snapshot, tiras)
-                    .catch((e) => { console.warn("[Paddle] lote falló, voy celda a celda:", e); return null; });
+                lotePreciso = tiras.length
+                    ? await PaddleRepository.recognizeStripWords(snapshot, tiras, { columnas: tiras.length >= 6 ? 3 : tiras.length >= 2 ? 2 : 1 }).catch((e) => { console.warn("[Paddle] lote falló, voy celda a celda:", e); return null; })
+                    : new Map();
             }
 
             const reconoceArcano = (ws) => emparejaArcano(ws.join(" "), this.tablaArcanos, (a, b) => OCRService.similarityOCR(a, b), globalThis.state?.visionSettings?.ocrLang);
@@ -1248,7 +1334,19 @@ export const ScannerService = {
                         if (ownColorUsed) scanStats.ownColor++;
                         return textCvs;
                     };
-                    const textoDelLote = lotePreciso?.get(clave(cell)), loteManda = modoArcanos && !!lotePreciso?.has(clave(cell));
+                    const kCelda = clave(cell);
+                    if (vaciasPrevias.has(kCelda)) {
+                        scanStats.empty++;
+                        this.lastRawOcrLog.push(`[r${cell.r}c${cell.c}] SKIPPED (empty)`);
+                        vacias.add(kCelda);
+                        dCtx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+                        dCtx.lineWidth = 1;
+                        dCtx.strokeRect(cell.sx - gridZone.x + 2, cell.sy - gridZone.y + 2, cellW - 4, cellH - 4);
+                        continue;
+                    }
+                    const cached = cacheHits.get(kCelda) || null;
+                    const textoDelLote = cached ? cached.words : lotePreciso?.get(kCelda);
+                    const loteManda = !!cached || (modoArcanos && !!lotePreciso?.has(kCelda));
                     if (!textoDelLote) {
                         if (!loteManda) mascaraNombre();
                         if (loteManda || !hasInk(ink)) {
@@ -1294,15 +1392,16 @@ export const ScannerService = {
                     let relicText = combinedText, itemText = combinedText;
                     const readable = !this._isGarbledCellText(combinedText);
                     let arcaneMatch = (readable && modoArcanos) ? reconoceArcano(combinedText) : null;
-                    let relicMatch = (readable && !modoArcanos) ? OCRService.getRelicMatch(combinedText) : null;
-                    if (relicMatch && textoDelLote) {
-                        const r = corrige56(relicMatch, PaddleRepository.palabrasDelLote(clave(cell)), PaddleRepository.recorteDelLote(clave(cell)), (n) => !!globalThis.state?.allRelicNames?.includes(n));
+                    let relicMatch = cached ? cached.relicMatch : ((readable && !modoArcanos) ? OCRService.getRelicMatch(combinedText) : null);
+                    if (!cached && relicMatch && textoDelLote) {
+                        const r = corrige56(relicMatch, PaddleRepository.palabrasDelLote(kCelda), PaddleRepository.recorteDelLote(kCelda), (n) => !!globalThis.state?.allRelicNames?.includes(n));
                         if (r.cambiado) { logStr += ` || 5/6 por glifo: ${r.nombre}`; relicMatch = r.nombre; }
                     }
                     let bestItem = (readable && !relicMatch && !modoArcanos) ? OCRService.getValidItemMatch(combinedText) : null;
                     let fallbackText = null;
+                    const loteSeguro = loteManda || (!!textoDelLote && paddleConfiable(PaddleRepository.lineasDelLote?.(kCelda), combinedText));
 
-                    if (!loteManda && !bestItem && !relicMatch && !arcaneMatch) {
+                    if (!loteSeguro && !bestItem && !relicMatch && !arcaneMatch) {
                         await colorDeNombre();
                         const fallbackY = Math.floor(cellH * 0.73);
                         const fallbackH = Math.floor(cellH * 0.26);
@@ -1328,7 +1427,7 @@ export const ScannerService = {
                         }
                     }
 
-                    if (!loteManda && !bestItem && !relicMatch && !arcaneMatch && pageNameColor && !ownColorUsed) {
+                    if (!loteSeguro && !bestItem && !relicMatch && !arcaneMatch && pageNameColor && !ownColorUsed) {
                         const ownText = await readCellWithOwnColor(worker, snapshot, cell, cellW, textSrcY, textSrcH, theme);
                         if (ownText?.length && !this._isGarbledCellText(ownText)) {
                             if (modoArcanos) {
@@ -1350,7 +1449,7 @@ export const ScannerService = {
                         }
                     }
 
-                    if (!loteManda && !bestItem && !relicMatch && !arcaneMatch) {
+                    if (!loteSeguro && !bestItem && !relicMatch && !arcaneMatch) {
                         const r = await readCellCuttingArt(worker, snapshot, cell, cellW, textSrcY, textSrcH, theme, pageNameColor, (ws) => !this._isGarbledCellText(ws), modoArcanos ? reconoceArcano : undefined);
                         if (r) {
                             if (modoArcanos) {
@@ -1371,7 +1470,12 @@ export const ScannerService = {
                             if (pWords) {
                                 if (modoArcanos) {
                                     arcaneMatch = reconoceArcano(pWords);
-                                    if (arcaneMatch) { combinedText = pWords; itemText = pWords; logStr += " [paddle]"; }
+                                    const huellaCelda = huellasPorCelda.get(kCelda);
+                    if (!cached && textoDelLote && huellaCelda && (arcaneMatch || bestItem || relicMatch || loteSeguro)) {
+                        this._celdaCache.guarda(ambitoCache, huellaCelda, { words: combinedText, relicMatch: relicMatch || null });
+                    }
+
+                    if (arcaneMatch) { combinedText = pWords; itemText = pWords; logStr += " [paddle]"; }
                                 } else {
                                     relicMatch = OCRService.getRelicMatch(pWords);
                                     if (relicMatch) {
@@ -1383,6 +1487,11 @@ export const ScannerService = {
                                 }
                             }
                         } catch (e) { console.warn("[Paddle fallback] error:", e); }
+                    }
+
+                    const huellaCelda = huellasPorCelda.get(kCelda);
+                    if (!cached && textoDelLote && huellaCelda && (arcaneMatch || bestItem || relicMatch || loteSeguro)) {
+                        this._celdaCache.guarda(ambitoCache, huellaCelda, { words: combinedText, relicMatch: relicMatch || null });
                     }
 
                     if (arcaneMatch) {
@@ -1463,7 +1572,23 @@ export const ScannerService = {
                         });
                     }
                     console.log(`[ARC] ${arcanosList.length}/${activeCells.length} arcanos${arcanosSinLeer.length ? ` | sin leer: ${arcanosSinLeer.join(" · ")}` : ""}`);
-                    this.onPaginaArcanos?.(arcanosList);
+                    const leidas = new Set(pendingArcanes.map((p) => clave(p.cell)));
+                    const faltantes = activeCells.filter(({ cell }) => !leidas.has(clave(cell)));
+                    if (arcanosList.length && faltantes.length) {
+                        const m = marco || { x: 0, y: 0, w: width, h: height };
+                        const enRango = (r) => r.x >= 0 && r.y >= 0 && r.x + r.w <= 1 && r.y + r.h <= 1;
+                        const pares = faltantes.map(({ cell }) => ({
+                            snap: { x: cell.sx / width, y: (cell.sy + bandaY) / height, w: cellW / width, h: bandaH / height },
+                            vid: { x: (m.x + cell.sx) / m.w, y: (m.y + cell.sy + bandaY) / m.h, w: cellW / m.w, h: bandaH / m.h },
+                        })).filter((p) => enRango(p.snap) && enRango(p.vid));
+                        this._celdasSinLeer = pares.length
+                            ? { tiras: pares.map((p) => p.vid), firma: firmaTexto(snapshot, pares.map((p) => p.snap)) }
+                            : null;
+                    } else {
+                        this._celdasSinLeer = null;
+                    }
+                    this._pendienteFaltan = null;
+                    if (arcanosList.length) this.onPaginaArcanos?.(arcanosList, contexto);
                 } else {
                     const relicPage = scanStats.relics >= 3 && scanStats.relics >= 2 * pendingItems.length;
                     for (const pending of pendingItems) {
@@ -1520,6 +1645,7 @@ export const ScannerService = {
                     this._nameColorCache = null;
                     this._zonaDeLista = this._frameZoneCache = null;
                     this._temaCache = null;
+                    this._celdaCache.limpia();
                 }
 
                 this.debugHistory.unshift({

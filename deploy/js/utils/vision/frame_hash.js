@@ -131,6 +131,7 @@ export function compareHashes(hash1, hash2, tolerance = 18) {
 
 // on the cycling screen a 1 px shift changes ~0 %, other stats ~2 %, another roll ~10 %
 const FIRMA_COLS = 96, FIRMA_FILAS = 36, FIRMA_UMBRAL = 16, FIRMA_CORTE = 0.005;
+const FIRMA_TIRA = FIRMA_COLS * FIRMA_FILAS;
 let firmaCvs = null;
 
 export function firmaTexto(source, crop) {
@@ -155,5 +156,12 @@ export function firmaTexto(source, crop) {
 }
 
 export function mismoTexto(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    if (a.length > FIRMA_TIRA && a.length % FIRMA_TIRA === 0) {
+        for (let o = 0; o < a.length; o += FIRMA_TIRA) {
+            if (fraccionCambiada(a.subarray(o, o + FIRMA_TIRA), b.subarray(o, o + FIRMA_TIRA), FIRMA_UMBRAL) >= FIRMA_CORTE) return false;
+        }
+        return true;
+    }
     return fraccionCambiada(a, b, FIRMA_UMBRAL) < FIRMA_CORTE;
 }

@@ -10,6 +10,7 @@ const RE_ACCION = /^[a-z]{1,16}:[A-Za-z0-9]{1,16}$/;
 export const ICONO_LOGO = "/assets/remolino.webp";
 export const ICONO_PLAT = "/assets/relic_contents/platinum.webp";
 export const ICONO_DUCADO = "/assets/Ducats.webp";
+export const ICONO_VOSFOR = "/assets/relic_contents/vosfor.webp";
 
 const NOMBRES_GRUPO = {
   recompensas: { es: "Recompensas", en: "Rewards" },
@@ -18,6 +19,7 @@ const NOMBRES_GRUPO = {
   inventario: { es: "Inventario", en: "Inventory" },
   kiosko: { es: "Kiosko", en: "Kiosk" },
   arcanos: { es: "Arcanos", en: "Arcanes" },
+  colecciones: { es: "Colecciones", en: "Collections" },
 };
 const TEXTOS_CTRL = {
   es: { min: "Minimizar", rest: "Restaurar", max: "Maximizar", norm: "Tamaño normal", cerrar: "Cerrar", vender: "vender", disolver: "disolver", parejo: "parejo", items: "ítems" },
@@ -27,7 +29,7 @@ export const textosCtrl = (idioma) => TEXTOS_CTRL[idioma === "en" ? "en" : "es"]
 const nombreGrupo = (grupo, idioma) => NOMBRES_GRUPO[grupo]?.[idioma === "en" ? "en" : "es"] || grupo || "";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const ICONOS = { plat: ICONO_PLAT, ducado: ICONO_DUCADO };
+const ICONOS = { plat: ICONO_PLAT, ducado: ICONO_DUCADO, vosfor: ICONO_VOSFOR };
 const icono = (nombre) => (ICONOS[nombre] ? `<img class="ico" src="${ICONOS[nombre]}" alt="">` : "");
 const RE_IMAGEN = /^\/?assets\/[\w-]+(?:\/[\w-]+)*\.(?:webp|png|svg)$/;
 const imagen = (ruta) => (RE_IMAGEN.test(ruta || "") ? `<img class="img" src="/${ruta.replace(/^\//, "")}" alt="">` : "");
@@ -183,6 +185,16 @@ export function htmlResumen(p, grupo = "", idioma = "es") {
     if (vender) partes.push(`<span class="tono-verde">${vender} ${esc(t.vender)}</span>`);
     if (disolver) partes.push(`<span class="tono-cian">${disolver} ${esc(t.disolver)}</span>`);
     if (parejo) partes.push(`<span class="tono-gris">${parejo} ${esc(t.parejo)}</span>`);
+    return partes.join(" · ");
+  }
+
+  if (grupo === "colecciones") {
+    const primera = (listas[0]?.filas || []).find((f) => f?.[0]?.texto);
+    if (base) partes.push(`<span class="tono-blanco">${esc(base)}</span>`);
+    if (primera?.[0]?.texto) partes.push(`<span class="tono-blanco">${esc(primera[0].texto)}</span>`);
+    const cPlat = primera?.find((c) => c?.icono === "plat");
+    if (cPlat?.texto) partes.push(celdaPrecioHtml(cPlat));
+    if (String(primera?.[2]?.texto || "").startsWith("+")) partes.push(`<span class="tono-verde">${esc(primera[2].texto)}</span>`);
     return partes.join(" · ");
   }
 

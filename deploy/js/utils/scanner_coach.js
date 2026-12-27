@@ -2,7 +2,7 @@
 
 const CLAVE = "vs_scanner_coach";
 
-export const CONTEXTOS_CON_PISTA = ["INVENTORY", "RELICS", "MISSION_COMPLETE", "INVENTORY_MODS", "SQUAD"];
+export const CONTEXTOS_CON_PISTA = ["INVENTORY", "RELICS", "MISSION_COMPLETE", "INVENTORY_MODS", "SQUAD", "ARCANE_DISSOLUTION"];
 
 // skips REWARD on purpose: that screen has a 15 second clock to pick a reward
 export function tienePista(contexto) { return CONTEXTOS_CON_PISTA.includes(contexto); }

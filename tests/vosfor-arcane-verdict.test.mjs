@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { arcaneVerdict, computePackEV, sellSimVerdict, ARC_STATS, FAILED_STATS } from "../deploy/js/services/vosfor.service.js";
+import { arcaneVerdict, computePackEV, sellSimVerdict, requestPackStats, onArcaneStats, ARC_STATS, FAILED_STATS } from "../deploy/js/services/vosfor.service.js";
+import { dbHelper } from "../deploy/js/repositories/storage.repository.js";
 
 const ARCANES = { raro: { vosfor: 24, maxRank: 5, rarity: "RARE" } };
 ARC_STATS.set("raro", { pe: 6, v: 10, vm: 2, bb: 0, pem: 0, bbm: 0, rm: 0 });
@@ -58,4 +59,22 @@ test("sin stats no hay veredicto", () => {
   assert.deepEqual(arcaneVerdict("sin_datos", { sin_datos: { vosfor: 24 } }, GASTO_REAL), {});
   FAILED_STATS.add("sin_precio");
   assert.equal(arcaneVerdict("sin_precio", { sin_precio: { vosfor: null } }, GASTO_REAL).bestAction, "nodata", "pedido y sin respuesta: no sigue cargando");
+});
+
+test("requestPackStats avisa a los oyentes cuando todos los stats salen de IndexedDB", async () => {
+  const slug = "cache_hit_test_arcane";
+  const stat = { pe: 12, v: 8, vm: 2, bb: 10, pem: 200, bbm: 180, rm: 5 };
+  const origGet = dbHelper.get;
+  let avisos = 0;
+  const quita = onArcaneStats(() => { avisos++; });
+  dbHelper.get = async (key) => (key === `arcstat_${slug}` ? { val: stat, time: Date.now() } : null);
+  try {
+    await requestPackStats({ id: "cache_pack", items: [slug] });
+    assert.deepEqual(ARC_STATS.get(slug), stat);
+    assert.equal(avisos, 1);
+  } finally {
+    quita();
+    dbHelper.get = origGet;
+    ARC_STATS.delete(slug);
+  }
 });

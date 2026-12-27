@@ -47,6 +47,7 @@ export function nextConsensus(prev, items, options = {}) {
             qty: entry.qty ?? 1,
             confirmed: Boolean(entry.confirmed),
             ...(entry.reliquia ? { reliquia: true } : {}),
+            ...(entry.arcano ? { arcano: true, slug: entry.slug } : {}),
         };
     }
 
@@ -70,6 +71,7 @@ export function nextConsensus(prev, items, options = {}) {
             nextItems[name] = entry;
         }
         if (item.reliquia) entry.reliquia = true;
+        if (item.arcano) { entry.arcano = true; entry.slug = item.slug; }
 
         entry.score += weight;
         entry.qtyVotes[qty] = (entry.qtyVotes[qty] || 0) + 1;
@@ -83,6 +85,7 @@ export function nextConsensus(prev, items, options = {}) {
                 name,
                 qty: entry.qty,
                 ...(entry.reliquia ? { reliquia: true } : {}),
+                ...(entry.arcano ? { arcano: true, slug: entry.slug } : {}),
             });
         }
     }

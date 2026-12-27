@@ -6,7 +6,7 @@ import { aplicaMotor, esperaMotor, estadoMotor, motorCargando, motorElegido, rej
 import { avisaContexto } from "./ui_scanner_coach.js";
 import { avisa, escucha } from "../utils/ganchos.js";
 import { esContextoArcanos } from "../utils/inventory/arcanos_disolucion.js";
-import { panelArcanos } from "../utils/overlay_paneles.js";
+import { panelArcanos, panelColeccionesLoid } from "../utils/overlay_paneles.js";
 import { fmtPlat, fmtDuc } from "../utils/precio_icono.js";
 
 export const ScannerHUD = {
@@ -33,6 +33,9 @@ export const ScannerHUD = {
         } else if (esContextoArcanos(contextType)) {
             if (hud) hud.style.display = "block";
             this.setUIBadge(badge, sh.statusArcanes, "#00e5ff", "rgba(0,229,255,0.3)", "rgba(0,229,255,0.1)");
+        } else if (contextType === "LOID_COLLECTIONS") {
+            if (hud) hud.style.display = "block";
+            this.setUIBadge(badge, sh.statusLoidCollections, "#00e5ff", "rgba(0,229,255,0.3)", "rgba(0,229,255,0.1)");
         } else if (state.squadRun) {
             // in a mission the context is UNKNOWN, so without this branch the HUD hid again
             if (hud) hud.style.display = "block";
@@ -82,20 +85,29 @@ export const ScannerHUD = {
         panel.appendChild(rejilla);
     },
 
-    updateArcanos(filas) {
+    _panelArcanoModo: null,
+
+    updateArcanos(filas, guardados = 0) {
+        if (!filas?.length && this._panelArcanoModo === "colecciones") return;
         const panel = document.getElementById("arcane-panel");
         if (!panel) return;
-        const clave = JSON.stringify(filas) + state.currentLang;
+        const clave = `${JSON.stringify(filas)}|${guardados}|${state.currentLang}`;
         if (clave === this._ultimosArcanos) return;
         this._ultimosArcanos = clave;
+        this._ultimasColecciones = null;
+        this._panelArcanoModo = filas?.length ? "arcanos" : null;
         panel.replaceChildren();
-        const modelo = panelArcanos(filas, TEXTS[state.currentLang]);
+        const modelo = panelArcanos(filas, TEXTS[state.currentLang], guardados);
         panel.style.display = modelo ? "" : "none";
         if (!modelo) return;
         const nodo = (etiqueta, clase, texto) => Object.assign(document.createElement(etiqueta), { className: clase, textContent: texto ?? "" });
         for (const b of modelo.bloques) {
             if (b.tipo === "titulo") {
                 panel.appendChild(nodo("div", "kiosk-title", b.texto));
+                continue;
+            }
+            if (b.tipo === "estado") {
+                panel.appendChild(nodo("div", "arcane-saved-bar", b.texto));
                 continue;
             }
             const rejilla = nodo("div", "arcane-grid");
@@ -107,6 +119,65 @@ export const ScannerHUD = {
                 rejilla.appendChild(celda);
             }
             panel.appendChild(rejilla);
+        }
+    },
+
+    updateColecciones(colecciones) {
+        if (!colecciones?.length && this._panelArcanoModo === "arcanos") return;
+        const panel = document.getElementById("arcane-panel");
+        if (!panel) return;
+        const clave = JSON.stringify(colecciones) + state.currentLang;
+        if (clave === this._ultimasColecciones) return;
+        this._ultimasColecciones = clave;
+        this._ultimosArcanos = null;
+        this._panelArcanoModo = colecciones?.length ? "colecciones" : null;
+        panel.replaceChildren();
+        const modelo = panelColeccionesLoid(colecciones, TEXTS[state.currentLang], state.currentLang);
+        panel.style.display = modelo ? "" : "none";
+        if (!modelo) return;
+        const nodo = (etiqueta, clase, texto) => Object.assign(document.createElement(etiqueta), { className: clase, textContent: texto ?? "" });
+        const tips = TEXTS[state.currentLang]?.inventory?.arcanePacks?.tips || {};
+        const tipKeys = ["", "ev", "extra", "sales", "vosfor", "target"];
+        const iconos = { plat: "assets/relic_contents/platinum.webp", vosfor: "assets/relic_contents/vosfor.webp" };
+        for (const b of modelo.bloques) {
+            if (b.tipo === "titulo") {
+                panel.appendChild(nodo("div", "kiosk-title", b.texto));
+                continue;
+            }
+            if (b.tipo === "chips") {
+                const wrap = nodo("div", "loid-col-chips");
+                for (const c of b.chips || []) wrap.appendChild(nodo("span", `loid-col-chip loid-col-chip-${c.tipo || "pl"}`, c.texto));
+                panel.appendChild(wrap);
+                continue;
+            }
+            if (b.tipo !== "lista") continue;
+            if (b.partir) {
+                panel.appendChild(nodo("div", "loid-col-legend", b.filas?.[0]?.[0]?.texto || ""));
+                continue;
+            }
+            const cols = Math.max(1, ...b.filas.map((f) => f.length));
+            const grid = nodo("div", "loid-col-grid");
+            grid.style.gridTemplateColumns = `minmax(0, 1fr) repeat(${cols - 1}, max-content)`;
+            for (const fila of b.filas) {
+                const esCab = !fila[0]?.texto;
+                const rowCls = esCab ? "loid-col-row loid-col-head" : fila[0]?.tono === "verde" ? "loid-col-row loid-col-best" : "loid-col-row";
+                const row = nodo("div", rowCls);
+                fila.forEach((celda, i) => {
+                    const cls = i ? `arcane-line arcane-${celda.tono || "gris"}` : `arcane-name${celda.tono ? ` arcane-${celda.tono}` : ""}`;
+                    const span = nodo("span", cls, celda.texto);
+                    if (esCab && tipKeys[i] && tips[tipKeys[i]]) span.title = tips[tipKeys[i]];
+                    if (celda.texto && iconos[celda.icono]) {
+                        const ico = document.createElement("img");
+                        ico.className = "loid-col-ico";
+                        ico.src = iconos[celda.icono];
+                        ico.alt = "";
+                        span.appendChild(ico);
+                    }
+                    row.appendChild(span);
+                });
+                grid.appendChild(row);
+            }
+            panel.appendChild(grid);
         }
     },
 
@@ -390,4 +461,5 @@ function setOcrEngine(motor) {
 exposeGlobals({ toggleScannerHud, setOcrEngine }, "ui.components/ui_scanner_hud.js");
 
 escucha("escaner-parado", () => { ScannerHUD._ultimoInventario = null; });
-escucha("arcanos", (datos) => ScannerHUD.updateArcanos(datos?.filas || []));
+escucha("arcanos", (datos) => ScannerHUD.updateArcanos(datos?.filas || [], datos?.guardados || 0));
+escucha("colecciones-loid", (datos) => ScannerHUD.updateColecciones(datos?.colecciones || []));

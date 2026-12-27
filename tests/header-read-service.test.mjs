@@ -56,12 +56,12 @@ test("dentro de misión según el log no se pagan pasadas de rescate", async (t)
   assert.equal(w.n, 1);
 });
 
-test("con log y fuera de misión solo queda el título centrado", async (t) => {
+test("con log y fuera de misión también corre la pasada por tema", async (t) => {
   conTemaYLog(t, false);
-  const w = worker("go TC", "MISSION COMPLETE");
+  const w = worker("go TC", "go TC", "MISSION COMPLETE");
   const r = await leeCabeceraOCR({ latchedContext: "UNKNOWN", _ultimoRescate: 0 }, video, new FakeCanvas(10, 10), w, true);
-  assert.deepEqual(r, { headerText: "MISSION COMPLETE", pasadas: 2 });
-  assert.ok(!w.vistos.includes(VisionService.lienzo("cabeceraTema")), "la pasada por tema no corre con log");
+  assert.deepEqual(r, { headerText: "MISSION COMPLETE", pasadas: 3 });
+  assert.ok(w.vistos.includes(VisionService.lienzo("cabeceraTema")));
 });
 
 test("sin log siguen las dos pasadas de rescate", async (t) => {

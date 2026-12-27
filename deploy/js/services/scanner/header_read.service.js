@@ -101,7 +101,7 @@ export async function leeCabeceraOCR(escaner, video, virtualCanvas, worker1, fra
     const rescate = sinContexto() && (franjaQuieta || enFinDeMision || Date.now() - (escaner._ultimoRescate || 0) >= RESCATE_CABECERA_MS);
     if (rescate) escaner._ultimoRescate = Date.now();
 
-    if (rescate && headerTheme && !enFinDeMision && (enMision === null || logAbiertas)) {
+    if (rescate && headerTheme && !enFinDeMision && (enMision !== true || logAbiertas)) {
         pasadas++;
         const alt = VisionService.lienzo("cabeceraTema");
         VisionService.prepareVirtualCanvas(video, alt);

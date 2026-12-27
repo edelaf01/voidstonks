@@ -631,3 +631,50 @@ section.igual .precio {
 .tono-gradoB { color: var(--cian); }
 .tono-gradoC { color: #a879ec; }
 .tono-gradoF { color: #ff4d4d; }
+
+section[data-grupo="arcanos"] .estado {
+  font-size: 0.72rem;
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+
+section[data-grupo="colecciones"] .cuerpo {
+  padding: 0.4rem 0.5rem 0.45rem;
+  gap: 0.25rem;
+}
+
+section[data-grupo="colecciones"] .chips {
+  justify-content: flex-start;
+  gap: 0.35rem;
+}
+
+section[data-grupo="colecciones"] .chip {
+  font-size: 0.74rem;
+  padding: 0.14rem 0.5rem;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  box-shadow: none;
+}
+
+section[data-grupo="colecciones"] .lista {
+  font-size: 0.84rem;
+  column-gap: 0.72rem;
+  row-gap: 0.18rem;
+}
+
+section[data-grupo="colecciones"] .lista-fila {
+  padding: 0.24em 0.48em;
+}
+
+section[data-grupo="colecciones"] .lista-fila:has(> .nombre.tono-verde) {
+  border-left: 2px solid var(--verde);
+  background: rgba(0, 255, 120, 0.08);
+}
+
+section[data-grupo="colecciones"] .lista.partir .lista-fila {
+  background: transparent;
+  border-color: transparent;
+  padding: 0.12em 0.2em 0;
+  font-size: 0.7rem;
+  line-height: 1.3;
+}

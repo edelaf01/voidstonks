@@ -8,7 +8,7 @@ import { decodePng } from "./_helpers/png.mjs";
 
 installFakeDocument();
 const { OCRService } = await import("../deploy/js/services/scanner/ocr.service.js");
-const { emparejaArcano, filaArcano, esContextoArcanos, tirasDeNombreArcano, rejillaArcanos, paginaArcanosBasura } = await import("../deploy/js/utils/inventory/arcanos_disolucion.js");
+const { emparejaArcano, filaArcano, esContextoArcanos, tirasDeNombreArcano, rejillaArcanos, paginaArcanosBasura, fusionaPaginaArcanos, mismaListaArcanos } = await import("../deploy/js/utils/inventory/arcanos_disolucion.js");
 const { firmaTexto, mismoTexto } = await import("../deploy/js/utils/vision/frame_hash.js");
 
 test("esContextoArcanos", () => {
@@ -33,6 +33,17 @@ test("emparejaArcano: OCR cases", () => {
   assert.equal(emparejaArcano("Arcane Consequenc", tradables, similitud)?.slug, "arcane_consequence");
   assert.equal(emparejaArcano("Arcane Concentration", tradables, similitud)?.slug, "arcane_concentration");
   assert.equal(emparejaArcano("ee 4 ,,", tradables, similitud), null);
+});
+
+test("emparejaArcano: una palabra genérica compartida por varios arcanos devuelve null", () => {
+  const varios = {
+    arcane_ice: ["Arcane Ice", "Hielo Arcano", 5],
+    arcane_grace: ["Arcane Grace", "Gracia Arcana", 5],
+    secondary_surge: ["Secondary Surge", "Oleada Secundaria", 5],
+    secondary_outburst: ["Secondary Outburst", "Estallido Secundario", 5],
+  };
+  assert.equal(emparejaArcano("ARCANE", varios, similitud, "eng"), null);
+  assert.equal(emparejaArcano("SECONDARY", varios, similitud, "eng"), null);
 });
 
 test("filaArcano: rangosMax calculation", () => {
@@ -81,6 +92,9 @@ test("la firma de las tiras de nombre no ve la animación de los arcanos y sí e
   assert.equal(mismoTexto(base, firma(animado)), true);
   assert.equal(mismoTexto(base, firma(lienzo((d) => d.copyWithin(0, 60 * img.width * 4)))), false);
   assert.equal(mismoTexto(base, firma(lienzo((d) => pinta(d, 290, 470, 340, 366, (px, i) => { px[i] = px[i + 1] = 22; px[i + 2] = 30; })))), false);
+  const sutil = lienzo((d) => pinta(d, 70 + 3 * 207, 70 + 5 * 207, 182 + Math.round(3.75 * 222), 182 + Math.round(3.75 * 222) + 8,
+    (px, i) => { px[i] = px[i + 1] = px[i + 2] = 240; }));
+  assert.equal(mismoTexto(base, firma(sutil)), false);
 });
 
 test("rejillaArcanos respeta la posición en la página, recorta filas vacías y sin posición va en orden", () => {
@@ -125,4 +139,30 @@ test("paginaArcanosBasura: solo con rejilla recién anclada por color, lote, al 
   assert.equal(paginaArcanosBasura({ ...base, lote: lote(["ZZ"], ["QQ"]) }), false);
   assert.equal(paginaArcanosBasura({ ...base, lote: lote(["ARCANE", "A"], ["ARCANE", "B"], ["ZZ"], ["QQ"]) }), false);
   assert.equal(paginaArcanosBasura({ ...base, lote: lote(["ARCANE", "A"], null, ["ZZ"], null, ["QQ"], null, ["XX"]) }), true);
+});
+
+test("fusionaPaginaArcanos: hover conserva tapadas y cantidad previa, quitar hover y scroll actualizan, vacía conserva", () => {
+  const previa = Array.from({ length: 24 }, (_, i) => ({
+    slug: `arc_${i}`,
+    name: `Arc ${i}`,
+    qty: i === 15 ? 293 : i + 1,
+    r: Math.floor(i / 6),
+    c: i % 6,
+  }));
+  const tapadas = new Set(["2:4", "2:5", "3:4", "3:5"]);
+  const conHover = previa
+    .filter((f) => !tapadas.has(`${f.r}:${f.c}`))
+    .map((f) => (f.slug === "arc_15" ? { ...f, qty: 934 } : f));
+  const fusion = fusionaPaginaArcanos(previa, conHover);
+  assert.equal(fusion.length, 24);
+  assert.equal(fusion.find((f) => f.slug === "arc_15").qty, 293);
+  assert.equal(mismaListaArcanos(previa, fusion), true);
+
+  const disuelto = previa.map((f) => (f.slug === "arc_15" ? { ...f, qty: 283 } : f));
+  assert.equal(fusionaPaginaArcanos(previa, disuelto).find((f) => f.slug === "arc_15").qty, 283);
+
+  const scroll = previa.map((f, i) => ({ ...f, slug: `otro_${i}`, name: `Otro ${i}` }));
+  assert.deepEqual(fusionaPaginaArcanos(previa, scroll), scroll);
+
+  assert.deepEqual(fusionaPaginaArcanos(previa, []), previa);
 });
