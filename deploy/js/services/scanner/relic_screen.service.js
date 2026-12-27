@@ -22,6 +22,8 @@ export const RelicScreenService = {
     lastTrackedRelic: "",
     eraRejilla: null,
     lastGridHash: null,
+    _lastEraHash: null,
+    _lastEra: null,
     lecturasSinNovedad: 0,
     lastSelHash: null,
     votes: new Map(),
@@ -139,8 +141,13 @@ export const RelicScreenService = {
 
     async leeRotuloEra(worker, video) {
         const cvs = VisionService.prepareCropForOCR(video, RELIC_ERA_CROP, 1, "relicEra");
+        const hash = smallCanvasHash(cvs);
+        if (this._lastEraHash && compareHashes(hash, this._lastEraHash, TOLERANCIA_BASE)) return this._lastEra;
         const { data } = await OCRRepository.recognize(worker, cvs, {}, { text: true });
-        return eraDelRotulo(data?.text);
+        const era = eraDelRotulo(data?.text);
+        this._lastEraHash = hash;
+        this._lastEra = era;
+        return era;
     },
 
     async leePalabras(worker, cvs, colorCvs) {
@@ -164,12 +171,16 @@ export const RelicScreenService = {
     olvidaEra() {
         this.eraRejilla = null;
         this.lastGridHash = null;
+        this._lastEraHash = null;
+        this._lastEra = null;
     },
 
     reset() {
         this.votes.clear();
         this.applied.clear();
         this.lastGridHash = null;
+        this._lastEraHash = null;
+        this._lastEra = null;
         this._porConfirmar = false;
         this.lecturasSinNovedad = 0;
         this.lastSelHash = null;

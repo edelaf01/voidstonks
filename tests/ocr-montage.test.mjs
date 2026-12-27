@@ -84,3 +84,44 @@ test("repartePorTramos deja vacíos los tramos sin texto", () => {
     assert.deepEqual([...reparto.keys()], ["a", "b", "c"]);
     assert.deepEqual([...reparto.values()], [[], [], []]);
 });
+
+test("montaTiras en 2 columnas reparte con huecoX, pinta fondo y parte al pasarse de alto", () => {
+    const [m] = montaTiras(fuente, tresTiras, { escala: 2, hueco: 10, columnas: 2, fondo: "#0a0e16" });
+    assert.equal(m.canvas.width, 2 * 80 + 28);
+    assert.equal(m.canvas.height, 2 * 40 + 10);
+    assert.deepEqual(m.tramos, [
+        { clave: "a", x: 0, y: 0, w: 80, h: 40 },
+        { clave: "b", x: 108, y: 0, w: 80, h: 40 },
+        { clave: "c", x: 0, y: 50, w: 80, h: 40 },
+    ]);
+    assert.deepEqual(m.canvas.px(20, 20).slice(0, 3), [200, 0, 0]);
+    assert.deepEqual(m.canvas.px(120, 20).slice(0, 3), [0, 200, 0]);
+    assert.deepEqual(m.canvas.px(20, 70).slice(0, 3), [0, 0, 200]);
+    assert.deepEqual(m.canvas.px(94, 20).slice(0, 3), [10, 14, 22]);
+
+    const muchas = Array.from({ length: 40 }, (_, i) => ({ clave: `t${i}`, sx: 0, sy: 0, sw: 10, sh: 200 }));
+    const montajes = montaTiras(fuente, muchas, { escala: 2, hueco: 0, columnas: 2 });
+    assert.equal(montajes.length, 2);
+    assert.deepEqual(montajes.map((x) => x.tramos.length), [30, 10]);
+    for (const x of montajes) assert.ok(x.canvas.height <= 6000);
+});
+
+test("repartePorTramos en 2D asigna por columna y fila y ordena por Y y luego X", () => {
+    const tramos2D = [
+        { clave: "a", x: 0, y: 0, w: 80, h: 40 },
+        { clave: "b", x: 108, y: 0, w: 80, h: 40 },
+        { clave: "c", x: 0, y: 50, w: 80, h: 40 },
+    ];
+    const caja = (text, x, y, width = 30, height = 12) => ({ text, box: { x, y, width, height } });
+    const reparto = repartePorTramos([
+        caja("PRIME", 40, 6),
+        caja("ATLAS", 4, 4),
+        caja("BLUEPRINT", 10, 24),
+        caja("VOLT", 120, 8),
+        caja("GAP", 14, 46, 20, 4),
+        caja("NOVA", 10, 60),
+    ], tramos2D);
+    assert.deepEqual(reparto.get("a").map((l) => l.text), ["ATLAS", "PRIME", "BLUEPRINT"]);
+    assert.deepEqual(reparto.get("b").map((l) => l.text), ["VOLT"]);
+    assert.deepEqual(reparto.get("c").map((l) => l.text), ["GAP", "NOVA"]);
+});

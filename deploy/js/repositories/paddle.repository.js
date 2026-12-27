@@ -169,6 +169,10 @@ export const PaddleRepository = {
         return this._lote?.get(clave) ? this._palabrasConCaja(this._lote.get(clave).lineas) : [];
     },
 
+    lineasDelLote(clave) {
+        return this._lote?.get(clave)?.lineas || [];
+    },
+
     recorteDelLote(clave) {
         const canvas = this._lote?.get(clave)?.canvas;
         return ({ x0, y0, x1, y1 }) => {

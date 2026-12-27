@@ -500,4 +500,33 @@ describe("era del selector", () => {
     await RelicScreenService.readGrid(v);
     assert.deepEqual(eras, ["Meso", "Meso"]);
   });
+
+  test("leeRotuloEra reutiliza el rótulo si no cambia y relee al cambiar o tras olvidaEra", async () => {
+    scriptOCR(pantalla([["Meso C6", 108]]));
+    let lecturasEra = 0;
+    let texto = "MESO ERA";
+    OCRRepository.recognize = async (_w, _c, _o, output) => {
+      if (output?.blocks) return { data: { words: frames[0].nameWords } };
+      lecturasEra++;
+      return { data: { text: texto } };
+    };
+    const v1 = video(40);
+    await RelicScreenService.readGrid(v1);
+    assert.equal(lecturasEra, 1);
+    assert.equal(RelicScreenService.eraRejilla, "Meso");
+
+    RelicScreenService.lastGridHash = null;
+    await RelicScreenService.readGrid(v1);
+    assert.equal(lecturasEra, 1);
+
+    texto = "AXI ERA";
+    RelicScreenService.lastGridHash = null;
+    await RelicScreenService.readGrid(video(120));
+    assert.equal(lecturasEra, 2);
+    assert.equal(RelicScreenService.eraRejilla, "Axi");
+
+    RelicScreenService.olvidaEra();
+    await RelicScreenService.readGrid(video(120));
+    assert.equal(lecturasEra, 3);
+  });
 });
