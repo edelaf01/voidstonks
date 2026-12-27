@@ -18,6 +18,7 @@ import { HORA_ARROZAL, PALETAS_VISITA } from "../utils/arrozal/reglas.js";
 import { fmtNumero, fmtRestante } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { boton, escribe, grano, iconoTerreno, rehaz } from "./ui_arrozal_tienda.js";
+import { createDecreesUI } from "./ui_arrozal_decrees.js";
 import { creaNodo, creaVentana } from "./ui_ventana.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -104,11 +105,13 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     return { aplica, guarda };
   });
 
+  const decreesUI = createDecreesUI({ lee, di, alCambiar: () => alCambiar() });
+
   const btnEnfoque = boton("arz-chip arz-enfoque-btn", "enfoque", alternaEnfoque);
   const btnEnfoqueTxt = creaNodo("span");
   btnEnfoque.append(creaSvg("enfoque"), btnEnfoqueTxt);
 
-  nodo.append(extGrupo, tplGrupo, btnEnfoque);
+  nodo.append(extGrupo, decreesUI.nodo, tplGrupo, btnEnfoque);
 
   const alVisibilidad = () => raiz.classList.toggle("arz-pausada", Boolean(document.hidden));
   document.addEventListener("visibilitychange", alVisibilidad);
@@ -179,8 +182,8 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     });
     ventana.caja.append(box);
     vistaModal = { box, cerrar: ventana.cerrar, clave: "", cuentas: [] };
-    pintaModal(e, Date.now());
     ventana.mostrar();
+    pintaModal(e, Date.now());
   }
 
   function pintaModal(e, ahora) {
@@ -310,6 +313,7 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     }
 
     if (vistaModal) pintaModal(e, ahora);
+    decreesUI.actualiza();
   }
 
   function traduce() {
@@ -324,6 +328,7 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
       guarda.setAttribute("aria-label", txtG);
     });
     pintaEnfoque();
+    decreesUI.traduce();
     pinta();
   }
 
@@ -344,6 +349,7 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     pintaDebil,
     avisoCritico: (granoTxt) => plantilla(tx().puntoDebil, { n: granoTxt }),
     desmonta() {
+      decreesUI.desmonta();
       vistaModal?.cerrar();
       vistaModal = null;
       document.removeEventListener("visibilitychange", alVisibilidad);

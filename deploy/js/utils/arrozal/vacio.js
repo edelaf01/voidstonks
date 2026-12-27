@@ -1,3 +1,4 @@
+import { decreeBonuses } from "./decrees.js";
 import { EFECTOS_FISURA, FISURA, HORA_ARROZAL, MEJORAS_FISURA, MINUTO_ARROZAL } from "./reglas.js";
 
 export const VACIO = Object.freeze({
@@ -115,11 +116,11 @@ export function bonosSindicato(e) {
 }
 
 export function descuentoSindicato(e) {
-  return Math.max(0.75, 1 + bonosSindicato(e).costeEdif);
+  return Math.max(0.75, 1 + bonosSindicato(e).costeEdif + decreeBonuses(e).buildingCost);
 }
 
 export function descuentoEdificio(e) {
-  return Math.max(0.75, 1 + bonosSindicato(e).costeEdif - (e?.vacio?.una > 0 ? VACIO.unairuDescuento : 0));
+  return Math.max(0.75, 1 + bonosSindicato(e).costeEdif + decreeBonuses(e).buildingCost - (e?.vacio?.una > 0 ? VACIO.unairuDescuento : 0));
 }
 
 function avanzaPacto(s, ahora) {
@@ -165,7 +166,7 @@ function calculaAvanceVacio(e, ahora) {
     if (v.ult > ahora) v.ult = 0;
   } else if (ahora > v.t) {
     let resto = ahora - v.t;
-    const baseRate = 1 + bonosSindicato(e).recargaVacio;
+    const baseRate = 1 + bonosSindicato(e).recargaVacio + decreeBonuses(e).voidRecharge;
     while (resto > 0) {
       let paso = resto;
       if (v.sobre > 0) paso = Math.min(paso, v.sobre);
@@ -222,7 +223,8 @@ function duraYAlarga(cerradas) {
     );
 }
 
-const topeEfecto = (fx, alarga) => FISURA.acumula * (EFECTOS_FISURA[fx.id]?.dura ?? 0) * alarga;
+const topeEfecto = (e, fx, alarga) =>
+  FISURA.acumula * (EFECTOS_FISURA[fx.id]?.dura ?? 0) * alarga * Math.max(0.5, 1 + bonosSindicato(e).fisuraDura + decreeBonuses(e).fissureDuration);
 
 function puedeConEstado(e, v, hab) {
   if (!hayVacio(e) || !Object.hasOwn(HABILIDADES_VACIO, hab)) return false;
@@ -230,7 +232,7 @@ function puedeConEstado(e, v, hab) {
   if (hab === "desgarro") return !e.fisura?.abierta;
   if (hab === "estasis") {
     const { alarga } = duraYAlarga(e.fisura?.cerradas ?? 0);
-    return Boolean(e.fisura?.efectos?.some((fx) => fx.queda + 1 < topeEfecto(fx, alarga)));
+    return Boolean(e.fisura?.efectos?.some((fx) => fx.queda + 1 < topeEfecto(e, fx, alarga)));
   }
   if (hab === "pulso" && v.esc === "vazarin") return !v.vaz;
   if (hab === "pulso" && v.esc === "unairu") return (v.una ?? 0) < VACIO.unairuUsos;
@@ -272,7 +274,7 @@ export function lanzaHabilidad(e, hab, ahora, { azar = Math.random, prod = 0, co
   } else if (hab === "estasis") {
     const { alarga } = duraYAlarga(e.fisura?.cerradas ?? 0);
     for (const fx of e.fisura.efectos) {
-      const tope = topeEfecto(fx, alarga);
+      const tope = topeEfecto(e, fx, alarga);
       const sumaMs = Math.min(VACIO.estasisMaxMs, fx.queda * VACIO.estasisParte);
       const nuevo = Math.min(Math.max(fx.queda, tope), fx.queda + sumaMs);
       out.extendidoMs = Math.max(out.extendidoMs, nuevo - fx.queda);

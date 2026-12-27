@@ -1,3 +1,4 @@
+import { decreeBonuses } from "./decrees.js";
 import { CULTIVOS, HORA_ARROZAL, ORDEN_TERRENOS, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, TERRENO_INICIO } from "./reglas.js";
 import { VACIO } from "./vacio.js";
 
@@ -96,9 +97,11 @@ export function recogeExtractores(e, ahora, { prod = 0, azar = Math.random } = {
   let grano = 0;
   let sellos = 0;
   const album = [];
+  const bonus = decreeBonuses(e).extractorBonus;
   for (const { tipo, terreno } of listos) {
     const cfg = EXTRACTORES[tipo];
-    grano += prod * 60 * cfg.horasGrano;
+    const baseGrano = prod * 60 * cfg.horasGrano;
+    grano += bonus ? baseGrano * (1 + bonus) : baseGrano;
     if ((e.pedidos ?? 0) > 0 && azar() < cfg.azarSello) sellos += 1;
     if (azar() < cfg.azarAlbum) {
       const facciones = TERRENO_FACCION[terreno] ?? ["G"];

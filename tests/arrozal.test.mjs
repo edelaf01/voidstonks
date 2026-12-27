@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { CULTIVOS, HORA_ARROZAL, MEJORAS, MINUTO_ARROZAL, ORDEN_MEJORAS, ORDEN_TERRENOS, PASIVAS, POSICIONES, RANGO_MAXIMO, REGLAS } from "../deploy/js/utils/arrozal/reglas.js";
 import { NUMEROS } from "../deploy/js/utils/arrozal/numeros.js";
+import { syncDecreeMilestones } from "../deploy/js/utils/arrozal/decrees.js";
 import { ofertaEdificio, porEdificio, unicas } from "../deploy/js/utils/arrozal/edificios.js";
 import { asoma, EFECTOS, hitos, nivelDe, oferta, siguienteHito, siguienteOculta, topeAusencia } from "../deploy/js/utils/arrozal/mejoras.js";
 import { MEDIDAS } from "../deploy/js/utils/arrozal/logros.js";
@@ -28,6 +29,7 @@ function avanzada(hasta = "O") {
     e.edificios[c] = 5;
     e.maximos[c] = 5;
   }
+  syncDecreeMilestones(e);
   return e;
 }
 

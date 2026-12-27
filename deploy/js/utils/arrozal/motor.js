@@ -1,3 +1,4 @@
+import { createDecreeState, decreeBonuses, resetDecreesOnForma, sanitizeDecreeState, syncDecreeMilestones } from "./decrees.js";
 import { campoDe, compraEdificio, compraUnica, edificiosNuevos, porEdificio, produccionEdificios } from "./edificios.js";
 import { extractoresValidos, plantillasValidas, recogeExtractores, ultimoExtractorValido } from "./expediciones.js";
 import { asoma, efecto, entradasAlbum, fuerzaPasivas, luzDelLoto, monedaDe, nivelDe, oferta, ritmoVoidy, topeAusencia } from "./mejoras.js";
@@ -112,7 +113,9 @@ function calidadCampo(parcelas, fuerza) {
 
 function bonoCampo(e) {
   const fuerza = fuerzaPasivas(e);
-  return campoDe(e, (t) => calidadCampo(parcelasDe(e, t), fuerza), efecto(e, "polaridad") * (1 + bonosSindicato(e).polaridad));
+  const db = decreeBonuses(e);
+  const base = campoDe(e, (t) => calidadCampo(parcelasDe(e, t), fuerza), efecto(e, "polaridad") * (1 + bonosSindicato(e).polaridad + db.polarityBonus));
+  return db.fieldBonus ? base * (1 + db.fieldBonus) : base;
 }
 
 export const porEdificios = (e) => produccionEdificios(e, luzDelLoto(e), bonoCampo(e)) * efecto(e, "ofrenda");
@@ -147,7 +150,11 @@ export function premioVisita(e) {
 
 const tamanoPedido = (e) => Math.min(1, ((e.pedidos + 1) / REGLAS.pedidoArranque) ** 2);
 
-export const premioPedido = (e, prod = produccion(e)) => prod * REGLAS.pedidoPremioMinutos * tamanoPedido(e) * efecto(e, "trato");
+export const premioPedido = (e, prod = produccion(e)) => {
+  const base = prod * REGLAS.pedidoPremioMinutos * tamanoPedido(e) * efecto(e, "trato");
+  const bonus = decreeBonuses(e).orderBonus;
+  return bonus ? base * (1 + bonus) : base;
+};
 
 function contexto(e) {
   const replanta = nivelDe(e, "resiembra") > 0;
@@ -282,6 +289,7 @@ export function partidaNueva(ahora) {
     extractores: [],
     ultimoExtractor: [],
     plantillas: [null, null],
+    decrees: createDecreeState(),
   };
 }
 
@@ -321,6 +329,7 @@ function entrega(e, c, res, prod) {
   if (bonoS > 0 && Math.floor((e.pedidos + 1) * bonoS) > Math.floor(e.pedidos * bonoS)) sellos += 1;
   e.pedidos++;
   e.sellos += sellos;
+  syncDecreeMilestones(e);
   res.pedidos.push(sellos === 1 ? { c: p.elegido, premio } : { c: p.elegido, premio, sellos });
   e.pedido = pedidoNuevo(e);
   suma(e, premio, res);
@@ -415,7 +424,8 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   e.t = fin;
   if (res.ms > 0) {
     for (const campo of Object.values(e.guardados ?? {})) mueveRelojes(campo, res.ms);
-    const multOff = res.ms >= MINUTO_ARROZAL && bonosSindicato(e).offline > 0 ? 1 + bonosSindicato(e).offline : 1;
+    const offlineBonus = bonosSindicato(e).offline + decreeBonuses(e).offlineBonus;
+    const multOff = res.ms >= MINUTO_ARROZAL && offlineBonus > 0 ? 1 + offlineBonus : 1;
     suma(e, (prod * res.ms * multOff) / MINUTO_ARROZAL, res);
   }
   if (!e.visita && e.proximaVisita === null && visitan.length && e.vida >= REGLAS.visitasDesde) citaVisita(e, fin, azar);
@@ -433,6 +443,8 @@ export function repara(e, ahora) {
   e.extractores = extractoresValidos(e.extractores, e);
   e.ultimoExtractor = ultimoExtractorValido(e.ultimoExtractor);
   e.plantillas = plantillasValidas(e.plantillas);
+  e.decrees = sanitizeDecreeState(e.decrees);
+  syncDecreeMilestones(e);
 }
 
 export function toca(e, i) {
@@ -457,7 +469,10 @@ export function toca(e, i) {
 export function compra(e, id, veces = 1) {
   if (NUMEROS.orden.includes(id)) {
     const total = compraEdificio(e, id, veces);
-    if (total) e.pedido ??= pedidoNuevo(e);
+    if (total) {
+      e.pedido ??= pedidoNuevo(e);
+      syncDecreeMilestones(e);
+    }
     return total;
   }
   if (!Object.hasOwn(MEJORAS, id)) return veces > 0 && compraUnica(e, id) ? 1 : 0;
@@ -469,6 +484,7 @@ export function compra(e, id, veces = 1) {
   if (id === "parcela") {
     for (let k = 0; k < total; k++) e.parcelas.push(parcelaVacia(e.mano, e.t));
     e.terrenos[e.donde ?? TERRENO_INICIO] = e.parcelas.length;
+    syncDecreeMilestones(e);
     return total;
   }
   if (id === "rango") {
@@ -540,6 +556,8 @@ export function ponForma(e, i) {
   e.formas++;
   e.puntos++;
   p.polo = true;
+  e.decrees = resetDecreesOnForma();
+  syncDecreeMilestones(e);
   apagaFisura(e);
   desbloqueaRopa(e);
   return true;

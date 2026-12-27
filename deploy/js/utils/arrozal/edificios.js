@@ -1,3 +1,4 @@
+import { decreeBonuses } from "./decrees.js";
 import { NUMEROS } from "./numeros.js";
 import { bonosSindicato, descuentoEdificio, descuentoSindicato } from "./vacio.js";
 
@@ -66,7 +67,7 @@ export function general(e, luz = 0) {
   const b = bonosSindicato(e);
   const sumaForma = forma.suma * (1 + b.formaBono);
   const arranque = b.arranque * Math.max(0, 1 - e.rango / rango.tope);
-  const pasivo = Math.max(0.5, 1 + b.edifProd);
+  const pasivo = Math.max(0.5, 1 + b.edifProd + decreeBonuses(e).buildingProd);
   return (1 + rango.suma * e.rango + sumaForma * e.formas + arranque) * (1 + abonos.suma) ** e.abonos * (1 + luz) * pasivo;
 }
 

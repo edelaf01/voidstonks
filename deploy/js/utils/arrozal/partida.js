@@ -1,3 +1,4 @@
+import { decreeBonuses, sanitizeDecreeState, syncDecreeMilestones } from "./decrees.js";
 import { extractoresValidos, plantillasValidas, ultimoExtractorValido } from "./expediciones.js";
 import { ventajasFisura } from "./fisuras.js";
 import { desbloqueados, desbloqueaRopa, partidaNueva, pedidoNuevo, VERSION_PARTIDA } from "./motor.js";
@@ -65,11 +66,12 @@ function abiertaValida(a, duraMs) {
   return vale ? { id: a.id, oleada: a.oleada, quedan: a.quedan, queda: a.queda } : null;
 }
 
-function fisuraValida(f, nueva) {
+function fisuraValida(f, nueva, durMult = 1) {
   if (!f || typeof f !== "object") return nueva;
   const cerradas = entero(f.cerradas) ? f.cerradas : 0;
   const { alarga, duraMs } = ventajasFisura(cerradas);
-  const efectos = Array.isArray(f.efectos) ? f.efectos.flatMap((x) => efectoValido(x, alarga)) : [];
+  const maxExtend = alarga * Math.max(1, durMult);
+  const efectos = Array.isArray(f.efectos) ? f.efectos.flatMap((x) => efectoValido(x, maxExtend)) : [];
   return {
     falta: numero(f.falta, 0, ESPERA_MAXIMA) ? f.falta : nueva.falta,
     cerradas,
@@ -221,7 +223,9 @@ function valida(cruda) {
   const prev = new Set(Array.isArray(v.ropa) ? v.ropa.filter((id) => Object.hasOwn(DESBLOQUEOS_ROPA, id)) : []);
   e.ropa = ORDEN_ROPA.filter((id) => prev.has(id));
   desbloqueaRopa(e);
-  e.fisura = fisuraValida(v.fisura, e.fisura);
+  e.decrees = sanitizeDecreeState(v.decrees);
+  syncDecreeMilestones(e);
+  e.fisura = fisuraValida(v.fisura, e.fisura, 1 + decreeBonuses(e).fissureDuration);
   e.pedido = pedidoValido(v.pedido, e);
   e.vacio = vacioValido(v.vacio, v.t);
   e.sindicato = sindicatoValido(v.sindicato, v.t);
