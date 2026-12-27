@@ -296,9 +296,10 @@ test("reliquias: repintar la misma vista conserva scrollTop y cambiar la búsque
   state.inventory = loteReliquias(11);
   renderInventory();
   reliquias.scrollTop = 500;
-  assert.equal(reliquias.scrollTop, 80);
+  assert.equal(reliquias.scrollTop, 500);
   await espera();
   assert.ok(reliquias.children.length > 0 && reliquias.children.length < 11);
+  assert.ok(reliquias.scrollTop < 500);
   await agotaFotogramas();
   assert.equal(reliquias.scrollTop, 500);
 

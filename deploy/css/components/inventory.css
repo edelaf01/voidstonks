@@ -1734,6 +1734,8 @@
     border-radius: 6px;
     border: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.03);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 76px;
 }
 
 .inv-arc-body {

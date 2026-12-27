@@ -21,6 +21,10 @@ let ordenActual = "plat";
 let escuchandoStats = false;
 let datosVosfor = null;
 let filasPorSlug = new Map();
+let searchTimer = null;
+let statsTimer = null;
+let renderSeq = 0;
+let pendingFetch = false;
 
 export function sellArcaneRow(slug) {
   const fila = filasPorSlug.get(slug);
@@ -31,9 +35,13 @@ function aseguraEscuchaStats() {
   if (escuchandoStats) return;
   escuchandoStats = true;
   onArcaneStats(() => {
-    if (state.currentInvView === "arcanes" && document.getElementById("inventory-container")?.classList.contains("open")) {
-      renderArcaneInventory();
-    }
+    clearTimeout(statsTimer);
+    statsTimer = setTimeout(() => {
+      statsTimer = null;
+      if (state.currentInvView === "arcanes" && document.getElementById("inventory-container")?.classList.contains("open")) {
+        renderArcaneInventory({ skipFetch: true });
+      }
+    }, 200);
   });
 }
 
@@ -81,7 +89,11 @@ export function setArcaneFilter(filtro) {
 
 export function handleArcaneSearch(val) {
   busquedaActual = String(val || "");
-  renderArcaneInventory();
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchTimer = null;
+    renderArcaneInventory({ skipFetch: true });
+  }, 120);
 }
 
 export function setArcaneSort(orden) {
@@ -97,7 +109,29 @@ export function modifyArcane(slug, delta) {
   else next[slug] = qty;
   state.arcaneInventory = next;
   saveAppState();
-  renderArcaneInventory();
+  if (qty > 0 && filtroActual !== "packs" && datosVosfor) {
+    const list = document.getElementById("inventory-list-arcanes");
+    const existingRow = list?.querySelector(`.inv-arc-row[data-slug="${CSS.escape(slug)}"]`);
+    if (existingRow) {
+      const t = TEXTS[state.currentLang] || {};
+      const inv = t.inventory || {};
+      const spend = bestBalancedPackRate(datosVosfor);
+      const { filas, totales } = resumenInventarioArcanos(state.arcaneInventory, datosVosfor.arcanes, {
+        veredictoDe: (s) => arcaneVerdict(s, datosVosfor.arcanes, spend),
+        lang: state.currentLang,
+      });
+      filasPorSlug = new Map(filas.map((f) => [f.slug, f]));
+      const summary = list.querySelector(".inv-arc-summary");
+      if (summary) summary.replaceWith(pintaResumen(totales, inv));
+      const visibles = filtraYOrdenaArcanos(filas, { filtro: filtroActual, busqueda: busquedaActual, orden: ordenActual });
+      const updatedRow = visibles.find((f) => f.slug === slug);
+      if (updatedRow) existingRow.replaceWith(pintaFila(updatedRow, t));
+      else if (!visibles.length) renderArcaneInventory({ skipFetch: true });
+      else existingRow.remove();
+      return;
+    }
+  }
+  renderArcaneInventory({ skipFetch: true });
 }
 
 function pintaResumen(totales, inv) {
@@ -244,6 +278,7 @@ function pintaColecciones(lista, data, inv) {
 
 function pintaFila(f, t) {
   const row = creaNodo("div", "inv-arc-row");
+  row.dataset.slug = f.slug;
   row.appendChild(creaImg(`assets/relic_contents/${f.slug}.webp`, "inv-arc-img", "assets/relic_contents/blueprint.webp"));
   const body = creaNodo("div", "inv-arc-body");
   const top = creaNodo("div", "inv-arc-row-top");
@@ -316,25 +351,31 @@ function pintaFila(f, t) {
   return row;
 }
 
-export async function renderArcaneInventory() {
+export async function renderArcaneInventory({ skipFetch = false } = {}) {
   const list = document.getElementById("inventory-list-arcanes");
   const panel = document.getElementById("inventory-container");
   if (!list || !panel?.classList.contains("open") || state.currentInvView !== "arcanes") return;
+  const seq = ++renderSeq;
   aseguraEscuchaStats();
   updateArcaneInvLabels();
 
+  if (!skipFetch) pendingFetch = true;
   if (!datosVosfor) {
     datosVosfor = await loadVosforData().catch(() => null);
+    if (seq !== renderSeq || !panel.classList.contains("open") || state.currentInvView !== "arcanes") return;
   }
   const t = TEXTS[state.currentLang] || {};
   const inv = t.inventory || {};
   const data = datosVosfor || { arcanes: {}, packs: [] };
   const slugs = Object.keys(state.arcaneInventory || {}).filter((s) => state.arcaneInventory[s] > 0);
 
-  if (filtroActual === "packs") {
-    requestAllPacks().catch(console.warn);
-  } else if (slugs.length) {
-    requestPackStats({ id: "inventario-arcanos", items: slugs }, false).catch(console.warn);
+  if (pendingFetch) {
+    pendingFetch = false;
+    if (filtroActual === "packs") {
+      requestAllPacks().catch(console.warn);
+    } else if (slugs.length) {
+      requestPackStats({ id: "inventario-arcanos", items: slugs }, false).catch(console.warn);
+    }
   }
 
   const spend = bestBalancedPackRate(data);

@@ -15,7 +15,7 @@ import {
   calculateTotalFullSets,
 } from "../../utils/ui_utils.js";
 import { generateDotsHtml } from "../ui_tooltips.js";
-import { renderFarmRoutes } from "../farms/ui_farm_routes.js";
+import { scheduleFarmRoutesRefresh } from "../farms/ui_farm_routes.js";
 import { contenidoGrupoHtml, llenaGrupo } from "./ui_prime_inventory_filas.js";
 import { calculateGroupSubtotal, arbitrajeSet } from "../../services/inventory/inventory_value.service.js";
 import { initLivePrices, repaintLivePrices } from "./ui_inventory_live.js";
@@ -24,7 +24,7 @@ import { preparaDeshacer } from "../../utils/inventory/cambios_inventario.js";
 import { exposeGlobals } from "../../utils/global_registry.js";
 import { avisa, escucha } from "../../utils/ganchos.js";
 
-const TARGET_SVG_INLINE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="22" height="22" style="filter:drop-shadow(0 0 2px rgba(0,204,204,0.5));">
+const TARGET_SVG_INLINE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="22" height="22">
   <defs>
     <linearGradient id="miniGold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#fdf4df"/> <stop offset="100%" stop-color="#c09131"/> </linearGradient>
@@ -99,9 +99,11 @@ export function modifyPrimePart(name, amount) {
     setTimeout(updatePrimeTotalValue, 10);
     if (newQty > 0) {
       const slug = getSlug(name);
-      getPriceValue(name, slug).then(() => {
-        updatePrimeTotalValue();
-      });
+      if (!globalThis.MEMORY_CACHE?.has(slug)) {
+        getPriceValue(name, slug).then(() => {
+          updatePrimeTotalValue();
+        });
+      }
     }
   }
   requestAnimationFrame(() => {
@@ -136,7 +138,7 @@ export function modifyPrimePart(name, amount) {
       }
 
       if (state.activeTab === "relic") {
-        renderFarmRoutes().catch((e) => console.warn("[INVENTORY] Error renderizando rutas:", e));
+        scheduleFarmRoutesRefresh();
       }
 
       if (state.activeTab === "bounties") {
@@ -520,15 +522,17 @@ export function renderPrimeInventory() {
     let syncCount = 0;
     globalThis.invTotalSyncInterval = setInterval(() => {
       syncCount++;
-      updatePrimeTotalValue();
-      if (syncCount > 40 || !document.getElementById("inventory-list-parts")) {
+      if (!listaInventarioALaVista("parts") || syncCount > 40 || !document.getElementById("inventory-list-parts")) {
         clearInterval(globalThis.invTotalSyncInterval);
+        return;
       }
+      updatePrimeTotalValue();
     }, 500);
   }, 10);
 }
 
 export async function updatePrimeTotalValue() {
+  if (!listaInventarioALaVista("parts")) return;
   let totalGlobal = 0;
   const entries = Object.entries(state.primeInventory).filter(([name]) => esPiezaGuardable(name));
   const invGroups = {};
@@ -634,6 +638,7 @@ export async function updatePrimeTotalValue() {
 
 let totalPendiente = null;
 escucha("precio-pieza", () => {
+  if (!listaInventarioALaVista("parts")) return;
   totalPendiente ||= setTimeout(() => {
     totalPendiente = null;
     updatePrimeTotalValue();

@@ -15,12 +15,13 @@ const T = {
 };
 const texts = () => T[state.currentLang === "es" ? "es" : "en"];
 
-function relicRuns(relicName, stock) {
+function relicRuns(relicName, stock, setStatCache) {
     return relicSetValue(state.relicsDatabase[relicName], {
         setsDatabase: state.setsDatabase, primeInventory: state.primeInventory,
         getSetName, getRequiredCount, stock,
         dropChances: DROP_CHANCES[state.refinement] || DROP_CHANCES.Rad,
         squadSize: state.squadSize || 4,
+        ...(setStatCache ? { setStatCache } : {}),
     });
 }
 
@@ -31,8 +32,8 @@ export function compareByGoalSets(a, b) {
 
 export { relicRuns };
 
-export function goalMetaHtml(relicName, stock) {
-    const d = describeRelicRuns(relicRuns(relicName, stock), texts());
+export function goalMetaHtml(relicName, stock, precomputedRuns = null) {
+    const d = describeRelicRuns(precomputedRuns || relicRuns(relicName, stock), texts());
     if (d.none) return `<span class="inv-goal-tag none">${escapeHTML(d.none)}</span>`;
     return `<span class="inv-goal-tag">${escapeHTML(d.runs)}</span>`
         + `<span class="inv-goal-set">${escapeHTML(d.set)}</span>`

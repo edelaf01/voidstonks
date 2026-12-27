@@ -117,6 +117,9 @@ export async function ventaUrgente() {
     return fuera.sort((a, b) => b.score - a.score);
 }
 
+let vaultCacheKey = "";
+let vaultCacheVal = null;
+
 export async function cicloVault(ahora = Date.now()) {
     const doc = await fetchTendencias();
     registraTendencias(doc);
@@ -124,7 +127,21 @@ export async function cicloVault(ahora = Date.now()) {
     if (!mapa) return [];
     const hoy = new Date(ahora).toISOString().slice(0, 10);
     const limiteVault = new Date(ahora - 21 * 86400000).toISOString().slice(0, 10);
-    const propios = Object.entries(state.primeInventory || {}).filter(([, qty]) => qty > 0).map(([name]) => getSlug(name));
+    const propios = Object.entries(state.primeInventory || {})
+        .filter(([, qty]) => qty > 0)
+        .map(([name]) => getSlug(name))
+        .sort();
+    const key = `${doc?.updated || ""}|${hoy}|${propios.join(",")}`;
+    if (key === vaultCacheKey && vaultCacheVal) return vaultCacheVal;
+    const ownedSet = new Set(propios);
+    const prefixSet = new Set();
+    for (const p of propios) {
+        let idx = p.indexOf("_");
+        while (idx !== -1) {
+            prefixSet.add(p.slice(0, idx + 1));
+            idx = p.indexOf("_", idx + 1);
+        }
+    }
     const orden = { resurgence_proxima: 0, resurgence_actual: 1, vault: 2 };
     const filas = [];
     for (const [slug, tendencia] of Object.entries(mapa)) {
@@ -134,12 +151,19 @@ export async function cicloVault(ahora = Date.now()) {
         if (vc.t === "resurgence_proxima" && vc.d && vc.d < hoy) continue;
         if (vc.t === "vault" && !(vc.d >= limiteVault)) continue;
         const nombre = slug.split("_").map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
-        filas.push({ slug, nombre, tipo: vc.t, d: vc.d, h: vc.h, precio: tendencia.p, propio: propios.some((p) => p === slug || p.startsWith(slug.slice(0, -3))) });
+        const prefix = slug.slice(0, -3);
+        const propio = ownedSet.has(slug) || (prefix.endsWith("_") ? prefixSet.has(prefix) : propios.some((p) => p.startsWith(prefix)));
+        filas.push({ slug, nombre, tipo: vc.t, d: vc.d, h: vc.h, precio: tendencia.p, propio });
     }
-    return filas.sort((a, b) => orden[a.tipo] - orden[b.tipo] || b.propio - a.propio || a.nombre.localeCompare(b.nombre));
+    const result = filas.sort((a, b) => orden[a.tipo] - orden[b.tipo] || b.propio - a.propio || a.nombre.localeCompare(b.nombre));
+    vaultCacheKey = key;
+    vaultCacheVal = result;
+    return result;
 }
 
 let momentoCargado = false;
+let momentoCacheKey = "";
+let momentoCacheVal = null;
 
 export function momentoListo() {
     return momentoCargado;
@@ -165,6 +189,16 @@ export async function momentoSets(ahora = Date.now()) {
     const mapa = doc?.t;
     registraTendencias(doc);
     if (!mapa || !eventos) return [];
+    const invKey = Object.entries(state.primeInventory || {})
+        .filter(([, q]) => q > 0)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([n, q]) => `${n}=${q}`)
+        .join(",");
+    const priceKey = Object.keys(state.setsDatabase || {})
+        .map((n) => `${n}=${MEMORY_CACHE.get(getSlug(`${n} Set`)) ?? ""}`)
+        .join(",");
+    const key = `${doc?.updated || ""}|${Math.floor(ahora / 3600000)}|${momentoCargado ? "1" : "0"}|${historial ? "1" : "0"}|${invKey}|${priceKey}`;
+    if (key === momentoCacheKey && momentoCacheVal) return momentoCacheVal;
     apuntaVaultEstimado(eventos);
     const filas = [];
     for (const [nombre, parts] of Object.entries(state.setsDatabase || {})) {
@@ -178,5 +212,8 @@ export async function momentoSets(ahora = Date.now()) {
         if (senal.estado) filas.push({ slug, nombre, propio, piezas, sets: calculateTotalFullSets(nombre), precio: vivo > 0 ? vivo : tendencia.p, p7: tendencia.p7 > 0 ? tendencia.p7 : null, v: Number.isFinite(tendencia.v) && tendencia.v > 0 ? tendencia.v : null, ...senal });
     }
     const orden = { vender: 0, comprar: 1, esperar: 2 };
-    return filas.sort((a, b) => orden[a.estado] - orden[b.estado] || b.propio - a.propio || a.nombre.localeCompare(b.nombre));
+    const result = filas.sort((a, b) => orden[a.estado] - orden[b.estado] || b.propio - a.propio || a.nombre.localeCompare(b.nombre));
+    momentoCacheKey = key;
+    momentoCacheVal = result;
+    return result;
 }

@@ -343,13 +343,33 @@ export function markOneTimeNoticeSeen(key) {
 }
 
 const CLAVE_HISTORIAL_SETS = "vs_set_trend";
+let cachedSetHistoryRaw = null;
+let cachedSetHistoryVal = null;
 
 export function leeHistorialSets() {
-    try { return JSON.parse(localStorage.getItem(CLAVE_HISTORIAL_SETS)); } catch { return null; }
+    try {
+        const raw = localStorage.getItem(CLAVE_HISTORIAL_SETS);
+        if (raw === null) {
+            cachedSetHistoryRaw = null;
+            cachedSetHistoryVal = null;
+            return null;
+        }
+        if (raw === cachedSetHistoryRaw) return cachedSetHistoryVal;
+        const parsed = JSON.parse(raw);
+        cachedSetHistoryRaw = raw;
+        cachedSetHistoryVal = parsed;
+        return parsed;
+    } catch { return null; }
 }
 
 export function guardaHistorialSets(historial) {
-    try { localStorage.setItem(CLAVE_HISTORIAL_SETS, JSON.stringify(historial)); } catch {}
+    try {
+        const serialized = JSON.stringify(historial);
+        if (serialized === cachedSetHistoryRaw && localStorage.getItem(CLAVE_HISTORIAL_SETS) === serialized) return;
+        localStorage.setItem(CLAVE_HISTORIAL_SETS, serialized);
+        cachedSetHistoryRaw = serialized;
+        cachedSetHistoryVal = JSON.parse(serialized);
+    } catch {}
 }
 
 const CLAVE_MELEE_DUPLICATE = "vs_melee_duplicate";

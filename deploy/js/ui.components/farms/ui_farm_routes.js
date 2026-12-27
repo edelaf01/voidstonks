@@ -623,11 +623,20 @@ function programarReintento() {
     }, 12 * 1000);
 }
 
+function hasActiveRoutesHost() {
+    return [...document.querySelectorAll(".farm-routes")].some((el) => {
+        if (el.offsetParent !== null) return true;
+        const pane = el.closest?.("#mode-relic");
+        return Boolean(pane && !pane.classList.contains("hidden"));
+    });
+}
+
 let refreshTimer = null;
 export function scheduleFarmRoutesRefresh() {
     if (refreshTimer) clearTimeout(refreshTimer);
     refreshTimer = setTimeout(() => {
         refreshTimer = null;
+        if (!hasActiveRoutesHost()) return;
         renderFarmRoutes().catch((e) => console.warn("[rutas] inventario:", e));
     }, 350);
 }

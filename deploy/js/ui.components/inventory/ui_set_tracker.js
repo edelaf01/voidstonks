@@ -529,7 +529,8 @@ export function renderSetTracker() {
         state.completedParts.delete(partName);
       if (state.primeInventory[partName] < requiredCount)
         state.completedParts.delete(partName);
-      renderSetTracker();
+      const partSet = getSetName(partName);
+      if (partSet === "Otros" || state.currentActiveSet !== partSet) renderSetTracker();
       showToast(qtyToast(partName, -1));
     };
 
@@ -541,7 +542,8 @@ export function renderSetTracker() {
       e.stopPropagation();
       globalThis.modifyPrimePart(partName, 1);
       state.completedParts.add(partName);
-      renderSetTracker();
+      const partSet = getSetName(partName);
+      if (partSet === "Otros" || state.currentActiveSet !== partSet) renderSetTracker();
       showToast(qtyToast(partName, 1));
     };
 
@@ -589,7 +591,10 @@ export function updateMacroTracker(setName) {
   const tracker = document.querySelector(`.macro-tracker[data-set="${CSS.escape(setName)}"]`);
   if (!tracker) return;
 
-  const itemNames = Object.keys(state.itemsDatabase).filter((k) => k.toLowerCase().includes(setName.toLowerCase()));
+  const setParts = state.setsDatabase?.[setName];
+  const itemNames = setParts
+    ? [...setParts, `${setName} Set`]
+    : Object.keys(state.itemsDatabase).filter((k) => k.toLowerCase().includes(setName.toLowerCase()));
 
   let totalPartsInSet = 0;
   let uniquePartsOwned = 0;

@@ -21,7 +21,7 @@ import {
   idSeguro,
   porTandas,
   filasGuardadas,
-  olvidaFilas,
+  forgetRow,
   creaPintorDeFilas,
 } from "./ui_inventory_filas.js";
 import {
@@ -58,7 +58,8 @@ export function inventarioCambiado() {
   globalThis.scheduleFarmRoutesRefresh?.();
   globalThis.scheduleGoalsRefresh?.();
   document.querySelectorAll(".live-tracker[data-part]").forEach((el) => {
-    el.innerHTML = generateDotsHtml(state.primeInventory[el.dataset.part] || 0, Number.parseInt(el.dataset.req, 10) || 1);
+    const html = generateDotsHtml(state.primeInventory[el.dataset.part] || 0, Number.parseInt(el.dataset.req, 10) || 1);
+    if (el.innerHTML !== html) el.innerHTML = html;
   });
   avisa("inventario-cambiado");
 }
@@ -131,17 +132,16 @@ export async function renderInventory() {
   if (!list) return;
 
   list.classList.remove("inventory-loading");
-  renderInvGoalChips();
-  syncInvTierChips();
   if (!listaInventarioALaVista("relics")) {
     lastInventoryHash = "";
     empiezaPintado();
     return;
   }
+  renderInvGoalChips();
+  syncInvTierChips();
 
   const goal = state.invGoal || "sets";
-  const clave = [
-    inventorySignature(state.inventory),
+  const rowCacheKey = [
     goal,
     state.currentLang,
     state.refinement || "",
@@ -152,7 +152,7 @@ export async function renderInventory() {
     Object.keys(state.relicsDatabase || {}).length,
     Object.keys(state.setsDatabase || {}).length,
   ].join("|");
-  const newHash = `${clave}|${state.invSearchVal}|${state.invFilterTier}|${state.invOnlyActive}`;
+  const newHash = `${inventorySignature(state.inventory)}|${rowCacheKey}|${state.invSearchVal}|${state.invFilterTier}|${state.invOnlyActive}`;
   if (newHash === lastInventoryHash && list.children.length > 0) {
     if (alturaPendiente > 0) {
       list.scrollTop = alturaPendiente;
@@ -178,11 +178,13 @@ export async function renderInventory() {
     return;
   }
 
-  showLoadingIn(list, { label: TEXTS[state.currentLang]?.inventory?.loading || "LOADING INVENTORY..." });
+  if (list.children.length === 0) {
+    showLoadingIn(list, { label: TEXTS[state.currentLang]?.inventory?.loading || "LOADING INVENTORY..." });
+  }
 
   const vigente = empiezaPintado();
   pintadoAMedias = vigente;
-  const guardadas = filasGuardadas(clave);
+  const guardadas = filasGuardadas(rowCacheKey);
 
   setTimeout(async () => {
     if (!vigente()) return;
@@ -208,22 +210,31 @@ export async function renderInventory() {
       return;
     }
 
+    let valueMap = null;
     if (goal === "recent") {
       filtered.reverse();
     } else if (goal === "sets") {
+      const setStatCache = new Map();
+      const runValues = new Map();
       const ok = await porTandas(filtered, vigente, (item) => {
         const name = nombreDe(item);
-        if (!guardadas.runs.has(name)) {
-          guardadas.runs.set(name, relicRuns(name, Math.max(1, Number.parseInt(item?.count, 10) || 1)));
+        const count = Math.max(1, Number.parseInt(item?.count, 10) || 1);
+        const cachedRun = guardadas.runs.get(name);
+        const val = cachedRun && cachedRun.count === count
+          ? cachedRun.val
+          : relicRuns(name, count, setStatCache);
+        if (!cachedRun || cachedRun.count !== count) {
+          guardadas.runs.set(name, { count, val });
         }
+        runValues.set(name, val);
       });
       if (!ok) return;
       filtered.sort((a, b) => compareByGoalSets(
-        guardadas.runs.get(nombreDe(a)),
-        guardadas.runs.get(nombreDe(b)),
+        runValues.get(nombreDe(a)),
+        runValues.get(nombreDe(b)),
       ));
     } else {
-      const valueMap = new Map();
+      valueMap = new Map();
 
       // in chunks: each relic asks ~6 drop prices, and a Promise.all blocked the thread
       const ok = await forEachRelicChunk(filtered, vigente, async (name) => {
@@ -245,9 +256,15 @@ export async function renderInventory() {
       });
     }
 
-    const pintaFila = creaPintorDeFilas(goal, guardadas.filas);
+    if (!listaInventarioALaVista("relics")) {
+      lastInventoryHash = "";
+      empiezaPintado();
+      pintadoAMedias = () => false;
+      return;
+    }
+    list.innerHTML = "";
+    const pintaFila = creaPintorDeFilas(goal, guardadas.filas, guardadas.runs);
     let fragmento = document.createDocumentFragment();
-    let primera = true;
 
     const ok = await porTandas(
       filtered,
@@ -262,10 +279,6 @@ export async function renderInventory() {
           pintadoAMedias = () => false;
           return;
         }
-        if (primera) {
-          list.innerHTML = "";
-          primera = false;
-        }
         list.appendChild(fragmento);
         fragmento = document.createDocumentFragment();
         if (alturaPendiente > 0 && listaInventarioALaVista("relics")) {
@@ -278,7 +291,7 @@ export async function renderInventory() {
 
     if (listaInventarioALaVista("relics")) alturaPendiente = 0;
     pintadoAMedias = () => false;
-    triggerPriceFetch(filtered);
+    triggerPriceFetch(filtered, valueMap);
   }, 10);
 }
 
@@ -292,10 +305,10 @@ async function forEachRelicChunk(relicList, vigente, fn) {
   return vigente();
 }
 
-async function triggerPriceFetch(relicList) {
+async function triggerPriceFetch(relicList, precomputedValues = null) {
   const renderId = globalThis.relicRenderId;
   await forEachRelicChunk(relicList, () => globalThis.relicRenderId === renderId, async (rName) => {
-    const stats = await calculateRelicValue(rName);
+    const stats = precomputedValues?.get(rName) || await calculateRelicValue(rName);
     const safeId = idSeguro(rName);
     const priceEl = document.getElementById(`price-${safeId}`);
     if (!priceEl) return;
@@ -312,7 +325,7 @@ export function modifyInv(name, amount) {
   const oldLength = state.inventory ? state.inventory.length : 0;
   updateInventoryCount(name, amount);
   lastInventoryHash = "";
-  olvidaFilas();
+  forgetRow(name);
   saveAppState();
   renderRelicInvCounter();
   showToast(qtyToast(name, amount));
@@ -326,7 +339,7 @@ export function modifyInv(name, amount) {
 
   if (state.inventory.length < oldLength) {
     if (row) row.remove();
-    if (!state.inventory.length || !document.getElementById("inventory-list")?.children.length || (!row && pintadoAMedias())) {
+    if (!state.inventory.length || !document.getElementById("inventory-list")?.children.length || pintadoAMedias()) {
       renderInventory();
     }
     return;
@@ -344,6 +357,7 @@ export function modifyInv(name, amount) {
   if (row) {
     const qtySpan = row.querySelector(".qty-label");
     if (qtySpan) qtySpan.textContent = `x${newQty}`;
+    if (pintadoAMedias()) renderInventory();
   } else {
     renderInventory();
   }

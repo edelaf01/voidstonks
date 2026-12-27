@@ -561,7 +561,7 @@ body:has(#mobile-scan-overlay, #scan-results-sheet, #scanner-no-results-panel, #
   background: rgba(30, 35, 45, 0.4);
   border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   border-left: 3px solid transparent;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
   position: relative;
   flex-shrink: 0;
   display: grid !important;
@@ -1622,7 +1622,7 @@ body.theme-vosfor {
   font-weight: 700;
   font-size: 0.75em;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
   text-transform: uppercase;
 }
 

@@ -764,6 +764,7 @@ function findRelicsForItem(itemName) {
   }
 };
 
+let invSearchTimer = null;
 exposeGlobals({
   finishLoading,
   closeUpdateModal,
@@ -775,7 +776,8 @@ exposeGlobals({
 
   handleInvSearch: (val) => {
     state.invSearchVal = val.toLowerCase().trim();
-    renderInventory();
+    clearTimeout(invSearchTimer);
+    invSearchTimer = setTimeout(() => { invSearchTimer = null; renderInventory(); }, 120);
   },
   selectRelicFromPreview,
   findRelicsForItem,

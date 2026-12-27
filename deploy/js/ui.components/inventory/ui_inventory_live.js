@@ -14,6 +14,45 @@ let staleFilterOn = false;
 
 let repainting = false;
 
+function isPartsListVisible() {
+  return state.currentInvView === "parts"
+    && Boolean(document.getElementById("inventory-container")?.classList.contains("open"));
+}
+
+function buildBadgeIndex() {
+  const index = new Map();
+  for (const badge of document.querySelectorAll(".price-badge-small[data-item]")) {
+    const slug = getSlug(badge.dataset.item);
+    let list = index.get(slug);
+    if (!list) {
+      list = [];
+      index.set(slug, list);
+    }
+    list.push(badge);
+  }
+  return index;
+}
+
+function buildSetIdIndex() {
+  const index = new Map();
+  for (const name of Object.keys(state.primeInventory || {})) {
+    const slug = getSlug(name);
+    if (!index.has(slug)) {
+      index.set(slug, getSetName(name).replaceAll(/[^a-zA-Z0-9]/g, ""));
+    }
+  }
+  return index;
+}
+
+function pulseFresh(el) {
+  el.classList.remove("is-fresh");
+  if (typeof requestAnimationFrame === "function") {
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("is-fresh")));
+  } else {
+    el.classList.add("is-fresh");
+  }
+}
+
 export async function initLivePrices() {
   if (liveHooked) return;
   liveHooked = true;
@@ -22,8 +61,14 @@ export async function initLivePrices() {
     const { startLivePrices, onLivePrice, onStalePrice } =
       await import("../../services/market/wfm_live_prices.service.js");
 
-    onLivePrice(({ slug, plat }) => paintLivePrice(slug, plat));
-    onStalePrice(({ slug, diff }) => paintStale(slug, diff));
+    onLivePrice(({ slug, plat }) => {
+      liveSeen.set(slug, plat);
+      if (isPartsListVisible()) paintLivePrice(slug, plat);
+    });
+    onStalePrice(({ slug, diff }) => {
+      staleSeen.set(slug, diff);
+      if (isPartsListVisible()) paintStale(slug, diff);
+    });
 
     if (await startLivePrices()) {
       refreshStaleChip();
@@ -35,40 +80,42 @@ export async function initLivePrices() {
   }
 }
 
-function paintLivePrice(slug, plat) {
+function paintLivePrice(slug, plat, badgeIndex = null, setIdIndex = null) {
   liveSeen.set(slug, plat);
-  llenaGruposDePrecio(slug);
-  for (const badge of document.querySelectorAll(".price-badge-small[data-item]")) {
-    if (getSlug(badge.dataset.item) !== slug) continue;
-
+  const badges = badgeIndex
+    ? (badgeIndex.get(slug) || [])
+    : [...document.querySelectorAll(".price-badge-small[data-item]")].filter((b) => getSlug(b.dataset.item) === slug);
+  let anyChanged = false;
+  for (const badge of badges) {
     let tag = badge.parentElement?.querySelector(".price-live-tag");
     if (!tag) {
       tag = document.createElement("span");
       tag.className = "price-live-tag";
       badge.after(tag);
     }
-    tag.textContent = `${plat} pl`;
+    const nextText = `${plat} pl`;
+    const changed = tag.textContent !== nextText;
+    if (changed) anyChanged = true;
+    tag.textContent = nextText;
     tag.title = TEXTS[state.currentLang].liveNowTitle || "";
 
-    // restart animation on existing node, or a new price on the same item goes unnoticed
-    tag.classList.remove("is-fresh");
-    void tag.offsetWidth;
-    tag.classList.add("is-fresh");
+    if (!repainting && changed) pulseFresh(tag);
   }
 
-  paintLiveSetHeader(slug);
+  paintLiveSetHeader(slug, setIdIndex, anyChanged);
 }
 
-function paintStale(slug, diff) {
+function paintStale(slug, diff, badgeIndex = null) {
   staleSeen.set(slug, diff);
-  llenaGruposDePrecio(slug);
+  if (staleFilterOn) llenaGruposDePrecio(slug);
   const t = TEXTS[state.currentLang];
   const up = diff > 0;
   const pct = Math.round(Math.abs(diff) * 100);
+  const badges = badgeIndex
+    ? (badgeIndex.get(slug) || [])
+    : [...document.querySelectorAll(".price-badge-small[data-item]")].filter((b) => getSlug(b.dataset.item) === slug);
 
-  for (const badge of document.querySelectorAll(".price-badge-small[data-item]")) {
-    if (getSlug(badge.dataset.item) !== slug) continue;
-
+  for (const badge of badges) {
     const row = badge.closest(".inv-row-mini") || badge.parentElement;
     row?.classList.add("is-price-stale");
 
@@ -91,8 +138,12 @@ function paintStale(slug, diff) {
 
 export function toggleStaleFilter() {
   staleFilterOn = !staleFilterOn;
-  applyStaleFilter();
-  refreshStaleChip();
+  if (staleFilterOn) {
+    repaintLivePrices();
+  } else {
+    applyStaleFilter();
+    refreshStaleChip();
+  }
 }
 
 function applyStaleFilter() {
@@ -111,14 +162,22 @@ function applyStaleFilter() {
 }
 
 export function repaintLivePrices() {
+  if (!isPartsListVisible()) return;
+  if (liveSeen.size === 0 && staleSeen.size === 0 && !staleFilterOn) {
+    refreshStaleChip();
+    return;
+  }
+  if (staleFilterOn) for (const slug of staleSeen.keys()) llenaGruposDePrecio(slug);
+  const badgeIndex = buildBadgeIndex();
+  const setIdIndex = buildSetIdIndex();
   repainting = true;
   try {
-    for (const [slug, plat] of liveSeen) paintLivePrice(slug, plat);
-    for (const [slug, diff] of staleSeen) paintStale(slug, diff);
+    for (const [slug, plat] of liveSeen) paintLivePrice(slug, plat, badgeIndex, setIdIndex);
+    for (const [slug, diff] of staleSeen) paintStale(slug, diff, badgeIndex);
   } finally {
     repainting = false;
   }
-  applyStaleFilter();
+  if (staleFilterOn) applyStaleFilter();
   refreshStaleChip();
 }
 
@@ -127,7 +186,21 @@ function refreshStaleChip() {
   if (!chip) return;
 
   const t = TEXTS[state.currentLang];
-  const n = document.querySelectorAll(".is-price-stale").length;
+  const staleRows = document.querySelectorAll(".is-price-stale");
+  const seen = new Set();
+  for (const row of staleRows) {
+    const item = row.querySelector(".price-badge-small[data-item]")?.dataset.item;
+    if (item) seen.add(getSlug(item));
+  }
+  const hidden = new Set();
+  if (staleSeen.size) {
+    for (const box of document.querySelectorAll(".inv-set-content:empty[data-slugs]")) {
+      for (const s of (box.dataset.slugs || "").split(" ")) {
+        if (staleSeen.has(s) && !seen.has(s)) hidden.add(s);
+      }
+    }
+  }
+  const n = staleRows.length + hidden.size;
   const vigilando = n === 0 && !staleFilterOn;
 
   chip.style.display = "";
@@ -146,12 +219,16 @@ function refreshStaleChip() {
   chip.title = (vigilando ? t.staleChipWatchingTitle : t.staleChipTitle) || "";
 }
 
-function paintLiveSetHeader(slug) {
-  const setName = Object.keys(state.primeInventory || {})
-    .find(name => getSlug(name) === slug);
-  if (!setName) return;
+function paintLiveSetHeader(slug, setIdIndex = null, changed = false) {
+  let safeSetId = setIdIndex?.get(slug);
+  if (!safeSetId && !setIdIndex) {
+    const setName = Object.keys(state.primeInventory || {})
+      .find(name => getSlug(name) === slug);
+    if (!setName) return;
+    safeSetId = getSetName(setName).replaceAll(/[^a-zA-Z0-9]/g, "");
+  }
+  if (!safeSetId) return;
 
-  const safeSetId = getSetName(setName).replaceAll(/[^a-zA-Z0-9]/g, "");
   const header = document.getElementById(`set-price-${safeSetId}`)?.parentElement;
   if (!header) return;
 
@@ -162,9 +239,7 @@ function paintLiveSetHeader(slug) {
     dot.title = TEXTS[state.currentLang].liveNowTitle || "";
     header.appendChild(dot);
   }
-  dot.classList.remove("is-fresh");
-  void dot.offsetWidth;
-  dot.classList.add("is-fresh");
+  if (!repainting && changed) pulseFresh(dot);
 }
 
 exposeGlobals({ toggleStaleFilter }, "ui.components/inventory/ui_inventory_live.js");
