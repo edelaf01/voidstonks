@@ -1151,9 +1151,8 @@ export const ScannerService = {
 
         try {
             const calibKey = `${width}x${height}`;
-            const enFaseCacheada = this._autoCalibCache?.key === calibKey && !busqueda?.texto && VisionService.revisaFaseCacheada(snapshot, width, height, anchoMax, this._autoCalibCache.calib, false);
-            let calibData = enFaseCacheada ? this._autoCalibCache.calib : VisionService.detectGridAutoCalib(snapshot, width, height, anchoMax, contexto, !!busqueda?.texto && !!this._frameZoneCache?.zone);
-            const reciennacida = !enFaseCacheada && !!calibData, cachePrevio = this._autoCalibCache;
+            let calibData = VisionService.detectGridAutoCalib(snapshot, width, height, anchoMax, contexto, !!busqueda?.texto && !!this._frameZoneCache?.zone);
+            const reciennacida = !!calibData, cachePrevio = this._autoCalibCache;
             if (reciennacida) {
                 this._autoCalibCache = { key: calibKey, calib: calibData };
             } else if (!calibData && this._autoCalibCache?.key === calibKey) {

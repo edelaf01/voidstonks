@@ -187,7 +187,7 @@ test("el panel se entera de que ha cambiado el inventario de reliquias", () => {
 
     const escaner = readFileSync(
         new URL("../deploy/js/scanner/live_scanner.js", import.meta.url), "utf8");
-    assert.equal(escaner.match(/globalThis\.inventarioCambiado\?\.\(\)/g)?.length, 10);
+    assert.equal(escaner.match(/globalThis\.inventarioCambiado\?\.\(\)/g)?.length, 11);
     assert.doesNotMatch(escaner, /globalThis\.render(Prime)?Inventory\b/);
     const rewardSync = readFileSync(
         new URL("../deploy/js/scanner/reward_sync.js", import.meta.url), "utf8");
