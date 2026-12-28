@@ -47,6 +47,8 @@ const VOIDY = {
 };
 const CORTE_MS = 860;
 const PASEO_MS = 2600;
+const FRAME_MS = 31;
+const QUIETO_MS = 500;
 const VELOCIDAD = 70;
 const MOTAS = 60;
 const RESTA = "#ff5a6a";
@@ -260,6 +262,10 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos, alF
   let viaje = 0;
   let escala = 2;
   let ultimo = 0;
+  let rafId = null;
+  let activo = false;
+  let ultimoDibujo = 0;
+  let puestas = piezasPuestas(leeRopaVoidy({ arrozal: true }));
 
   const terrenoActual = () => lee().donde ?? TERRENO_INICIO;
   const escenarioActual = () => escenarios.get(puesto) ?? {};
@@ -272,7 +278,8 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos, alF
   };
 
   function pideRopa() {
-    for (const pieza of piezasPuestas(leeRopaVoidy({ arrozal: true }))) {
+    puestas = piezasPuestas(leeRopaVoidy({ arrozal: true }));
+    for (const pieza of puestas) {
       if (ropaImgs[pieza.id]) continue;
       cargaImagen(RUTA_ROPA + pieza.archivo)
         .then((img) => {
@@ -357,6 +364,7 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos, alF
     voidy.y = Math.min(voidy.y, medida.alto - CELDA - 2);
     pideComunes();
     cargaEscenario();
+    dibuja();
     return { escala, alto: medida.alto * escala, ...campo };
   }
 
@@ -495,10 +503,10 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos, alF
     ctxVoidy.clearRect(0, 0, capaVoidy.width, capaVoidy.height);
     if (!comunes.arrozal_base) return;
     const { fila, fps } = VOIDY[voidy.anim];
-    const columna = quieta() ? 0 : Math.floor(((ahora - voidy.desde) * fps) / 1000) % 6;
+    const paso = Math.floor(((ahora - voidy.desde) * fps) / 1000);
+    const columna = quieta() ? 0 : voidy.anim === "corta" ? Math.min(5, paso) : paso % 6;
     const espejo = voidy.anim === "anda" && voidy.meta && voidy.meta.x < voidy.x;
     const [dx, dy] = anclaDe(ANCLAS_PADDY, fila, columna) ?? [0, 0];
-    const puestas = piezasPuestas(leeRopaVoidy({ arrozal: true }));
     ctxVoidy.save();
     ctxVoidy.translate(Math.round(voidy.x) + (espejo ? CELDA : 0), Math.round(voidy.y));
     if (espejo) ctxVoidy.scale(-1, 1);
@@ -615,19 +623,72 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos, alF
     for (let k = 0; k < cuantas && motas.length < MOTAS; k++) motas.push({ x, y, vx: (Math.random() - 0.5) * 90, vy: -40 - Math.random() * 50, vida: 0.5 + Math.random() * 0.3, color });
   }
 
+  function cuadro() {
+    const ahora = performance.now();
+    const dt = Math.min(0.3, (ahora - ultimo) / 1000);
+    ultimo = ahora;
+    if (!quieta()) {
+      mueveIntruso(dt, ahora);
+      mueveVoidy(dt, ahora);
+    }
+    dibuja(dt);
+  }
+
+  function programaRaf() {
+    if (!activo || document.hidden || rafId !== null || typeof requestAnimationFrame !== "function") return;
+    rafId = requestAnimationFrame(pasoRaf);
+  }
+
+  function cancelaRaf() {
+    if (rafId !== null && typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+
+  function pasoRaf(ahora) {
+    rafId = null;
+    if (!activo || document.hidden) return;
+    const paso = quieta() ? QUIETO_MS : FRAME_MS;
+    if (!ultimoDibujo || ahora - ultimoDibujo >= paso) {
+      ultimoDibujo = ahora;
+      try {
+        cuadro();
+      } catch (error) {
+        console.warn("[arrozal]", error);
+      }
+    }
+    programaRaf();
+  }
+
+  function alVisibilidad() {
+    if (document.hidden) cancelaRaf();
+    else if (activo) {
+      ultimo = performance.now();
+      ultimoDibujo = 0;
+      programaRaf();
+    }
+  }
+
+  document.addEventListener("visibilitychange", alVisibilidad);
+
+  function arranca() {
+    if (activo) return;
+    activo = true;
+    ultimo = performance.now();
+    ultimoDibujo = 0;
+    programaRaf();
+  }
+
+  function para() {
+    activo = false;
+    cancelaRaf();
+  }
+
   return {
     mide,
     cargaEscenario,
-    cuadro() {
-      const ahora = performance.now();
-      const dt = Math.min(0.3, (ahora - ultimo) / 1000);
-      ultimo = ahora;
-      if (!quieta()) {
-        mueveIntruso(dt, ahora);
-        mueveVoidy(dt, ahora);
-      }
-      dibuja(dt);
-    },
+    cuadro,
+    arranca,
+    para,
     corte({ i, c, oro }, conVoidy) {
       const caja = campo.cajas[i];
       if (!caja) return;
@@ -664,6 +725,10 @@ export function creaEscena(canvas, { capaVoidy, lee, flujos, quieta, iconos, alF
       Object.assign(intruso, { anim: "hit", desde: performance.now() });
     },
     sitioIntruso: () => (intruso && !intruso.fuera ? { x: Math.round(intruso.x), y: medida.alto - 2 - CELDA * GRANDE, lado: CELDA * GRANDE } : null),
-    desmonta: olvidaRopa,
+    desmonta() {
+      para();
+      document.removeEventListener("visibilitychange", alVisibilidad);
+      olvidaRopa();
+    },
   };
 }

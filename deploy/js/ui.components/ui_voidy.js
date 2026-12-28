@@ -111,11 +111,14 @@ export function creaActor(lado, { arrozal = false, sinFiesta = false } = {}) {
     const total = cuadros * veces;
     const cada = ms ? ms / (total - desde) : 1000 / fps;
     let cuadro = desde;
+    let siguiente = performance.now() + cada;
     const sigue = () => {
       cuadro += 1;
       if (cuadro < total) {
         pinta(nombre, cuadro % cuadros);
-        relojDibujo = setTimeout(sigue, cada);
+        const ahora = performance.now();
+        siguiente = ahora - siguiente > cada * 2 ? ahora + cada : siguiente + cada;
+        relojDibujo = setTimeout(sigue, Math.max(0, siguiente - ahora));
       } else if (luego) anima(luego, Infinity);
       else quieto(posa ? nombre : undefined);
     };

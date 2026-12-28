@@ -27,7 +27,6 @@ import { creaNodo, creaVentana } from "./ui_ventana.js";
 
 const LATIDO_MS = 80;
 const TIENDA_CADA = 3;
-const QUIETO_CADA = 6;
 const GUARDA_MS = 15000;
 const MIDE_MS = 2000;
 const AUSENCIA_MS = 5 * MINUTO_ARROZAL;
@@ -47,7 +46,7 @@ const total = (n) => (n < 1e9 ? fmtNumero(Math.floor(n), { maximumFractionDigits
 export function montaArrozal(host) {
   let partida = null, piezas = null, conForma = false, elegida = 0, latidos = 0, visto = 0, pendiente = 0, porMinuto = 0, medido = 0;
   let guardado = Date.now(), sucio = true, avisado = false, futura = null, sinCopia = false, noticia = null;
-  let estrenos = [], prendas = [], probada = null, ensayo = null, mirada = [], hojeada = 0, rayas = 0, tocada = 0;
+  let estrenos = [], prendas = [], probada = null, ensayo = null, mirada = [], rayas = 0, tocada = 0;
   let pista = { id: null, desde: 0 }, encargo = null, botones = [], sitio = null, sosten = null, turno = 0, abierto = false, enfoque = false;
   const fallos = new Set();
   const quieta = () => enfoque || (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
@@ -103,7 +102,7 @@ export function montaArrozal(host) {
   const mano = creaCompra(zonaTienda, { alAcabar: cambio });
   const edificios = creaEdificios({ lee: () => partida, textos, alComprar, mano });
   const tienda = creaTienda(zonaTienda, { lee: () => partida, textos, alComprar, mano, alUsarForma, alViajar, alAbrirTerreno, vestidor, edificios });
-  const pulso = creaPulso([simula, pinta, dibuja], LATIDO_MS, { alFallar });
+  const pulso = creaPulso([simula, pinta], LATIDO_MS, { alFallar });
 
   const di = (texto) => {
     if (!noticia?.c && !noticia?.ropa) noticia = { texto, hasta: Date.now() + NOTICIA_MS };
@@ -223,7 +222,6 @@ export function montaArrozal(host) {
     const ahora = Date.now();
     if (elegida !== i || ahora - tocada > NOTICIA_MS) rayas = ahora + NOTICIA_MS;
     tocada = ahora;
-    if (mirada[i]?.ayudas.length) hojeada = ahora + NOTICIA_MS;
     if (elegida !== i) {
       elegida = i;
       if (!noticia?.c) noticia = null;
@@ -257,7 +255,7 @@ export function montaArrozal(host) {
 
   function limpiaCampo() {
     conForma = false;
-    elegida = rayas = hojeada = tocada = 0;
+    elegida = rayas = tocada = 0;
     probada = ensayo = sosten = null;
     estrenos = [];
     prendas = [];
@@ -485,9 +483,9 @@ export function montaArrozal(host) {
       cartel.dataset.icono = claveIcono;
       cartelIcono.replaceChildren(...(!fijo && noticia?.c ? [icono(`pasiva${noticia.c}`)] : !fijo && noticia?.ropa ? [iconoPieza(noticia.ropa)] : []));
     }
-    const aviso = fijo ?? noticia?.texto ?? (id && ahora > hojeada ? t.pistas[id] : null);
-    const libre = !aviso && ahora > hojeada;
-    escribe(cartelTexto, aviso ?? rotuloDe(elegida));
+    const aviso = fijo ?? noticia?.texto ?? (id ? t.pistas[id] : null);
+    const libre = !aviso;
+    escribe(cartelTexto, aviso ?? "");
     cartel.classList.toggle("arz-avisa", Boolean(aviso));
     cartel.classList.toggle("hidden", libre);
     loto.pinta(libre);
@@ -545,6 +543,7 @@ export function montaArrozal(host) {
   }
 
   function pinta() {
+    latidos++;
     const ahora = Date.now();
     pintaMarcador();
     pintaParcelas();
@@ -564,11 +563,6 @@ export function montaArrozal(host) {
       medido = ahora;
       porMinuto = produccionAhora(partida);
     }
-  }
-
-  function dibuja() {
-    latidos++;
-    if (!quieta() || latidos % QUIETO_CADA === 1) escena.cuadro();
   }
 
   function filaAlbum(c) {
@@ -680,7 +674,7 @@ export function montaArrozal(host) {
     sinCopia = faltaEspacio;
     guardado = Date.now();
     recoge();
-    if (futura) { pulso.para(); fisura.cierra(); }
+    if (futura) { pulso.para(); escena.para(); fisura.cierra(); }
     else limpiaRopaVoidy(partida.ropa);
     visto = partida.grano;
     sucio = true;
@@ -694,7 +688,7 @@ export function montaArrozal(host) {
     mide();
     rotula();
     escena.cargaEscenario();
-    if (abierto && !futura) { fisura.abre(); pulso.arranca(); }
+    if (abierto && !futura) { fisura.abre(); pulso.arranca(); escena.arranca(); }
   }
 
   const alCambiarOtra = (ev) => { if (ev.key === CLAVE_ARROZAL || ev.key === null) recarga(); };
@@ -738,7 +732,7 @@ export function montaArrozal(host) {
   host.replaceChildren(raiz);
   mide();
   rotula();
-  const globales = { storage: alCambiarOtra, resize: mide, pointerup: suelta, pointercancel: suelta, pointerdown: fueraCampo, keydown: alTecla };
+  const globales = { storage: alCambiarOtra, resize: () => { if (abierto) mide(); }, pointerup: suelta, pointercancel: suelta, pointerdown: fueraCampo, keydown: alTecla };
   for (const [tipo, fn] of Object.entries(globales)) globalThis.addEventListener(tipo, fn);
   cargaPiezasArrozal()
     .then((p) => (piezas = p))
@@ -748,6 +742,7 @@ export function montaArrozal(host) {
     abierto = false;
     tienda.pausa();
     fisura.cierra();
+    escena.para();
     if (!pulso.para()) return;
     suelta();
     guarda();
@@ -762,6 +757,7 @@ export function montaArrozal(host) {
       if (futura) return;
       fisura.abre();
       pulso.arranca();
+      escena.arranca();
     },
     cierra,
     recarga,
