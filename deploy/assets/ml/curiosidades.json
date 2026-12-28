@@ -1,5 +1,19 @@
 {
  "generado": "2026-12-28",
+ "serie_hasta": "2026-12-28",
+ "globales": [
+  {
+   "tipo": "global_weekly",
+   "fecha": "2026-12-28",
+   "suben": 184,
+   "bajan": 189
+  },
+  {
+   "tipo": "global_cara",
+   "arma": "sepfahn",
+   "valor": 193
+  }
+ ],
  "eventos": [
   {
    "weekly": "2026-12-22",
