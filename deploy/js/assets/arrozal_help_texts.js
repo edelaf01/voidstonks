@@ -64,6 +64,8 @@ export const ARROZAL_HELP_TEXTS = Object.freeze({
       "Arsenal de Mods, rangos, Endo y polaridades",
       "Reliquias, Vestigios, Ducados y colección de Baro",
       "Ropa y cosméticos de Voidy",
+      "Invernadero: Códice Botánico y cepas híbridas",
+      "Camino de Acero: Esencia, Fragmentos de Arconte, Automatización, Arquimedea y Coda",
     ]),
     formaReset: Object.freeze([
       "Grano acumulado y edificios comprados",
@@ -80,6 +82,8 @@ export const ARROZAL_HELP_TEXTS = Object.freeze({
       "5. Extractores: corren 4 h u 8 h en reloj real y devuelven grano, Sellos, álbum, Mods y Reliquias.",
       "6. Mods y Endo: se equipan en el Arsenal usando capacidad; los duplicados se disuelven o transmutan.",
       "7. Reliquias, Vestigios y Ducados: refina y abre reliquias para ampliar colección y comprar a Baro.",
+      "8. Invernadero de Híbridos: planta parejas compatibles adyacentes para incubar cepas en reloj real sin marchitamiento.",
+      "9. Camino de Acero: segunda capa con Esencia de Acero, Fragmentos de Arconte, Automatización, Arquimedea y Caza Coda.",
     ]),
     hints: Object.freeze({
       board_base: "Planta cultivos junto a vecinos distintos y compra tu primer edificio para arrancar el /min.",
@@ -92,6 +96,8 @@ export const ARROZAL_HELP_TEXTS = Object.freeze({
       forma_prestige: "Al llegar a rango alto puedes hacer Forma: reinicias edificios pero conservas tu colección.",
       mods_arsenal: "Equipa Mods en el Arsenal dentro de la capacidad; disuelve duplicados por Endo.",
       climate_relics_baro: "El clima da bonos positivos por fase y las Reliquias se refinan con Vestigios para Baro.",
+      hybrids_greenhouse: "Hay parejas compatibles en tu 4×4: abre el Invernadero para incubar híbridos en reloj real.",
+      steel_path: "Ya puedes entrar en Camino de Acero o Caza Coda para ganar Esencia de Acero y Fragmentos de Arconte.",
     }),
     stats: Object.freeze({
       buildingProd: Object.freeze(["Producción de edificios", "Suma un porcentaje al multiplicador general de todos tus edificios.", "+20 % pasa edificios de 100/min a 120/min."]),
@@ -119,6 +125,9 @@ export const ARROZAL_HELP_TEXTS = Object.freeze({
       modPolarity: Object.freeze(["Polaridad de Mod", "Coincidir reduce el drenaje a la mitad; fallar lo sube un 25 %.", "Un Mod de drenaje 6 baja a 3 si coincide."]),
       voidTraces: Object.freeze(["Vestigios del Vacío", "Refinan Reliquias para subir la probabilidad rara antes de abrirlas.", "Radiante cuesta 100 Vestigios y da 10 % raro."]),
       ducats: Object.freeze(["Ducados", "Se obtienen de premios repetidos de Reliquia para comprar a Baro.", "Común: 15, poco común: 45, raro: 100."]),
+      hybridsCodex: Object.freeze(["Códice Botánico", "Cepas híbridas descubiertas en el Invernadero; cada una suma +1 % de Luz y hasta 2 se destacan al 150 %.", "Cosecharlas no se marchita y conserva progreso con la app cerrada."]),
+      steelEssence: Object.freeze(["Esencia de Acero", "Moneda del Camino de Acero; da bono de edificios y sirve para forjar Fragmentos de Arconte.", "Se obtiene al ascender (12 Formas y 5 terrenos), en Arquimedea o derrotando Codas."]),
+      archonShards: Object.freeze(["Fragmentos de Arconte", "Se equipan en 5 ranuras de Voidy; los Tauforjados rinden ×1,5 y los Coalescentes combinan 2 colores base.", "Fórjalos por 15 Esencia (20 % Tau), derrótalos en Caza Coda o funde 3 iguales en 1 Tau."]),
     }),
   }),
   en: Object.freeze({
@@ -186,6 +195,8 @@ export const ARROZAL_HELP_TEXTS = Object.freeze({
       "Mod Arsenal, ranks, Endo, and polarities",
       "Relics, Traces, Ducats, and Baro collection",
       "Voidy outfits and cosmetics",
+      "Greenhouse: Botanical Codex and hybrid strains",
+      "Steel Path: Essence, Archon Shards, Automation, Archimedea, and Coda",
     ]),
     formaReset: Object.freeze([
       "Stored grain and purchased buildings",
@@ -202,6 +213,8 @@ export const ARROZAL_HELP_TEXTS = Object.freeze({
       "5. Extractors: run 4 h or 8 h in real time and return grain, Seals, album, Mods, and Relics.",
       "6. Mods & Endo: equip in the Arsenal within capacity; dissolve duplicates or transmute.",
       "7. Relics, Traces & Ducats: refine and open relics to grow collection and buy from Baro.",
+      "8. Hybrid Greenhouse: plant compatible adjacent pairs to incubate strains in real time without withering.",
+      "9. Steel Path: second prestige layer with Steel Essence, Archon Shards, Automation, Archimedea, and Coda Hunt.",
     ]),
     hints: Object.freeze({
       board_base: "Plant different crops side by side and buy your first building to start /min income.",
@@ -214,6 +227,8 @@ export const ARROZAL_HELP_TEXTS = Object.freeze({
       forma_prestige: "At high rank you can Forma: reset buildings while keeping your collection.",
       mods_arsenal: "Equip Mods in the Arsenal within capacity; dissolve duplicates for Endo.",
       climate_relics_baro: "Climate phases give positive bonuses and Traces refine Relics for Baro.",
+      hybrids_greenhouse: "Compatible crop pairs are on your 4×4: open the Greenhouse to incubate hybrids in real time.",
+      steel_path: "Steel Path or Coda Hunt is ready: earn Steel Essence and Archon Shards.",
     }),
     stats: Object.freeze({
       buildingProd: Object.freeze(["Building output", "Adds a percentage to the general multiplier for all buildings.", "+20% lifts buildings from 100/min to 120/min."]),
@@ -241,6 +256,9 @@ export const ARROZAL_HELP_TEXTS = Object.freeze({
       modPolarity: Object.freeze(["Mod polarity", "Matching halves drain rounded up; mismatch adds 25%.", "A drain 6 Mod drops to 3 when matched."]),
       voidTraces: Object.freeze(["Void Traces", "Refines Relics to raise rare drop odds before opening.", "Radiant costs 100 Traces for 10% rare odds."]),
       ducats: Object.freeze(["Ducats", "Earned from duplicate Relic rewards to buy from Baro.", "Common: 15, uncommon: 45, rare: 100."]),
+      hybridsCodex: Object.freeze(["Botanical Codex", "Hybrid strains discovered in the Greenhouse; each adds +1% Light and up to 2 spotlight at 150%.", "Strains never wither and grow while the app is closed."]),
+      steelEssence: Object.freeze(["Steel Essence", "Steel Path currency; boosts buildings and forges Archon Shards.", "Earned by ascending (12 Forma and 5 terrains), Archimedea, or defeating Codas."]),
+      archonShards: Object.freeze(["Archon Shards", "Socket up to 5 on Voidy; Tauforged shards grant 1.5× and Coalescents combine 2 base colors.", "Forge for 15 Essence (20% Tau), loot from Coda Hunt, or fuse 3 matching into 1 Tau."]),
     }),
   }),
 });

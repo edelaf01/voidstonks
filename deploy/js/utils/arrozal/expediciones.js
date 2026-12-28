@@ -1,8 +1,10 @@
 import { climateBonuses } from "./climate.js";
 import { decreeBonuses } from "./decrees.js";
+import { hybridBonuses } from "./hybrids.js";
 import { grantModDrop, modBonuses } from "./mods.js";
 import { CULTIVOS, HORA_ARROZAL, ORDEN_TERRENOS, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, TERRENO_INICIO } from "./reglas.js";
 import { addVoidTraces, grantRelicDrop, relicMarketBonuses } from "./relic_market.js";
+import { steelPathBonuses } from "./steel_path.js";
 import { VACIO } from "./vacio.js";
 
 export const EXTRACTORES = Object.freeze({
@@ -103,7 +105,7 @@ export function recogeExtractores(e, ahora, { prod = 0, azar = Math.random, rand
   const modDrops = [];
   const relicDrops = [];
   let tracesAdded = 0;
-  const bonus = decreeBonuses(e).extractorBonus + modBonuses(e).extractorBonus + climateBonuses(e, ahora).extractorBonus + relicMarketBonuses(e).extractorBonus;
+  const bonus = decreeBonuses(e).extractorBonus + modBonuses(e).extractorBonus + hybridBonuses(e).extractorBonus + steelPathBonuses(e).extractorBonus + climateBonuses(e, ahora).extractorBonus + relicMarketBonuses(e).extractorBonus;
   for (const { tipo, terreno } of listos) {
     const cfg = EXTRACTORES[tipo];
     const baseGrano = prod * 60 * cfg.horasGrano;

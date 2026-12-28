@@ -3,16 +3,18 @@ import { decreeBonuses } from "./decrees.js";
 import { cuentaEdificios } from "./edificios.js";
 import { slotsExtractores } from "./expediciones.js";
 import { hayFisuras, produccionAhora } from "./fisuras.js";
+import { compatibleHybridRecipes, HYBRID_LIMITS, HYBRID_ORDER, hybridBonuses } from "./hybrids.js";
 import { entradasAlbum, fuerzaPasivas, luzDelLoto, topeAusencia } from "./mejoras.js";
 import { MOD_LIMITS, modBonuses, modCapacity } from "./mods.js";
 import { produccion } from "./motor.js";
 import { NUMEROS } from "./numeros.js";
 import { HORA_ARROZAL } from "./reglas.js";
 import { relicMarketBonuses, traceCapFor } from "./relic_market.js";
+import { canEnterSteelPath, isCodaUnlocked, STEEL_PATH_LIMITS, steelEssenceBonus, steelPathBonuses } from "./steel_path.js";
 import { bonosSindicato, descuentoSindicato, hayVacio } from "./vacio.js";
 
 export const HELP_STORAGE_KEY = "vs_arrozal_help";
-const FULL_MASK = (1 << 10) - 1;
+const FULL_MASK = (1 << 12) - 1;
 
 export const HELP_STAT_META = Object.freeze({
   buildingProd: Object.freeze({ group: "production", badge: "mult" }),
@@ -40,6 +42,9 @@ export const HELP_STAT_META = Object.freeze({
   modPolarity: Object.freeze({ group: "currencies", badge: "base" }),
   voidTraces: Object.freeze({ group: "currencies", badge: "currency" }),
   ducats: Object.freeze({ group: "currencies", badge: "currency" }),
+  hybridsCodex: Object.freeze({ group: "currencies", badge: "base" }),
+  steelEssence: Object.freeze({ group: "currencies", badge: "currency" }),
+  archonShards: Object.freeze({ group: "currencies", badge: "base" }),
 });
 
 export const HELP_STAT_ORDER = Object.freeze(Object.keys(HELP_STAT_META));
@@ -94,6 +99,14 @@ const MILESTONE_CHECKS = Object.freeze({
     },
     done: (e) => (e?.relicMarket?.ducats ?? 0) > 0 || (e?.relicMarket?.owned?.length ?? 0) > 0 || (e?.relicMarket?.baro?.length ?? 0) > 0,
   },
+  hybrids_greenhouse: {
+    unlocked: (e) => compatibleHybridRecipes(e).length > 0 || (e?.hybrids?.codex?.length ?? 0) > 0 || (e?.hybrids?.active?.length ?? 0) > 0,
+    done: (e) => (e?.hybrids?.codex?.length ?? 0) >= 1 || (e?.hybrids?.active?.length ?? 0) >= 1,
+  },
+  steel_path: {
+    unlocked: (e) => canEnterSteelPath(e) || isCodaUnlocked(e) || (e?.steelPath?.cycles ?? 0) > 0,
+    done: (e) => (e?.steelPath?.cycles ?? 0) >= 1 || (e?.steelPath?.coda?.defeated ?? 0) >= 1 || (e?.steelPath?.essence ?? 0) > 0,
+  },
 });
 
 export const HELP_MILESTONES = Object.freeze([
@@ -107,6 +120,8 @@ export const HELP_MILESTONES = Object.freeze([
   Object.freeze({ id: "forma_prestige", bit: 7, guideTab: "forma" }),
   Object.freeze({ id: "mods_arsenal", bit: 8, guideTab: "glossary" }),
   Object.freeze({ id: "climate_relics_baro", bit: 9, guideTab: "flow" }),
+  Object.freeze({ id: "hybrids_greenhouse", bit: 10, guideTab: "flow" }),
+  Object.freeze({ id: "steel_path", bit: 11, guideTab: "forma" }),
 ]);
 
 const clampMask = (v) => (Number.isInteger(v) && v >= 0 && v <= FULL_MASK ? v : 0);
@@ -166,7 +181,7 @@ export function nextHelpHint(e, helpState) {
 
 export function dismissHelpHint(helpState, bit, nowMs = Date.now()) {
   const st = sanitizeHelpState(helpState);
-  const flag = Number.isInteger(bit) && bit >= 0 && bit < 10 ? 1 << bit : 0;
+  const flag = Number.isInteger(bit) && bit >= 0 && bit < HELP_MILESTONES.length ? 1 << bit : 0;
   return { ...st, s: st.s | flag, d: st.d | flag, t: safeTs(nowMs) };
 }
 
@@ -185,31 +200,33 @@ export function liveStatSummary(e) {
   const mod = modBonuses(e);
   const cli = climateBonuses(e);
   const rel = relicMarketBonuses(e);
+  const hyb = hybridBonuses(e);
+  const sp = steelPathBonuses(e);
   const baseProd = produccion(e);
   const activeProd = produccionAhora(e);
   const cap = modCapacity(e);
   const rawCost = descuentoSindicato(e) - 1;
-  const rawVoid = 1 + syn.recargaVacio + dec.voidRecharge + mod.voidRecharge + cli.voidRecharge + rel.voidRecharge;
+  const rawVoid = 1 + syn.recargaVacio + dec.voidRecharge + mod.voidRecharge + hyb.voidRecharge + sp.voidRecharge + cli.voidRecharge + rel.voidRecharge;
   return {
     baseProd,
     activeProd,
-    buildingProd: syn.edifProd + dec.buildingProd + mod.buildingProd + cli.buildingProd + rel.buildingProd,
-    fieldBonus: dec.fieldBonus + mod.fieldBonus + cli.fieldBonus + rel.fieldBonus,
+    buildingProd: syn.edifProd + dec.buildingProd + mod.buildingProd + hyb.buildingProd + sp.buildingProd + cli.buildingProd + rel.buildingProd,
+    fieldBonus: dec.fieldBonus + mod.fieldBonus + hyb.fieldBonus + sp.fieldBonus + cli.fieldBonus + rel.fieldBonus,
     passiveBonus: fuerzaPasivas(e) - 1,
-    polarityBonus: syn.polaridad + dec.polarityBonus + mod.polarityBonus,
+    polarityBonus: syn.polaridad + dec.polarityBonus + mod.polarityBonus + hyb.polarityBonus,
     lightBonus: luzDelLoto(e),
     buildingCost: Math.max(-MOD_LIMITS.maxBuildingCostDiscount, rawCost),
     arranque: syn.arranque * Math.max(0, 1 - (e.rango ?? 0) / NUMEROS.rango.tope),
     fissureRate: syn.fisuraPrisa + mod.fissureRate,
-    fissurePower: syn.fisuraMult + dec.fissureBonus + mod.fissureBonus + cli.fissureBonus + rel.fissureBonus,
+    fissurePower: syn.fisuraMult + dec.fissureBonus + mod.fissureBonus + hyb.fissureBonus + sp.fissureBonus + cli.fissureBonus + rel.fissureBonus,
     fissureDuration: syn.fisuraDura + dec.fissureDuration + mod.fissureDuration + cli.fissureDuration + rel.fissureDuration,
     voidRecharge: Math.max(MOD_LIMITS.minVoidRecharge, rawVoid) - 1,
-    offlineBonus: Math.max(0, syn.offline + dec.offlineBonus + mod.offlineBonus + cli.offlineBonus + rel.offlineBonus),
+    offlineBonus: Math.max(0, syn.offline + dec.offlineBonus + mod.offlineBonus + hyb.offlineBonus + sp.offlineBonus + cli.offlineBonus + rel.offlineBonus),
     siloHours: Math.round(topeAusencia(e) / HORA_ARROZAL),
     pedidoVel: Math.max(0.5, 1 + syn.pedidoVel) - 1,
-    orderBonus: dec.orderBonus + mod.orderBonus + cli.orderBonus + rel.orderBonus,
-    visitaMult: syn.visitaMult + mod.visitaMult + cli.visitaMult + rel.visitaMult,
-    extractorBonus: dec.extractorBonus + mod.extractorBonus + cli.extractorBonus + rel.extractorBonus,
+    orderBonus: dec.orderBonus + mod.orderBonus + hyb.orderBonus + sp.orderBonus + cli.orderBonus + rel.orderBonus,
+    visitaMult: syn.visitaMult + mod.visitaMult + hyb.visitaMult + sp.visitaMult + cli.visitaMult + rel.visitaMult,
+    extractorBonus: dec.extractorBonus + mod.extractorBonus + hyb.extractorBonus + sp.extractorBonus + cli.extractorBonus + rel.extractorBonus,
     grain: e.grano ?? 0,
     sigils: e.sellos ?? 0,
     formaPoints: e.puntos ?? 0,
@@ -220,6 +237,12 @@ export function liveStatSummary(e) {
     voidTraces: e.relicMarket?.traces ?? 0,
     voidTracesCap: traceCapFor(e),
     ducats: e.relicMarket?.ducats ?? 0,
+    hybridsCodex: e.hybrids?.codex?.length ?? 0,
+    hybridsEquipped: e.hybrids?.equipped?.length ?? 0,
+    steelEssence: e.steelPath?.essence ?? 0,
+    steelEssenceBonus: steelEssenceBonus(e),
+    archonShardsEquipped: (e.steelPath?.equipped ?? []).filter(Boolean).length,
+    archonShardsOwned: Object.values(e.steelPath?.shards ?? {}).reduce((a, n) => a + n, 0) + Object.values(e.steelPath?.tauShards ?? {}).reduce((a, n) => a + n, 0),
   };
 }
 
@@ -269,6 +292,12 @@ export function formatLiveStatValue(e, key, { fmtNum = String, fmtGrain = String
       return `${fmtNum(s.voidTraces)}/${fmtNum(s.voidTracesCap)}`;
     case "ducats":
       return fmtNum(s.ducats);
+    case "hybridsCodex":
+      return `${fmtNum(s.hybridsCodex)}/${fmtNum(HYBRID_ORDER.length)} (${fmtNum(s.hybridsEquipped)}/${fmtNum(HYBRID_LIMITS.maxEquipped)})`;
+    case "steelEssence":
+      return s.steelEssence > 0 ? `${fmtNum(s.steelEssence)} (${pctSigned(s.steelEssenceBonus, fmtNum)})` : fmtNum(0);
+    case "archonShards":
+      return `${fmtNum(s.archonShardsEquipped)}/${fmtNum(STEEL_PATH_LIMITS.shardSlots)} (${fmtNum(s.archonShardsOwned)})`;
     default:
       return "";
   }

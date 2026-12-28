@@ -1,14 +1,16 @@
 import { climateBonuses } from "./climate.js";
 import { decreeBonuses } from "./decrees.js";
 import { porEdificio } from "./edificios.js";
+import { hybridBonuses } from "./hybrids.js";
 import { nivelDe } from "./mejoras.js";
 import { modBonuses } from "./mods.js";
 import { mideFaccion, produccion, resumenVacio, suma } from "./motor.js";
 import { EFECTO_SEGURO, EFECTOS_FISURA, FISURA, MEJORAS_FISURA, MINUTO_ARROZAL } from "./reglas.js";
 import { addVoidTraces, grantRelicDrop, relicMarketBonuses } from "./relic_market.js";
+import { steelPathBonuses, steelPathModifiers } from "./steel_path.js";
 import { bonosSindicato, VACIO } from "./vacio.js";
 
-export const hayFisuras = (e) => e.vida >= FISURA.desde && nivelDe(e, "resiembra") > 0 && nivelDe(e, "voidy") > 0;
+export const hayFisuras = (e) => !steelPathModifiers(e).noFissures && e.vida >= FISURA.desde && nivelDe(e, "resiembra") > 0 && nivelDe(e, "voidy") > 0;
 export const fisuraFija = (e) => e.fisura.cerradas === 0;
 
 const faccionesActivas = (e) => Object.entries(porEdificio(e)).filter(([, da]) => da > 0);
@@ -41,7 +43,7 @@ export function produccionAhora(e) {
   let porMinuto = base;
   let todo = 1;
   const hayFx = e.fisura.efectos.length > 0;
-  const pot = hayFx ? Math.max(0.5, 1 + bonosSindicato(e).fisuraMult + decreeBonuses(e).fissureBonus + modBonuses(e).fissureBonus + climateBonuses(e).fissureBonus + relicMarketBonuses(e).fissureBonus) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1) : 1;
+  const pot = hayFx ? Math.max(0.5, 1 + bonosSindicato(e).fisuraMult + decreeBonuses(e).fissureBonus + modBonuses(e).fissureBonus + hybridBonuses(e).fissureBonus + steelPathBonuses(e).fissureBonus + climateBonuses(e).fissureBonus + relicMarketBonuses(e).fissureBonus) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1) : 1;
   for (const { id, c } of e.fisura.efectos) {
     const { mult = 1, faccion } = EFECTOS_FISURA[id];
     if (faccion) porMinuto += mideFaccion(e, c) * (mult - 1) * pot;
@@ -89,7 +91,7 @@ function da(e, id, res, azar) {
   const f = e.fisura;
   const { minutos, parte, dura, oleadas, guarda } = EFECTOS_FISURA[id];
   Object.assign(f, { ultima: id, pagado: 0 });
-  if (minutos) pagaMinutos(e, minutos * Math.max(0.5, 1 + bonosSindicato(e).botinFisura + decreeBonuses(e).fissureBonus + modBonuses(e).fissureBonus + climateBonuses(e).fissureBonus + relicMarketBonuses(e).fissureBonus), res, parte ? e.grano * parte : Infinity);
+  if (minutos) pagaMinutos(e, minutos * Math.max(0.5, 1 + bonosSindicato(e).botinFisura + decreeBonuses(e).fissureBonus + modBonuses(e).fissureBonus + hybridBonuses(e).fissureBonus + steelPathBonuses(e).fissureBonus + climateBonuses(e).fissureBonus + relicMarketBonuses(e).fissureBonus), res, parte ? e.grano * parte : Infinity);
   if (oleadas) f.abierta = abreOleada(id, 0);
   if (guarda) f.reliquias++;
   const { c = null } = dura ? activa(e, id, azar) : {};

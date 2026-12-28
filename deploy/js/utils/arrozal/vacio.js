@@ -1,9 +1,11 @@
 import { climateBonuses } from "./climate.js";
 import { decreeBonuses } from "./decrees.js";
+import { hybridBonuses } from "./hybrids.js";
 import { MOD_LIMITS, modBonuses } from "./mods.js";
 import { NUMEROS } from "./numeros.js";
 import { EFECTOS_FISURA, FISURA, HORA_ARROZAL, MEJORAS_FISURA, MINUTO_ARROZAL } from "./reglas.js";
 import { relicMarketBonuses } from "./relic_market.js";
+import { steelPathBonuses, steelPathModifiers } from "./steel_path.js";
 
 export const VACIO = Object.freeze({
   desde: 150,
@@ -170,7 +172,7 @@ function calculaAvanceVacio(e, ahora) {
     if (v.ult > ahora) v.ult = 0;
   } else if (ahora > v.t) {
     let resto = ahora - v.t;
-    const baseRate = Math.max(MOD_LIMITS.minVoidRecharge, 1 + bonosSindicato(e).recargaVacio + decreeBonuses(e).voidRecharge + modBonuses(e).voidRecharge + climateBonuses(e, ahora).voidRecharge + relicMarketBonuses(e).voidRecharge);
+    const baseRate = Math.max(MOD_LIMITS.minVoidRecharge, 1 + bonosSindicato(e).recargaVacio + decreeBonuses(e).voidRecharge + modBonuses(e).voidRecharge + hybridBonuses(e).voidRecharge + steelPathBonuses(e).voidRecharge + climateBonuses(e, ahora).voidRecharge + relicMarketBonuses(e).voidRecharge);
     while (resto > 0) {
       let paso = resto;
       if (v.sobre > 0) paso = Math.min(paso, v.sobre);
@@ -239,6 +241,7 @@ export function voidReapReward(e, prod) {
 }
 
 function puedeConEstado(e, v, hab) {
+  if (steelPathModifiers(e).noVoidSkills) return false;
   if (!hayVacio(e) || !Object.hasOwn(HABILIDADES_VACIO, hab)) return false;
   if (v.e < HABILIDADES_VACIO[hab].coste) return false;
   if (hab === "desgarro") return !e.fisura?.abierta;

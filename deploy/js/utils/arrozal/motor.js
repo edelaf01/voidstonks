@@ -1,7 +1,8 @@
 import { CLIMATE_LIMITS, climateBonuses, consumeEchoCharge, createClimateState, missionEchoStatus, sanitizeClimateState } from "./climate.js";
 import { createDecreeState, decreeBonuses, resetDecreesOnForma, sanitizeDecreeState, syncDecreeMilestones } from "./decrees.js";
 import { campoDe, compraEdificio, compraUnica, edificiosNuevos, porEdificio, produccionEdificios } from "./edificios.js";
-import { extractoresValidos, plantillasValidas, recogeExtractores, ultimoExtractorValido } from "./expediciones.js";
+import { cambiosPlantilla, extractoresValidos, plantillasValidas, recogeExtractores, repiteExtractores, ultimoExtractorValido } from "./expediciones.js";
+import { createHybridState, harvestHybridSlot, hybridBonuses, sanitizeHybridState } from "./hybrids.js";
 import { asoma, efecto, entradasAlbum, fuerzaPasivas, luzDelLoto, monedaDe, nivelDe, oferta, ritmoVoidy, topeAusencia } from "./mejoras.js";
 import { createModState, grantModDrop, modBonuses, sanitizeModState } from "./mods.js";
 import { NUMEROS } from "./numeros.js";
@@ -24,6 +25,7 @@ import {
   TERRENO_INICIO,
 } from "./reglas.js";
 import { createRelicMarketState, relicMarketBonuses, sanitizeRelicMarketState, strikeInvasionRound } from "./relic_market.js";
+import { automationMilestones, canEnterSteelPath, claimArchimedeaRun, createSteelPathState, sanitizeSteelPathState, steelEssenceGain, steelPathBonuses } from "./steel_path.js";
 import { bonosSindicato, hayVacio, lanzaHabilidad, pasaVacio, sindicatoNuevo, sindicatoValido, VACIO, vacioNuevo, vacioValido } from "./vacio.js";
 
 export const VERSION_PARTIDA = 4;
@@ -118,8 +120,10 @@ function bonoCampo(e) {
   const fuerza = fuerzaPasivas(e);
   const db = decreeBonuses(e);
   const mb = modBonuses(e);
-  const base = campoDe(e, (t) => calidadCampo(parcelasDe(e, t), fuerza), efecto(e, "polaridad") * Math.max(0.5, 1 + bonosSindicato(e).polaridad + db.polarityBonus + mb.polarityBonus));
-  const fieldMult = db.fieldBonus + mb.fieldBonus + climateBonuses(e).fieldBonus + relicMarketBonuses(e).fieldBonus;
+  const hb = hybridBonuses(e);
+  const spb = steelPathBonuses(e);
+  const base = campoDe(e, (t) => calidadCampo(parcelasDe(e, t), fuerza), efecto(e, "polaridad") * Math.max(0.5, 1 + bonosSindicato(e).polaridad + db.polarityBonus + mb.polarityBonus + hb.polarityBonus));
+  const fieldMult = db.fieldBonus + mb.fieldBonus + hb.fieldBonus + spb.fieldBonus + climateBonuses(e).fieldBonus + relicMarketBonuses(e).fieldBonus;
   return fieldMult ? base * Math.max(0.5, 1 + fieldMult) : base;
 }
 
@@ -149,7 +153,7 @@ export const siguienteCultivo = (e) => NUMEROS.orden.find((c) => !e.maximos[c]) 
 
 export function premioVisita(e) {
   const { paleta, especial } = e.visita;
-  const multV = Math.max(0.5, 1 + bonosSindicato(e).visitaMult + modBonuses(e).visitaMult + climateBonuses(e).visitaMult + relicMarketBonuses(e).visitaMult) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1);
+  const multV = Math.max(0.5, 1 + bonosSindicato(e).visitaMult + modBonuses(e).visitaMult + hybridBonuses(e).visitaMult + steelPathBonuses(e).visitaMult + climateBonuses(e).visitaMult + relicMarketBonuses(e).visitaMult) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1);
   return produccion(e) * REGLAS.visitaPremioMinutos * PALETAS_VISITA[paleta].premio * (especial ? 2 : 1) * efecto(e, "campana") * efecto(e, "regalos") * multV;
 }
 
@@ -157,7 +161,7 @@ const tamanoPedido = (e) => Math.min(1, ((e.pedidos + 1) / REGLAS.pedidoArranque
 
 export const premioPedido = (e, prod = produccion(e)) => {
   const base = prod * REGLAS.pedidoPremioMinutos * tamanoPedido(e) * efecto(e, "trato");
-  const bonus = decreeBonuses(e).orderBonus + modBonuses(e).orderBonus + climateBonuses(e).orderBonus + relicMarketBonuses(e).orderBonus;
+  const bonus = decreeBonuses(e).orderBonus + modBonuses(e).orderBonus + hybridBonuses(e).orderBonus + steelPathBonuses(e).orderBonus + climateBonuses(e).orderBonus + relicMarketBonuses(e).orderBonus;
   return bonus ? base * Math.max(0.5, 1 + bonus) : base;
 };
 
@@ -298,6 +302,8 @@ export function partidaNueva(ahora) {
     mods: createModState(),
     climate: createClimateState(),
     relicMarket: createRelicMarketState(),
+    hybrids: createHybridState(),
+    steelPath: createSteelPathState(),
   };
 }
 
@@ -433,7 +439,7 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   e.t = fin;
   if (res.ms > 0) {
     for (const campo of Object.values(e.guardados ?? {})) mueveRelojes(campo, res.ms);
-    const offlineBonus = bonosSindicato(e).offline + decreeBonuses(e).offlineBonus + modBonuses(e).offlineBonus + climateBonuses(e).offlineBonus + relicMarketBonuses(e).offlineBonus;
+    const offlineBonus = bonosSindicato(e).offline + decreeBonuses(e).offlineBonus + modBonuses(e).offlineBonus + hybridBonuses(e).offlineBonus + steelPathBonuses(e).offlineBonus + climateBonuses(e).offlineBonus + relicMarketBonuses(e).offlineBonus;
     const multOff = res.ms >= MINUTO_ARROZAL && offlineBonus > 0 ? 1 + offlineBonus : 1;
     suma(e, (prod * res.ms * multOff) / MINUTO_ARROZAL, res);
   }
@@ -457,6 +463,8 @@ export function repara(e, ahora) {
   e.mods = sanitizeModState(e.mods);
   e.climate = sanitizeClimateState(e.climate, ahora);
   e.relicMarket = sanitizeRelicMarketState(e.relicMarket, e);
+  e.hybrids = sanitizeHybridState(e.hybrids);
+  e.steelPath = sanitizeSteelPathState(e.steelPath);
 }
 
 export function toca(e, i) {
@@ -572,6 +580,12 @@ export function ponForma(e, i) {
   e.decrees = resetDecreesOnForma();
   syncDecreeMilestones(e);
   apagaFisura(e);
+  if (automationMilestones(e).applyTemplate && e.steelPath?.auto?.applyTemplate && e.plantillas?.[0]) {
+    const cambios = cambiosPlantilla(e, 0, desbloqueados(e));
+    for (const [idx, c] of cambios) {
+      if (e.parcelas[idx]) e.parcelas[idx].c = c;
+    }
+  }
   desbloqueaRopa(e);
   return true;
 }
@@ -665,4 +679,76 @@ export function hitWeeklyInvasion(e, ahora = Date.now(), { critical = false, ran
   const res = resumenVacio();
   if (out.completed && out.grainMinutes > 0) suma(e, produccion(e) * out.grainMinutes, res);
   return { ...res, ...out, grano: res.grano };
+}
+
+export function harvestHybridInGame(e, slotIndex, ahora = Date.now()) {
+  const out = harvestHybridSlot(e, slotIndex, ahora);
+  if (!out.ok) return null;
+  const res = resumenVacio();
+  if (out.grainMinutes > 0) suma(e, produccion(e) * out.grainMinutes, res);
+  return { ...res, hybrid: out };
+}
+
+export function ascendSteelPath(e, ahora = Date.now()) {
+  if (!canEnterSteelPath(e)) return { ok: false, reason: "req" };
+  let essenceAdded = steelEssenceGain(e);
+  if (e.steelPath?.archimedea?.active?.length > 0 && e.rango >= RANGO_MAXIMO) {
+    const arch = claimArchimedeaRun(e);
+    if (arch.ok) essenceAdded += arch.essenceAdded;
+  }
+  const sp = e.steelPath;
+  sp.cycles++;
+  sp.essence += essenceAdded;
+  const fresh = partidaNueva(ahora);
+  e.t = ahora;
+  e.maxT = ahora;
+  e.libre = ahora;
+  e.grano = fresh.grano;
+  e.vida = fresh.vida;
+  e.rango = fresh.rango;
+  e.formas = fresh.formas;
+  e.puntos = fresh.puntos;
+  e.sellos = fresh.sellos;
+  e.edificios = fresh.edificios;
+  e.niveles = fresh.niveles;
+  e.maximos = fresh.maximos;
+  e.manos = fresh.manos;
+  e.cuadrillas = fresh.cuadrillas;
+  e.pactos = fresh.pactos;
+  e.abonos = fresh.abonos;
+  e.terrenos = fresh.terrenos;
+  e.mejoras = fresh.mejoras;
+  e.donde = fresh.donde;
+  e.parcelas = fresh.parcelas;
+  e.guardados = fresh.guardados;
+  e.siembras = fresh.siembras;
+  e.cosechas = fresh.cosechas;
+  e.pedido = null;
+  e.pedidos = 0;
+  e.visita = null;
+  e.proximaVisita = null;
+  e.fisura = fresh.fisura;
+  e.decrees = fresh.decrees;
+  e.previo = null;
+  e.mano = fresh.mano;
+  e.extractores = [];
+  desbloqueaRopa(e);
+  return { ok: true, cycles: sp.cycles, essenceAdded };
+}
+
+export function runSteelPathAutomation(e, ahora = Date.now()) {
+  const sp = e?.steelPath;
+  if (!sp) return false;
+  const unlocked = automationMilestones(e);
+  let changed = false;
+  if (unlocked.buyBuildings && sp.auto.buyBuildings) {
+    for (const c of NUMEROS.orden) {
+      if (compraEdificio(e, c, Infinity) > 0) changed = true;
+    }
+  }
+  if (unlocked.renewExtractors && sp.auto.renewExtractors) {
+    if (cobraExtractores(e, ahora)) changed = true;
+    if (repiteExtractores(e, ahora) > 0) changed = true;
+  }
+  return changed;
 }

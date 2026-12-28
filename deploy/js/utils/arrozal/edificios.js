@@ -1,8 +1,10 @@
 import { CLIMATE_LIMITS, climateBonuses } from "./climate.js";
 import { decreeBonuses } from "./decrees.js";
+import { hybridBonuses } from "./hybrids.js";
 import { modBonuses } from "./mods.js";
 import { NUMEROS } from "./numeros.js";
 import { relicMarketBonuses } from "./relic_market.js";
+import { STEEL_PATH_LIMITS, steelPathBonuses, steelPathModifiers } from "./steel_path.js";
 import { bonosSindicato, descuentoEdificio, descuentoSindicato } from "./vacio.js";
 
 const { orden, edificios, niveles, manos, cuadrillas, pactos, abonos, rango, forma, campo, terrenos } = NUMEROS;
@@ -75,7 +77,7 @@ export function general(e, luz = 0) {
   const b = bonosSindicato(e);
   const sumaForma = forma.suma * (1 + b.formaBono);
   const arranque = b.arranque * Math.max(0, 1 - e.rango / rango.tope);
-  const pasivo = Math.max(0.5, 1 + b.edifProd + decreeBonuses(e).buildingProd + modBonuses(e).buildingProd + climateBonuses(e).buildingProd + relicMarketBonuses(e).buildingProd);
+  const pasivo = Math.max(0.5, 1 + b.edifProd + decreeBonuses(e).buildingProd + modBonuses(e).buildingProd + hybridBonuses(e).buildingProd + steelPathBonuses(e).buildingProd + climateBonuses(e).buildingProd + relicMarketBonuses(e).buildingProd);
   return (1 + rango.suma * e.rango + sumaForma * e.formas + arranque) * (1 + abonos.suma) ** e.abonos * (1 + luz) * pasivo;
 }
 
@@ -99,7 +101,7 @@ function maxComprables(p, dinero) {
 
 export function ofertaEdificio(e, c, veces = 1) {
   if (!Object.hasOwn(base, c)) return { veces: 0, coste: 0 };
-  const pSin = base[c].coste * sube ** (e.edificios[c] ?? 0);
+  const pSin = base[c].coste * sube ** (e.edificios[c] ?? 0) * steelPathModifiers(e).buildingCostMult;
   const dU = descuentoEdificio(e);
   const dS = descuentoSindicato(e);
   const una = e.vacio?.una > 0 ? e.vacio.una : 0;
@@ -133,6 +135,7 @@ export function ofertaEdificio(e, c, veces = 1) {
 }
 
 export function asomaEdificio(e, c) {
+  if (steelPathModifiers(e).noHighTiers && STEEL_PATH_LIMITS.highTierBuildings.includes(c)) return false;
   for (const x of orden) {
     if (!asomaUno(e, x)) return false;
     if (x === c) return true;

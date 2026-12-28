@@ -90,7 +90,7 @@ test("bitmask lifecycle stays compact and skips completed milestones", () => {
 
   const reset = resetHelpHints(5000);
   assert.deepEqual(reset, { v: 1, s: 0, d: 0, m: 0, t: 5000 });
-  assert.deepEqual(sanitizeHelpState({ v: 1, s: 2048, d: -1, m: 9, t: NaN }), { v: 1, s: 0, d: 0, m: 0, t: 0 });
+  assert.deepEqual(sanitizeHelpState({ v: 1, s: 4096, d: -1, m: 9, t: NaN }), { v: 1, s: 0, d: 0, m: 0, t: 0 });
 });
 
 test("liveStatSummary reflects Paddy real math and caps", () => {
@@ -104,6 +104,12 @@ test("liveStatSummary reflects Paddy real math and caps", () => {
   e.mods.configs[0].slots[0] = "blind_rage";
   e.relicMarket.traces = 45;
   e.relicMarket.ducats = 120;
+  e.hybrids.codex = ["kuva_spore"];
+  e.hybrids.equipped = ["kuva_spore"];
+  e.steelPath.essence = 20;
+  e.steelPath.shards = { crimson: 2 };
+  e.steelPath.tauShards = { azure: 1 };
+  e.steelPath.equipped = [{ color: "crimson", tau: false }, null, null, null, null];
 
   const snap = liveStatSummary(e);
   assert.equal(snap.siloHours, 48);
@@ -116,11 +122,14 @@ test("liveStatSummary reflects Paddy real math and caps", () => {
   assert.match(formatLiveStatValue(e, "grain"), /\/min\)$/);
   assert.match(formatLiveStatValue(e, "voidTraces"), /^45\/\d+$/);
   assert.equal(formatLiveStatValue(e, "ducats"), "120");
+  assert.equal(formatLiveStatValue(e, "hybridsCodex"), "1/18 (1/2)");
+  assert.match(formatLiveStatValue(e, "steelEssence"), /^20 \(\+\d+%\)$/);
+  assert.equal(formatLiveStatValue(e, "archonShards"), "1/5 (3)");
 });
 
-test("ARROZAL_HELP_TEXTS has ES/EN parity, 25 stats, 10 hints, and zero emojis", () => {
-  assert.equal(HELP_STAT_ORDER.length, 25);
-  assert.equal(HELP_MILESTONES.length, 10);
+test("ARROZAL_HELP_TEXTS has ES/EN parity, 28 stats, 12 hints, and zero emojis", () => {
+  assert.equal(HELP_STAT_ORDER.length, 28);
+  assert.equal(HELP_MILESTONES.length, 12);
   assert.deepEqual(collectKeys(ARROZAL_HELP_TEXTS.es), collectKeys(ARROZAL_HELP_TEXTS.en));
 
   for (const lang of ["es", "en"]) {

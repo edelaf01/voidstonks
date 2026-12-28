@@ -23,8 +23,10 @@ import { boton, escribe, grano, iconoTerreno, rehaz } from "./ui_arrozal_tienda.
 import { createClimateUI } from "./ui_arrozal_climate.js";
 import { createDecreesUI } from "./ui_arrozal_decrees.js";
 import { createHelpUI } from "./ui_arrozal_help.js";
+import { createHybridsUI } from "./ui_arrozal_hybrids.js";
 import { createModsUI } from "./ui_arrozal_mods.js";
 import { createRelicMarketUI } from "./ui_arrozal_relics.js";
+import { createSteelPathUI } from "./ui_arrozal_steel_path.js";
 import { bindRelicScannerSync } from "./ui_arrozal_relic_scanner.js";
 import { creaNodo, creaVentana } from "./ui_ventana.js";
 
@@ -127,6 +129,8 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
   const decreesUI = createDecreesUI({ lee, di, alCambiar: () => alCambiar() });
   const modsUI = createModsUI({ lee, di, alCambiar: () => alCambiar() });
   const relicsUI = createRelicMarketUI({ lee, di, alCambiar: (res) => alCambiar(res), isWeakPoint: (now) => esCriticoVisita(now) });
+  const hybridsUI = createHybridsUI({ lee, di, alCambiar: (res) => alCambiar(res) });
+  const steelPathUI = createSteelPathUI({ lee, di, alCambiar: (res) => alCambiar(res) });
   const relicScanner = bindRelicScannerSync({ lee, di: notifyReward, alCambiar: () => { alCambiar(); relicsUI.actualiza(); } });
 
   const btnEnfoque = boton("arz-chip arz-enfoque-btn", "enfoque", alternaEnfoque);
@@ -135,7 +139,12 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
 
   const helpUI = createHelpUI({ raiz, lee });
 
-  nodo.append(extGrupo, climateUI.nodo, decreesUI.nodo, modsUI.nodo, relicsUI.nodo, tplGrupo, btnEnfoque, helpUI.nodo, helpUI.banner);
+  const sysGrupo = creaNodo("div", "arz-ext-systems");
+  sysGrupo.append(extGrupo, climateUI.nodo, decreesUI.nodo, modsUI.nodo, relicsUI.nodo, hybridsUI.nodo, steelPathUI.nodo);
+  const utilGrupo = creaNodo("div", "arz-ext-utils");
+  utilGrupo.append(tplGrupo, btnEnfoque, helpUI.nodo);
+
+  nodo.append(sysGrupo, utilGrupo, helpUI.banner);
 
   const alVisibilidad = () => raiz.classList.toggle("arz-pausada", Boolean(document.hidden));
   document.addEventListener("visibilitychange", alVisibilidad);
@@ -365,6 +374,8 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     decreesUI.actualiza();
     modsUI.actualiza();
     relicsUI.actualiza();
+    hybridsUI.actualiza();
+    steelPathUI.actualiza();
     helpUI.actualiza();
   }
 
@@ -384,6 +395,8 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     decreesUI.traduce();
     modsUI.traduce();
     relicsUI.traduce();
+    hybridsUI.traduce();
+    steelPathUI.traduce();
     helpUI.traduce();
     pinta();
   }
@@ -409,6 +422,8 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
       decreesUI.desmonta();
       modsUI.desmonta();
       relicsUI.desmonta();
+      hybridsUI.desmonta();
+      steelPathUI.desmonta();
       helpUI.desmonta();
       relicScanner.desmonta();
       vistaModal?.cerrar();
