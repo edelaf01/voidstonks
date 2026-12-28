@@ -94,7 +94,7 @@ export function createSteelPathState() {
     tauShards: {},
     equipped: Array(STEEL_PATH_LIMITS.shardSlots).fill(null),
     auto: { buyBuildings: false, applyTemplate: false, renewExtractors: false },
-    archimedea: { active: [], bestCount: 0, completed: 0 },
+    archimedea: { active: [], bestCount: 0, completed: 0, claimed: false },
     coda: {
       target: 0,
       tested: [],
@@ -181,6 +181,7 @@ export function sanitizeSteelPathState(raw) {
       active,
       bestCount: safeInt(raw.archimedea?.bestCount, 0, ARCHIMEDEA_MODS.length),
       completed: safeInt(raw.archimedea?.completed, 0, 9999),
+      claimed: raw.archimedea?.claimed === true,
     },
     coda: {
       target: safeInt(rawCoda?.target, 0, CODA_ANTIVIRUS.length - 1),
@@ -330,9 +331,15 @@ export function abandonArchimedea(e) {
   return true;
 }
 
+export function resetArchimedeaRun(e) {
+  if (!e?.steelPath?.archimedea) return;
+  e.steelPath.archimedea.claimed = false;
+}
+
 export function claimArchimedeaRun(e) {
   if (!e) return { ok: false, reason: "invalid" };
   const sp = ensureSteelPath(e);
+  if (sp.archimedea.claimed === true) return { ok: false, reason: "claimed" };
   const count = sp.archimedea.active.length;
   if (count === 0) return { ok: false, reason: "none" };
   if ((e.rango ?? 0) < 30) return { ok: false, reason: "rank" };
@@ -340,6 +347,7 @@ export function claimArchimedeaRun(e) {
   sp.archimedea.bestCount = Math.max(sp.archimedea.bestCount, count);
   sp.archimedea.completed++;
   sp.archimedea.active = [];
+  sp.archimedea.claimed = true;
   sp.essence += essenceAdded;
   return { ok: true, count, essenceAdded };
 }

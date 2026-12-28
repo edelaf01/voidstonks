@@ -28,7 +28,7 @@ import {
 } from "../utils/arrozal/steel_path.js";
 import { fmtNumero, fmtRestante } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
-import { showCustomConfirm } from "./ui_components.js";
+import { showCustomConfirm, showToast } from "./ui_components.js";
 import { barra, boton, escribe, llena, rehaz } from "./ui_arrozal_tienda.js";
 import { creaNodo, creaVentana } from "./ui_ventana.js";
 
@@ -109,6 +109,7 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
   let lastBtnKey = "";
   let lastModalSecond = -1;
   let lastAutoAt = 0;
+  let lastArchReward = null;
 
   const nodo = boton("arz-chip arz-sp-btn", "steel-path-open", openModal);
   const labelNode = creaNodo("span", "arz-sp-btn-label");
@@ -116,7 +117,10 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
   nodo.append(createImg("assets/items/steel_essence.webp", "arz-sp-ico", 16), labelNode, badgeNode);
 
   function notifyAndRefresh(msg, res = undefined) {
-    if (msg) di(msg);
+    if (msg) {
+      di(msg);
+      showToast(msg, "success");
+    }
     alCambiar(res);
     actualiza();
   }
@@ -405,11 +409,27 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
     hero.append(crest, heroInfo);
     frag.append(hero);
 
+    if (lastArchReward) {
+      const doneBox = creaNodo("div", "arz-sp-card arz-sp-step-done");
+      doneBox.append(
+        createImg("assets/items/steel_essence.webp", "arz-sp-ico", 18),
+        creaNodo("strong", "", plantilla(t.archLastReward, {
+          n: fmtNumero(lastArchReward.count),
+          e: fmtNumero(lastArchReward.essence),
+          p: fmtNumero(lastArchReward.pct),
+        })),
+      );
+      frag.append(doneBox);
+    }
+
     const steps = creaNodo("div", "arz-sp-arch-steps");
     for (let i = 1; i <= 4; i++) {
       const pct = Math.round((STEEL_PATH_LIMITS.archimedeaTiers[i] ?? 0) * 100);
       const step = creaNodo("div", `arz-sp-arch-step${sp.archimedea.bestCount >= i ? " arz-sp-step-done" : activeCount >= i ? " arz-sp-step-on" : ""}`);
-      step.append(creaNodo("strong", "", `${i}/4`), creaNodo("span", "arz-sp-hint", `+${fmtNumero(pct)}%`));
+      step.append(
+        creaNodo("strong", "", `${i}/4`),
+        creaNodo("span", "arz-sp-hint", plantilla(t.archRewardStep, { p: fmtNumero(pct), e: fmtNumero(i * 5) })),
+      );
       steps.append(step);
     }
     frag.append(steps);
@@ -431,14 +451,27 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
     frag.append(grid);
 
     const actions = creaNodo("div", "arz-sp-row");
-    const canClaim = activeCount > 0 && (e.rango ?? 0) >= 30;
+    const claimedThisRun = sp.archimedea.claimed === true;
+    const rank = e.rango ?? 0;
+    const canClaim = !claimedThisRun && activeCount > 0 && rank >= 30;
+    const claimLabel = claimedThisRun
+      ? t.archClaimedRun
+      : activeCount === 0
+        ? t.archPickFirst
+        : rank < 30
+          ? plantilla(t.archNeedRankNum, { r: fmtNumero(rank) })
+          : plantilla(t.archClaim, { e: fmtNumero(activeCount * 5) });
     const claimBtn = boton(canClaim ? "arz-boton arz-sp-inline" : "arz-chip arz-sp-inline", "sp-arch-claim", () => {
       const cur = lee();
       const res = cur ? claimArchimedeaRun(cur) : null;
-      if (res?.ok) notifyAndRefresh(plantilla(t.archDoneToast, { n: res.count, e: fmtNumero(res.essenceAdded) }));
+      if (res?.ok) {
+        const bestPct = Math.round((STEEL_PATH_LIMITS.archimedeaTiers[cur.steelPath.archimedea.bestCount] ?? 0) * 100);
+        lastArchReward = { count: res.count, essence: res.essenceAdded, pct: bestPct };
+        notifyAndRefresh(plantilla(t.archDoneToast, { n: res.count, e: fmtNumero(res.essenceAdded) }));
+      }
     });
     if (canClaim) claimBtn.append(createImg("assets/items/steel_essence.webp", "arz-sp-ico", 15));
-    claimBtn.append(creaNodo("span", "", canClaim ? plantilla(t.archClaim, { e: fmtNumero(activeCount * 5) }) : t.archNeedRank));
+    claimBtn.append(creaNodo("span", "", claimLabel));
     claimBtn.disabled = !canClaim;
     const abandonBtn = boton("arz-chip", "sp-arch-abandon", () => {
       const cur = lee();
@@ -569,6 +602,8 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
       sp.auto.renewExtractors ? 1 : 0,
       sp.archimedea.active.join(","),
       sp.archimedea.bestCount,
+      sp.archimedea.claimed ? 1 : 0,
+      lastArchReward ? `${lastArchReward.count}:${lastArchReward.essence}` : "",
       sp.coda.target,
       sp.coda.matched ? 1 : 0,
       sp.coda.progress,

@@ -25,7 +25,7 @@ import {
   TERRENO_INICIO,
 } from "./reglas.js";
 import { createRelicMarketState, relicMarketBonuses, sanitizeRelicMarketState, strikeInvasionRound } from "./relic_market.js";
-import { automationMilestones, canEnterSteelPath, claimArchimedeaRun, createSteelPathState, sanitizeSteelPathState, steelEssenceGain, steelPathBonuses } from "./steel_path.js";
+import { automationMilestones, canEnterSteelPath, claimArchimedeaRun, createSteelPathState, resetArchimedeaRun, sanitizeSteelPathState, steelEssenceGain, steelPathBonuses } from "./steel_path.js";
 import { bonosSindicato, hayVacio, lanzaHabilidad, pasaVacio, sindicatoNuevo, sindicatoValido, VACIO, vacioNuevo, vacioValido } from "./vacio.js";
 
 export const VERSION_PARTIDA = 4;
@@ -573,6 +573,10 @@ export const admiteForma = ({ parcelas }, i) => Boolean(parcelas[i]) && (!parcel
 export function ponForma(e, i) {
   const p = e.parcelas[i];
   if (e.rango < RANGO_MAXIMO || !admiteForma(e, i)) return false;
+  if (e.steelPath?.archimedea?.active?.length > 0 && !e.steelPath.archimedea.claimed) {
+    claimArchimedeaRun(e);
+  }
+  resetArchimedeaRun(e);
   e.rango = efecto(e, "recuerdo");
   e.formas++;
   e.puntos++;
@@ -691,14 +695,16 @@ export function harvestHybridInGame(e, slotIndex, ahora = Date.now()) {
 
 export function ascendSteelPath(e, ahora = Date.now()) {
   if (!canEnterSteelPath(e)) return { ok: false, reason: "req" };
-  let essenceAdded = steelEssenceGain(e);
-  if (e.steelPath?.archimedea?.active?.length > 0 && e.rango >= RANGO_MAXIMO) {
+  const baseEssence = steelEssenceGain(e);
+  let archEssence = 0;
+  if (e.steelPath?.archimedea?.active?.length > 0 && e.rango >= RANGO_MAXIMO && !e.steelPath.archimedea.claimed) {
     const arch = claimArchimedeaRun(e);
-    if (arch.ok) essenceAdded += arch.essenceAdded;
+    if (arch.ok) archEssence = arch.essenceAdded;
   }
   const sp = e.steelPath;
   sp.cycles++;
-  sp.essence += essenceAdded;
+  sp.essence += baseEssence;
+  resetArchimedeaRun(e);
   const fresh = partidaNueva(ahora);
   e.t = ahora;
   e.maxT = ahora;
@@ -733,7 +739,7 @@ export function ascendSteelPath(e, ahora = Date.now()) {
   e.mano = fresh.mano;
   e.extractores = [];
   desbloqueaRopa(e);
-  return { ok: true, cycles: sp.cycles, essenceAdded };
+  return { ok: true, cycles: sp.cycles, essenceAdded: baseEssence + archEssence };
 }
 
 export function runSteelPathAutomation(e, ahora = Date.now()) {

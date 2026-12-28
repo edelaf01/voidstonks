@@ -184,7 +184,32 @@ test("Archimedea modifiers apply, abandon cleanly, and claim front-loaded bonus 
   const claimed = claimArchimedeaRun(e);
   assert.deepEqual(claimed, { ok: true, count: 2, essenceAdded: 10 });
   assert.equal(e.steelPath.archimedea.bestCount, 2);
+  assert.equal(e.steelPath.archimedea.claimed, true);
   assert.ok(steelPathBonuses(e).buildingProd >= STEEL_PATH_LIMITS.archimedeaTiers[2]);
+
+  toggleArchimedeaMod(e, "no_fissures");
+  assert.equal(claimArchimedeaRun(e).reason, "claimed");
+
+  assert.equal(ponForma(e, 0), true);
+  assert.equal(e.steelPath.archimedea.claimed, false);
+  e.rango = 30;
+  const essenceBeforeForma = e.steelPath.essence;
+  toggleArchimedeaMod(e, "cost_hike");
+  toggleArchimedeaMod(e, "no_void_skills");
+  assert.equal(ponForma(e, 1), true);
+  assert.equal(e.steelPath.essence, essenceBeforeForma + 15);
+  assert.equal(e.steelPath.archimedea.bestCount, 3);
+  assert.equal(e.steelPath.archimedea.claimed, false);
+
+  e.rango = 30;
+  e.formas = STEEL_PATH_LIMITS.minFormas;
+  toggleArchimedeaMod(e, "no_fissures");
+  toggleArchimedeaMod(e, "cost_hike");
+  const essenceBeforeAsc = e.steelPath.essence;
+  const ascRes = ascendSteelPath(e, T0);
+  assert.equal(ascRes.ok, true);
+  assert.equal(e.steelPath.essence, essenceBeforeAsc + ascRes.essenceAdded);
+  assert.equal(e.steelPath.archimedea.claimed, false);
 });
 
 test("Coda Hunt deduces antivirus, advances with potency, rewards defeat, and resets", () => {
@@ -278,7 +303,7 @@ test("zero-drift, full subsystem wiring, legacy v4 compat, sanitize, JSON size, 
   assert.equal(clean.equipped[1], null);
   assert.deepEqual(clean.coda.tested, [0]);
   assert.deepEqual(clean.coda.parazon, ["byte_rythm", null, null]);
-  assert.ok(JSON.stringify(createSteelPathState()).length <= 350);
+  assert.ok(JSON.stringify(createSteelPathState()).length <= 360);
 
   assert.equal(ARCHON_SHARD_ORDER.length, 6);
   assert.deepEqual(collectKeys(ARROZAL_STEEL_PATH_TEXTS.es), collectKeys(ARROZAL_STEEL_PATH_TEXTS.en));
