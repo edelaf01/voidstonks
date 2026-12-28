@@ -1,20 +1,5 @@
 {
- "generado": "2026-12-27",
- "serie_hasta": "2026-12-27",
- "globales": [
-  {
-   "tipo": "global_weekly",
-   "fecha": "2026-12-22",
-   "suben": 216,
-   "bajan": 184,
-   "desde": "2026-12-21"
-  },
-  {
-   "tipo": "global_cara",
-   "arma": "snipetron",
-   "valor": 328
-  }
- ],
+ "generado": "2026-12-28",
  "eventos": [
   {
    "weekly": "2026-12-22",
@@ -45,6 +30,19 @@
   {
    "weekly": "2026-12-22",
    "dias_tras_weekly": 0,
+   "arma": "haalvu",
+   "fecha": "2026-12-22",
+   "desde": "2026-12-08",
+   "tipo": "bajada_venta",
+   "pct": -25,
+   "de": 114,
+   "a": 85,
+   "pop_de": 14.8,
+   "fuente": "de"
+  },
+  {
+   "weekly": "2026-12-22",
+   "dias_tras_weekly": 0,
    "arma": "batoten",
    "fecha": "2026-12-22",
    "desde": "2026-12-08",
@@ -53,71 +51,6 @@
    "de": 80,
    "a": 128,
    "pop_de": 12.5,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-21",
-   "dias_tras_weekly": 0,
-   "arma": "thalys",
-   "fecha": "2026-12-21",
-   "desde": "2026-12-08",
-   "tipo": "bajada_venta",
-   "pct": -28,
-   "de": 97,
-   "a": 70,
-   "pop_de": 10.5,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-21",
-   "dias_tras_weekly": 0,
-   "arma": "tazicor",
-   "fecha": "2026-12-21",
-   "desde": "2026-12-08",
-   "tipo": "subida_venta",
-   "pct": 41,
-   "de": 57,
-   "a": 80,
-   "pop_de": 11.2,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-15",
-   "dias_tras_weekly": 0,
-   "arma": "haalvu",
-   "fecha": "2026-12-15",
-   "desde": "2026-12-01",
-   "tipo": "bajada_venta",
-   "pct": -35,
-   "de": 160,
-   "a": 104,
-   "pop_de": 14.8,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-15",
-   "dias_tras_weekly": 0,
-   "arma": "akaten",
-   "fecha": "2026-12-15",
-   "desde": "2026-12-01",
-   "tipo": "bajada_venta",
-   "pct": -36,
-   "de": 170,
-   "a": 109,
-   "pop_de": 7.5,
-   "fuente": "de"
-  },
-  {
-   "weekly": "2026-12-15",
-   "dias_tras_weekly": 0,
-   "arma": "coda motovore",
-   "fecha": "2026-12-15",
-   "desde": "2026-12-01",
-   "tipo": "subida_venta",
-   "pct": 29,
-   "de": 68,
-   "a": 88,
-   "pop_de": 10.6,
    "fuente": "de"
   }
  ]
