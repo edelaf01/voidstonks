@@ -1,6 +1,6 @@
 import { state } from "../state.js";
 import { ARROZAL_VACIO_TEXTS } from "../assets/arrozal_vacio_texts.js";
-import { usaHabilidad } from "../utils/arrozal/motor.js";
+import { produccion, usaHabilidad } from "../utils/arrozal/motor.js";
 import {
   bonosSindicato,
   eligeEscuela,
@@ -15,6 +15,7 @@ import {
   siguienteCargaPactoMs,
   SINDICATOS,
   VACIO,
+  voidReapReward,
 } from "../utils/arrozal/vacio.js";
 import { HORA_ARROZAL } from "../utils/arrozal/reglas.js";
 import { fmtNumero, fmtRestante } from "../utils/formato.js";
@@ -42,6 +43,24 @@ const SIMBOLOS_SINDICATO = {
 
 const MENOR_ES_MEJOR = new Set(["costeEdif", "fisuraPrisa"]);
 const INVIERTE_SIGNO = new Set(["fisuraPrisa"]);
+const STAT_KEY_MAP = {
+  luz: "lightBonus",
+  offline: "offlineBonus",
+  fisuraPrisa: "fissureRate",
+  costeEdif: "buildingCost",
+  sellosBono: "sigils",
+  botinFisura: "fissurePower",
+  fisuraMult: "fissurePower",
+  visitaMult: "visitaMult",
+  edifProd: "buildingProd",
+  pasivas: "passiveBonus",
+  polaridad: "polarityBonus",
+  pedidoVel: "pedidoVel",
+  recargaVacio: "voidRecharge",
+  formaBono: "formaPoints",
+  arranque: "arranque",
+  fisuraDura: "fissureDuration",
+};
 
 const tv = () => ARROZAL_VACIO_TEXTS[state.currentLang] ?? ARROZAL_VACIO_TEXTS.es;
 const tiempo = (ms) => fmtRestante(ms, { desde: "s", segundos: ms < HORA_ARROZAL });
@@ -125,11 +144,16 @@ function resumenPacto(e, t) {
       const bueno = MENOR_ES_MEJOR.has(k) ? v < 0 : v > 0;
       const mostrar = INVIERTE_SIGNO.has(k) ? -v : v;
       const pct = parte(mostrar, 1).replace("-", "−");
-      return { bueno, texto: `${t.efectos[k]} ${pct}` };
+      return { bueno, key: STAT_KEY_MAP[k] ?? "", texto: `${t.efectos[k]} ${pct}` };
     })
     .sort((a, b) => Number(b.bueno) - Number(a.bueno));
-  for (const { bueno, texto } of entradas) {
-    chips.append(creaNodo("span", `arz-pacto-chip ${bueno ? "arz-pacto-chip-pro" : "arz-pacto-chip-contra"}`, texto));
+  for (const { bueno, key, texto } of entradas) {
+    const chip = creaNodo("span", `arz-pacto-chip ${bueno ? "arz-pacto-chip-pro" : "arz-pacto-chip-contra"}`, texto);
+    if (key) {
+      chip.dataset.stat = key;
+      chip.tabIndex = 0;
+    }
+    chips.append(chip);
   }
   caja.append(pareja, chips);
   return caja;
@@ -138,6 +162,8 @@ function resumenPacto(e, t) {
 export function creaVacio({ lee, di, alCambiar, alPactar }) {
   let claveEstados = "";
   let claveRotulos = "";
+  let claveSiega = "";
+  let siegaMedida = 0;
   let sindicatoMostrado = undefined;
   let vistaSindicatos = null;
   const nodo = creaNodo("section", "arz-vacio arz-vacio-oculta");
@@ -183,17 +209,13 @@ export function creaVacio({ lee, di, alCambiar, alPactar }) {
     if (!res) return;
     const t = tv();
     const out = res.vacio;
-    if (out.sobrecarga) {
-      di(t.sobrecargaAviso);
-    } else if (id === "desgarro") {
-      di(t.habilidades.desgarro.hecho);
-    } else if (id === "siega") {
-      di(plantilla(t.habilidades.siega.hecho, { n: grano(out.grano) }));
-    } else if (id === "estasis") {
-      di(plantilla(t.habilidades.estasis.hecho, { t: tiempo(Math.max(1000, out.extendidoMs)) }));
-    } else if (id === "pulso") {
-      di(plantilla(t.habilidades.pulso.hecho, { e: t.escuelas[out.escuela].nombre }));
-    }
+    let hecho = "";
+    if (id === "desgarro") hecho = t.habilidades.desgarro.hecho;
+    else if (id === "siega") hecho = plantilla(t.habilidades.siega.hecho, { n: grano(out.grano) });
+    else if (id === "estasis") hecho = plantilla(t.habilidades.estasis.hecho, { t: tiempo(Math.max(1000, out.extendidoMs)) });
+    else if (id === "pulso") hecho = plantilla(t.habilidades.pulso.hecho, { e: t.escuelas[out.escuela].nombre });
+    di(out.sobrecarga ? `${hecho} · ${t.sobrecargaAviso}` : hecho);
+    siegaMedida = 0;
     alCambiar(res);
     pinta();
   }
@@ -332,12 +354,24 @@ export function creaVacio({ lee, di, alCambiar, alPactar }) {
     const claveRot = `${state.currentLang}|${v.esc}`;
     if (claveRot !== claveRotulos) {
       claveRotulos = claveRot;
+      claveSiega = "";
+      siegaMedida = 0;
       btnEscuelaIco.src = srcEscuela(v.esc);
       energiaBox.title = t.energia;
       for (const id of ORDEN_HABILIDADES) {
         const { b, nombre } = botonesHab[id];
         escribe(nombre, t.habilidades[id].nombre);
-        b.title = id === "pulso" ? t.escuelas[v.esc].desc : t.habilidades[id].desc;
+        if (id !== "siega") b.title = id === "pulso" ? t.escuelas[v.esc].desc : t.habilidades[id].desc;
+      }
+    }
+    const ahora = Date.now();
+    if (!siegaMedida || ahora - siegaMedida >= 1000) {
+      siegaMedida = ahora;
+      const siegaPreview = grano(voidReapReward(e, produccion(e)));
+      const claveSiegaAct = `${state.currentLang}|${siegaPreview}`;
+      if (claveSiegaAct !== claveSiega) {
+        claveSiega = claveSiegaAct;
+        botonesHab.siega.b.title = `${t.habilidades.siega.desc} · ${plantilla(t.siegaAhora, { n: siegaPreview })}`;
       }
     }
     for (const id of ORDEN_HABILIDADES) {
@@ -348,7 +382,7 @@ export function creaVacio({ lee, di, alCambiar, alPactar }) {
       if (!vistaSindicatos.cab.isConnected) {
         vistaSindicatos = null;
       } else {
-        const faltan = siguienteCargaPactoMs(e, Date.now());
+        const faltan = siguienteCargaPactoMs(e, ahora);
         escribe(vistaSindicatos.cargasTxt, plantilla(t.cargas, { n: e.sindicato.cargas }));
         escribe(vistaSindicatos.proximaTxt, faltan > 0 ? plantilla(t.proximaCarga, { t: tiempo(faltan) }) : "");
         vistaSindicatos.proximaTxt.classList.toggle("hidden", !(faltan > 0));

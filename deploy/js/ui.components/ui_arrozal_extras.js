@@ -1,5 +1,7 @@
 import { state } from "../state.js";
 import { ARROZAL_EXTRAS_TEXTS } from "../assets/arrozal_extras_texts.js";
+import { ARROZAL_MODS_TEXTS } from "../assets/arrozal_mods_texts.js";
+import { ARROZAL_RELICS_TEXTS } from "../assets/arrozal_relics_texts.js";
 import { ARROZAL_TEXTS } from "../assets/arrozal_texts.js";
 import { guardaPref, leePref } from "../services/ui_prefs.service.js";
 import {
@@ -18,7 +20,12 @@ import { HORA_ARROZAL, PALETAS_VISITA } from "../utils/arrozal/reglas.js";
 import { fmtNumero, fmtRestante } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { boton, escribe, grano, iconoTerreno, rehaz } from "./ui_arrozal_tienda.js";
+import { createClimateUI } from "./ui_arrozal_climate.js";
 import { createDecreesUI } from "./ui_arrozal_decrees.js";
+import { createHelpUI } from "./ui_arrozal_help.js";
+import { createModsUI } from "./ui_arrozal_mods.js";
+import { createRelicMarketUI } from "./ui_arrozal_relics.js";
+import { bindRelicScannerSync } from "./ui_arrozal_relic_scanner.js";
 import { creaNodo, creaVentana } from "./ui_ventana.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -105,13 +112,30 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     return { aplica, guarda };
   });
 
+  let lastRewardToast = { text: "", at: 0 };
+
+  function notifyReward(msg) {
+    const now = Date.now();
+    const combined = lastRewardToast.text && now - lastRewardToast.at < 120
+      ? `${lastRewardToast.text} · ${msg}`
+      : msg;
+    lastRewardToast = { text: combined, at: now };
+    di(combined);
+  }
+
+  const climateUI = createClimateUI({ lee, di: notifyReward, alCambiar: () => alCambiar() });
   const decreesUI = createDecreesUI({ lee, di, alCambiar: () => alCambiar() });
+  const modsUI = createModsUI({ lee, di, alCambiar: () => alCambiar() });
+  const relicsUI = createRelicMarketUI({ lee, di, alCambiar: (res) => alCambiar(res), isWeakPoint: (now) => esCriticoVisita(now) });
+  const relicScanner = bindRelicScannerSync({ lee, di: notifyReward, alCambiar: () => { alCambiar(); relicsUI.actualiza(); } });
 
   const btnEnfoque = boton("arz-chip arz-enfoque-btn", "enfoque", alternaEnfoque);
   const btnEnfoqueTxt = creaNodo("span");
   btnEnfoque.append(creaSvg("enfoque"), btnEnfoqueTxt);
 
-  nodo.append(extGrupo, decreesUI.nodo, tplGrupo, btnEnfoque);
+  const helpUI = createHelpUI({ raiz, lee });
+
+  nodo.append(extGrupo, climateUI.nodo, decreesUI.nodo, modsUI.nodo, relicsUI.nodo, tplGrupo, btnEnfoque, helpUI.nodo, helpUI.banner);
 
   const alVisibilidad = () => raiz.classList.toggle("arz-pausada", Boolean(document.hidden));
   document.addEventListener("visibilitychange", alVisibilidad);
@@ -125,7 +149,31 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     if (!e) return;
     const res = cobraExtractores(e, Date.now());
     if (!res) return;
-    di(mensajeRecogida(tx(), res.extractores));
+    let msg = mensajeRecogida(tx(), res.extractores);
+    const drops = res.extractores.modDrops;
+    if (drops?.length) {
+      const tm = ARROZAL_MODS_TEXTS[state.currentLang] ?? ARROZAL_MODS_TEXTS.es;
+      const notices = drops.map((drop) =>
+        plantilla(drop.isNew ? tm.dropNewToast : tm.dropToast, {
+          n: tm.mods[drop.modId]?.name ?? drop.modId,
+          e: fmtNumero(drop.endo),
+        }),
+      );
+      msg = `${msg} · ${notices.join(" · ")}`;
+    }
+    const relicDrops = res.extractores.relicDrops;
+    const tracesAdded = res.extractores.tracesAdded ?? 0;
+    if (relicDrops?.length || tracesAdded > 0) {
+      const tr = ARROZAL_RELICS_TEXTS[state.currentLang] ?? ARROZAL_RELICS_TEXTS.es;
+      const tierNames = relicDrops?.map((d) => tr.tiers[d.tier] ?? d.tier).join(", ") ?? "";
+      const extra = relicDrops?.length && tracesAdded > 0
+        ? plantilla(tr.relicDropToast, { t: tierNames, v: fmtNumero(tracesAdded) })
+        : relicDrops?.length
+          ? plantilla(tr.relicOnlyDropToast, { t: tierNames })
+          : plantilla(tr.tracesOnlyToast, { v: fmtNumero(tracesAdded) });
+      msg = `${msg} · ${extra}`;
+    }
+    di(msg);
     alCambiar(res);
     pinta();
   }
@@ -313,7 +361,11 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     }
 
     if (vistaModal) pintaModal(e, ahora);
+    climateUI.actualiza();
     decreesUI.actualiza();
+    modsUI.actualiza();
+    relicsUI.actualiza();
+    helpUI.actualiza();
   }
 
   function traduce() {
@@ -328,7 +380,11 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
       guarda.setAttribute("aria-label", txtG);
     });
     pintaEnfoque();
+    climateUI.traduce();
     decreesUI.traduce();
+    modsUI.traduce();
+    relicsUI.traduce();
+    helpUI.traduce();
     pinta();
   }
 
@@ -349,7 +405,12 @@ export function creaExtras({ raiz, lee, di, alCambiar, alAplicarPlantilla, alEnf
     pintaDebil,
     avisoCritico: (granoTxt) => plantilla(tx().puntoDebil, { n: granoTxt }),
     desmonta() {
+      climateUI.desmonta();
       decreesUI.desmonta();
+      modsUI.desmonta();
+      relicsUI.desmonta();
+      helpUI.desmonta();
+      relicScanner.desmonta();
       vistaModal?.cerrar();
       vistaModal = null;
       document.removeEventListener("visibilitychange", alVisibilidad);

@@ -1,8 +1,11 @@
+import { climateBonuses } from "./climate.js";
 import { decreeBonuses } from "./decrees.js";
 import { porEdificio } from "./edificios.js";
 import { nivelDe } from "./mejoras.js";
+import { modBonuses } from "./mods.js";
 import { mideFaccion, produccion, resumenVacio, suma } from "./motor.js";
 import { EFECTO_SEGURO, EFECTOS_FISURA, FISURA, MEJORAS_FISURA, MINUTO_ARROZAL } from "./reglas.js";
+import { addVoidTraces, grantRelicDrop, relicMarketBonuses } from "./relic_market.js";
 import { bonosSindicato, VACIO } from "./vacio.js";
 
 export const hayFisuras = (e) => e.vida >= FISURA.desde && nivelDe(e, "resiembra") > 0 && nivelDe(e, "voidy") > 0;
@@ -27,7 +30,9 @@ export function ventajasFisura(cerradas) {
 export function esperaFisura(e, azar) {
   const { esperaMinima, esperaVariable, esperaEscala, esperaPotencia } = FISURA;
   const minutos = esperaMinima + esperaVariable * (-Math.log(1 - azar()) / esperaEscala) ** (1 / esperaPotencia);
-  return minutos * MINUTO_ARROZAL * ventajasFisura(e.fisura.cerradas).prisa * (1 + bonosSindicato(e).fisuraPrisa);
+  const base = minutos * MINUTO_ARROZAL * ventajasFisura(e.fisura.cerradas).prisa * (1 + bonosSindicato(e).fisuraPrisa);
+  const rate = modBonuses(e).fissureRate;
+  return rate ? base * Math.max(0.5, 1 + rate) : base;
 }
 
 export function produccionAhora(e) {
@@ -36,7 +41,7 @@ export function produccionAhora(e) {
   let porMinuto = base;
   let todo = 1;
   const hayFx = e.fisura.efectos.length > 0;
-  const pot = hayFx ? Math.max(0.5, 1 + bonosSindicato(e).fisuraMult + decreeBonuses(e).fissureBonus) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1) : 1;
+  const pot = hayFx ? Math.max(0.5, 1 + bonosSindicato(e).fisuraMult + decreeBonuses(e).fissureBonus + modBonuses(e).fissureBonus + climateBonuses(e).fissureBonus + relicMarketBonuses(e).fissureBonus) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1) : 1;
   for (const { id, c } of e.fisura.efectos) {
     const { mult = 1, faccion } = EFECTOS_FISURA[id];
     if (faccion) porMinuto += mideFaccion(e, c) * (mult - 1) * pot;
@@ -67,7 +72,7 @@ function pagaMinutos(e, minutos, res, tope = Infinity) {
 
 function activa(e, id, azar) {
   const { dura, faccion } = EFECTOS_FISURA[id];
-  const entera = dura * ventajasFisura(e.fisura.cerradas).alarga * Math.max(0.5, 1 + bonosSindicato(e).fisuraDura + decreeBonuses(e).fissureDuration);
+  const entera = dura * ventajasFisura(e.fisura.cerradas).alarga * Math.max(0.5, 1 + bonosSindicato(e).fisuraDura + decreeBonuses(e).fissureDuration + modBonuses(e).fissureDuration + climateBonuses(e).fissureDuration + relicMarketBonuses(e).fissureDuration);
   const ya = e.fisura.efectos.find((x) => x.id === id);
   if (ya) {
     ya.queda = Math.min(ya.queda + entera, FISURA.acumula * entera);
@@ -84,7 +89,7 @@ function da(e, id, res, azar) {
   const f = e.fisura;
   const { minutos, parte, dura, oleadas, guarda } = EFECTOS_FISURA[id];
   Object.assign(f, { ultima: id, pagado: 0 });
-  if (minutos) pagaMinutos(e, minutos * Math.max(0.5, 1 + bonosSindicato(e).botinFisura + decreeBonuses(e).fissureBonus), res, parte ? e.grano * parte : Infinity);
+  if (minutos) pagaMinutos(e, minutos * Math.max(0.5, 1 + bonosSindicato(e).botinFisura + decreeBonuses(e).fissureBonus + modBonuses(e).fissureBonus + climateBonuses(e).fissureBonus + relicMarketBonuses(e).fissureBonus), res, parte ? e.grano * parte : Infinity);
   if (oleadas) f.abierta = abreOleada(id, 0);
   if (guarda) f.reliquias++;
   const { c = null } = dura ? activa(e, id, azar) : {};
@@ -115,6 +120,8 @@ export function cierraFisura(e, azar = Math.random) {
   f.falta = esperaFisura(e, azar);
   da(e, id, res, azar);
   res.fisura.mejora = Object.keys(MEJORAS_FISURA).find((m) => MEJORAS_FISURA[m].cerradas === f.cerradas) ?? null;
+  res.tracesAdded = addVoidTraces(e, 12 + Math.floor(azar() * 14)).added;
+  res.relicDrop = grantRelicDrop(e, { terrain: e.donde, random: azar });
   return res;
 }
 

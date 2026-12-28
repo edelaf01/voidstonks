@@ -3,6 +3,7 @@ export const ARROZAL_VACIO_TEXTS = {
     titulo: "Vacío y pactos",
     energia: "Energía del Vacío",
     energiaCorta: "{n}/100",
+    siegaAhora: "Ahora: +{n}",
     sobrecargaAviso: "Sobrecarga del Vacío: recarga lenta 3 min",
     pedidoSellos: "Pedido entregado: +{n} y {s} sellos",
     escuela: "Escuela",
@@ -19,7 +20,7 @@ export const ARROZAL_VACIO_TEXTS = {
     cerrar: "Cerrar",
     habilidades: {
       desgarro: { nombre: "Desgarro", desc: "Abre una Fisura al instante", hecho: "Fisura invocada" },
-      siega: { nombre: "Siega", desc: "30 min de grano (máx. 15 % del banco)", hecho: "Siega del Vacío: +{n}" },
+      siega: { nombre: "Siega", desc: "30 min de grano base (mín. 6 min, máx. 25 % del banco)", hecho: "Siega del Vacío: +{n}" },
       estasis: { nombre: "Estasis", desc: "Alarga efectos activos un 25 % (máx. 45 s)", hecho: "Efectos alargados +{t}" },
       pulso: { nombre: "Pulso", desc: "Activa el efecto de tu Escuela", hecho: "Pulso {e} activado" },
     },
@@ -68,6 +69,7 @@ export const ARROZAL_VACIO_TEXTS = {
     titulo: "Void and pacts",
     energia: "Void Energy",
     energiaCorta: "{n}/100",
+    siegaAhora: "Now: +{n}",
     sobrecargaAviso: "Void Overload: slower recharge for 3 min",
     pedidoSellos: "Order delivered: +{n} and {s} seals",
     escuela: "Focus",
@@ -84,7 +86,7 @@ export const ARROZAL_VACIO_TEXTS = {
     cerrar: "Close",
     habilidades: {
       desgarro: { nombre: "Tear", desc: "Opens a Fissure right away", hecho: "Fissure summoned" },
-      siega: { nombre: "Reap", desc: "30 min of grain (up to 15% of bank)", hecho: "Void Reap: +{n}" },
+      siega: { nombre: "Reap", desc: "30 min base grain (min 6 min, up to 25% of bank)", hecho: "Void Reap: +{n}" },
       estasis: { nombre: "Stasis", desc: "Extends active buffs 25% (up to 45 s)", hecho: "Buffs extended +{t}" },
       pulso: { nombre: "Pulse", desc: "Triggers your Focus school effect", hecho: "{e} Pulse active" },
     },

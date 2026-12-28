@@ -1,5 +1,6 @@
 import { state } from "../state.js";
 import { ARROZAL_FISURA_TEXTS } from "../assets/arrozal_fisura_texts.js";
+import { ARROZAL_RELICS_TEXTS } from "../assets/arrozal_relics_texts.js";
 import { guardaPref, leePref } from "../services/ui_prefs.service.js";
 import { abreReliquia, botinEntero, cierraFisura, fisuraFija, pasaFisura, seSiega, siega } from "../utils/arrozal/fisuras.js";
 import { EFECTOS_FISURA, FISURA, MEJORAS_FISURA } from "../utils/arrozal/reglas.js";
@@ -14,6 +15,7 @@ const SVG = "http://www.w3.org/2000/svg";
 const LADO = 64;
 const LADO_LLUVIA = 48;
 const INTENTOS = 30;
+const REVISA_SITIO_MS = 1000;
 const TAPAN = "button:not(.arz-parcela), input, a";
 const GRIETA = [
   ["arz-grieta-rama", "M24 20 15 15 11 6M42 25 51 20 58 22M21 40 12 43 7 52M42 44 50 50 52 58"],
@@ -90,12 +92,26 @@ export function creaFisura({ raiz, campo, marcador, lee, nombreDe, di, quieta, a
 
   function coloca(b, i) {
     const { left, top } = raiz.getBoundingClientRect();
-    sitios[i] ??= buscaSitio();
-    if (tapada(left + sitios[i].x, top + sitios[i].y)) {
-      const otro = buscaSitio();
-      if (!otro.n) sitios[i] = otro;
+    const ahora = performance.now();
+    if (!sitios[i]) {
+      sitios[i] = { ...buscaSitio(), revisado: ahora };
+    } else {
+      const x = left + sitios[i].x;
+      const y = top + sitios[i].y;
+      const fuera = x < 0 || y < 0 || x + lado > innerWidth || y + lado > innerHeight;
+      if (fuera) {
+        sitios[i] = { ...buscaSitio(), revisado: ahora };
+      } else if (ahora - sitios[i].revisado >= REVISA_SITIO_MS) {
+        sitios[i].revisado = ahora;
+        if (tapada(x, y)) {
+          const otro = buscaSitio();
+          if (!otro.n) sitios[i] = { ...otro, revisado: ahora };
+        }
+      }
     }
-    Object.assign(b.style, { left: `${left + sitios[i].x}px`, top: `${top + sitios[i].y}px` });
+    const px = `${left + sitios[i].x}px`;
+    const py = `${top + sitios[i].y}px`;
+    if (b.style.left !== px || b.style.top !== py) Object.assign(b.style, { left: px, top: py });
   }
 
   function creaGrieta() {
@@ -113,7 +129,18 @@ export function creaFisura({ raiz, campo, marcador, lee, nombreDe, di, quieta, a
     const { queda = 0 } = lee().fisura.efectos.find((x) => x.id === id) ?? {};
     const datos = { n: grano(res.grano), m: fmtNumero(EFECTOS_FISURA[id].mult ?? 1), c: c ? nombreDe(c) : "", s: fmtNumero(Math.round(queda / 1000)) };
     const hecho = plantilla(efectos[id].hecho, datos);
-    di(mejora ? `${hecho}. ${mejoras[mejora]}` : hecho);
+    let msg = mejora ? `${hecho}. ${mejoras[mejora]}` : hecho;
+    if (res.relicDrop || res.tracesAdded > 0) {
+      const tr = ARROZAL_RELICS_TEXTS[state.currentLang] ?? ARROZAL_RELICS_TEXTS.es;
+      const tier = res.relicDrop ? (tr.tiers[res.relicDrop.tier] ?? res.relicDrop.tier) : "";
+      const extra = res.relicDrop && res.tracesAdded > 0
+        ? plantilla(tr.relicDropToast, { t: tier, v: fmtNumero(res.tracesAdded) })
+        : res.relicDrop
+          ? plantilla(tr.relicOnlyDropToast, { t: tier })
+          : plantilla(tr.tracesOnlyToast, { v: fmtNumero(res.tracesAdded) });
+      msg = `${msg} · ${extra}`;
+    }
+    di(msg);
     alCambiar(res);
   }
 

@@ -1,5 +1,9 @@
+import { climateBonuses } from "./climate.js";
 import { decreeBonuses } from "./decrees.js";
+import { MOD_LIMITS, modBonuses } from "./mods.js";
+import { NUMEROS } from "./numeros.js";
 import { EFECTOS_FISURA, FISURA, HORA_ARROZAL, MEJORAS_FISURA, MINUTO_ARROZAL } from "./reglas.js";
+import { relicMarketBonuses } from "./relic_market.js";
 
 export const VACIO = Object.freeze({
   desde: 150,
@@ -13,8 +17,8 @@ export const VACIO = Object.freeze({
   estasisParte: 0.25,
   estasisMaxMs: 45000,
   siegaMinutos: 30,
-  siegaParte: 0.15,
-  siegaMinimo: 2,
+  siegaParte: 0.25,
+  siegaMinimo: 6,
   maduraiDuraMs: 25000,
   maduraiMult: 1.5,
   zenurikDuraMs: 60 * MINUTO_ARROZAL,
@@ -116,11 +120,11 @@ export function bonosSindicato(e) {
 }
 
 export function descuentoSindicato(e) {
-  return Math.max(0.75, 1 + bonosSindicato(e).costeEdif + decreeBonuses(e).buildingCost);
+  return Math.max(1 - MOD_LIMITS.maxBuildingCostDiscount, 1 + bonosSindicato(e).costeEdif + decreeBonuses(e).buildingCost + modBonuses(e).buildingCost + relicMarketBonuses(e).buildingCost);
 }
 
 export function descuentoEdificio(e) {
-  return Math.max(0.75, 1 + bonosSindicato(e).costeEdif + decreeBonuses(e).buildingCost - (e?.vacio?.una > 0 ? VACIO.unairuDescuento : 0));
+  return Math.max(1 - MOD_LIMITS.maxBuildingCostDiscount, 1 + bonosSindicato(e).costeEdif + decreeBonuses(e).buildingCost + modBonuses(e).buildingCost + relicMarketBonuses(e).buildingCost - (e?.vacio?.una > 0 ? VACIO.unairuDescuento : 0));
 }
 
 function avanzaPacto(s, ahora) {
@@ -166,7 +170,7 @@ function calculaAvanceVacio(e, ahora) {
     if (v.ult > ahora) v.ult = 0;
   } else if (ahora > v.t) {
     let resto = ahora - v.t;
-    const baseRate = 1 + bonosSindicato(e).recargaVacio + decreeBonuses(e).voidRecharge;
+    const baseRate = Math.max(MOD_LIMITS.minVoidRecharge, 1 + bonosSindicato(e).recargaVacio + decreeBonuses(e).voidRecharge + modBonuses(e).voidRecharge + climateBonuses(e, ahora).voidRecharge + relicMarketBonuses(e).voidRecharge);
     while (resto > 0) {
       let paso = resto;
       if (v.sobre > 0) paso = Math.min(paso, v.sobre);
@@ -224,12 +228,21 @@ function duraYAlarga(cerradas) {
 }
 
 const topeEfecto = (e, fx, alarga) =>
-  FISURA.acumula * (EFECTOS_FISURA[fx.id]?.dura ?? 0) * alarga * Math.max(0.5, 1 + bonosSindicato(e).fisuraDura + decreeBonuses(e).fissureDuration);
+  FISURA.acumula * (EFECTOS_FISURA[fx.id]?.dura ?? 0) * alarga * Math.max(0.5, 1 + bonosSindicato(e).fisuraDura + decreeBonuses(e).fissureDuration + modBonuses(e).fissureDuration + climateBonuses(e).fissureDuration + relicMarketBonuses(e).fissureDuration);
+
+const hasProduction = (e) => Boolean((e?.previo?.porMinuto ?? 0) > 0 || NUMEROS.orden.some((c) => (e?.edificios?.[c] ?? 0) > 0));
+
+export function voidReapReward(e, prod) {
+  if (!Number.isFinite(prod) || !(prod > 0)) return 0;
+  const bank = Number.isFinite(e?.grano) && e.grano > 0 ? e.grano : 0;
+  return Math.max(prod * VACIO.siegaMinimo, Math.min(prod * VACIO.siegaMinutos, bank * VACIO.siegaParte));
+}
 
 function puedeConEstado(e, v, hab) {
   if (!hayVacio(e) || !Object.hasOwn(HABILIDADES_VACIO, hab)) return false;
   if (v.e < HABILIDADES_VACIO[hab].coste) return false;
   if (hab === "desgarro") return !e.fisura?.abierta;
+  if (hab === "siega") return hasProduction(e);
   if (hab === "estasis") {
     const { alarga } = duraYAlarga(e.fisura?.cerradas ?? 0);
     return Boolean(e.fisura?.efectos?.some((fx) => fx.queda + 1 < topeEfecto(e, fx, alarga)));
@@ -267,10 +280,7 @@ export function lanzaHabilidad(e, hab, ahora, { azar = Math.random, prod = 0, co
     e.fisura.abierta = { id: null, oleada: 0, quedan: 1, queda: duraMs };
     out.fisuraAbierta = true;
   } else if (hab === "siega") {
-    const bruto = prod * VACIO.siegaMinutos;
-    const tope = e.grano * VACIO.siegaParte;
-    const minimo = prod * VACIO.siegaMinimo;
-    out.grano = Math.max(minimo, Math.min(bruto, tope));
+    out.grano = voidReapReward(e, prod);
   } else if (hab === "estasis") {
     const { alarga } = duraYAlarga(e.fisura?.cerradas ?? 0);
     for (const fx of e.fisura.efectos) {

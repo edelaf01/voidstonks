@@ -140,16 +140,22 @@ export function createDecreesUI({ lee, di, alCambiar }) {
         const entry = DECREE_CATALOG[id];
         const info = t.decrees[id];
         if (!entry || !info) continue;
-        const card = boton("arz-decree-card", `decree-pick-${id}`, () => onPick(id));
+        const card = boton("arz-decree-card arz-decree-card-enter", `decree-pick-${id}`, () => onPick(id));
         card.dataset.kind = entry.kind;
         const head = creaNodo("div", "arz-decree-card-head");
         const pill = creaNodo("span", "arz-decree-kind");
         pill.append(buildSvg(entry.kind, "arz-decree-kind-svg"), creaNodo("span", "", t.kinds[entry.kind]));
         head.append(pill);
+        const descNode = creaNodo("span", "arz-decree-desc", info.desc);
+        const fxKey = Object.keys(entry.effects)[0];
+        if (fxKey) {
+          descNode.dataset.stat = fxKey === "fissureBonus" ? "fissurePower" : fxKey;
+          descNode.tabIndex = 0;
+        }
         card.append(
           head,
           creaNodo("strong", "arz-decree-name", info.name),
-          creaNodo("span", "arz-decree-desc", info.desc),
+          descNode,
           creaNodo("span", "arz-decree-pick", t.pick),
         );
         grid.append(card);
@@ -172,7 +178,13 @@ export function createDecreesUI({ lee, di, alCambiar }) {
         const pill = creaNodo("span", "arz-decree-kind");
         pill.append(buildSvg(entry.kind, "arz-decree-kind-svg"), creaNodo("span", "", t.kinds[entry.kind]));
         const meta = creaNodo("div", "arz-decree-item-info");
-        meta.append(creaNodo("strong", "", info.name), creaNodo("span", "arz-decree-desc", info.desc));
+        const descNode = creaNodo("span", "arz-decree-desc", info.desc);
+        const fxKey = Object.keys(entry.effects)[0];
+        if (fxKey) {
+          descNode.dataset.stat = fxKey === "fissureBonus" ? "fissurePower" : fxKey;
+          descNode.tabIndex = 0;
+        }
+        meta.append(creaNodo("strong", "", info.name), descNode);
         row.append(pill, meta);
         list.append(row);
       }

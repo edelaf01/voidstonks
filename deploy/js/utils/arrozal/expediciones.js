@@ -1,5 +1,8 @@
+import { climateBonuses } from "./climate.js";
 import { decreeBonuses } from "./decrees.js";
+import { grantModDrop, modBonuses } from "./mods.js";
 import { CULTIVOS, HORA_ARROZAL, ORDEN_TERRENOS, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, TERRENO_INICIO } from "./reglas.js";
+import { addVoidTraces, grantRelicDrop, relicMarketBonuses } from "./relic_market.js";
 import { VACIO } from "./vacio.js";
 
 export const EXTRACTORES = Object.freeze({
@@ -87,7 +90,7 @@ export function despliegaExtractor(e, tipo, terreno, ahora) {
   return true;
 }
 
-export function recogeExtractores(e, ahora, { prod = 0, azar = Math.random } = {}) {
+export function recogeExtractores(e, ahora, { prod = 0, azar = Math.random, random = azar } = {}) {
   const activos = e?.extractores ?? [];
   const listos = [];
   const pendientes = [];
@@ -97,7 +100,10 @@ export function recogeExtractores(e, ahora, { prod = 0, azar = Math.random } = {
   let grano = 0;
   let sellos = 0;
   const album = [];
-  const bonus = decreeBonuses(e).extractorBonus;
+  const modDrops = [];
+  const relicDrops = [];
+  let tracesAdded = 0;
+  const bonus = decreeBonuses(e).extractorBonus + modBonuses(e).extractorBonus + climateBonuses(e, ahora).extractorBonus + relicMarketBonuses(e).extractorBonus;
   for (const { tipo, terreno } of listos) {
     const cfg = EXTRACTORES[tipo];
     const baseGrano = prod * 60 * cfg.horasGrano;
@@ -115,8 +121,15 @@ export function recogeExtractores(e, ahora, { prod = 0, azar = Math.random } = {
       e.album[c][paleta]++;
       album.push({ c, paleta });
     }
+    const dropChance = tipo === "destilador" ? 0.45 : 0.2;
+    if (random() < dropChance) modDrops.push(grantModDrop(e, { terrain: terreno, random }));
   }
-  return { recogidos: listos.length, grano, sellos, album };
+  for (const { tipo, terreno } of listos) {
+    tracesAdded += addVoidTraces(e, tipo === "destilador" ? 10 : 18).added;
+    const relicChance = tipo === "destilador" ? 0.65 : 0.25;
+    if (random() < relicChance) relicDrops.push(grantRelicDrop(e, { terrain: terreno, random }));
+  }
+  return { recogidos: listos.length, grano, sellos, album, modDrops, tracesAdded, relicDrops };
 }
 
 export function repiteExtractores(e, ahora) {

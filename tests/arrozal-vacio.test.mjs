@@ -16,6 +16,7 @@ import {
   puedeLanzar,
   siguienteCargaPactoMs,
   VACIO,
+  voidReapReward,
 } from "../deploy/js/utils/arrozal/vacio.js";
 
 const T0 = 1_800_000_000_000;
@@ -235,4 +236,28 @@ test("Árbitros de Hexis mantiene producción monótonamente no decreciente de r
     assert.ok(p >= prev, `rango ${r}: ${p} < ${prev}`);
     prev = p;
   }
+});
+
+test("voidReapReward calcula 0 sin producción, suelo 6 min, 25 % intermedio y tope 30 min", () => {
+  assert.equal(voidReapReward({ grano: 1000 }, 0), 0);
+  assert.equal(voidReapReward({ grano: 1000 }, Infinity), 0);
+  assert.equal(voidReapReward({ grano: NaN }, 10), 60);
+  assert.equal(voidReapReward({ grano: 0 }, 10), 60);
+  assert.equal(voidReapReward({ grano: 500 }, 10), 125);
+  assert.equal(voidReapReward({ grano: 10000 }, 10), 300);
+});
+
+test("siega exige edificios o producción previa y paga exactamente voidReapReward", () => {
+  const e = partidaNueva(T0);
+  e.vida = 50000;
+  e.grano = 5000;
+  e.mejoras = { resiembra: 1, voidy: 3 };
+  assert.equal(puedeLanzar(e, "siega", T0), false);
+  e.edificios.Z = 4;
+  assert.equal(puedeLanzar(e, "siega", T0), false);
+  e.edificios.G = 4;
+  assert.equal(puedeLanzar(e, "siega", T0), true);
+  const esperado = voidReapReward(e, produccion(e));
+  const res = usaHabilidad(e, "siega", T0, { azar: () => 0.99 });
+  assert.equal(res.vacio.grano, esperado);
 });

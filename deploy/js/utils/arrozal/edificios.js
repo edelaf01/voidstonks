@@ -1,5 +1,8 @@
+import { CLIMATE_LIMITS, climateBonuses } from "./climate.js";
 import { decreeBonuses } from "./decrees.js";
+import { modBonuses } from "./mods.js";
 import { NUMEROS } from "./numeros.js";
+import { relicMarketBonuses } from "./relic_market.js";
 import { bonosSindicato, descuentoEdificio, descuentoSindicato } from "./vacio.js";
 
 const { orden, edificios, niveles, manos, cuadrillas, pactos, abonos, rango, forma, campo, terrenos } = NUMEROS;
@@ -33,6 +36,7 @@ export function edificiosNuevos() {
 export const cuentaEdificios = (e) => orden.reduce((s, c) => s + (e.edificios[c] ?? 0), 0);
 
 export function porEdificio(e) {
+  const dailyFaction = e?.climate?.attuned ? climateBonuses(e).dailyFaction : null;
   const unidades = orden.map((c) => e.edificios[c] ?? 0);
   const jefas = unidades[INDICE_CUADRILLA] * cuadrillas.porUnidad;
   const p = new Array(orden.length);
@@ -55,6 +59,10 @@ export function porEdificio(e) {
       p[mayor] *= 1 + pactos.alMayor * unidades[menor];
     }
   }
+  if (dailyFaction) {
+    const dailyIndex = INDICE[dailyFaction];
+    if (dailyIndex !== undefined) p[dailyIndex] *= 1 + CLIMATE_LIMITS.fissureOfDayBonus;
+  }
   return Object.fromEntries(orden.map((c, i) => [c, p[i] * unidades[i]]));
 }
 
@@ -67,7 +75,7 @@ export function general(e, luz = 0) {
   const b = bonosSindicato(e);
   const sumaForma = forma.suma * (1 + b.formaBono);
   const arranque = b.arranque * Math.max(0, 1 - e.rango / rango.tope);
-  const pasivo = Math.max(0.5, 1 + b.edifProd + decreeBonuses(e).buildingProd);
+  const pasivo = Math.max(0.5, 1 + b.edifProd + decreeBonuses(e).buildingProd + modBonuses(e).buildingProd + climateBonuses(e).buildingProd + relicMarketBonuses(e).buildingProd);
   return (1 + rango.suma * e.rango + sumaForma * e.formas + arranque) * (1 + abonos.suma) ** e.abonos * (1 + luz) * pasivo;
 }
 

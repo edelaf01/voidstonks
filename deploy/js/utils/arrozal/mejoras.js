@@ -1,6 +1,9 @@
+import { climateBonuses } from "./climate.js";
 import { decreeBonuses } from "./decrees.js";
+import { modBonuses } from "./mods.js";
 import { NUMEROS } from "./numeros.js";
 import { HORA_ARROZAL, LUZ, MEJORAS, ORDEN_MEJORAS, PARCELAS_INICIO, REGLAS, TERRENO_INICIO } from "./reglas.js";
+import { relicMarketBonuses } from "./relic_market.js";
 import { bonosSindicato } from "./vacio.js";
 
 const HITOS = [10, 25, 50, 100];
@@ -37,9 +40,9 @@ export const EFECTOS = {
 export const efecto = (e, id) => EFECTOS[id](nivelDe(e, id));
 
 export const entradasAlbum = ({ album = {} }) => Object.values(album).flat().filter((n) => n > 0).length;
-export const luzDelLoto = (e) => (LUZ.logro * e.logros.length + LUZ.casilla * entradasAlbum(e)) * Math.max(0.5, 1 + bonosSindicato(e).luz + decreeBonuses(e).lightBonus);
+export const luzDelLoto = (e) => (LUZ.logro * e.logros.length + LUZ.casilla * entradasAlbum(e)) * Math.max(0.5, 1 + bonosSindicato(e).luz + decreeBonuses(e).lightBonus + modBonuses(e).lightBonus + climateBonuses(e).lightBonus + relicMarketBonuses(e).lightBonus);
 
-export const fuerzaPasivas = (e) => efecto(e, "lindes") * efecto(e, "vecindad") * (1 + bonosSindicato(e).pasivas + decreeBonuses(e).passiveBonus);
+export const fuerzaPasivas = (e) => efecto(e, "lindes") * efecto(e, "vecindad") * Math.max(0.5, 1 + bonosSindicato(e).pasivas + decreeBonuses(e).passiveBonus + modBonuses(e).passiveBonus + climateBonuses(e).passiveBonus + relicMarketBonuses(e).passiveBonus);
 export const ritmoVoidy = (e) => (nivelDe(e, "voidy") ? (efecto(e, "voidy") * 1000) / efecto(e, "manos") : Infinity);
 export const topeAusencia = (e) => efecto(e, "silo") * HORA_ARROZAL;
 

@@ -1,10 +1,13 @@
+import { MAX_CLIMATE_FISSURE_DURATION, sanitizeClimateState } from "./climate.js";
 import { decreeBonuses, sanitizeDecreeState, syncDecreeMilestones } from "./decrees.js";
 import { extractoresValidos, plantillasValidas, ultimoExtractorValido } from "./expediciones.js";
 import { ventajasFisura } from "./fisuras.js";
+import { modBonuses, sanitizeModState } from "./mods.js";
 import { desbloqueados, desbloqueaRopa, partidaNueva, pedidoNuevo, VERSION_PARTIDA } from "./motor.js";
 import { desbloqueadosV3, desdeV3, VIDA_V3 } from "./mudanza_v3.js";
 import { NUMEROS } from "./numeros.js";
 import { CULTIVOS, DESBLOQUEOS_ROPA, EFECTOS_FISURA, FISURA, LOGROS, MEJORAS, MINUTO_ARROZAL, ORDEN_CULTIVOS, ORDEN_MEJORAS, ORDEN_ROPA, ORDEN_TERRENOS, PALETAS_VISITA, PARCELAS_INICIO, POSICIONES, RANGO_MAXIMO, TERRENO_INICIO } from "./reglas.js";
+import { relicMarketBonuses, sanitizeRelicMarketState } from "./relic_market.js";
 import { sindicatoValido, vacioValido } from "./vacio.js";
 
 const VIDA_V1 = { G: 0, C: 250, I: 2000, O: 15000, S: 250000, N: 1.5e6, M: 6e6, R: 2e7, L: 2e7 };
@@ -225,7 +228,10 @@ function valida(cruda) {
   desbloqueaRopa(e);
   e.decrees = sanitizeDecreeState(v.decrees);
   syncDecreeMilestones(e);
-  e.fisura = fisuraValida(v.fisura, e.fisura, 1 + decreeBonuses(e).fissureDuration);
+  e.mods = sanitizeModState(v.mods);
+  e.climate = sanitizeClimateState(v.climate, e.maxT);
+  e.relicMarket = sanitizeRelicMarketState(v.relicMarket, e, e.maxT);
+  e.fisura = fisuraValida(v.fisura, e.fisura, 1 + decreeBonuses(e).fissureDuration + modBonuses(e).fissureDuration + (e.climate?.attuned ? MAX_CLIMATE_FISSURE_DURATION : 0) + relicMarketBonuses(e).fissureDuration);
   e.pedido = pedidoValido(v.pedido, e);
   e.vacio = vacioValido(v.vacio, v.t);
   e.sindicato = sindicatoValido(v.sindicato, v.t);

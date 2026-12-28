@@ -1,7 +1,9 @@
+import { CLIMATE_LIMITS, climateBonuses, consumeEchoCharge, createClimateState, missionEchoStatus, sanitizeClimateState } from "./climate.js";
 import { createDecreeState, decreeBonuses, resetDecreesOnForma, sanitizeDecreeState, syncDecreeMilestones } from "./decrees.js";
 import { campoDe, compraEdificio, compraUnica, edificiosNuevos, porEdificio, produccionEdificios } from "./edificios.js";
 import { extractoresValidos, plantillasValidas, recogeExtractores, ultimoExtractorValido } from "./expediciones.js";
 import { asoma, efecto, entradasAlbum, fuerzaPasivas, luzDelLoto, monedaDe, nivelDe, oferta, ritmoVoidy, topeAusencia } from "./mejoras.js";
+import { createModState, grantModDrop, modBonuses, sanitizeModState } from "./mods.js";
 import { NUMEROS } from "./numeros.js";
 import {
   CULTIVOS,
@@ -21,7 +23,8 @@ import {
   REGLAS,
   TERRENO_INICIO,
 } from "./reglas.js";
-import { bonosSindicato, lanzaHabilidad, pasaVacio, sindicatoNuevo, sindicatoValido, VACIO, vacioNuevo, vacioValido } from "./vacio.js";
+import { createRelicMarketState, relicMarketBonuses, sanitizeRelicMarketState, strikeInvasionRound } from "./relic_market.js";
+import { bonosSindicato, hayVacio, lanzaHabilidad, pasaVacio, sindicatoNuevo, sindicatoValido, VACIO, vacioNuevo, vacioValido } from "./vacio.js";
 
 export const VERSION_PARTIDA = 4;
 const CORTES_RECIENTES = 12;
@@ -114,8 +117,10 @@ function calidadCampo(parcelas, fuerza) {
 function bonoCampo(e) {
   const fuerza = fuerzaPasivas(e);
   const db = decreeBonuses(e);
-  const base = campoDe(e, (t) => calidadCampo(parcelasDe(e, t), fuerza), efecto(e, "polaridad") * (1 + bonosSindicato(e).polaridad + db.polarityBonus));
-  return db.fieldBonus ? base * (1 + db.fieldBonus) : base;
+  const mb = modBonuses(e);
+  const base = campoDe(e, (t) => calidadCampo(parcelasDe(e, t), fuerza), efecto(e, "polaridad") * Math.max(0.5, 1 + bonosSindicato(e).polaridad + db.polarityBonus + mb.polarityBonus));
+  const fieldMult = db.fieldBonus + mb.fieldBonus + climateBonuses(e).fieldBonus + relicMarketBonuses(e).fieldBonus;
+  return fieldMult ? base * Math.max(0.5, 1 + fieldMult) : base;
 }
 
 export const porEdificios = (e) => produccionEdificios(e, luzDelLoto(e), bonoCampo(e)) * efecto(e, "ofrenda");
@@ -144,7 +149,7 @@ export const siguienteCultivo = (e) => NUMEROS.orden.find((c) => !e.maximos[c]) 
 
 export function premioVisita(e) {
   const { paleta, especial } = e.visita;
-  const multV = Math.max(0.5, 1 + bonosSindicato(e).visitaMult) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1);
+  const multV = Math.max(0.5, 1 + bonosSindicato(e).visitaMult + modBonuses(e).visitaMult + climateBonuses(e).visitaMult + relicMarketBonuses(e).visitaMult) * (e.vacio?.mad > 0 ? VACIO.maduraiMult : 1);
   return produccion(e) * REGLAS.visitaPremioMinutos * PALETAS_VISITA[paleta].premio * (especial ? 2 : 1) * efecto(e, "campana") * efecto(e, "regalos") * multV;
 }
 
@@ -152,8 +157,8 @@ const tamanoPedido = (e) => Math.min(1, ((e.pedidos + 1) / REGLAS.pedidoArranque
 
 export const premioPedido = (e, prod = produccion(e)) => {
   const base = prod * REGLAS.pedidoPremioMinutos * tamanoPedido(e) * efecto(e, "trato");
-  const bonus = decreeBonuses(e).orderBonus;
-  return bonus ? base * (1 + bonus) : base;
+  const bonus = decreeBonuses(e).orderBonus + modBonuses(e).orderBonus + climateBonuses(e).orderBonus + relicMarketBonuses(e).orderBonus;
+  return bonus ? base * Math.max(0.5, 1 + bonus) : base;
 };
 
 function contexto(e) {
@@ -290,6 +295,9 @@ export function partidaNueva(ahora) {
     ultimoExtractor: [],
     plantillas: [null, null],
     decrees: createDecreeState(),
+    mods: createModState(),
+    climate: createClimateState(),
+    relicMarket: createRelicMarketState(),
   };
 }
 
@@ -329,6 +337,7 @@ function entrega(e, c, res, prod) {
   if (bonoS > 0 && Math.floor((e.pedidos + 1) * bonoS) > Math.floor(e.pedidos * bonoS)) sellos += 1;
   e.pedidos++;
   e.sellos += sellos;
+  if (e.climate?.attuned) claimOrbitalEcho(e, Math.max(e.t, e.maxT ?? e.t), { source: "order" });
   syncDecreeMilestones(e);
   res.pedidos.push(sellos === 1 ? { c: p.elegido, premio } : { c: p.elegido, premio, sellos });
   e.pedido = pedidoNuevo(e);
@@ -424,7 +433,7 @@ export function avanza(e, ahora, { azar = Math.random, visitan = [] } = {}) {
   e.t = fin;
   if (res.ms > 0) {
     for (const campo of Object.values(e.guardados ?? {})) mueveRelojes(campo, res.ms);
-    const offlineBonus = bonosSindicato(e).offline + decreeBonuses(e).offlineBonus;
+    const offlineBonus = bonosSindicato(e).offline + decreeBonuses(e).offlineBonus + modBonuses(e).offlineBonus + climateBonuses(e).offlineBonus + relicMarketBonuses(e).offlineBonus;
     const multOff = res.ms >= MINUTO_ARROZAL && offlineBonus > 0 ? 1 + offlineBonus : 1;
     suma(e, (prod * res.ms * multOff) / MINUTO_ARROZAL, res);
   }
@@ -445,6 +454,9 @@ export function repara(e, ahora) {
   e.plantillas = plantillasValidas(e.plantillas);
   e.decrees = sanitizeDecreeState(e.decrees);
   syncDecreeMilestones(e);
+  e.mods = sanitizeModState(e.mods);
+  e.climate = sanitizeClimateState(e.climate, ahora);
+  e.relicMarket = sanitizeRelicMarketState(e.relicMarket, e);
 }
 
 export function toca(e, i) {
@@ -531,7 +543,7 @@ export function eligePedido(e, c) {
   return true;
 }
 
-export function golpeaVisita(e, { critico = false } = {}) {
+export function golpeaVisita(e, { critico = false, azar = Math.random } = {}) {
   if (!e.visita) return null;
   const res = { ...resumenVacio(), vencida: false, critico };
   e.visita.golpes -= critico ? 2 : 1;
@@ -543,6 +555,7 @@ export function golpeaVisita(e, { critico = false } = {}) {
   e.visita = null;
   res.vencida = true;
   suma(e, premio, res);
+  if (azar() < 0.35) res.modDrop = grantModDrop(e, { terrain: e.donde ?? TERRENO_INICIO, random: azar });
   res.ropa.push(...desbloqueaRopa(e));
   return res;
 }
@@ -622,6 +635,20 @@ export function usaHabilidad(e, hab, ahora = Date.now(), { azar = Math.random } 
   return res;
 }
 
+export function claimOrbitalEcho(e, ahora = Date.now(), { source = "web" } = {}) {
+  if (!e || !hayVacio(e)) return { ok: false, reason: "locked", remaining: 0, energy: e?.vacio?.e ?? 0, gained: 0 };
+  const safeNow = Math.max(ahora, e.maxT ?? ahora);
+  if (!e.vacio || safeNow > e.vacio.t) pasaVacio(e, safeNow);
+  if (e.vacio.e >= VACIO.energiaMax) {
+    return { ok: false, reason: "full", energyAdded: 0, gained: 0, energy: e.vacio.e, remaining: missionEchoStatus(e, safeNow).remaining };
+  }
+  const charge = consumeEchoCharge(e, safeNow, { source });
+  if (!charge.ok) return { ...charge, energy: e.vacio.e, gained: 0 };
+  const before = e.vacio.e;
+  e.vacio.e = Math.min(VACIO.energiaMax, before + CLIMATE_LIMITS.echoEnergy);
+  return { ok: true, source, remaining: charge.remaining, energy: e.vacio.e, gained: e.vacio.e - before };
+}
+
 export function cobraExtractores(e, ahora = Date.now(), { azar = Math.random } = {}) {
   const out = recogeExtractores(e, ahora, { prod: produccion(e), azar });
   if (!out) return null;
@@ -630,4 +657,12 @@ export function cobraExtractores(e, ahora = Date.now(), { azar = Math.random } =
   e.sellos += out.sellos;
   res.ropa.push(...desbloqueaRopa(e));
   return { ...res, extractores: out };
+}
+
+export function hitWeeklyInvasion(e, ahora = Date.now(), { critical = false, random = Math.random } = {}) {
+  const out = strikeInvasionRound(e, ahora, { critical, random });
+  if (!out.ok) return out;
+  const res = resumenVacio();
+  if (out.completed && out.grainMinutes > 0) suma(e, produccion(e) * out.grainMinutes, res);
+  return { ...res, ...out, grano: res.grano };
 }
