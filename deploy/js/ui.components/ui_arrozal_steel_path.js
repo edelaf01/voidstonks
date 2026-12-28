@@ -4,11 +4,13 @@ import { ascendSteelPath, runSteelPathAutomation } from "../utils/arrozal/motor.
 import { HORA_ARROZAL } from "../utils/arrozal/reglas.js";
 import {
   abandonArchimedea,
+  archimedeaEnableMaxRank,
   ARCHIMEDEA_MODS,
   ARCHON_SHARD_ORDER,
   ARCHON_SHARDS,
   automationMilestones,
   availableShardCount,
+  canEnableArchimedeaMod,
   canEnterSteelPath,
   claimArchimedeaRun,
   CODA_ANTIVIRUS,
@@ -200,7 +202,14 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
     return top;
   }
 
-  function buildTabs(t) {
+  function archAlert(e) {
+    const arch = e?.steelPath?.archimedea;
+    if (!arch || arch.claimed) return false;
+    if (arch.active.length === 0) return canEnableArchimedeaMod(e);
+    return (e.rango ?? 0) >= 30;
+  }
+
+  function buildTabs(t, e) {
     const bar = creaNodo("div", "arz-sp-tabs");
     bar.setAttribute("role", "tablist");
     const meta = [
@@ -216,6 +225,9 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
         if (cur) renderModal(cur, safeNow(cur));
       });
       b.append(createImg(iconSrc, "arz-sp-ico", 15), creaNodo("span", "", t.tabs[id]));
+      if (id === "archimedea" && archAlert(e)) {
+        b.append(creaNodo("span", "arz-sp-badge", "!"));
+      }
       b.setAttribute("role", "tab");
       b.setAttribute("aria-selected", String(selected));
       bar.append(b);
@@ -396,6 +408,8 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
     const sp = e.steelPath;
     const activeCount = sp.archimedea.active.length;
     const archPct = Math.round((STEEL_PATH_LIMITS.archimedeaTiers[sp.archimedea.bestCount] ?? 0) * 100);
+    const maxEnableRank = archimedeaEnableMaxRank(e);
+    const canEnable = canEnableArchimedeaMod(e);
     const frag = creaNodo("div", "arz-sp-section");
 
     const hero = creaNodo("div", "arz-sp-card arz-sp-hero");
@@ -404,7 +418,7 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
     const heroInfo = creaNodo("div", "arz-sp-info");
     heroInfo.append(
       creaNodo("strong", "arz-sp-hero-title", plantilla(t.archBest, { n: fmtNumero(sp.archimedea.bestCount), p: fmtNumero(archPct) })),
-      creaNodo("span", "arz-sp-desc", t.archIntro),
+      creaNodo("span", "arz-sp-desc", plantilla(t.archIntro, { m: fmtNumero(maxEnableRank) })),
     );
     hero.append(crest, heroInfo);
     frag.append(hero);
@@ -434,6 +448,10 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
     }
     frag.append(steps);
 
+    if (!canEnable) {
+      frag.append(creaNodo("span", "arz-sp-desc", plantilla(t.archWindowLocked, { r: fmtNumero(e.rango ?? 0), m: fmtNumero(maxEnableRank) })));
+    }
+
     const grid = creaNodo("div", "arz-sp-grid");
     for (const id of ARCHIMEDEA_MODS) {
       const active = sp.archimedea.active.includes(id);
@@ -442,6 +460,7 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
         const cur = lee();
         if (cur && toggleArchimedeaMod(cur, id)) notifyAndRefresh(null);
       });
+      b.disabled = !active && !canEnable;
       b.setAttribute("aria-pressed", String(active));
       const info = creaNodo("div", "arz-sp-info");
       info.append(creaNodo("strong", "", name), creaNodo("span", "arz-sp-desc", desc));
@@ -593,6 +612,7 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
       sp.essence,
       e.formas ?? 0,
       e.rango ?? 0,
+      e.mejoras?.recuerdo ?? 0,
       Object.keys(e.terrenos ?? {}).length,
       Object.entries(sp.shards).map(([k, v]) => `${k}:${v}`).join(","),
       Object.entries(sp.tauShards).map(([k, v]) => `${k}:${v}`).join(","),
@@ -620,7 +640,7 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
       lastModalSecond = Math.floor(now / 1000);
       const t = ts();
       const body = activeTab === "archimedea" ? buildArchimedeaTab(t, e) : activeTab === "coda" ? buildCodaTab(t, e, now) : buildSteelTab(t, e);
-      rehaz(modalView.box, buildTopBar(t, e), buildTabs(t), body);
+      rehaz(modalView.box, buildTopBar(t, e), buildTabs(t, e), body);
       return;
     }
 
@@ -640,14 +660,15 @@ export function createSteelPathUI({ lee, di, alCambiar }) {
       if (runSteelPathAutomation(e, now)) alCambiar();
     }
     const ready = canEnterSteelPath(e);
-    const btnKey = `${state.currentLang}|${e.steelPath.cycles}|${ready ? 1 : 0}`;
+    const hasAlert = ready || archAlert(e);
+    const btnKey = `${state.currentLang}|${e.steelPath.cycles}|${hasAlert ? 1 : 0}`;
     if (btnKey !== lastBtnKey) {
       lastBtnKey = btnKey;
       escribe(labelNode, ts().button);
-      const show = ready || e.steelPath.cycles > 0;
+      const show = hasAlert || e.steelPath.cycles > 0;
       badgeNode.classList.toggle("arz-sp-hidden", !show);
-      escribe(badgeNode, ready ? "!" : fmtNumero(e.steelPath.cycles));
-      nodo.classList.toggle("arz-sp-ready", ready);
+      escribe(badgeNode, hasAlert ? "!" : fmtNumero(e.steelPath.cycles));
+      nodo.classList.toggle("arz-sp-ready", hasAlert);
     }
     if (modalView) renderModal(e, now);
   }

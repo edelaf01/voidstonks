@@ -13,6 +13,7 @@ export const STEEL_PATH_LIMITS = Object.freeze({
   codaDucatsReward: 100,
   archimedeaTiers: Object.freeze([0, 0.25, 0.45, 0.6, 0.75]),
   archimedeaCostMult: 1.2,
+  archimedeaStartWindow: 5,
   highTierBuildings: Object.freeze(["M", "R", "L"]),
 });
 
@@ -316,12 +317,25 @@ export function equipArchonShard(e, slotIndex, color, tau = false) {
   return { ok: true, color, tau };
 }
 
+export function archimedeaEnableMaxRank(e) {
+  const recuerdo = Math.min(3, Math.max(0, Math.floor(e?.mejoras?.recuerdo ?? 0)));
+  return Math.min(20, recuerdo * 5 + STEEL_PATH_LIMITS.archimedeaStartWindow);
+}
+
+export function canEnableArchimedeaMod(e) {
+  return (e?.rango ?? 0) <= archimedeaEnableMaxRank(e);
+}
+
 export function toggleArchimedeaMod(e, modId) {
   if (!e || !ARCHIMEDEA_MODS.includes(modId)) return false;
   const sp = ensureSteelPath(e);
   const idx = sp.archimedea.active.indexOf(modId);
-  if (idx >= 0) sp.archimedea.active.splice(idx, 1);
-  else sp.archimedea.active.push(modId);
+  if (idx >= 0) {
+    sp.archimedea.active.splice(idx, 1);
+    return true;
+  }
+  if (!canEnableArchimedeaMod(e)) return false;
+  sp.archimedea.active.push(modId);
   return true;
 }
 

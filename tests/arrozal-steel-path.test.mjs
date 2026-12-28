@@ -20,10 +20,12 @@ import { abrePartida } from "../deploy/js/utils/arrozal/partida.js";
 import { HORA_ARROZAL, RANGO_MAXIMO } from "../deploy/js/utils/arrozal/reglas.js";
 import {
   abandonArchimedea,
+  archimedeaEnableMaxRank,
   ARCHIMEDEA_MODS,
   ARCHON_SHARD_ORDER,
   automationMilestones,
   availableShardCount,
+  canEnableArchimedeaMod,
   canEnterSteelPath,
   claimArchimedeaRun,
   CODA_ANTIVIRUS,
@@ -166,17 +168,24 @@ test("Automation milestones unlock by cycle, auto-buy, auto-renew, and auto-appl
 
 test("Archimedea modifiers apply, abandon cleanly, and claim front-loaded bonus at rank 30", () => {
   const e = readyEndgameSave(T0);
-  e.rango = 10;
+  e.rango = 0;
+  assert.equal(archimedeaEnableMaxRank(e), 5);
+  assert.equal(canEnableArchimedeaMod(e), true);
   for (const mod of ARCHIMEDEA_MODS) assert.equal(toggleArchimedeaMod(e, mod), true);
+  e.rango = 6;
+  assert.equal(canEnableArchimedeaMod(e), false);
   const mods = steelPathModifiers(e);
   assert.deepEqual(mods, { noFissures: true, buildingCostMult: 1.2, noHighTiers: true, noVoidSkills: true });
   assert.equal(hayFisuras(e), false);
   assert.equal(asomaEdificio(e, "M"), false);
   assert.equal(puedeLanzarAhora(e, "siega"), false);
+  assert.equal(toggleArchimedeaMod(e, "no_fissures"), true);
+  assert.equal(toggleArchimedeaMod(e, "no_fissures"), false);
   const hiked = ofertaEdificio(e, "G", 1).coste;
   assert.equal(abandonArchimedea(e), true);
   assert.ok(hiked > ofertaEdificio(e, "G", 1).coste);
 
+  e.rango = 0;
   toggleArchimedeaMod(e, "no_fissures");
   toggleArchimedeaMod(e, "cost_hike");
   assert.equal(claimArchimedeaRun(e).reason, "rank");
@@ -187,24 +196,32 @@ test("Archimedea modifiers apply, abandon cleanly, and claim front-loaded bonus 
   assert.equal(e.steelPath.archimedea.claimed, true);
   assert.ok(steelPathBonuses(e).buildingProd >= STEEL_PATH_LIMITS.archimedeaTiers[2]);
 
+  e.rango = 0;
   toggleArchimedeaMod(e, "no_fissures");
+  e.rango = 30;
   assert.equal(claimArchimedeaRun(e).reason, "claimed");
 
   assert.equal(ponForma(e, 0), true);
   assert.equal(e.steelPath.archimedea.claimed, false);
-  e.rango = 30;
+  assert.equal(e.rango, 0);
   const essenceBeforeForma = e.steelPath.essence;
   toggleArchimedeaMod(e, "cost_hike");
   toggleArchimedeaMod(e, "no_void_skills");
+  e.rango = 30;
   assert.equal(ponForma(e, 1), true);
   assert.equal(e.steelPath.essence, essenceBeforeForma + 15);
   assert.equal(e.steelPath.archimedea.bestCount, 3);
   assert.equal(e.steelPath.archimedea.claimed, false);
 
+  e.mejoras.recuerdo = 3;
+  assert.equal(archimedeaEnableMaxRank(e), 20);
+  e.rango = 20;
+  assert.equal(toggleArchimedeaMod(e, "no_fissures"), true);
+  assert.equal(toggleArchimedeaMod(e, "cost_hike"), true);
+  e.rango = 21;
+  assert.equal(toggleArchimedeaMod(e, "no_void_skills"), false);
   e.rango = 30;
   e.formas = STEEL_PATH_LIMITS.minFormas;
-  toggleArchimedeaMod(e, "no_fissures");
-  toggleArchimedeaMod(e, "cost_hike");
   const essenceBeforeAsc = e.steelPath.essence;
   const ascRes = ascendSteelPath(e, T0);
   assert.equal(ascRes.ok, true);
