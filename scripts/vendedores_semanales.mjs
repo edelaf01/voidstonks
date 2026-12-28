@@ -102,6 +102,120 @@ function lunesActualUtc(ahora = new Date()) {
  return d.toISOString().slice(0, 10);
 }
 
+function normalizaWikiTexto(s) {
+ return String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function normalizaUnique(u) {
+ return stripStore(u).replace(/^\/Lotus\/Types\/StoreItems\//, "/Lotus/Types/");
+}
+
+function escapeRegExp(s) {
+ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function extraeLineasWiki(wikitext) {
+ const out = [];
+ for (const linea of wikitext.split(/\r?\n/)) {
+  const trim = linea.trim();
+  if (!trim || trim === "|-" || trim === "|}" || trim.startsWith("{|")) continue;
+  if (trim.startsWith("|") || trim.startsWith("!")) {
+   out.push(normalizaWikiTexto(trim));
+   continue;
+  }
+  const tokens = trim.match(/\[\[[^\]]+\]\]|\{\{[^}]+\}\}/g);
+  if (tokens) {
+   for (const t of tokens) out.push(normalizaWikiTexto(t));
+  }
+ }
+ return out;
+}
+
+function extraeSeccionesActuales(wikitext) {
+ const headingRe = /^(=+)\s*(.+?)\s*\1\s*$/gm;
+ const headings = [];
+ let m;
+ while ((m = headingRe.exec(wikitext)) !== null) {
+  headings.push({
+   level: m[1].length,
+   title: m[2],
+   end: m.index + m[0].length,
+   start: m.index
+  });
+ }
+ if (headings.length === 0) return [];
+ const sections = [];
+ for (let i = 0; i < headings.length; i++) {
+  if (!/current|this week|active|weekly stock|rotation/i.test(headings[i].title)) continue;
+  let endIdx = wikitext.length;
+  for (let j = i + 1; j < headings.length; j++) {
+   if (headings[j].level <= headings[i].level) {
+    endIdx = headings[j].start;
+    break;
+   }
+  }
+  sections.push(wikitext.slice(headings[i].end, endIdx));
+ }
+ return sections;
+}
+
+function construyeCandidatosWiki(poolEntries) {
+ const base = poolEntries
+  .map(entry => ({
+   uniqueName: normalizaUnique(entry?.uniqueName),
+   name: normalizaWikiTexto(entry?.nombre?.en)
+  }))
+  .filter(c => c.uniqueName && c.name);
+ const aliases = [];
+ for (const cand of base) {
+  const stripped = cand.name.replace(/^\d+\s+day\s+/i, "").trim();
+  if (!stripped || stripped === cand.name) continue;
+  const hasShorter = base.some(other => {
+   if (other === cand) return false;
+   if (other.name === stripped) return true;
+   return other.name.replace(/^\d+\s+day\s+/i, "").trim() === stripped && other.name.length < cand.name.length;
+  });
+  if (!hasShorter) aliases.push({ uniqueName: cand.uniqueName, name: stripped });
+ }
+ return [...base, ...aliases].sort((a, b) => b.name.length - a.name.length);
+}
+
+function escaneaCandidatosWiki(wikitext, candidates, poolLength) {
+ const lineas = extraeLineasWiki(wikitext);
+ if (lineas.length === 0) return null;
+ let scannable = lineas.join("\n");
+ const matches = [];
+ const seen = new Set();
+ for (const cand of candidates) {
+  const re = new RegExp(`(?<![a-z0-9])${escapeRegExp(cand.name)}(?![a-z0-9])`, "gi");
+  let firstIdx = -1;
+  scannable = scannable.replace(re, (m, offset) => {
+   if (firstIdx === -1) firstIdx = offset;
+   return " ".repeat(m.length);
+  });
+  if (firstIdx !== -1 && !seen.has(cand.uniqueName)) {
+   seen.add(cand.uniqueName);
+   matches.push({ uniqueName: cand.uniqueName, idx: firstIdx });
+  }
+ }
+ if (matches.length < 4) return null;
+ if (poolLength >= 10 && matches.length >= poolLength) return null;
+ return matches.sort((a, b) => a.idx - b.idx).map(m => m.uniqueName);
+}
+
+export function parseNatahgasaWiki(wikitext, poolEntries) {
+ if (typeof wikitext !== "string" || !wikitext.trim() || !Array.isArray(poolEntries) || poolEntries.length === 0) {
+  return null;
+ }
+ const candidates = construyeCandidatosWiki(poolEntries);
+ if (candidates.length === 0) return null;
+ for (const section of extraeSeccionesActuales(wikitext)) {
+  const found = escaneaCandidatosWiki(section, candidates, poolEntries.length);
+  if (found) return found;
+ }
+ return escaneaCandidatosWiki(wikitext, candidates, poolEntries.length);
+}
+
 function aSlug(s) {
  return limpiaTexto(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 }
@@ -470,7 +584,7 @@ async function main() {
  }
 
  {
-  const nataKey = Object.keys(vendors).find(k => /Natah|Fornax|TauFornax/i.test(k));
+  const nataKey = Object.keys(vendors).find(k => /Natah|Sungazer|Fornax|TauFornax/i.test(k));
   if (nataKey) {
    const manifest = vendors[nataKey];
    const items = manifest.items || [];
@@ -522,16 +636,38 @@ async function main() {
     provisional: true,
     fijos: extra.natahgasa.fijos.map(armaProvisional)
    };
-   if (semana && semana.lunes === lunesActualUtc() && Array.isArray(semana.objetos)) {
-    const porId = new Map();
-    extra.natahgasa.posible.forEach((entrada, i) => {
-     if (entrada.uniqueName) porId.set(entrada.uniqueName, pool[i]);
-     if (pool[i].uniqueName) porId.set(pool[i].uniqueName, pool[i]);
-    });
+   const porId = new Map();
+   extra.natahgasa.posible.forEach((entrada, i) => {
+    if (entrada.uniqueName) {
+     porId.set(entrada.uniqueName, pool[i]);
+     porId.set(normalizaUnique(entrada.uniqueName), pool[i]);
+    }
+    if (pool[i].uniqueName) porId.set(pool[i].uniqueName, pool[i]);
+   });
+   const lunesHoy = lunesActualUtc();
+   if (semana && semana.lunes === lunesHoy && Array.isArray(semana.objetos)) {
     v.semanaVista = semana.lunes;
     v.posible = semana.objetos.map(u => porId.get(u)).filter(Boolean);
    } else {
-    v.posible = pool;
+    let matchedIds = null;
+    try {
+     const res = await fetch("https://wiki.warframe.com/api.php?action=parse&prop=wikitext&format=json&formatversion=2&page=Natahgasa", {
+      signal: AbortSignal.timeout(8000)
+     });
+     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+     const data = await res.json();
+     matchedIds = parseNatahgasaWiki(data?.parse?.wikitext, extra.natahgasa.posible);
+    } catch (err) {
+     console.warn("[vendedores] natahgasa wiki fallback failed:", err?.message || err);
+    }
+    const matched = matchedIds ? matchedIds.map(u => porId.get(u)).filter(Boolean) : [];
+    if (matched.length >= 4) {
+     v.semanaVista = lunesHoy;
+     v.fuente = "wiki";
+     v.posible = matched;
+    } else {
+     v.posible = pool;
+    }
    }
    vendedores.push(v);
   }
@@ -573,7 +709,9 @@ async function main() {
  console.log(`Escrito ${OUT_PATH} (${vendedores.length} vendedores, ${avisos.length} avisos, ${webpNuevos.length} webp nuevos).`);
 }
 
-main().catch(err => {
- console.warn(`::warning::Aviso: fallo al actualizar vendedores semanales (${err?.message || err}); se mantiene el JSON anterior.`);
- process.exitCode = 0;
-});
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+ main().catch(err => {
+  console.warn(`::warning::Aviso: fallo al actualizar vendedores semanales (${err?.message || err}); se mantiene el JSON anterior.`);
+  process.exitCode = 0;
+ });
+}

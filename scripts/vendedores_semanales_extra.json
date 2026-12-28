@@ -45,6 +45,10 @@
   "/Lotus/Types/Boosters/ModDropChanceBooster": {
    "en": "3 Day Mod Drop Chance Booster",
    "es": "Potenciador de probabilidad de hallazgo de mods de 3 días"
+  },
+  "/Lotus/Types/Boosters/CreditBooster3DayStoreItem": {
+   "en": "3 Day Credit Booster",
+   "es": "Potenciador de créditos de 3 días"
   }
  },
  "teshin": {
@@ -87,14 +91,15 @@
    }
   ],
   "semana": {
-   "lunes": "2026-12-21",
+   "lunes": "2026-12-28",
    "objetos": [
     "/Lotus/Types/Items/MiscItems/RivenIdentifier",
-    "/Lotus/Types/Items/MiscItems/FormaUmbra",
-    "/Lotus/Types/Boosters/AffinityBooster3DayStoreItem",
-    "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
-    "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBorealMythic",
-    "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalViolet"
+    "/Lotus/Types/Items/MiscItems/RivenSplicer",
+    "/Lotus/Types/Items/MiscItems/FormaAura",
+    "/Lotus/Types/Boosters/CreditBooster3DayStoreItem",
+    "/Lotus/Types/Items/MiscItems/UtilityUnlocker",
+    "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmarMythic",
+    "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmar"
    ]
   },
   "posible": [
@@ -139,12 +144,30 @@
     "nombre": { "en": "Riven Splicer" }
    },
    {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponArchGunArcaneUnlocker",
     "nombre": { "en": "Archgun Arcane Adapter", "es": "Adaptador de arcano de archcañón" }
    },
    {
     "uniqueName": "/Lotus/Types/StoreItems/Boosters/ModDropChanceBoosterStoreItem",
     "nombre": { "en": "Mod Drop Chance Booster" },
     "duracionDias": 3
+   },
+   {
+    "uniqueName": "/Lotus/Types/StoreItems/Boosters/CreditBooster3DayStoreItem",
+    "nombre": { "en": "3 Day Credit Booster", "es": "Potenciador de créditos de 3 días" },
+    "duracionDias": 3
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/UtilityUnlocker",
+    "nombre": { "en": "Exilus Warframe Adapter", "es": "Adaptador Exilus de warframe" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmarMythic",
+    "nombre": { "en": "Tauforged Crimson Archon Shard", "es": "Fragmento carmesí de Arconte tauforjado" }
+   },
+   {
+    "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmar",
+    "nombre": { "en": "Crimson Archon Shard", "es": "Fragmento carmesí de Arconte" }
    }
   ]
  },

@@ -862,7 +862,7 @@
      "lotes": 5
     }
    ],
-   "semanaVista": "2026-12-21",
+   "semanaVista": "2026-12-28",
    "posible": [
     {
      "uniqueName": "/Lotus/Types/Items/MiscItems/RivenIdentifier",
@@ -872,39 +872,46 @@
      }
     },
     {
-     "uniqueName": "/Lotus/Types/Items/MiscItems/FormaUmbra",
+     "uniqueName": "/Lotus/Types/Items/MiscItems/RivenSplicer",
      "nombre": {
-      "en": "Umbra Forma",
-      "es": "Forma Umbra"
+      "en": "Riven Splicer",
+      "es": "Empalmador de Riven"
      }
     },
     {
-     "uniqueName": "/Lotus/Types/Boosters/AffinityBooster3DayStoreItem",
+     "uniqueName": "/Lotus/Types/Items/MiscItems/FormaAura",
      "nombre": {
-      "en": "3 Day Affinity Booster",
-      "es": "Potenciador de afinidad de 3 días"
+      "en": "Omni Forma",
+      "es": "Forma Omni"
+     }
+    },
+    {
+     "uniqueName": "/Lotus/Types/Boosters/CreditBooster3DayStoreItem",
+     "nombre": {
+      "en": "3 Day Credit Booster",
+      "es": "Potenciador de créditos de 3 días"
      },
      "duracionDias": 3
     },
     {
-     "uniqueName": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+     "uniqueName": "/Lotus/Types/Items/MiscItems/UtilityUnlocker",
      "nombre": {
-      "en": "Exilus Weapon Adapter",
-      "es": "Adaptador Exilus de arma"
+      "en": "Exilus Warframe Adapter",
+      "es": "Adaptador Exilus de warframe"
      }
     },
     {
-     "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalBorealMythic",
+     "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmarMythic",
      "nombre": {
-      "en": "Tauforged Azure Archon Shard",
-      "es": "Fragmento celeste de Arconte tauforjado"
+      "en": "Tauforged Crimson Archon Shard",
+      "es": "Fragmento carmesí de Arconte tauforjado"
      }
     },
     {
-     "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalViolet",
+     "uniqueName": "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystalAmar",
      "nombre": {
-      "en": "Violet Archon Shard",
-      "es": "Fragmento violeta de Arconte"
+      "en": "Crimson Archon Shard",
+      "es": "Fragmento carmesí de Arconte"
      }
     }
    ]
