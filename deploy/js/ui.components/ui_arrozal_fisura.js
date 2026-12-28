@@ -12,8 +12,8 @@ import { creaNodo } from "./ui_ventana.js";
 
 const CLAVE_SIN_PRISA = "vs_arrozal_sin_prisa";
 const SVG = "http://www.w3.org/2000/svg";
-const LADO = 64;
-const LADO_LLUVIA = 48;
+const LADO = 76;
+const LADO_LLUVIA = 56;
 const INTENTOS = 30;
 const REVISA_SITIO_MS = 1000;
 const TAPAN = "button:not(.arz-parcela), input, a";
@@ -232,8 +232,13 @@ export function creaFisura({ raiz, campo, marcador, lee, nombreDe, di, quieta, a
       activos.dataset.clave = clave;
       rehaz(activos, ...efectos.map(({ id, c }) => {
         const nodo = creaNodo("span", "arz-efecto");
-        nodo.title = t.efectos[id].nombre;
-        nodo.append(icono(c ? `pasiva${c}` : EFECTOS_FISURA[id].icono), creaNodo("span", "arz-voz", t.efectos[id].nombre), creaNodo("span"));
+        const mult = EFECTOS_FISURA[id].mult;
+        const baseName = c ? `${t.efectos[id].nombre} (${nombreDe(c)})` : t.efectos[id].nombre;
+        const label = mult ? `${baseName} ×${fmtNumero(mult)}` : baseName;
+        nodo.title = label;
+        nodo.dataset.stat = "fissurePower";
+        nodo.tabIndex = 0;
+        nodo.append(icono(c ? `pasiva${c}` : EFECTOS_FISURA[id].icono), creaNodo("span", "arz-efecto-nom", label), creaNodo("span"));
         return nodo;
       }), bolsillo);
     }

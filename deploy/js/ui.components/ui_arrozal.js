@@ -224,7 +224,6 @@ export function montaArrozal(host) {
     tocada = ahora;
     if (elegida !== i) {
       elegida = i;
-      if (!noticia?.c) noticia = null;
       pintaSemillas();
       if (!sosten) acercaChip();
     }

@@ -3,6 +3,7 @@ import { ARROZAL_AJUSTE_TEXTS } from "../assets/arrozal_ajuste_texts.js";
 import { guardaPref, leePref } from "../services/ui_prefs.service.js";
 import { showToast } from "./ui_components.js";
 import { creaNubeArrozal } from "./ui_arrozal_nube.js";
+import { initBackgroundRelicScanner } from "./ui_arrozal_relic_scanner.js";
 import { reflowTabs } from "./ui_tab_fan.js";
 import { creaNodo } from "./ui_ventana.js";
 
@@ -161,6 +162,7 @@ function creaAjuste() {
 
 export function iniciaArrozal() {
   nube = creaNubeArrozal({ aLaVista, alCambiarPartida: () => juego?.recarga() });
+  initBackgroundRelicScanner({ isEnabled: () => leePref(CLAVE_ACTIVO) === "1" });
   creaAjuste();
   if (leePref(CLAVE_ACTIVO) === "1") ponPestana();
   rotula();

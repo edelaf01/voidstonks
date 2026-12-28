@@ -550,7 +550,13 @@ export function classifyScannedPrimeReward(items, gastada = null, getDucats = ()
   for (const item of items) {
     if (!item || item.reliquia || item.arcano || typeof item.name !== "string" || item.name.trim().length === 0) continue;
     const ducats = Number(getDucats(item.name)) || 0;
-    const rarity = ducats >= 100 ? "rare" : ducats >= 45 ? "uncommon" : ducats >= 15 ? "common" : null;
+    const rarity = ducats >= 100
+      ? "rare"
+      : ducats >= 45
+        ? "uncommon"
+        : ducats >= 15 || /\bPrime\b/i.test(item.name)
+          ? "common"
+          : null;
     if (!rarity) continue;
     if (!best || PRIME_RANK[rarity] > PRIME_RANK[best.rarity]) {
       best = { rarity, partName: item.name };
@@ -612,5 +618,44 @@ export function applyScannerRelicReward(e, { rarity, tier = null, nowMs = Date.n
     freeRadiantAdded,
     freeRadiant: m.freeRadiant,
     remaining: SCANNER_RESONANCE_LIMITS.maxPerHour - m.scanLog.length,
+  };
+}
+
+export function upgradeScannerRelicReward(e, { fromRarity = "common", toRarity, tier = null, nowMs = Date.now(), random = Math.random } = {}) {
+  if (!e || !Object.hasOwn(SCANNER_RESONANCE_LIMITS.rewards, fromRarity) || !Object.hasOwn(SCANNER_RESONANCE_LIMITS.rewards, toRarity)) {
+    return { ok: false, reason: "invalid" };
+  }
+  if (PRIME_RANK[toRarity] <= PRIME_RANK[fromRarity]) {
+    return { ok: false, reason: "notHigher" };
+  }
+  const safeNow = scanClockRef(e, nowMs);
+  const m = ensureRelicMarket(e);
+  m.scanLog = sanitizeScanLog(m.scanLog, safeNow);
+  if (!m.scanLog.length || safeNow - m.scanLog.at(-1) > 180_000) {
+    return { ok: false, reason: "expired" };
+  }
+  const fromCfg = SCANNER_RESONANCE_LIMITS.rewards[fromRarity];
+  const toCfg = SCANNER_RESONANCE_LIMITS.rewards[toRarity];
+  const tracesAdded = addVoidTraces(e, Math.max(0, toCfg.traces - fromCfg.traces)).added;
+  const ducatDelta = Math.max(0, toCfg.ducats - fromCfg.ducats);
+  const currentDucats = safeInt(m.ducats, 0, RELIC_MARKET_LIMITS.maxDucats);
+  const nextDucats = Math.min(RELIC_MARKET_LIMITS.maxDucats, currentDucats + ducatDelta);
+  const ducatsAdded = nextDucats - currentDucats;
+  m.ducats = nextDucats;
+  const relicDrop = !fromCfg.relic && toCfg.relic ? grantRelicDrop(e, { terrain: e.donde ?? "casa", tier, random }) : null;
+  const freeDelta = Math.max(0, toCfg.freeRadiant - fromCfg.freeRadiant);
+  const currentFree = safeInt(m.freeRadiant, 0, SCANNER_RESONANCE_LIMITS.maxFreeRadiant);
+  const nextFree = Math.min(SCANNER_RESONANCE_LIMITS.maxFreeRadiant, currentFree + freeDelta);
+  const freeRadiantAdded = nextFree - currentFree;
+  m.freeRadiant = nextFree;
+  return {
+    ok: true,
+    rarity: toRarity,
+    tracesAdded,
+    ducatsAdded,
+    relicDrop,
+    freeRadiantAdded,
+    freeRadiant: m.freeRadiant,
+    upgraded: true,
   };
 }

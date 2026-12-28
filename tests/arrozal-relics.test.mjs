@@ -32,6 +32,7 @@ import {
   getWeeklyInvasion,
   grantRelicDrop,
   openSquadRelic,
+  upgradeScannerRelicReward,
   RELIC_MARKET_LIMITS,
   RELIC_REWARD_ORDER,
   RELIC_REWARDS,
@@ -460,6 +461,33 @@ test("classifyScannedPrimeReward filters non-prime items, picks highest rarity, 
     ], "Unknown", getDucats),
     { rarity: "uncommon", tier: null, partName: "Paris Prime Upper Limb" },
   );
+
+  assert.deepEqual(
+    classifyScannedPrimeReward([{ name: "Unknown Prime Barrel" }], "Neo K1", () => 0),
+    { rarity: "common", tier: "neo", partName: "Unknown Prime Barrel" },
+  );
+});
+
+test("upgradeScannerRelicReward pays rarity delta without consuming a second scan slot", () => {
+  const e = readySave(T0);
+  e.maxT = T0;
+  const base = applyScannerRelicReward(e, { rarity: "common", tier: "lith", nowMs: T0 });
+  assert.equal(base.ok, true);
+  assert.equal(e.relicMarket.scanLog.length, 1);
+
+  assert.equal(upgradeScannerRelicReward(e, { fromRarity: "common", toRarity: "common", nowMs: T0 + 10_000 }).ok, false);
+  assert.equal(upgradeScannerRelicReward(e, { fromRarity: "common", toRarity: "rare", nowMs: T0 + 200_000 }).ok, false);
+
+  const up = upgradeScannerRelicReward(e, { fromRarity: "common", toRarity: "rare", tier: "axi", nowMs: T0 + 20_000 });
+  assert.equal(up.ok, true);
+  assert.equal(up.upgraded, true);
+  assert.equal(up.tracesAdded, 23);
+  assert.equal(up.ducatsAdded, 20);
+  assert.equal(up.relicDrop.tier, "axi");
+  assert.equal(up.freeRadiantAdded, 1);
+  assert.equal(e.relicMarket.scanLog.length, 1);
+  assert.equal(e.relicMarket.traces, 35);
+  assert.equal(e.relicMarket.ducats, 25);
 });
 
 test("scanner resonance enforces payouts, 3/h cap, 90s cooldown, clock-rewind immunity, and freeRadiant cap", () => {

@@ -18,6 +18,7 @@ import {
   RELIC_REWARD_ORDER,
   RELIC_REWARDS,
   RELIC_TIERS,
+  relicMarketBonuses,
   scannerResonanceStatus,
   startWeeklyInvasion,
   traceCapFor,
@@ -25,6 +26,7 @@ import {
 import { fmtNumero, fmtRestante } from "../utils/formato.js";
 import { plantilla } from "../utils/inventory/reward_labels.js";
 import { barra, boton, escribe, grano, llena, planta, rehaz } from "./ui_arrozal_tienda.js";
+import { getLastScannerResonance } from "./ui_arrozal_relic_scanner.js";
 import { creaNodo, creaVentana } from "./ui_ventana.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -127,6 +129,7 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
   let lastModalSecond = -1;
   let lastWeakPoint = null;
   let lastFlashKey = "";
+  let lastReward = null;
   let disposed = false;
 
   const nodo = boton("arz-chip arz-relic-btn", "relics-open", openModal);
@@ -170,6 +173,7 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
     };
     lastModalSecond = -1;
     lastWeakPoint = null;
+    lastReward = null;
     win.mostrar();
     renderModal(e, safeNow(e));
     syncLiveBaro();
@@ -180,7 +184,9 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
     if (!e) return;
     const res = openSquadRelic(e, tier, selectedRefinement);
     if (!res.ok) return;
+    lastReward = null;
     notifyAndRefresh(null);
+    modalView?.box?.closest(".orders-modal")?.scrollTo?.({ top: 0, behavior: "smooth" });
   }
 
   function onChooseReward(idx) {
@@ -190,10 +196,14 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
     if (!res.ok) return;
     const t = tr();
     const name = t.relicRewards[res.rewardId] ?? res.rewardId;
+    const fx = RELIC_REWARDS[res.rewardId] ? formatEffects(t, RELIC_REWARDS[res.rewardId].effects) : "";
+    lastReward = { rewardId: res.rewardId, rarity: res.rarity, unlocked: res.unlocked, ducatsAdded: res.ducatsAdded };
+    if (modalView) modalView.key = "";
     const msg = res.unlocked
-      ? plantilla(t.rewardNewToast, { n: name })
+      ? plantilla(t.rewardNewToast, { n: name, fx })
       : plantilla(t.rewardDupToast, { n: name, d: fmtNumero(res.ducatsAdded) });
     notifyAndRefresh(msg);
+    modalView?.box?.closest(".orders-modal")?.scrollTo?.({ top: 0, behavior: "smooth" });
   }
 
   function onBuyBaro(itemId) {
@@ -281,6 +291,14 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
     if (freeRad > 0) {
       barWrap.append(creaNodo("span", "arz-vacio-pill arz-relic-free-pill", plantilla(t.freeRadiantBadge, { n: fmtNumero(freeRad) })));
     }
+    if (colOwned > 0) {
+      const colFx = formatEffects(t, relicMarketBonuses(e));
+      if (colFx) {
+        const sum = creaNodo("div", "arz-relic-collection-summary");
+        sum.append(creaNodo("strong", "", t.activeCollection), creaNodo("span", "", ` ${colFx}`));
+        barWrap.append(sum);
+      }
+    }
     return barWrap;
   }
 
@@ -341,7 +359,29 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
     const m = e.relicMarket;
     const frag = creaNodo("div", "arz-relic-section");
 
-    if (m.pending) frag.append(buildPendingPicker(t, m.pending));
+    if (m.pending) {
+      frag.append(buildPendingPicker(t, m.pending));
+    } else if (lastReward) {
+      const rInfo = RELIC_REWARDS[lastReward.rewardId];
+      const name = t.relicRewards[lastReward.rewardId] ?? lastReward.rewardId;
+      const box = creaNodo("div", `arz-relic-result ${lastReward.unlocked ? "arz-relic-result-new" : "arz-relic-result-dup"}`);
+      const art = creaNodo("span", "arz-relic-thumb");
+      art.dataset.rarity = lastReward.rarity ?? rInfo?.rarity ?? "common";
+      art.append(createImg(`assets/relic_contents/${lastReward.rewardId}.webp`, "arz-relic-img", 40));
+      const info = creaNodo("div", "arz-relic-result-info");
+      info.append(
+        creaNodo("strong", "", plantilla(lastReward.unlocked ? t.lastRewardNew : t.lastRewardDup, { n: name, d: fmtNumero(lastReward.ducatsAdded) })),
+      );
+      if (lastReward.unlocked && rInfo) {
+        info.append(creaNodo("span", "arz-relic-effects", plantilla(t.lastRewardBonus, { fx: formatEffects(t, rInfo.effects), c: fmtNumero(Math.round(RELIC_MARKET_LIMITS.collectionRelicProd * 100)) })));
+      } else {
+        const dupSub = creaNodo("span", "arz-relic-effects arz-relic-inline");
+        dupSub.append(createImg("assets/Ducats.webp", "arz-relic-img", 14), creaNodo("span", "", `+${fmtNumero(lastReward.ducatsAdded)}`));
+        info.append(dupSub);
+      }
+      box.append(art, info);
+      frag.append(box);
+    }
 
     const freeRad = m.freeRadiant ?? 0;
     const refBox = creaNodo("div", "arz-relic-ref-row");
@@ -395,7 +435,10 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
         const thumb = creaNodo("span", "arz-relic-thumb");
         thumb.dataset.rarity = r.rarity;
         thumb.append(createImg(`assets/relic_contents/${id}.webp`, "arz-relic-img", 28));
+        const fx = formatEffects(t, r.effects);
+        if (fx) item.title = fx;
         item.append(thumb, creaNodo("span", "arz-relic-drop-name", t.relicRewards[id] ?? id));
+        if (fx) item.append(creaNodo("span", "arz-relic-drop-fx", fx));
         rewardList.append(item);
       }
       let btnLabel = t.openRelic;
@@ -423,6 +466,10 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
       creaNodo("span", "arz-vacio-pill", plantilla(t.scannerCharges, { n: fmtNumero(scan.remaining), m: fmtNumero(scan.maxPerHour) })),
     );
     scannerRow.append(scannerHead, creaNodo("p", "arz-relic-hint", t.scannerHint));
+    const lastScan = getLastScannerResonance();
+    if (lastScan?.text) {
+      scannerRow.append(creaNodo("span", "arz-relic-effects", lastScan.text));
+    }
 
     const hint = creaNodo("p", "arz-relic-hint", t.squadAllyHint);
     frag.append(refBox, tierGrid, scannerRow, hint);
@@ -602,6 +649,8 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
       m.owned.join(","),
       m.baro.join(","),
       m.pending ? `${m.pending.tier}:${m.pending.refinement}:${m.pending.choices.map((c) => c.rewardId).join(",")}` : "none",
+      lastReward ? `${lastReward.rewardId}:${lastReward.unlocked ? 1 : 0}:${lastReward.ducatsAdded}` : "",
+      getLastScannerResonance()?.at ?? 0,
       schedule.weekIndex,
       schedule.isVisiting ? 1 : 0,
       schedule.source,
@@ -702,6 +751,7 @@ export function createRelicMarketUI({ lee, di, alCambiar, isWeakPoint = () => fa
     traduce,
     desmonta() {
       disposed = true;
+      lastReward = null;
       modalView?.close();
       modalView = null;
     },
