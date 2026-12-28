@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generado": "2026-12-24T12:13:09.939Z",
+ "generado": "2026-12-28T06:29:07.119Z",
  "avisos": [],
  "vendedores": [
   {
@@ -875,7 +875,7 @@
      "uniqueName": "/Lotus/Types/Items/MiscItems/RivenSplicer",
      "nombre": {
       "en": "Riven Splicer",
-      "es": "Empalmador de Riven"
+      "es": "Empalmador de agrietados"
      }
     },
     {
