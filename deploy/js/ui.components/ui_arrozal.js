@@ -94,7 +94,7 @@ export function montaArrozal(host) {
   const extras = creaExtras({ raiz, lee: () => partida, di: (texto) => di(texto), alCambiar: (res) => (res ? trasPremio(res) : cambio()), alAplicarPlantilla: siembra, alEnfoque: (activo) => { enfoque = activo; } });
   cuenta.append(fisura.activos);
   caja.append(lienzo, campo, capaVoidy, fisura.grietas, intruso, ...numeros, marcador, vuelta, fisura.voz);
-  marco.append(caja, pie, vacio.nodo, extras.nodo, semillas, pedido);
+  marco.append(caja, pie, semillas, pedido, vacio.nodo, extras.nodo);
   raiz.append(marco, zonaTienda);
 
   const escena = creaEscena(lienzo, { capaVoidy, lee: () => partida, flujos, quieta, iconos: ICONOS, alFallarEscenario: () => showToast(textos().escenarioFallo, "error") });
@@ -408,8 +408,14 @@ export function montaArrozal(host) {
       return;
     }
     const vista = probada ?? puesta;
+    const best = Math.max(0, ...hay.map(({ cambio: d }) => d));
     const fila = creaNodo("div", "arz-chips");
-    fila.append(...hay.map(({ c, tarda, cambio }) => chip(c, `semilla-${c}`, c === vista, () => prueba(c), Math.abs(cambio) < 0.05 ? tiempo(tarda) : `${tiempo(tarda)} · ${cambioRitmo(cambio, t)}`)));
+    fila.append(...hay.map(({ c, tarda, cambio: d }) => {
+      const b = chip(c, `semilla-${c}`, c === vista, () => prueba(c), Math.abs(d) < 0.05 ? tiempo(tarda) : `${tiempo(tarda)} · ${cambioRitmo(d, t)}`);
+      if (d >= 0.05) b.dataset.delta = d === best ? "best" : "up";
+      else if (d <= -0.05) b.dataset.delta = "down";
+      return b;
+    }));
     const acciones = creaNodo("div", "arz-chips");
     acciones.append(boton("arz-boton", "todas", () => siembra(partida.parcelas.map((_, i) => [i, vista])), t.enTodas));
     if (nivelDe(partida, "mezcla")) acciones.append(boton("arz-boton", "mezclar", () => siembra(mezcla(partida)), t.mezclar));

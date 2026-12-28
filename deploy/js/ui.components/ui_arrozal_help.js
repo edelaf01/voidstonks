@@ -28,7 +28,7 @@ const SVG_PATHS = {
 };
 
 const th = () => ARROZAL_HELP_TEXTS[state.currentLang] ?? ARROZAL_HELP_TEXTS.es;
-const isTouch = () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(hover: none), (pointer: coarse)").matches);
+const isTouchDevice = () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(hover: none), (pointer: coarse)").matches);
 
 function buildSvg(name, className = "arz-help-svg") {
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -77,6 +77,8 @@ export function createHelpUI({ raiz, lee }) {
   let closeTimer = 0;
   let tipVisible = false;
   let lastBannerKey = "";
+  let lastPointerType = "";
+  const isTouch = () => (lastPointerType === "touch" || lastPointerType === "pen") || (lastPointerType !== "mouse" && isTouchDevice());
 
   const nodo = boton("arz-chip arz-help-btn", "help-guide", () => openGuide(activeHint?.guideTab ?? "scaling"));
   const btnLabel = creaNodo("span", "arz-help-btn-label");
@@ -280,8 +282,13 @@ export function createHelpUI({ raiz, lee }) {
     if (findStatTarget(ev.target)) scheduleHide();
   }
 
+  function onPointerDown(ev) {
+    lastPointerType = ev.pointerType || "";
+  }
+
   function onClick(ev) {
-    if (!isTouch()) return;
+    const clickIsTouch = ev.pointerType === "touch" || ev.pointerType === "pen" || isTouch();
+    if (!clickIsTouch) return;
     if (tip.contains(ev.target)) return;
     const target = findStatTarget(ev.target);
     if (!target) {
@@ -543,6 +550,7 @@ export function createHelpUI({ raiz, lee }) {
     if (tipVisible && tipStat && tipAnchor?.isConnected) renderTip(tipStat, tipAnchor);
   }
 
+  document.addEventListener("pointerdown", onPointerDown, true);
   document.addEventListener("mouseover", onMouseOver);
   document.addEventListener("mouseout", onMouseOut);
   document.addEventListener("focusin", onFocusIn);
@@ -559,6 +567,7 @@ export function createHelpUI({ raiz, lee }) {
       hideTip();
       modalView?.close();
       modalView = null;
+      document.removeEventListener("pointerdown", onPointerDown, true);
       document.removeEventListener("mouseover", onMouseOver);
       document.removeEventListener("mouseout", onMouseOut);
       document.removeEventListener("focusin", onFocusIn);

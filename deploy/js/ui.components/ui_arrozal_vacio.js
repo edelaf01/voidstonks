@@ -195,9 +195,10 @@ export function creaVacio({ lee, di, alCambiar, alPactar }) {
     b.dataset.hab = id;
     const nombre = creaNodo("span", "arz-vacio-hab-nom");
     const coste = creaNodo("span", "arz-vacio-hab-coste", String(HABILIDADES_VACIO[id].coste));
-    b.append(id === "desgarro" ? iconoFisura() : creaSvg(id), nombre, coste);
+    const desc = creaNodo("span", "arz-vacio-hab-desc");
+    b.append(id === "desgarro" ? iconoFisura() : creaSvg(id), nombre, coste, desc);
     habs.append(b);
-    botonesHab[id] = { b, nombre };
+    botonesHab[id] = { b, nombre, desc };
   }
 
   nodo.append(top, habs);
@@ -359,9 +360,13 @@ export function creaVacio({ lee, di, alCambiar, alPactar }) {
       btnEscuelaIco.src = srcEscuela(v.esc);
       energiaBox.title = t.energia;
       for (const id of ORDEN_HABILIDADES) {
-        const { b, nombre } = botonesHab[id];
+        const { b, nombre, desc } = botonesHab[id];
         escribe(nombre, t.habilidades[id].nombre);
-        if (id !== "siega") b.title = id === "pulso" ? t.escuelas[v.esc].desc : t.habilidades[id].desc;
+        if (id !== "siega") {
+          const habDesc = id === "pulso" ? t.escuelas[v.esc].desc : t.habilidades[id].desc;
+          b.title = habDesc;
+          escribe(desc, habDesc);
+        }
       }
     }
     const ahora = Date.now();
@@ -371,7 +376,9 @@ export function creaVacio({ lee, di, alCambiar, alPactar }) {
       const claveSiegaAct = `${state.currentLang}|${siegaPreview}`;
       if (claveSiegaAct !== claveSiega) {
         claveSiega = claveSiegaAct;
-        botonesHab.siega.b.title = `${t.habilidades.siega.desc} · ${plantilla(t.siegaAhora, { n: siegaPreview })}`;
+        const siegaTxt = `${t.habilidades.siega.desc} · ${plantilla(t.siegaAhora, { n: siegaPreview })}`;
+        botonesHab.siega.b.title = siegaTxt;
+        escribe(botonesHab.siega.desc, siegaTxt);
       }
     }
     for (const id of ORDEN_HABILIDADES) {

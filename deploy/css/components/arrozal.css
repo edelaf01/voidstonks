@@ -456,6 +456,30 @@ body.theme-arrozal {
   border-color: var(--active-theme-color);
 }
 
+.arz-semillas .arz-chip[data-delta="up"]:not([aria-pressed="true"]) {
+  border-color: color-mix(in srgb, #9ccb5a 65%, var(--wf-border-ctl));
+  background: rgba(156, 203, 90, 0.12);
+}
+
+.arz-semillas .arz-chip[data-delta="best"]:not([aria-pressed="true"]) {
+  border-color: #b8f044;
+  background: linear-gradient(180deg, rgba(184, 240, 68, 0.24), rgba(40, 58, 26, 0.92));
+  box-shadow: inset 0 1px 0 rgba(220, 255, 175, 0.25);
+}
+
+.arz-semillas .arz-chip:is([data-delta="up"], [data-delta="best"]):not([aria-pressed="true"]) .arz-chip-letras > span {
+  color: #b8f044;
+  font-weight: 700;
+}
+
+.arz-semillas .arz-chip[data-delta="down"]:not([aria-pressed="true"]) {
+  opacity: 0.72;
+}
+
+.arz-semillas .arz-chip[data-delta="down"]:not([aria-pressed="true"]) .arz-chip-letras > span {
+  color: #ff9aa5;
+}
+
 .arz-grupo {
   position: relative;
 }
@@ -1604,8 +1628,28 @@ body.theme-arrozal {
   }
 
   .arz-semillas > .arz-chips:first-child {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     flex: 0 0 100%;
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .arz-semillas > .arz-chips:first-child > .arz-chip {
+    min-width: 0;
+    width: 100%;
+    padding: 5px 8px;
+    white-space: normal;
+  }
+
+  .arz-semillas .arz-chip-letras {
+    min-width: 0;
+  }
+
+  .arz-semillas .arz-chip-letras > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .arz-semillas > .arz-pasiva {
@@ -1848,6 +1892,15 @@ body.theme-arrozal {
   font-size: 0.72rem;
   color: #66ffff;
   font-variant-numeric: tabular-nums;
+}
+
+.arz-vacio-hab-desc {
+  display: none;
+  flex: 0 0 100%;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  color: var(--label-color, #9fb0c3);
+  text-align: center;
 }
 
 .arz-vacio-svg[data-sindicato="loka"],
@@ -4169,7 +4222,7 @@ body.theme-arrozal {
 
 .arz-help-tip {
   position: fixed;
-  z-index: 1200;
+  z-index: calc(var(--z-modal, 10000) + 20);
   max-width: min(320px, calc(100vw - 16px));
   margin: 0;
   padding: 10px 12px;
@@ -4358,6 +4411,17 @@ body.theme-arrozal {
 }
 
 @media (hover: none), (pointer: coarse) {
+  .arz-vacio-hab {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 2px;
+    padding: 6px 8px;
+  }
+
+  .arz-vacio-hab-desc {
+    display: block;
+  }
+
   .arz-help-tip.arz-help-tip-sheet {
     inset: auto 8px 8px 8px;
     max-width: none;
