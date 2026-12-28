@@ -1,4 +1,5 @@
 import { mapaReliquias, clonaPiezas, preparaDeshacer } from "./cambios_inventario.js";
+import { RE_RANKED_KEY, flattenRankedArcanes, unflattenRankedArcanes } from "./ranked_arcanes.js";
 
 export const VERSION_SYNC = 1;
 export const PREFIJO_ARCHIVO_INV = "vs-inv-";
@@ -33,6 +34,7 @@ function validaMapa(raw, ahora, tipo) {
       if (typeof nombre !== "string" || !nombre.trim() || nombre.length > MAX_NOMBRE) return null;
       if (CLAVES_PROHIBIDAS.has(nombre) || CONTROL_RE.test(nombre)) return null;
       if (tipo === "arcano" && !RE_ARCANO.test(nombre)) return null;
+      if (tipo === "arcano_rango" && !RE_RANKED_KEY.test(nombre)) return null;
       if (!Array.isArray(par) || par.length !== 2) return null;
       const [cantidad, marca] = par;
       if (typeof cantidad !== "number" || !Number.isInteger(cantidad) || cantidad < 0 || cantidad > MAX_CANTIDAD) return null;
@@ -88,11 +90,13 @@ export function validaArchivoSync(texto, ahora = Date.now()) {
   const piezas = validaMapa(data.piezas, ahora, "pieza");
   const tieneArcanos = Object.hasOwn(data, "arcanos") && data.arcanos !== undefined;
   const arcanos = tieneArcanos ? validaMapa(data.arcanos, ahora, "arcano") : {};
-  if (!reliquias || !piezas || !arcanos) return { ok: false, motivo: "invalido" };
-  return { ok: true, datos: { v: VERSION_SYNC, dispositivo: data.dispositivo, reliquias, piezas, arcanos } };
+  const hasRanked = Object.hasOwn(data, "arcanosRango") && data.arcanosRango !== undefined;
+  const arcanosRango = hasRanked ? validaMapa(data.arcanosRango, ahora, "arcano_rango") : {};
+  if (!reliquias || !piezas || !arcanos || !arcanosRango) return { ok: false, motivo: "invalido" };
+  return { ok: true, datos: { v: VERSION_SYNC, dispositivo: data.dispositivo, reliquias, piezas, arcanos, arcanosRango } };
 }
 
-export function creaDocumentoSync(dispositivo, inventory, primeInventory, marca, arcaneInventory = {}) {
+export function creaDocumentoSync(dispositivo, inventory, primeInventory, marca, arcaneInventory = {}, rankedArcanes = {}) {
   const reliquias = {};
   for (const e of mapaReliquias(inventory).values()) {
     const c = cantidadSegura(e.count);
@@ -114,7 +118,14 @@ export function creaDocumentoSync(dispositivo, inventory, primeInventory, marca,
       arcanos[slug] = [c, marca];
     }
   }
-  return { v: VERSION_SYNC, dispositivo, reliquias, piezas, arcanos };
+  const arcanosRango = {};
+  for (const [key, valor] of Object.entries(flattenRankedArcanes(rankedArcanes))) {
+    const c = cantidadSegura(valor);
+    if (c > 0 && !CLAVES_PROHIBIDAS.has(key) && RE_RANKED_KEY.test(key)) {
+      arcanosRango[key] = [c, marca];
+    }
+  }
+  return { v: VERSION_SYNC, dispositivo, reliquias, piezas, arcanos, arcanosRango };
 }
 
 function deduceMapaPlano(prevMapa, actualMapa, ahora, claveValida) {
@@ -145,7 +156,7 @@ function deduceMapaPlano(prevMapa, actualMapa, ahora, claveValida) {
   return { mapa: out, cambio };
 }
 
-export function deduceCambios(copia, inventory, primeInventory, ahora, arcaneInventory) {
+export function deduceCambios(copia, inventory, primeInventory, ahora, arcaneInventory, rankedArcanes) {
   const relPrev = new Map();
   for (const [nombre, par] of Object.entries(copia?.reliquias || {})) {
     const k = claveReliquia(nombre);
@@ -198,7 +209,19 @@ export function deduceCambios(copia, inventory, primeInventory, ahora, arcaneInv
     if (resArcanos.cambio) cambio = true;
   }
 
-  return { reliquias, piezas: resPiezas.mapa, arcanos, cambio };
+  let arcanosRango = copia?.arcanosRango ? { ...copia.arcanosRango } : {};
+  if (rankedArcanes !== undefined) {
+    const resRanked = deduceMapaPlano(
+      copia?.arcanosRango,
+      flattenRankedArcanes(rankedArcanes),
+      ahora,
+      (key) => !CLAVES_PROHIBIDAS.has(key) && RE_RANKED_KEY.test(key),
+    );
+    arcanosRango = resRanked.mapa;
+    if (resRanked.cambio) cambio = true;
+  }
+
+  return { reliquias, piezas: resPiezas.mapa, arcanos, arcanosRango, cambio };
 }
 
 const ganaEntrada = (marca, dispositivo, mejor) =>
@@ -208,6 +231,7 @@ export function mezclaDocumentos(documentos) {
   const relGanadores = new Map();
   const piezasGanadoras = new Map();
   const arcanosGanadores = new Map();
+  const rankedWinners = new Map();
 
   for (const doc of documentos || []) {
     if (!doc) continue;
@@ -231,6 +255,12 @@ export function mezclaDocumentos(documentos) {
         arcanosGanadores.set(slug, { cantidad, marca, dispositivo: disp });
       }
     }
+    for (const [key, [cantidad, marca]] of Object.entries(doc.arcanosRango || {})) {
+      if (CLAVES_PROHIBIDAS.has(key) || !RE_RANKED_KEY.test(key)) continue;
+      if (ganaEntrada(marca, disp, rankedWinners.get(key))) {
+        rankedWinners.set(key, { cantidad, marca, dispositivo: disp });
+      }
+    }
   }
 
   const reliquias = {};
@@ -239,14 +269,17 @@ export function mezclaDocumentos(documentos) {
   for (const [nombre, { cantidad, marca }] of piezasGanadoras) piezas[nombre] = [cantidad, marca];
   const arcanos = {};
   for (const [slug, { cantidad, marca }] of arcanosGanadores) arcanos[slug] = [cantidad, marca];
-  return { reliquias, piezas, arcanos };
+  const arcanosRango = {};
+  for (const [key, { cantidad, marca }] of rankedWinners) arcanosRango[key] = [cantidad, marca];
+  return { reliquias, piezas, arcanos, arcanosRango };
 }
 
 export function aplicacionDeDocumento(
-  { reliquias = {}, piezas = {}, arcanos = {} },
+  { reliquias = {}, piezas = {}, arcanos = {}, arcanosRango = {} },
   invActual = [],
   primeActual = {},
   arcaneActual = {},
+  rankedActual = {},
 ) {
   const actualRel = mapaReliquias(invActual);
   const nuevoRel = new Map();
@@ -287,27 +320,41 @@ export function aplicacionDeDocumento(
     }
   }
 
-  return { inventory, primeInventory, arcaneInventory };
+  const flatRanked = flattenRankedArcanes(rankedActual);
+  for (const [key, [cantidad]] of Object.entries(arcanosRango)) {
+    if (CLAVES_PROHIBIDAS.has(key) || !RE_RANKED_KEY.test(key)) continue;
+    if (cantidad > 0) {
+      flatRanked[key] = cantidad;
+    } else if (Object.hasOwn(flatRanked, key) && cantidadSegura(flatRanked[key]) > 0) {
+      delete flatRanked[key];
+    }
+  }
+
+  return { inventory, primeInventory, arcaneInventory, rankedArcanes: unflattenRankedArcanes(flatRanked) };
 }
 
-export function mezclaPrimeraConexion(remotos, inventory, primeInventory, ahora, arcaneInventory = {}) {
+export function mezclaPrimeraConexion(remotos, inventory, primeInventory, ahora, arcaneInventory = {}, rankedArcanes = {}) {
   const remoto = mezclaDocumentos(remotos);
   const hayRemoto = Object.keys(remoto.reliquias).length > 0
     || Object.keys(remoto.piezas).length > 0
-    || Object.keys(remoto.arcanos).length > 0;
+    || Object.keys(remoto.arcanos).length > 0
+    || Object.keys(remoto.arcanosRango).length > 0;
   if (!hayRemoto) {
-    const doc = creaDocumentoSync("local", inventory, primeInventory, ahora, arcaneInventory);
+    const doc = creaDocumentoSync("local", inventory, primeInventory, ahora, arcaneInventory, rankedArcanes);
     return {
       reliquias: doc.reliquias,
       piezas: doc.piezas,
       arcanos: doc.arcanos,
+      arcanosRango: doc.arcanosRango,
       inventory,
       primeInventory,
       arcaneInventory,
+      rankedArcanes,
       huboDiferencias: false,
       revierteInv: null,
       reviertePrime: null,
       revierteArcanes: null,
+      revierteRankedArcanes: null,
       desdeRemoto: false,
     };
   }
@@ -353,18 +400,39 @@ export function mezclaPrimeraConexion(remotos, inventory, primeInventory, ahora,
     }
   }
 
-  const aplicado = aplicacionDeDocumento({ reliquias, piezas, arcanos }, inventory, primeInventory, arcaneInventory);
+  const flatLocalRanked = flattenRankedArcanes(rankedArcanes);
+  const arcanosRango = { ...remoto.arcanosRango };
+  for (const [key, valor] of Object.entries(flatLocalRanked)) {
+    const c = cantidadSegura(valor);
+    if (c <= 0 || CLAVES_PROHIBIDAS.has(key) || !RE_RANKED_KEY.test(key)) continue;
+    if (!Object.hasOwn(arcanosRango, key)) {
+      arcanosRango[key] = [c, ahora];
+    } else if (arcanosRango[key][0] !== c) {
+      huboDiferencias = true;
+    }
+  }
+
+  const aplicado = aplicacionDeDocumento(
+    { reliquias, piezas, arcanos, arcanosRango },
+    inventory,
+    primeInventory,
+    arcaneInventory,
+    rankedArcanes,
+  );
   return {
     reliquias,
     piezas,
     arcanos,
+    arcanosRango,
     inventory: aplicado.inventory,
     primeInventory: aplicado.primeInventory,
     arcaneInventory: aplicado.arcaneInventory,
+    rankedArcanes: aplicado.rankedArcanes,
     huboDiferencias,
     revierteInv: huboDiferencias ? preparaDeshacer(inventory, aplicado.inventory) : null,
     reviertePrime: huboDiferencias ? preparaDeshacer(primeInventory, aplicado.primeInventory) : null,
     revierteArcanes: huboDiferencias ? preparaDeshacer(arcaneInventory, aplicado.arcaneInventory) : null,
+    revierteRankedArcanes: huboDiferencias ? preparaDeshacer(flatLocalRanked, flattenRankedArcanes(aplicado.rankedArcanes)) : null,
     desdeRemoto: true,
   };
 }

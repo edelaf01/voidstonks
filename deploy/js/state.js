@@ -12,6 +12,12 @@ import {
   mismasPiezas,
 } from "./utils/inventory/cambios_inventario.js";
 import { validaArcanos } from "./utils/inventory/arcanos_inventario.js";
+import {
+  validateRankedArcanes,
+  cloneRankedArcanes,
+  sameRankedArcanes,
+  mergeRankedArcanesThreeWay,
+} from "./utils/inventory/ranked_arcanes.js";
 
 export const TABS = ["relic", "set", "riven", "lfg", "bounties", "vosfor", "ducat", "orders", "tools"];
 
@@ -75,6 +81,7 @@ Object.assign(rawState, {
   showAllFarms: false,
   primeInventory: {},
   arcaneInventory: {},
+  rankedArcanes: {},
   primeManifest: [],
   autoScanEnabled: false,
   isPrecisionScanActive: false,
@@ -105,6 +112,7 @@ let hayBase = false;
 let baseInv = new Map();
 let basePrime = {};
 let baseArcanes = {};
+let baseRankedArcanes = {};
 let basePrefs = "";
 
 function apartaGuardado(crudo) {
@@ -171,6 +179,7 @@ function fijaBase() {
   baseInv = mapaReliquias(state.inventory);
   basePrime = clonaPiezas(state.primeInventory);
   baseArcanes = clonaPiezas(state.arcaneInventory);
+  baseRankedArcanes = cloneRankedArcanes(state.rankedArcanes);
   basePrefs = JSON.stringify(prefsGuardables());
   hayBase = true;
 }
@@ -180,7 +189,8 @@ function hayDiferenciaLocal() {
   return JSON.stringify(prefsGuardables()) !== basePrefs
     || !mismasReliquias(state.inventory, baseInv)
     || !mismasPiezas(state.primeInventory, basePrime)
-    || !mismasPiezas(state.arcaneInventory, baseArcanes);
+    || !mismasPiezas(state.arcaneInventory, baseArcanes)
+    || !sameRankedArcanes(state.rankedArcanes, baseRankedArcanes);
 }
 
 function leeRemoto(crudo) {
@@ -197,6 +207,7 @@ function leeRemoto(crudo) {
     inv: Object.hasOwn(data, "inventory") ? validaReliquias(data.inventory) : undefined,
     prime: Object.hasOwn(data, "primeInventory") ? validaPiezas(data.primeInventory) : undefined,
     arcanes: Object.hasOwn(data, "arcaneInventory") ? validaArcanos(data.arcaneInventory) : undefined,
+    rankedArcanes: Object.hasOwn(data, "rankedArcanes") ? validateRankedArcanes(data.rankedArcanes) : undefined,
   };
 }
 
@@ -243,12 +254,14 @@ function escribeGuardado(origen = "local") {
     const invFinal = remoto?.inv ? mezclaReliquias(baseInv, state.inventory, remoto.inv) : state.inventory;
     const primeFinal = remoto?.prime ? mezclaPiezas(basePrime, state.primeInventory, remoto.prime) : state.primeInventory;
     const arcanesFinal = remoto?.arcanes ? mezclaPiezas(baseArcanes, state.arcaneInventory, remoto.arcanes) : state.arcaneInventory;
+    const rankedFinal = remoto?.rankedArcanes ? mergeRankedArcanesThreeWay(baseRankedArcanes, state.rankedArcanes, remoto.rankedArcanes) : cloneRankedArcanes(state.rankedArcanes);
     const prefs = prefsGuardables();
     const data = {
       ...prefs,
       inventory: invFinal,
       primeInventory: primeFinal,
       arcaneInventory: arcanesFinal,
+      rankedArcanes: rankedFinal,
     };
 
     try {
@@ -258,16 +271,19 @@ function escribeGuardado(origen = "local") {
       const cambioInv = Boolean(remoto?.inv) && !mismasReliquias(state.inventory, invFinal);
       const cambioPrime = Boolean(remoto?.prime) && !mismasPiezas(state.primeInventory, primeFinal);
       const cambioArcanes = Boolean(remoto?.arcanes) && !mismasPiezas(state.arcaneInventory, arcanesFinal);
+      const cambioRanked = Boolean(remoto?.rankedArcanes) && !sameRankedArcanes(state.rankedArcanes, rankedFinal);
       if (cambioInv) state.inventory = invFinal;
       if (cambioPrime) state.primeInventory = primeFinal;
       if (cambioArcanes) state.arcaneInventory = arcanesFinal;
+      if (cambioRanked) state.rankedArcanes = rankedFinal;
       baseInv = mapaReliquias(invFinal);
       basePrime = clonaPiezas(primeFinal);
       baseArcanes = clonaPiezas(arcanesFinal);
+      baseRankedArcanes = cloneRankedArcanes(rankedFinal);
       basePrefs = JSON.stringify(prefs);
       hayBase = true;
-      if (origen !== "remoto" && (cambioInv || cambioPrime || cambioArcanes)) globalThis.inventarioCambiado?.();
-      avisa("estado-guardado", { origen: cambioInv || cambioPrime || cambioArcanes ? "otra-pestana" : origen });
+      if (origen !== "remoto" && (cambioInv || cambioPrime || cambioArcanes || cambioRanked)) globalThis.inventarioCambiado?.();
+      avisa("estado-guardado", { origen: cambioInv || cambioPrime || cambioArcanes || cambioRanked ? "otra-pestana" : origen });
       return true;
     } catch (e) {
       console.error("[state] no se pudo guardar en localStorage:", e);
@@ -280,10 +296,11 @@ function escribeGuardado(origen = "local") {
     }
 }
 
-export function aplicaInventarioRemoto({ inventory, primeInventory, arcaneInventory } = {}) {
+export function aplicaInventarioRemoto({ inventory, primeInventory, arcaneInventory, rankedArcanes } = {}) {
   const prevInv = state.inventory;
   const prevPrime = state.primeInventory;
   const prevArcanes = state.arcaneInventory;
+  const prevRanked = state.rankedArcanes;
   let cambio = false;
   if (inventory !== undefined && !mismasReliquias(state.inventory, inventory)) {
     state.inventory = inventory;
@@ -297,6 +314,10 @@ export function aplicaInventarioRemoto({ inventory, primeInventory, arcaneInvent
     state.arcaneInventory = arcaneInventory;
     cambio = true;
   }
+  if (rankedArcanes !== undefined && !sameRankedArcanes(state.rankedArcanes, rankedArcanes)) {
+    state.rankedArcanes = cloneRankedArcanes(rankedArcanes);
+    cambio = true;
+  }
   if (!cambio && !hayCambios) return true;
   clearTimeout(saveTimer);
   const ok = escribeGuardado("remoto");
@@ -304,6 +325,7 @@ export function aplicaInventarioRemoto({ inventory, primeInventory, arcaneInvent
     state.inventory = prevInv;
     state.primeInventory = prevPrime;
     state.arcaneInventory = prevArcanes;
+    state.rankedArcanes = prevRanked;
     return false;
   }
   if (cambio) globalThis.inventarioCambiado?.();
@@ -342,6 +364,14 @@ export function refrescaDeOtraPestana() {
       cambio = true;
     }
     baseArcanes = remoto.arcanes;
+  }
+  if (remoto.rankedArcanes) {
+    const mezclado = mergeRankedArcanesThreeWay(baseRankedArcanes, state.rankedArcanes, remoto.rankedArcanes);
+    if (!sameRankedArcanes(state.rankedArcanes, mezclado)) {
+      state.rankedArcanes = mezclado;
+      cambio = true;
+    }
+    baseRankedArcanes = remoto.rankedArcanes;
   }
   if (cambio) {
     globalThis.inventarioCambiado?.();
@@ -406,6 +436,7 @@ export function loadAppState() {
     if (data.inventory) state.inventory = data.inventory;
     if (data.primeInventory) state.primeInventory = data.primeInventory;
     if (data.arcaneInventory) state.arcaneInventory = validaArcanos(data.arcaneInventory) || {};
+    if (data.rankedArcanes) state.rankedArcanes = validateRankedArcanes(data.rankedArcanes) || {};
     if (data.autoSyncRewards !== undefined) state.autoSyncRewards = data.autoSyncRewards;
     if (data.autoAddMissionRewards !== undefined) state.autoAddMissionRewards = data.autoAddMissionRewards;
     if (data.autoCopyScanResults !== undefined) state.autoCopyScanResults = data.autoCopyScanResults;

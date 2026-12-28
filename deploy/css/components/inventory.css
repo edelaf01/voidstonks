@@ -1958,6 +1958,11 @@
     background: rgba(255, 255, 255, 0.08);
 }
 
+.inv-arc-badge-ranked {
+    color: var(--wf-blue);
+    background: rgba(0, 229, 255, 0.14);
+}
+
 .inv-arc-val-sell,
 .inv-arc-pack-ev {
     color: #f3c969;

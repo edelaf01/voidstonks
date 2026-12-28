@@ -1,6 +1,5 @@
-import { loadVosforData, requestAllPacks, requestPackStats, bestBalancedPackRate, arcaneVerdict, onArcaneStats, coleccionesConInventario } from "../services/vosfor.service.js";
-import { filaArcano, esContextoArcanos, fusionaPaginaArcanos, mismaListaArcanos } from "../utils/inventory/arcanos_disolucion.js";
-import { mezclaArcanosInventario, sumaArcanosRecompensa } from "../utils/inventory/arcanos_inventario.js";
+import { sumaArcanosRecompensa } from "../utils/inventory/arcanos_inventario.js";
+import { initArcanesLiveScanner } from "./arcanes_live.js";
 import { DEBUG_ACTIVO } from "../utils/debug_log.js";
 import { state, saveAppState } from "../state.js";
 import { applyRewardCommit, undoRewardCommit, aplicaTradeo } from "../utils/inventory/reward_commit.js";
@@ -340,65 +339,17 @@ async function alElegirReliquia(ahora, mision, enMision, recompensas) {
 escucha("overlay-reliquias", alAccionReliquias);
 escucha("reliquia-abierta", (nombre) => gastaReliquiaAbierta(nombre, true));
 escucha("eligiendo-reliquia", ({ ahora, mision, enMision, recompensas }) => alElegirReliquia(ahora, mision, enMision, recompensas));
-let paginaArcanosActiva = null, ctxArcanos = null;
-
-escucha("contexto", async (ctx) => {
+escucha("contexto", (ctx) => {
   if (ctx === "REWARD") {
     trasRonda = true;
     if (!eraMision && eraElegida) eraMision = eraElegida;
   } else if (ctx === "MISSION_COMPLETE") {
     reiniciaMision();
-    if (!ScannerService.tablaArcanos) loadVosforData().then((d) => { ScannerService.tablaArcanos = d.tradables; }).catch(console.warn);
   }
   if (ctx === "RELICS") pintaReliquias(trasRonda && eraMision ? eraMision : eraElegida);
-  if (esContextoArcanos(ctx)) {
-    if (ctx !== ctxArcanos) { paginaArcanosActiva = null; ctxArcanos = ctx; }
-    const data = await loadVosforData();
-    ScannerService.tablaArcanos = data.tradables;
-    requestAllPacks().catch(console.warn);
-  } else { avisa("arcanos", null); paginaArcanosActiva = null; ctxArcanos = null; }
-  if (ctx === "LOID_COLLECTIONS") {
-    emiteColecciones().catch(console.warn);
-    requestAllPacks().catch(console.warn);
-  } else avisa("colecciones-loid", null);
 });
 
-async function emiteColecciones() {
-  const data = await loadVosforData();
-  if (ScannerService.latchedContext === "LOID_COLLECTIONS") avisa("colecciones-loid", { colecciones: coleccionesConInventario(data, state.arcaneInventory) });
-}
-
-async function procesaPaginaArcanos(lista, forzar = false, contexto = ScannerService.latchedContext) {
-  if (!esContextoArcanos(ScannerService.latchedContext)) return;
-  const combinada = forzar ? lista : fusionaPaginaArcanos(paginaArcanosActiva, lista);
-  if (!combinada?.length) return;
-  if (!forzar && mismaListaArcanos(paginaArcanosActiva, combinada)) return;
-  paginaArcanosActiva = combinada;
-  if (!forzar && contexto === "ARCANE_DISSOLUTION") {
-    const { inventario, cambio } = mezclaArcanosInventario(state.arcaneInventory, combinada);
-    if (cambio) {
-      state.arcaneInventory = inventario; saveAppState(); globalThis.inventarioCambiado?.();
-      showToast((TEXTS[state.currentLang].scannerHUD.arcanesSaved || "Auto-saving · {n}").replace("{n}", String(Object.keys(inventario).length)), { type: "info", tag: "arcanes-saved" });
-    }
-  }
-  const slugs = combinada.map((i) => i.slug);
-  await requestPackStats({ id: "disolucion", items: slugs }, true).catch(console.warn);
-  const data = await loadVosforData();
-  if (paginaArcanosActiva !== combinada || !esContextoArcanos(ScannerService.latchedContext)) return;
-  const spend = bestBalancedPackRate(data);
-  const filas = combinada.map((item) => {
-    const meta = data.arcanes[item.slug];
-    const veredicto = arcaneVerdict(item.slug, data.arcanes, spend);
-    return filaArcano(item, meta, veredicto);
-  });
-  avisa("arcanos", { filas, guardados: contexto === "ARCANE_DISSOLUTION" ? Object.keys(state.arcaneInventory || {}).length : 0, contexto });
-}
-
-ScannerService.onPaginaArcanos = (lista, ctx) => { procesaPaginaArcanos(lista, false, ctx).catch(console.warn); };
-onArcaneStats(() => {
-  if (paginaArcanosActiva && esContextoArcanos(ScannerService.latchedContext)) procesaPaginaArcanos(paginaArcanosActiva, true, ScannerService.latchedContext).catch(console.warn);
-  if (ScannerService.latchedContext === "LOID_COLLECTIONS") emiteColecciones().catch(console.warn);
-});
+initArcanesLiveScanner({ ScannerService, showToast });
 
 escucha("overlay-inventario", (accion) => {
   if (accion === "inv:escanear") globalThis.manualPrecisionScan()?.catch(console.warn);

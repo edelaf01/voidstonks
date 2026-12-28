@@ -31,7 +31,10 @@ export async function preparaVentaArcano(spec, deps) {
         ? Math.round(reciente[maxRank].mediana)
         : (precioMax > 0 ? Math.round(precioMax) : null);
 
-    const rankOptions = [{ rank: 0, label: `R0 (${t.rankUnranked})`, qty: Math.max(1, qty), suggested: sugR0 }];
+    const rankOptions = [];
+    if (qty > 0 || rangosMax < 1) {
+        rankOptions.push({ rank: 0, label: `R0 (${t.rankUnranked})`, qty: Math.max(1, qty), suggested: sugR0 });
+    }
     if (maxRank > 0 && rangosMax >= 1) {
         rankOptions.push({ rank: maxRank, label: `R${maxRank} (${t.rankMax})`, qty: rangosMax, suggested: sugMax });
     }

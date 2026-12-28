@@ -9,6 +9,7 @@ import {
   CLAVE_SYNC_ESTADO,
   CLAVE_SYNC_OTRA_CUENTA,
 } from "../../services/inventory/drive_sync.service.js";
+import { flattenRankedArcanes, unflattenRankedArcanes } from "../../utils/inventory/ranked_arcanes.js";
 
 const URL_PERMISOS_GOOGLE = "https://myaccount.google.com/permissions";
 const textos = () => DRIVE_SYNC_TEXTS[state.currentLang] || DRIVE_SYNC_TEXTS.en;
@@ -227,6 +228,7 @@ export function initDriveSync({ sync = syncDrive } = {}) {
             if (aviso.revierteInv) state.inventory = aviso.revierteInv(state.inventory);
             if (aviso.reviertePrime) state.primeInventory = aviso.reviertePrime(state.primeInventory);
             if (aviso.revierteArcanes) state.arcaneInventory = aviso.revierteArcanes(state.arcaneInventory);
+            if (aviso.revierteRankedArcanes) state.rankedArcanes = unflattenRankedArcanes(aviso.revierteRankedArcanes(flattenRankedArcanes(state.rankedArcanes)));
             saveAppState();
             globalThis.inventarioCambiado?.();
           },

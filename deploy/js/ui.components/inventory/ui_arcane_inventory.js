@@ -10,6 +10,8 @@ import {
   coleccionesConInventario,
 } from "../../services/vosfor.service.js";
 import { resumenInventarioArcanos, filtraYOrdenaArcanos } from "../../utils/inventory/arcanos_inventario.js";
+import { isValidRankedSlug, cloneRankedArcanes, summarizeRankedArcanes } from "../../utils/inventory/ranked_arcanes.js";
+import { sinAcentos } from "../../utils/vision/ocr_words.js";
 import { creaNodo } from "../ui_ventana.js";
 import { emptyStateHtml } from "../ui_components.js";
 import { fmtNumero } from "../../utils/formato.js";
@@ -21,12 +23,29 @@ let ordenActual = "plat";
 let escuchandoStats = false;
 let datosVosfor = null;
 let filasPorSlug = new Map();
+let rankedRowsByKey = new Map();
 let searchTimer = null;
 let statsTimer = null;
 let renderSeq = 0;
 let pendingFetch = false;
 
-export function sellArcaneRow(slug) {
+export function sellArcaneRow(slug, rank) {
+  if (rank !== undefined && rank !== "") {
+    const row = rankedRowsByKey.get(`${slug}@${rank}`);
+    if (row?.isMax) {
+      globalThis.sellArcaneFromInventory?.({
+        slug: row.slug,
+        name: row.name,
+        maxRank: row.maxRank,
+        qty: 0,
+        rangosMax: row.count,
+        accion: "sell_max",
+        precioR0: row.sellR0,
+        precioMax: row.sellMax,
+      });
+    }
+    return;
+  }
   const fila = filasPorSlug.get(slug);
   if (fila) globalThis.sellArcaneFromInventory?.({ ...fila, name: fila.nombre });
 }
@@ -132,6 +151,114 @@ export function modifyArcane(slug, delta) {
     }
   }
   renderArcaneInventory({ skipFetch: true });
+}
+
+export function modifyRankedArcane(slug, rank, delta) {
+  const rankNum = Number(rank);
+  const deltaNum = Number(delta);
+  if (!isValidRankedSlug(slug) || !Number.isInteger(rankNum) || rankNum < 1 || rankNum > 5 || !Number.isFinite(deltaNum)) return;
+  const next = cloneRankedArcanes(state.rankedArcanes);
+  const rankKey = String(rankNum);
+  const qty = Math.max(0, (next[slug]?.[rankKey] || 0) + Math.trunc(deltaNum));
+  if (qty <= 0) {
+    if (next[slug]) {
+      delete next[slug][rankKey];
+      if (!Object.keys(next[slug]).length) delete next[slug];
+    }
+  } else {
+    if (!next[slug]) next[slug] = {};
+    next[slug][rankKey] = qty;
+  }
+  state.rankedArcanes = next;
+  saveAppState();
+  renderArcaneInventory({ skipFetch: true });
+}
+
+function renderRankedSummary(totalCopies, totalPlat, inv) {
+  const box = creaNodo("div", "inv-arc-summary");
+  const s = inv.rankedSummary || {};
+  const cells = [
+    [s.copies || "Ranked", fmtNumero(totalCopies, state.currentLang), ""],
+    [s.value || "Max rank value", `${fmtNumero(totalPlat, state.currentLang)} pl`, "inv-arc-val-sell"],
+  ];
+  for (const [lbl, val, cls] of cells) {
+    const item = creaNodo("div", "inv-arc-stat");
+    item.appendChild(creaNodo("span", "inv-arc-stat-lbl", lbl));
+    item.appendChild(creaNodo("span", `inv-arc-stat-val ${cls}`.trim(), val));
+    box.appendChild(item);
+  }
+  return box;
+}
+
+function renderRankedRow(r, t) {
+  const row = creaNodo("div", "inv-arc-row");
+  row.dataset.slug = r.slug;
+  row.dataset.rank = String(r.rank);
+  row.appendChild(creaImg(`assets/relic_contents/${r.slug}.webp`, "inv-arc-img", "assets/relic_contents/blueprint.webp"));
+  const body = creaNodo("div", "inv-arc-body");
+  const top = creaNodo("div", "inv-arc-row-top");
+  top.appendChild(creaNodo("span", "inv-arc-name", r.name));
+  top.appendChild(creaNodo("span", "inv-arc-badge inv-arc-badge-ranked", r.isMax ? `R${r.rank}` : `R${r.rank}/${r.maxRank}`));
+  body.appendChild(top);
+
+  const mid = creaNodo("div", "inv-arc-row-mid");
+  mid.appendChild(creaNodo("span", "inv-arc-prices", r.isMax ? `R${r.maxRank} ${fmtPl(r.sellMax)}` : "—"));
+  body.appendChild(mid);
+
+  const bot = creaNodo("div", "inv-arc-row-bot");
+  bot.appendChild(creaNodo("span", `inv-arc-total ${r.totalPlat > 0 ? "inv-arc-val-sell" : "inv-arc-badge-muted"}`, fmtPl(r.totalPlat)));
+
+  const listedMax = r.isMax && Boolean(globalThis.isArcaneListed?.(r.slug, r.maxRank));
+  const canSell = r.isMax && Boolean(globalThis.canPublishToWfm?.()) && !listedMax;
+  if (listedMax || canSell) {
+    const actions = creaNodo("div", "inv-arc-actions");
+    if (listedMax) {
+      const tag = creaNodo("span", "set-listed-tag inv-arc-listed", `${t.setListed || "Listed"} R${r.maxRank}`);
+      tag.tabIndex = 0;
+      const tipListed = t.arcaneListedTitle || "";
+      tag.dataset.tooltip = tipListed;
+      tag.setAttribute("aria-label", tipListed);
+      actions.appendChild(tag);
+    }
+    if (canSell) {
+      const sellBtn = creaNodo("button", "set-sell-btn inv-arc-sell-btn", t.sellSet || "Sell");
+      sellBtn.type = "button";
+      sellBtn.dataset.action = "go-sell-arcane";
+      sellBtn.dataset.slug = r.slug;
+      sellBtn.dataset.rank = String(r.rank);
+      const tipSell = t.sellArcaneTitle || "";
+      sellBtn.dataset.tooltip = tipSell;
+      sellBtn.setAttribute("aria-label", tipSell);
+      actions.appendChild(sellBtn);
+    }
+    bot.appendChild(actions);
+  }
+
+  const ctrls = creaNodo("div", "inv-arc-ctrls");
+  const dec = creaNodo("button", "inv-arc-btn", "−");
+  dec.type = "button";
+  dec.dataset.action = "modify-ranked-arcane";
+  dec.dataset.slug = r.slug;
+  dec.dataset.rank = String(r.rank);
+  dec.dataset.amount = "-1";
+  const qty = creaNodo("span", "inv-arc-qty", fmtNumero(r.count, state.currentLang));
+  const inc = creaNodo("button", "inv-arc-btn", "+");
+  inc.type = "button";
+  inc.dataset.action = "modify-ranked-arcane";
+  inc.dataset.slug = r.slug;
+  inc.dataset.rank = String(r.rank);
+  inc.dataset.amount = "1";
+  const del = creaNodo("button", "inv-arc-btn inv-arc-del", "×");
+  del.type = "button";
+  del.dataset.action = "modify-ranked-arcane";
+  del.dataset.slug = r.slug;
+  del.dataset.rank = String(r.rank);
+  del.dataset.amount = String(-r.count);
+  ctrls.append(dec, qty, inc, del);
+  bot.appendChild(ctrls);
+  body.appendChild(bot);
+  row.appendChild(body);
+  return row;
 }
 
 function pintaResumen(totales, inv) {
@@ -368,17 +495,44 @@ export async function renderArcaneInventory({ skipFetch = false } = {}) {
   const inv = t.inventory || {};
   const data = datosVosfor || { arcanes: {}, packs: [] };
   const slugs = Object.keys(state.arcaneInventory || {}).filter((s) => state.arcaneInventory[s] > 0);
+  const rankedSlugs = Object.keys(state.rankedArcanes || {});
 
   if (pendingFetch) {
     pendingFetch = false;
     if (filtroActual === "packs") {
       requestAllPacks().catch(console.warn);
+    } else if (filtroActual === "ranked") {
+      if (rankedSlugs.length) requestPackStats({ id: "inventario-arcanos-rango", items: rankedSlugs }, false).catch(console.warn);
     } else if (slugs.length) {
       requestPackStats({ id: "inventario-arcanos", items: slugs }, false).catch(console.warn);
     }
   }
 
   const spend = bestBalancedPackRate(data);
+  if (filtroActual === "ranked") {
+    const { rows, totalCopies, totalPlat } = summarizeRankedArcanes(state.rankedArcanes, data.arcanes, {
+      verdictOf: (slug) => arcaneVerdict(slug, data.arcanes, spend),
+      lang: state.currentLang,
+    });
+    rankedRowsByKey = new Map(rows.map((r) => [`${r.slug}@${r.rank}`, r]));
+    if (!rows.length) {
+      list.innerHTML = emptyStateHtml(inv.emptyRankedArcanes || "No ranked arcanes saved yet.", inv.emptyScannerHint);
+      return;
+    }
+    const wrap = document.createDocumentFragment();
+    wrap.appendChild(renderRankedSummary(totalCopies, totalPlat, inv));
+    const q = sinAcentos(busquedaActual).toLowerCase().trim();
+    const visible = q ? rows.filter((r) => sinAcentos(r.name).toLowerCase().includes(q) || r.slug.includes(q)) : rows;
+    if (!visible.length) {
+      wrap.appendChild(creaNodo("div", "vs-empty", inv.emptyFilter || "No matches."));
+      list.replaceChildren(wrap);
+      return;
+    }
+    for (const r of visible) wrap.appendChild(renderRankedRow(r, t));
+    list.replaceChildren(wrap);
+    return;
+  }
+
   const { filas, totales } = resumenInventarioArcanos(state.arcaneInventory, data.arcanes, {
     veredictoDe: (slug) => arcaneVerdict(slug, data.arcanes, spend),
     lang: state.currentLang,
@@ -414,4 +568,5 @@ exposeGlobals({
   handleArcaneSearch,
   setArcaneSort,
   modifyArcane,
+  modifyRankedArcane,
 }, "ui.components/inventory/ui_arcane_inventory.js");

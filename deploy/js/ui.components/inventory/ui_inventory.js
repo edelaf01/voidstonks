@@ -34,7 +34,8 @@ import {
   openSetDetail,
 } from "./ui_prime_inventory.js";
 import { validaArcanos } from "../../utils/inventory/arcanos_inventario.js";
-import { renderArcaneInventory, modifyArcane, updateArcaneInvLabels, sellArcaneRow } from "./ui_arcane_inventory.js";
+import { validateRankedArcanes, flattenRankedArcanes, unflattenRankedArcanes } from "../../utils/inventory/ranked_arcanes.js";
+import { renderArcaneInventory, modifyArcane, modifyRankedArcane, updateArcaneInvLabels, sellArcaneRow } from "./ui_arcane_inventory.js";
 
 export function toggleInventoryPanel(forceOpen = false) {
   const panel = document.getElementById("inventory-container");
@@ -94,7 +95,8 @@ export function clearInventory() {
       : isParts
         ? preparaDeshacer(state.primeInventory, {})
         : preparaDeshacer(state.inventory, []);
-    if (isArcanes) state.arcaneInventory = {};
+    const revierteRanked = isArcanes ? preparaDeshacer(flattenRankedArcanes(state.rankedArcanes), {}) : null;
+    if (isArcanes) { state.arcaneInventory = {}; state.rankedArcanes = {}; }
     else if (isParts) state.primeInventory = {};
     else state.inventory = [];
     inventarioCambiado();
@@ -105,8 +107,10 @@ export function clearInventory() {
       action: {
         label: u.label,
         onClick: () => {
-          if (isArcanes) state.arcaneInventory = revierte(state.arcaneInventory);
-          else if (isParts) state.primeInventory = revierte(state.primeInventory);
+          if (isArcanes) {
+            state.arcaneInventory = revierte(state.arcaneInventory);
+            state.rankedArcanes = unflattenRankedArcanes(revierteRanked(flattenRankedArcanes(state.rankedArcanes)));
+          } else if (isParts) state.primeInventory = revierte(state.primeInventory);
           else state.inventory = revierte(state.inventory);
           saveAppState();
           inventarioCambiado();
@@ -517,7 +521,8 @@ export function exportInventory() {
   if (
     (!state.inventory || state.inventory.length === 0) &&
     Object.keys(state.primeInventory || {}).length === 0 &&
-    Object.keys(state.arcaneInventory || {}).length === 0
+    Object.keys(state.arcaneInventory || {}).length === 0 &&
+    Object.keys(state.rankedArcanes || {}).length === 0
   ) {
     return showToast(t.toastNothingToExport || "Nothing to export yet.");
   }
@@ -527,6 +532,7 @@ export function exportInventory() {
       relics: state.inventory || [],
       parts: state.primeInventory || {},
       arcanes: state.arcaneInventory || {},
+      rankedArcanes: state.rankedArcanes || {},
     };
     const dataStr = JSON.stringify(exportData, null, 2);
     const blob = new Blob([dataStr], { type: "application/json" });
@@ -624,14 +630,18 @@ export function importInventory() {
 
         const cleanArcanes = data.arcanes !== undefined ? validaArcanos(data.arcanes) : null;
         if (data.arcanes !== undefined && !cleanArcanes) discarded++;
+        const cleanRanked = data.rankedArcanes !== undefined ? validateRankedArcanes(data.rankedArcanes) : null;
+        if (data.rankedArcanes !== undefined && !cleanRanked) discarded++;
 
         showCustomConfirm(t.confirmImportAll, () => {
           const revierteInv = preparaDeshacer(state.inventory, separadas.reliquias);
           const reviertePrime = preparaDeshacer(state.primeInventory, separadas.piezas);
           const revierteArcanes = cleanArcanes ? preparaDeshacer(state.arcaneInventory, cleanArcanes) : null;
+          const revierteRanked = cleanRanked ? preparaDeshacer(flattenRankedArcanes(state.rankedArcanes), flattenRankedArcanes(cleanRanked)) : null;
           state.inventory = separadas.reliquias;
           state.primeInventory = separadas.piezas;
           if (cleanArcanes) state.arcaneInventory = cleanArcanes;
+          if (cleanRanked) state.rankedArcanes = cleanRanked;
           saveAppState();
           inventarioCambiado();
           const u = TEXTS[state.currentLang].undo;
@@ -643,6 +653,7 @@ export function importInventory() {
                 state.inventory = revierteInv(state.inventory);
                 state.primeInventory = reviertePrime(state.primeInventory);
                 if (revierteArcanes) state.arcaneInventory = revierteArcanes(state.arcaneInventory);
+                if (revierteRanked) state.rankedArcanes = unflattenRankedArcanes(revierteRanked(flattenRankedArcanes(state.rankedArcanes)));
                 saveAppState();
                 inventarioCambiado();
               },
@@ -746,13 +757,16 @@ document.addEventListener("click", (e) => {
     case "modify-arcane":
       requestAnimationFrame(() => modifyArcane(data.slug, Number.parseInt(data.amount, 10)));
       break;
+    case "modify-ranked-arcane":
+      requestAnimationFrame(() => modifyRankedArcane(data.slug, data.rank, Number.parseInt(data.amount, 10)));
+      break;
     case "go-sell-set":
       e.stopPropagation();
       globalThis.sellSetFromInventory?.(data.setname);
       break;
     case "go-sell-arcane":
       e.stopPropagation();
-      sellArcaneRow(data.slug);
+      sellArcaneRow(data.slug, data.rank);
       break;
     case "open-set-detail":
       openSetDetail(data.setname);

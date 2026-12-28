@@ -1,6 +1,7 @@
 import { CLAVE_ARROZAL, CLAVE_ARROZAL_SYNC } from "../../utils/arrozal/sync_partida.js";
 import { validaReliquias, validaPiezas } from "../../utils/inventory/cambios_inventario.js";
 import { validaArcanos } from "../../utils/inventory/arcanos_inventario.js";
+import { validateRankedArcanes, cloneRankedArcanes } from "../../utils/inventory/ranked_arcanes.js";
 
 export const CLAVE_SYNC_COPIA = "vs_drive_sync_copia";
 export const CLAVE_SYNC_OTRA_CUENTA = "vs_drive_otra_cuenta";
@@ -87,12 +88,14 @@ export function creaCuentaDrive({
       const rel = validaReliquias(d.inventory);
       const prime = validaPiezas(d.primeInventory);
       const arcanes = d.arcaneInventory !== undefined ? validaArcanos(d.arcaneInventory) : {};
-      if (!rel || !prime || !arcanes) return null;
+      const rankedArcanes = d.rankedArcanes !== undefined ? validateRankedArcanes(d.rankedArcanes) : {};
+      if (!rel || !prime || !arcanes || !rankedArcanes) return null;
       return {
         cuenta: d.cuenta === null ? null : d.cuenta.trim(),
         inventory: [...rel.values()],
         primeInventory: prime,
         arcaneInventory: arcanes,
+        rankedArcanes,
         arrozal: d.arrozal,
         parcial: d.parcial === true,
       };
@@ -178,11 +181,12 @@ export function creaCuentaDrive({
     let copia = respaldoPendiente;
     let guardoOtra = false;
     if (!copia) {
-      const { inventory, primeInventory, arcaneInventory = {} } = leeEstado();
+      const { inventory, primeInventory, arcaneInventory = {}, rankedArcanes = {} } = leeEstado();
       const anteriorGuardada = leeCopiaAnterior();
       const invVacio = inventory.length === 0
         && Object.keys(primeInventory).length === 0
-        && Object.keys(arcaneInventory).length === 0;
+        && Object.keys(arcaneInventory).length === 0
+        && Object.keys(rankedArcanes).length === 0;
       const mismoRespaldo = anteriorGuardada && anteriorGuardada.cuenta === cuentaAnterior
         && (anteriorGuardada.parcial || (invVacio && arrozalCrudo === null));
       if (mismoRespaldo) {
@@ -191,6 +195,7 @@ export function creaCuentaDrive({
           inventory: anteriorGuardada.inventory,
           primeInventory: anteriorGuardada.primeInventory,
           arcaneInventory: anteriorGuardada.arcaneInventory || {},
+          rankedArcanes: anteriorGuardada.rankedArcanes || {},
           arrozal: anteriorGuardada.arrozal,
         };
       } else {
@@ -199,6 +204,7 @@ export function creaCuentaDrive({
           inventory: structuredClone(inventory),
           primeInventory: structuredClone(primeInventory),
           arcaneInventory: structuredClone(arcaneInventory),
+          rankedArcanes: cloneRankedArcanes(rankedArcanes),
           arrozal: arrozalCrudo,
         };
         try {
@@ -230,6 +236,7 @@ export function creaCuentaDrive({
           inventory: copia.inventory,
           primeInventory: copia.primeInventory,
           arcaneInventory: copia.arcaneInventory,
+          rankedArcanes: copia.rankedArcanes,
         }) !== false;
         if (!okInv) limpio = false;
       }
@@ -261,7 +268,7 @@ export function creaCuentaDrive({
     };
 
     if (eleccion === "cuenta") {
-      if (aplicaInventario({ inventory: [], primeInventory: {}, arcaneInventory: {} }) === false) return revierte();
+      if (aplicaInventario({ inventory: [], primeInventory: {}, arcaneInventory: {}, rankedArcanes: {} }) === false) return revierte();
       invVaciado = true;
       try {
         st.removeItem(CLAVE_ARROZAL);
@@ -307,6 +314,7 @@ export function creaCuentaDrive({
       inventory: copia.inventory,
       primeInventory: copia.primeInventory,
       arcaneInventory: copia.arcaneInventory,
+      rankedArcanes: copia.rankedArcanes,
     }) !== false;
 
     let arzOk = true;
