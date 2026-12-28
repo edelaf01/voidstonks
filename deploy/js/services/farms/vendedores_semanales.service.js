@@ -1,3 +1,5 @@
+import { getWeeklyVendors } from "../../repositories/api.repository.js";
+import { mergeWeeklyVendorsData } from "../../utils/farms/weekly_vendors_merge.js";
 import { inicioSemana, indiceCiclo } from "../../utils/semana_wf.js";
 import { serverNow } from "../server_clock.service.js";
 
@@ -6,23 +8,41 @@ const CLAVE_VISITADOS = "vs_farms_weekly_v1";
 let vendedoresPromise = null;
 
 export function cargaVendedores() {
-  vendedoresPromise ??= fetch("assets/json/vendedores_semanales.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (!data) vendedoresPromise = null;
-      return data;
-    })
-    .catch(() => {
+  vendedoresPromise ??= Promise.all([
+    fetch("assets/json/vendedores_semanales.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null),
+    getWeeklyVendors()
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null),
+  ]).then(([staticData, workerDoc]) => {
+    if (!staticData) {
       vendedoresPromise = null;
       return null;
-    });
+    }
+    return mergeWeeklyVendorsData(staticData, workerDoc);
+  });
   return vendedoresPromise;
 }
 
 export function stockDeLaSemana(vendedor, ms = serverNow(), avisos = []) {
-  if (!vendedor) return { exacto: [], fijos: [], posible: [], sinConfirmar: false };
+  if (!vendedor) return { exacto: [], fijos: [], posible: [], sinConfirmar: false, confirmado: false, pendienteSemana: false };
   const fijos = Array.isArray(vendedor.fijos) ? vendedor.fijos : [];
   const posible = Array.isArray(vendedor.posible) ? vendedor.posible : [];
+  if (
+    Array.isArray(vendedor.rotacionConfirmada)
+    && vendedor.rotacionConfirmada.length > 0
+    && vendedor.semanaConfirmada === isoLunesDe(ms)
+  ) {
+    return {
+      exacto: vendedor.rotacionConfirmada,
+      fijos,
+      posible: [],
+      sinConfirmar: false,
+      confirmado: true,
+      pendienteSemana: false,
+    };
+  }
   const id = typeof vendedor.id === "string" ? vendedor.id.toLowerCase() : "";
   const tieneAviso = Boolean(
     id && Array.isArray(avisos) && avisos.some((a) => typeof a === "string" && a.toLowerCase().includes(id))
@@ -38,7 +58,7 @@ export function stockDeLaSemana(vendedor, ms = serverNow(), avisos = []) {
       if (item) exacto = [item];
     }
   }
-  return { exacto, fijos, posible, sinConfirmar };
+  return { exacto, fijos, posible, sinConfirmar, confirmado: false, pendienteSemana: Boolean(vendedor.pendienteSemana) };
 }
 
 function isoLunesDe(ms) {

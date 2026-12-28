@@ -221,6 +221,10 @@ export async function getTraders(force = false) {
     return fetchRotating("type=traders", { force });
 }
 
+export async function getWeeklyVendors(force = false) {
+    return fetchRotating("type=weekly_vendors", { force });
+}
+
 export async function getServerTime() {
     return fetchLive("type=time");
 }

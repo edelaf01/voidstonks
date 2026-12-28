@@ -183,7 +183,24 @@ function slotHtml(item, lang, t) {
   const hasCost = hasAmount || Boolean(currName);
   const hasLimit = Number(item?.limiteSemanal) > 0;
 
-  if (hasCost || hasLimit) {
+  if (!hasCost && Array.isArray(item?.costs) && item.costs.length > 0) {
+    const label = item.costs
+      .map((c) => {
+        const resName = textoLocal(c.resource, lang);
+        return `${formatNumero(c.amount, lang)} ${resName}`.trim();
+      })
+      .filter(Boolean)
+      .join(" + ");
+    if (label || hasLimit) {
+      const costInner = label
+        ? `<span class="wv-slot-cost" title="${escapeHTML(label)}"><span>${escapeHTML(label)}</span></span>`
+        : `<span></span>`;
+      const limitInner = hasLimit
+        ? `<span class="wv-slot-limit">${escapeHTML(t.perWeek.replace("{n}", String(item.limiteSemanal)))}</span>`
+        : "";
+      footHtml = `<div class="wv-slot-foot">${costInner}${limitInner}</div>`;
+    }
+  } else if (hasCost || hasLimit) {
     const costLabel = hasAmount ? formatNumero(item.coste.cantidad, lang) : currName;
     const costInner = hasCost
       ? `<span class="wv-slot-cost" title="${escapeHTML(currName)}">${currIcon ? `<img src="${escapeHTML(currIcon)}" alt="" loading="lazy">` : ""}<span>${escapeHTML(costLabel)}</span></span>`
@@ -358,7 +375,9 @@ function vendorPanelHtml(vendedor, stock, isVisited, now, lang, t) {
   }
 
   let tagHtml = "";
-  if (vendedor?.provisional) {
+  if (stock.confirmado) {
+    tagHtml = `<span class="wv-vendor-tag">${escapeHTML(t.confirmedTag)}</span>`;
+  } else if (vendedor?.provisional) {
     tagHtml = `<span class="wv-vendor-tag">${escapeHTML(t.unconfirmedTag)}</span>`;
   } else if (Number(vendedor?.sorteo?.elige) > 0 && stock.posible.length) {
     const txt = t.poolTag
@@ -367,11 +386,16 @@ function vendorPanelHtml(vendedor, stock, isVisited, now, lang, t) {
     tagHtml = `<span class="wv-vendor-tag wv-vendor-tag--pool">${escapeHTML(txt)}</span>`;
   }
 
-  const noticeHtml = vendedor?.provisional
-    ? `<div class="wv-notice"><span class="wv-notice-dot"></span><span>${escapeHTML(t.provisionalNotice)}</span></div>`
-    : "";
+  let noticeHtml = "";
+  if (!stock.confirmado && vendedor?.provisional) {
+    noticeHtml = `<div class="wv-notice"><span class="wv-notice-dot"></span><span>${escapeHTML(t.provisionalNotice)}</span></div>`;
+  } else if (!stock.confirmado && stock.pendienteSemana) {
+    noticeHtml = `<div class="wv-notice"><span class="wv-notice-dot"></span><span>${escapeHTML(t.pendingWeekNotice)}</span></div>`;
+  }
 
-  const featuredHtml = featuredBandHtml(vendedor, stock, now, lang, t);
+  const featuredHtml = stock.confirmado && stock.exacto.length > 1
+    ? shelfHtml(t.confirmedThisWeek, stock.exacto, lang, t)
+    : featuredBandHtml(vendedor, stock, now, lang, t);
   const fijosTitle = vendedor?.provisional ? t.fixedStock : t.cappedStock;
   const singleHighlight = !stock.exacto.length && !stock.posible.length && stock.fijos.length === 1;
   const fijosHtml = shelfHtml(fijosTitle, stock.fijos, lang, t, { singleHighlight });
